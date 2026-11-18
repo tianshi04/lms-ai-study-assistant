@@ -6,6 +6,7 @@ from src.modules.catalog.application.helpers import verify_catalog_course_owners
 from src.modules.catalog.domain import DocumentConverterPort, ICatalogRepository
 from src.modules.catalog.infrastructure.document_converter import DocumentConverter
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
+from src.modules.identity.domain import IOrganizationRepository
 from src.modules.learning.domain import ILearningRepository
 from src.modules.payment.domain import IPaymentRepository
 from src.shared.auth import CurrentUser
@@ -80,6 +81,7 @@ class CatalogUseCase(
         learning_repo_factory: Callable[[Any], ILearningRepository] | None = None,
         identity_repo_factory: Callable[[Any], Any] | None = None,
         payment_repo_factory: Callable[[Any], IPaymentRepository] | None = None,
+        org_repo_factory: Callable[[Any], IOrganizationRepository] | None = None,
         document_converter: DocumentConverterPort | None = None,
     ) -> None:
         self.repo_factory = repo_factory or (
@@ -92,6 +94,7 @@ class CatalogUseCase(
             identity_repo_factory or _default_identity_repo_factory
         )
         self.payment_repo_factory = payment_repo_factory
+        self.org_repo_factory = org_repo_factory
         self.document_converter: DocumentConverterPort = (
             document_converter or DocumentConverter()
         )
@@ -115,4 +118,5 @@ class CatalogUseCase(
             repo_factory=self.repo_factory,
             learning_repo_factory=self.learning_repo_factory,
             payment_repo_factory=self.payment_repo_factory,
+            org_repo_factory=self.org_repo_factory,
         )
