@@ -67,24 +67,11 @@ class _FakeAnnouncementRepo(SystemAnnouncementRepository):
         start = (page - 1) * page_size
         return [replace(r) for r in rows[start : start + page_size]], len(rows)
 
-    async def list_active(
-        self, now: datetime, limit: int
-    ) -> Sequence[SystemAnnouncement]:
-        active = [
-            replace(a)
-            for a in self.items.values()
-            if a.status in (AnnouncementStatus.SENDING, AnnouncementStatus.SENT)
-            and a.starts_at <= now < a.expires_at
-        ]
-        active.sort(key=lambda x: x.starts_at, reverse=True)
-        return active[:limit]
-
     async def claim_due_for_dispatch(self, now: datetime) -> SystemAnnouncement | None:
         due = [
             a
             for a in self.items.values()
-            if a.status == AnnouncementStatus.SCHEDULED
-            and a.starts_at <= now < a.expires_at
+            if a.status == AnnouncementStatus.SCHEDULED and a.starts_at <= now
         ]
         if not due:
             return None
@@ -93,32 +80,11 @@ class _FakeAnnouncementRepo(SystemAnnouncementRepository):
         chosen.status = AnnouncementStatus.SENDING
         return replace(chosen)
 
-    async def cancel_expired_scheduled(self, now: datetime) -> int:
-        count = 0
-        for a in self.items.values():
-            if a.status == AnnouncementStatus.SCHEDULED and a.expires_at <= now:
-                a.status = AnnouncementStatus.CANCELLED
-                count += 1
-        return count
-
     async def cancel_scheduled(self, announcement_id: str) -> SystemAnnouncement | None:
         a = self.items.get(announcement_id)
         if a is None or a.status != AnnouncementStatus.SCHEDULED:
             return None
         a.status = AnnouncementStatus.CANCELLED
-        return replace(a)
-
-    async def expire_active(
-        self, announcement_id: str, now: datetime
-    ) -> SystemAnnouncement | None:
-        a = self.items.get(announcement_id)
-        if (
-            a is None
-            or a.status not in (AnnouncementStatus.SENT, AnnouncementStatus.SENDING)
-            or a.expires_at <= now
-        ):
-            return None
-        a.expires_at = now
         return replace(a)
 
     async def list_sending(self) -> Sequence[SystemAnnouncement]:
@@ -336,8 +302,6 @@ async def test_system_announcement_business_rules():
             action_url="",
             severity=AnnouncementSeverity.WARNING,
             starts_at=None,
-            expires_at=now + timedelta(hours=2),
-            also_notify_bell=True,
             is_critical=False,
         )
 
@@ -351,8 +315,6 @@ async def test_system_announcement_business_rules():
             action_url="javascript:alert(1)",
             severity=AnnouncementSeverity.WARNING,
             starts_at=None,
-            expires_at=now + timedelta(hours=2),
-            also_notify_bell=False,
             is_critical=False,
         )
 
@@ -366,8 +328,6 @@ async def test_system_announcement_business_rules():
             action_url="/status",
             severity=AnnouncementSeverity.WARNING,
             starts_at=now - timedelta(minutes=5),
-            expires_at=now + timedelta(hours=2),
-            also_notify_bell=False,
             is_critical=False,
         )
 
@@ -380,13 +340,9 @@ async def test_system_announcement_business_rules():
         action_url="/maintenance",
         severity=AnnouncementSeverity.WARNING,
         starts_at=None,
-        expires_at=now + timedelta(hours=2),
-        also_notify_bell=True,
         is_critical=False,
     )
     assert ann1.status == AnnouncementStatus.SCHEDULED
-    # Not yet visible on active banners before dispatcher claims/sends it
-    assert await uc.list_active() == []
 
     dispatched = await uc.dispatch_due()
     assert dispatched == 1
@@ -396,9 +352,6 @@ async def test_system_announcement_business_rules():
     assert total == 1
     assert items[0].status == AnnouncementStatus.SENT
     assert items[0].recipient_count == 2
-
-    active = await uc.list_active()
-    assert [a.id for a in active] == [ann1.id]
 
     with pytest.raises(ValueError, match="huỷ"):
         await uc.cancel(actor_is_admin=True, announcement_id=ann1.id)
@@ -412,8 +365,6 @@ async def test_system_announcement_business_rules():
         action_url="https://status.example.com",
         severity=AnnouncementSeverity.CRITICAL,
         starts_at=None,
-        expires_at=now + timedelta(hours=1),
-        also_notify_bell=True,
         is_critical=True,
     )
     await uc.dispatch_due()
@@ -432,8 +383,6 @@ async def test_system_announcement_business_rules():
         action_url="",
         severity=AnnouncementSeverity.INFO,
         starts_at=now + timedelta(hours=1),
-        expires_at=now + timedelta(hours=3),
-        also_notify_bell=True,
         is_critical=False,
     )
     cancelled = await uc.cancel(actor_is_admin=True, announcement_id=ann3.id)
@@ -448,7 +397,6 @@ async def test_system_announcement_business_rules():
             pb.CreateSystemAnnouncementRequest(
                 title="T",
                 content="C",
-                expires_at=(now + timedelta(hours=1)).isoformat(),
             ),
             ctx_mock,
         )
@@ -462,44 +410,23 @@ async def test_system_announcement_business_rules():
         )
     assert exc_info2.value.code == Code.FAILED_PRECONDITION
 
-    # 8. also_notify_bell=False forces is_critical=False
-    ann_banner_only = await uc.create(
+    # 8. Future scheduled announcement is dispatched once starts_at is reached
+    ann4 = await uc.create(
         actor_id="admin1",
         actor_is_admin=True,
-        title="Banner only",
-        content="No bell",
+        title="Thông báo hẹn giờ",
+        content="Sẽ gửi sau 10 phút",
         action_url="",
         severity=AnnouncementSeverity.INFO,
         starts_at=now + timedelta(minutes=10),
-        expires_at=now + timedelta(minutes=30),
-        also_notify_bell=False,
-        is_critical=True,
+        is_critical=False,
     )
-    assert ann_banner_only.is_critical is False
-
-    # 9. Early banner removal via ExpireSystemAnnouncement
-    exp_res = await handler.expire_system_announcement(
-        pb.ExpireSystemAnnouncementRequest(id=ann1.id),
-        ctx_mock,
+    assert await uc.dispatch_due() == 0
+    later_uc = AnnouncementUseCase(
+        repo_scope=repo_scope, batch_size=2, clock=lambda: now + timedelta(minutes=15)
     )
-    assert exp_res.announcement is not None
-    assert exp_res.announcement.status == pb.AnnouncementStatus.SENT
-    active_after_expire = await uc.list_active()
-    assert ann1.id not in [a.id for a in active_after_expire]
-
-    # Expiring an already-expired announcement fails with FAILED_PRECONDITION
-    with pytest.raises(ConnectError) as exc_info3:
-        await handler.expire_system_announcement(
-            pb.ExpireSystemAnnouncementRequest(id=ann1.id),
-            ctx_mock,
-        )
-    assert exc_info3.value.code == Code.FAILED_PRECONDITION
-
-    # 10. Expired SCHEDULED announcements are auto-cancelled instead of dispatched
-    late_uc = AnnouncementUseCase(
-        repo_scope=repo_scope, batch_size=2, clock=lambda: now + timedelta(hours=5)
-    )
-    assert await late_uc.dispatch_due() == 0
-    stale = await ann_repo.get_by_id(ann_banner_only.id)
-    assert stale is not None
-    assert stale.status == AnnouncementStatus.CANCELLED
+    assert await later_uc.dispatch_due() == 1
+    sent_ann4 = await ann_repo.get_by_id(ann4.id)
+    assert sent_ann4 is not None
+    assert sent_ann4.status == AnnouncementStatus.SENT
+    assert sent_ann4.recipient_count == 2

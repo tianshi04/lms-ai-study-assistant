@@ -171,24 +171,6 @@ export function useUpdateNotificationPreferencesMutation(
 }
 
 /**
- * Public query: active system-wide banner announcements.
- */
-export function useActiveAnnouncementsQuery(
-  options?: Partial<UseQueryOptions<SystemAnnouncement[], Error>>,
-) {
-  return useQuery<SystemAnnouncement[], Error>({
-    queryKey: ["activeSystemAnnouncements"],
-    queryFn: async () => {
-      const client = getRpcClient(NotificationService);
-      const res = await client.getActiveAnnouncements({});
-      return res.announcements || [];
-    },
-    refetchInterval: 60000,
-    ...options,
-  });
-}
-
-/**
  * Admin query: paginated history of system announcements.
  */
 export function useSystemAnnouncementsQuery(
@@ -219,8 +201,6 @@ export interface CreateSystemAnnouncementInput {
   actionUrl: string;
   severity: AnnouncementSeverity;
   startsAt: string;
-  expiresAt: string;
-  alsoNotifyBell: boolean;
   isCritical: boolean;
 }
 
@@ -241,7 +221,6 @@ export function useCreateSystemAnnouncementMutation(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["systemAnnouncements"] });
-      queryClient.invalidateQueries({ queryKey: ["activeSystemAnnouncements"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.invalidateQueries({ queryKey: ["unreadNotificationCount"] });
     },
@@ -264,28 +243,6 @@ export function useCancelSystemAnnouncementMutation(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["systemAnnouncements"] });
-      queryClient.invalidateQueries({ queryKey: ["activeSystemAnnouncements"] });
-    },
-    ...options,
-  });
-}
-
-/**
- * Admin mutation: end an active banner early while preserving history.
- */
-export function useExpireSystemAnnouncementMutation(
-  options?: Partial<UseMutationOptions<SystemAnnouncement | null, Error, string>>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation<SystemAnnouncement | null, Error, string>({
-    mutationFn: async (id: string) => {
-      const client = getRpcClient(NotificationService);
-      const res = await client.expireSystemAnnouncement({ id });
-      return res.announcement ?? null;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["systemAnnouncements"] });
-      queryClient.invalidateQueries({ queryKey: ["activeSystemAnnouncements"] });
     },
     ...options,
   });

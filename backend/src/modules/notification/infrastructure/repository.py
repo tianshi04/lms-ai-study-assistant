@@ -250,8 +250,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
             severity=AnnouncementSeverity(m.severity),
             status=AnnouncementStatus(m.status),
             starts_at=_aware(m.starts_at),
-            expires_at=_aware(m.expires_at),
-            also_notify_bell=m.also_notify_bell,
             is_critical=m.is_critical,
             created_by=m.created_by,
             sent_at=_aware_opt(m.sent_at),
@@ -267,8 +265,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
         m.severity = a.severity.value
         m.status = a.status.value
         m.starts_at = a.starts_at
-        m.expires_at = a.expires_at
-        m.also_notify_bell = a.also_notify_bell
         m.is_critical = a.is_critical
         m.created_by = a.created_by
         m.sent_at = a.sent_at
@@ -312,24 +308,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
         rows = (await self._session.execute(stmt)).scalars().all()
         return [self._to_domain(r) for r in rows], int(total)
 
-    async def list_active(
-        self, now: datetime, limit: int
-    ) -> Sequence[SystemAnnouncement]:
-        stmt = (
-            select(SystemAnnouncementModel)
-            .where(
-                SystemAnnouncementModel.status.in_(
-                    [AnnouncementStatus.SENDING.value, AnnouncementStatus.SENT.value]
-                ),
-                SystemAnnouncementModel.starts_at <= now,
-                SystemAnnouncementModel.expires_at > now,
-            )
-            .order_by(SystemAnnouncementModel.starts_at.desc())
-            .limit(limit)
-        )
-        rows = (await self._session.execute(stmt)).scalars().all()
-        return [self._to_domain(r) for r in rows]
-
     async def claim_due_for_dispatch(self, now: datetime) -> SystemAnnouncement | None:
         candidate = (
             await self._session.execute(
@@ -338,7 +316,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
                     SystemAnnouncementModel.status
                     == AnnouncementStatus.SCHEDULED.value,
                     SystemAnnouncementModel.starts_at <= now,
-                    SystemAnnouncementModel.expires_at > now,
                 )
                 .order_by(SystemAnnouncementModel.starts_at)
                 .limit(1)
@@ -352,7 +329,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
             .where(
                 SystemAnnouncementModel.id == candidate,
                 SystemAnnouncementModel.status == AnnouncementStatus.SCHEDULED.value,
-                SystemAnnouncementModel.expires_at > now,
             )
             .values(status=AnnouncementStatus.SENDING.value)
         )
@@ -360,18 +336,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
         if getattr(result, "rowcount", 0) != 1:
             return None
         return await self.get_by_id(candidate)
-
-    async def cancel_expired_scheduled(self, now: datetime) -> int:
-        result = await self._session.execute(
-            update(SystemAnnouncementModel)
-            .where(
-                SystemAnnouncementModel.status == AnnouncementStatus.SCHEDULED.value,
-                SystemAnnouncementModel.expires_at <= now,
-            )
-            .values(status=AnnouncementStatus.CANCELLED.value)
-        )
-        await self._session.flush()
-        return int(getattr(result, "rowcount", 0) or 0)
 
     async def cancel_scheduled(self, announcement_id: str) -> SystemAnnouncement | None:
         result = await self._session.execute(
@@ -381,26 +345,6 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
                 SystemAnnouncementModel.status == AnnouncementStatus.SCHEDULED.value,
             )
             .values(status=AnnouncementStatus.CANCELLED.value)
-        )
-        await self._session.flush()
-        if getattr(result, "rowcount", 0) != 1:
-            return None
-        self._session.expire_all()
-        return await self.get_by_id(announcement_id)
-
-    async def expire_active(
-        self, announcement_id: str, now: datetime
-    ) -> SystemAnnouncement | None:
-        result = await self._session.execute(
-            update(SystemAnnouncementModel)
-            .where(
-                SystemAnnouncementModel.id == announcement_id,
-                SystemAnnouncementModel.status.in_(
-                    [AnnouncementStatus.SENT.value, AnnouncementStatus.SENDING.value]
-                ),
-                SystemAnnouncementModel.expires_at > now,
-            )
-            .values(expires_at=now)
         )
         await self._session.flush()
         if getattr(result, "rowcount", 0) != 1:

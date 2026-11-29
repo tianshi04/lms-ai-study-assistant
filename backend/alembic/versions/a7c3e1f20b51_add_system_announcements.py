@@ -32,10 +32,6 @@ def upgrade() -> None:
         ),
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("starts_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column(
-            "also_notify_bell", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
         sa.Column(
             "is_critical", sa.Boolean(), nullable=False, server_default=sa.false()
         ),
@@ -59,9 +55,6 @@ def upgrade() -> None:
     op.create_index(
         "ix_system_announcements_starts_at", "system_announcements", ["starts_at"]
     )
-    op.create_index(
-        "ix_system_announcements_expires_at", "system_announcements", ["expires_at"]
-    )
 
     op.add_column(
         "notifications",
@@ -83,9 +76,6 @@ def downgrade() -> None:
     )
     op.drop_index("ix_notifications_announcement_id", table_name="notifications")
     op.drop_column("notifications", "announcement_id")
-    op.drop_index(
-        "ix_system_announcements_expires_at", table_name="system_announcements"
-    )
     op.drop_index(
         "ix_system_announcements_starts_at", table_name="system_announcements"
     )

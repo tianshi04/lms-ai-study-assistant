@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import time
 from datetime import UTC, datetime
 
 from connectrpc.code import Code
@@ -23,7 +22,6 @@ from src.modules.notification.domain import (
 )
 from src.shared.auth import require_current_user
 
-ACTIVE_BANNERS_CACHE_TTL_SECONDS = 30.0
 logger = logging.getLogger(__name__)
 
 
@@ -84,8 +82,6 @@ def _to_pb_announcement(item: SystemAnnouncement) -> pb.SystemAnnouncement:
         severity=_to_pb_severity(item.severity),
         status=_to_pb_status(item.status),
         starts_at=item.starts_at.isoformat() if item.starts_at else "",
-        expires_at=item.expires_at.isoformat() if item.expires_at else "",
-        also_notify_bell=item.also_notify_bell,
         is_critical=item.is_critical,
         created_by=item.created_by,
         sent_at=item.sent_at.isoformat() if item.sent_at else "",
@@ -140,13 +136,7 @@ class NotificationHandler(NotificationService):
     ) -> None:
         self._use_case = use_case
         self._announcement_use_case = announcement_use_case or AnnouncementUseCase()
-        self._active_cache: (
-            tuple[float, list[tuple[datetime, pb.SystemAnnouncement]]] | None
-        ) = None
         self._bg_tasks: set[asyncio.Task[int]] = set()
-
-    def _invalidate_active_cache(self) -> None:
-        self._active_cache = None
 
     def _on_dispatch_done(self, task: asyncio.Task[int]) -> None:
         self._bg_tasks.discard(task)
@@ -292,7 +282,6 @@ class NotificationHandler(NotificationService):
         current_user = require_current_user()
         try:
             starts_at = _parse_iso_datetime(request.starts_at, "starts_at")
-            expires_at = _parse_iso_datetime(request.expires_at, "expires_at")
             ann = await self._announcement_use_case.create(
                 actor_id=current_user.id,
                 actor_is_admin=current_user.is_admin,
@@ -301,11 +290,8 @@ class NotificationHandler(NotificationService):
                 action_url=request.action_url,
                 severity=_from_pb_severity(request.severity),
                 starts_at=starts_at,
-                expires_at=expires_at,
-                also_notify_bell=request.also_notify_bell,
                 is_critical=request.is_critical,
             )
-            self._invalidate_active_cache()
             if starts_at is None:
                 self._schedule_background_dispatch()
             return pb.CreateSystemAnnouncementResponse(
@@ -356,7 +342,6 @@ class NotificationHandler(NotificationService):
                 actor_is_admin=current_user.is_admin,
                 announcement_id=request.id,
             )
-            self._invalidate_active_cache()
             return pb.CancelSystemAnnouncementResponse(
                 announcement=_to_pb_announcement(ann)
             )
@@ -366,58 +351,5 @@ class NotificationHandler(NotificationService):
             raise ConnectError(Code.NOT_FOUND, str(e)) from e
         except ValueError as e:
             raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
-        except Exception as e:
-            raise ConnectError(Code.INTERNAL, f"Internal server error: {e}") from e
-
-    async def expire_system_announcement(
-        self,
-        request: pb.ExpireSystemAnnouncementRequest,
-        ctx: RequestContext[
-            pb.ExpireSystemAnnouncementRequest, pb.ExpireSystemAnnouncementResponse
-        ],
-    ) -> pb.ExpireSystemAnnouncementResponse:
-        current_user = require_current_user()
-        try:
-            ann = await self._announcement_use_case.expire_early(
-                actor_is_admin=current_user.is_admin,
-                announcement_id=request.id,
-            )
-            self._invalidate_active_cache()
-            return pb.ExpireSystemAnnouncementResponse(
-                announcement=_to_pb_announcement(ann)
-            )
-        except PermissionError as e:
-            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
-        except LookupError as e:
-            raise ConnectError(Code.NOT_FOUND, str(e)) from e
-        except ValueError as e:
-            raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
-        except Exception as e:
-            raise ConnectError(Code.INTERNAL, f"Internal server error: {e}") from e
-
-    async def get_active_announcements(
-        self,
-        request: pb.GetActiveAnnouncementsRequest,
-        ctx: RequestContext[
-            pb.GetActiveAnnouncementsRequest, pb.GetActiveAnnouncementsResponse
-        ],
-    ) -> pb.GetActiveAnnouncementsResponse:
-        now_mono = time.monotonic()
-        if (
-            self._active_cache is not None
-            and now_mono - self._active_cache[0] < ACTIVE_BANNERS_CACHE_TTL_SECONDS
-        ):
-            now_utc = datetime.now(UTC)
-            still_active = [
-                item for exp, item in self._active_cache[1] if exp > now_utc
-            ]
-            return pb.GetActiveAnnouncementsResponse(announcements=still_active)
-        try:
-            items = await self._announcement_use_case.list_active()
-            cached = [(a.expires_at, _to_pb_announcement(a)) for a in items]
-            self._active_cache = (now_mono, cached)
-            return pb.GetActiveAnnouncementsResponse(
-                announcements=[item for _, item in cached]
-            )
         except Exception as e:
             raise ConnectError(Code.INTERNAL, f"Internal server error: {e}") from e

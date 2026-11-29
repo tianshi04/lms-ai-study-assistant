@@ -13,9 +13,9 @@ import {
   Sparkles,
   Send,
   Ban,
-  EyeOff,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
 } from "lucide-react";
 import {
   AnnouncementSeverity,
@@ -23,11 +23,9 @@ import {
   type SystemAnnouncement,
 } from "@/gen/notification/v1/notification_pb";
 import {
-  useActiveAnnouncementsQuery,
   useSystemAnnouncementsQuery,
   useCreateSystemAnnouncementMutation,
   useCancelSystemAnnouncementMutation,
-  useExpireSystemAnnouncementMutation,
 } from "@/lib/query_hooks";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
@@ -38,7 +36,6 @@ import { Table } from "@/components/ui/Table";
 import { Surface } from "@/components/ui/Surface";
 import { Dialog } from "@/components/ui/Dialog";
 import { PageHeader } from "@/components/ui/LayoutPrimitives";
-import { AnnouncementBannerStyle } from "@/components/notification/AnnouncementBanner";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
 
 const PAGE_SIZE = 20;
@@ -70,29 +67,30 @@ function formatLocalInputPreview(localValue: string): string {
   return formatDateTime(d.toISOString());
 }
 
-function isBannerStillActive(
-  ann: SystemAnnouncement,
-  activeIds: Set<string>,
-  recentlyExpiredIds: Set<string>,
-  nowMs: number,
-): boolean {
-  if (ann.status !== AnnouncementStatus.SENT && ann.status !== AnnouncementStatus.SENDING) {
-    return false;
+function SeverityBadge({ severity }: { severity: AnnouncementSeverity }) {
+  switch (severity) {
+    case AnnouncementSeverity.CRITICAL:
+      return (
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
+          Khẩn cấp
+        </span>
+      );
+    case AnnouncementSeverity.WARNING:
+      return (
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+          Cảnh báo
+        </span>
+      );
+    default:
+      return (
+        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+          Thông tin
+        </span>
+      );
   }
-  if (recentlyExpiredIds.has(ann.id)) return false;
-  if (activeIds.has(ann.id)) return true;
-  if (activeIds.size < 3 || nowMs <= 0) return false;
-  const expiresMs = Date.parse(ann.expiresAt);
-  return !Number.isNaN(expiresMs) && expiresMs > nowMs;
 }
 
-function StatusBadge({
-  status,
-  isBannerActive,
-}: {
-  status: AnnouncementStatus;
-  isBannerActive: boolean;
-}) {
+function StatusBadge({ status }: { status: AnnouncementStatus }) {
   switch (status) {
     case AnnouncementStatus.SCHEDULED:
       return (
@@ -109,15 +107,10 @@ function StatusBadge({
         </span>
       );
     case AnnouncementStatus.SENT:
-      return isBannerActive ? (
+      return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-          Đang hiển thị
-        </span>
-      ) : (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border">
-          <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-          Đã ẩn banner
+          Đã gửi
         </span>
       );
     case AnnouncementStatus.CANCELLED:
@@ -144,39 +137,25 @@ export default function AdminAnnouncementsPage() {
   const [severity, setSeverity] = useState<AnnouncementSeverity>(AnnouncementSeverity.WARNING);
   const [scheduleMode, setScheduleMode] = useState<"NOW" | "LATER">("NOW");
   const [startsAtLocal, setStartsAtLocal] = useState("");
-  const [expiresAtLocal, setExpiresAtLocal] = useState("");
-  const [nowMs, setNowMs] = useState(0);
-  const [alsoNotifyBell, setAlsoNotifyBell] = useState(true);
   const [isCritical, setIsCritical] = useState(false);
 
   const [page, setPage] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<SystemAnnouncement | null>(null);
-  const [expireTarget, setExpireTarget] = useState<SystemAnnouncement | null>(null);
-  const [recentlyExpiredIds, setRecentlyExpiredIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     const initTimer = window.setTimeout(() => {
       const now = Date.now();
-      setNowMs(now);
       setStartsAtLocal((prev) => prev || toLocalDatetimeInputValue(new Date(now + 30 * 60 * 1000)));
-      setExpiresAtLocal(
-        (prev) => prev || toLocalDatetimeInputValue(new Date(now + 2 * 60 * 60 * 1000)),
-      );
     }, 0);
-    const tick = window.setInterval(() => setNowMs(Date.now()), 30000);
     return () => {
       window.clearTimeout(initTimer);
-      window.clearInterval(tick);
     };
   }, []);
 
-  const { data: activeAnnouncements = [], refetch: refetchActive } = useActiveAnnouncementsQuery();
-  const activeIds = new Set(activeAnnouncements.map((a) => a.id));
   const { data, isLoading, refetch } = useSystemAnnouncementsQuery(page, PAGE_SIZE);
   const createMutation = useCreateSystemAnnouncementMutation();
   const cancelMutation = useCancelSystemAnnouncementMutation();
-  const expireMutation = useExpireSystemAnnouncementMutation();
 
   if (!isSuperAdmin) {
     return <main className="p-12 text-center text-destructive font-bold">Từ chối truy cập</main>;
@@ -198,8 +177,6 @@ export default function AdminAnnouncementsPage() {
       `Hệ thống sẽ tạm dừng để bảo trì và nâng cấp từ ${fmt(start)} đến ${fmt(end)}. Vui lòng lưu lại tiến trình học tập trước thời điểm trên.`,
     );
     setSeverity(AnnouncementSeverity.WARNING);
-    setAlsoNotifyBell(true);
-    setExpiresAtLocal(toLocalDatetimeInputValue(end));
   };
 
   const handleOpenConfirm = (e: React.FormEvent) => {
@@ -210,13 +187,9 @@ export default function AdminAnnouncementsPage() {
     }
     if (scheduleMode === "LATER") {
       if (!startsAtLocal || Number.isNaN(new Date(startsAtLocal).getTime())) {
-        toast.error("Vui lòng chọn thời điểm bắt đầu phát hợp lệ");
+        toast.error("Vui lòng chọn thời điểm bắt đầu gửi hợp lệ");
         return;
       }
-    }
-    if (!expiresAtLocal || Number.isNaN(new Date(expiresAtLocal).getTime())) {
-      toast.error("Vui lòng chọn thời điểm kết thúc hiển thị hợp lệ");
-      return;
     }
     const cleanUrl = actionUrl.trim();
     if (
@@ -233,7 +206,6 @@ export default function AdminAnnouncementsPage() {
     try {
       const startsAtIso =
         scheduleMode === "LATER" && startsAtLocal ? new Date(startsAtLocal).toISOString() : "";
-      const expiresAtIso = new Date(expiresAtLocal).toISOString();
 
       await createMutation.mutateAsync({
         title: title.trim(),
@@ -241,9 +213,7 @@ export default function AdminAnnouncementsPage() {
         actionUrl: actionUrl.trim(),
         severity,
         startsAt: startsAtIso,
-        expiresAt: expiresAtIso,
-        alsoNotifyBell,
-        isCritical: alsoNotifyBell ? isCritical : false,
+        isCritical,
       });
 
       setConfirmOpen(false);
@@ -252,11 +222,11 @@ export default function AdminAnnouncementsPage() {
       setActionUrl("");
       setIsCritical(false);
       setPage(1);
-      await Promise.all([refetch(), refetchActive()]);
+      await refetch();
       toast.success(
         scheduleMode === "NOW"
-          ? "Đã phát thông báo toàn hệ thống!"
-          : "Đã lên lịch thông báo thành công!",
+          ? "Đã gửi thông báo tới toàn bộ người dùng!"
+          : "Đã lên lịch gửi thông báo thành công!",
       );
     } catch (err: unknown) {
       toast.error((err as Error).message || "Không thể tạo thông báo");
@@ -268,29 +238,10 @@ export default function AdminAnnouncementsPage() {
     try {
       await cancelMutation.mutateAsync(cancelTarget.id);
       setCancelTarget(null);
-      refetch();
+      await refetch();
       toast.success("Đã huỷ thông báo đã lên lịch");
     } catch (err: unknown) {
       toast.error((err as Error).message || "Không thể huỷ thông báo");
-    }
-  };
-
-  const handleConfirmExpire = async () => {
-    if (!expireTarget) return;
-    const expiredId = expireTarget.id;
-    try {
-      await expireMutation.mutateAsync(expiredId);
-      setRecentlyExpiredIds((prev) => {
-        const next = new Set(prev);
-        next.add(expiredId);
-        return next;
-      });
-      setNowMs(Date.now());
-      setExpireTarget(null);
-      await Promise.all([refetch(), refetchActive()]);
-      toast.success("Đã gỡ banner khỏi toàn bộ trang");
-    } catch (err: unknown) {
-      toast.error((err as Error).message || "Không thể gỡ banner");
     }
   };
 
@@ -305,8 +256,8 @@ export default function AdminAnnouncementsPage() {
           <div className="space-y-1">
             <PageHeader.Title>Thông báo Toàn Hệ thống</PageHeader.Title>
             <PageHeader.Description>
-              Phát thông báo bảo trì, nâng cấp hoặc tin quan trọng tới toàn bộ người dùng qua Banner
-              đầu trang và Chuông thông báo.
+              Soạn và gửi thông báo bảo trì, nâng cấp hoặc tin quan trọng trực tiếp vào Chuông thông
+              báo của toàn bộ người dùng.
             </PageHeader.Description>
           </div>
           <PageHeader.Actions>
@@ -370,7 +321,7 @@ export default function AdminAnnouncementsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <fieldset>
                   <legend className="block text-sm font-medium text-foreground mb-1">
-                    Mức độ hiển thị
+                    Mức độ thông báo
                   </legend>
                   <div className="grid grid-cols-3 gap-2">
                     {[
@@ -411,27 +362,27 @@ export default function AdminAnnouncementsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <fieldset>
-                  <legend className="block text-sm font-medium text-foreground mb-1">
-                    Thời điểm phát
-                  </legend>
-                  <div className="flex gap-2 mb-2">
+              <fieldset className="pt-1">
+                <legend className="block text-sm font-medium text-foreground mb-1">
+                  Thời điểm gửi
+                </legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setScheduleMode("NOW")}
-                      className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border ${
                         scheduleMode === "NOW"
                           ? "bg-primary/15 text-primary border-primary/40"
                           : "bg-surface-container text-muted-foreground border-border"
                       }`}
                     >
-                      Phát ngay
+                      Gửi ngay
                     </button>
                     <button
                       type="button"
                       onClick={() => setScheduleMode("LATER")}
-                      className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border ${
                         scheduleMode === "LATER"
                           ? "bg-primary/15 text-primary border-primary/40"
                           : "bg-surface-container text-muted-foreground border-border"
@@ -443,84 +394,41 @@ export default function AdminAnnouncementsPage() {
                   {scheduleMode === "LATER" && (
                     <Input
                       id="ann-starts"
-                      aria-label="Thời gian bắt đầu phát"
+                      aria-label="Thời gian bắt đầu gửi"
                       type="datetime-local"
                       value={startsAtLocal}
                       onChange={(e) => setStartsAtLocal(e.target.value)}
                       required
                     />
                   )}
-                </fieldset>
-
-                <div>
-                  <label
-                    htmlFor="ann-expires"
-                    className="block text-sm font-medium text-foreground mb-1"
-                  >
-                    Hiển thị banner đến <span className="text-destructive">*</span>
-                  </label>
-                  <Input
-                    id="ann-expires"
-                    type="datetime-local"
-                    value={expiresAtLocal}
-                    onChange={(e) => setExpiresAtLocal(e.target.value)}
-                    required
-                  />
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    Sau thời điểm này banner sẽ tự động ẩn trên mọi trang.
-                  </p>
                 </div>
-              </div>
+              </fieldset>
 
-              <div className="space-y-2.5 pt-2 border-t border-border">
+              <div className="pt-2 border-t border-border">
                 <div className="flex items-start gap-3">
                   <input
-                    id="ann-notify-bell"
+                    id="ann-is-critical"
                     type="checkbox"
-                    checked={alsoNotifyBell}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setAlsoNotifyBell(checked);
-                      if (!checked) setIsCritical(false);
-                    }}
-                    className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
+                    checked={isCritical}
+                    onChange={(e) => setIsCritical(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-border text-destructive focus:ring-destructive cursor-pointer"
                   />
-                  <label htmlFor="ann-notify-bell" className="cursor-pointer select-none">
+                  <label htmlFor="ann-is-critical" className="cursor-pointer select-none">
                     <span className="block text-sm font-semibold text-foreground">
-                      Đồng thời gửi vào Chuông thông báo của toàn bộ người dùng
+                      Thông báo khẩn (bỏ qua cài đặt tắt thông báo của người dùng)
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Tạo thông báo trong Trung tâm thông báo để người dùng đọc lại sau.
+                      Chỉ bật cho các đợt bảo trì hoặc sự cố ảnh hưởng trực tiếp tới việc học.
                     </span>
                   </label>
                 </div>
-
-                {alsoNotifyBell && (
-                  <div className="flex items-start gap-3 pl-7">
-                    <input
-                      id="ann-is-critical"
-                      type="checkbox"
-                      checked={isCritical}
-                      onChange={(e) => setIsCritical(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-border text-destructive focus:ring-destructive cursor-pointer"
-                    />
-                    <label htmlFor="ann-is-critical" className="cursor-pointer select-none">
-                      <span className="block text-sm font-semibold text-foreground">
-                        Thông báo khẩn (bỏ qua cài đặt tắt thông báo của người dùng)
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        Chỉ bật cho các đợt bảo trì hoặc sự cố ảnh hưởng trực tiếp tới việc học.
-                      </span>
-                    </label>
-                  </div>
-                )}
               </div>
 
               <div className="flex justify-end pt-2">
                 <Button type="submit" disabled={createMutation.isPending}>
                   <Send className="w-4 h-4" aria-hidden="true" />
                   <span>
-                    {scheduleMode === "NOW" ? "Xem lại & Phát thông báo" : "Xem lại & Lên lịch"}
+                    {scheduleMode === "NOW" ? "Xem lại & Gửi thông báo" : "Xem lại & Lên lịch"}
                   </span>
                 </Button>
               </div>
@@ -533,53 +441,40 @@ export default function AdminAnnouncementsPage() {
 
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                1. Banner trên đầu mọi trang
+                Trong Chuông thông báo (/notifications)
               </p>
-              <div className="rounded-2xl overflow-hidden border border-border shadow-2xs">
-                <AnnouncementBannerStyle
-                  severity={severity}
-                  title={title.trim() || "Tiêu đề thông báo sẽ hiển thị tại đây"}
-                  content={
-                    content.trim() || "Nội dung mô tả ngắn gọn (ví dụ khung giờ bảo trì hệ thống)."
-                  }
-                  actionUrl={actionUrl.trim() || undefined}
-                />
-                <div className="bg-card px-4 py-5 text-xs text-muted-foreground text-center">
-                  Nội dung trang web bên dưới thanh banner…
+              <div className="p-4 rounded-2xl bg-card border border-border flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                      Thông báo hệ thống
+                    </span>
+                    <SeverityBadge severity={severity} />
+                    {isCritical && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
+                        Bắt buộc gửi
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-bold text-sm text-foreground mt-1.5 break-words">
+                    {title.trim() || "Tiêu đề thông báo sẽ hiển thị tại đây"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5 break-words whitespace-pre-line">
+                    {content.trim() ||
+                      "Nội dung chi tiết của thông báo (ví dụ khung giờ bảo trì, sự kiện hoặc cập nhật mới)…"}
+                  </p>
+                  {actionUrl.trim() && (
+                    <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                      <span>Xem chi tiết</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-
-            {alsoNotifyBell && (
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  2. Trong Chuông thông báo (/notifications)
-                </p>
-                <div className="p-4 rounded-2xl bg-card border border-border flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Bell className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                        Thông báo hệ thống
-                      </span>
-                      {isCritical && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
-                          Khẩn cấp
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-bold text-sm text-foreground mt-1">
-                      {title.trim() || "Tiêu đề thông báo"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5 break-words">
-                      {content.trim() || "Nội dung chi tiết của thông báo…"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
           </Surface>
         </div>
 
@@ -606,72 +501,50 @@ export default function AdminAnnouncementsPage() {
                 <div className="space-y-3">
                   {announcements.map((ann) => {
                     const canCancel = ann.status === AnnouncementStatus.SCHEDULED;
-                    const canExpire = isBannerStillActive(
-                      ann,
-                      activeIds,
-                      recentlyExpiredIds,
-                      nowMs,
-                    );
                     return (
                       <div
                         key={ann.id}
                         className="p-4 rounded-2xl bg-card border border-border space-y-3"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <SeverityBadge severity={ann.severity} />
+                            </div>
                             <p className="font-bold text-sm text-foreground break-words">
                               {ann.title}
                             </p>
                             {ann.content && (
-                              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                              <p className="text-xs text-muted-foreground line-clamp-2">
                                 {ann.content}
                               </p>
                             )}
                           </div>
-                          <StatusBadge status={ann.status} isBannerActive={canExpire} />
+                          <StatusBadge status={ann.status} />
                         </div>
 
                         <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground pt-2 border-t border-border/60">
-                          <div>Từ: {formatDateTime(ann.startsAt)}</div>
-                          <div>Đến: {formatDateTime(ann.expiresAt)}</div>
+                          <div>Thời gian gửi: {formatDateTime(ann.sentAt || ann.startsAt)}</div>
                           <div>
-                            Chuông:{" "}
-                            {ann.alsoNotifyBell ? (
-                              <span className="font-semibold text-foreground">
-                                {ann.recipientCount} người nhận
-                              </span>
-                            ) : (
-                              <span>Chỉ banner</span>
-                            )}
+                            Người nhận:{" "}
+                            <span className="font-semibold text-foreground">
+                              {ann.recipientCount} người nhận
+                            </span>
                           </div>
                         </div>
 
-                        {(canCancel || canExpire) && (
+                        {canCancel && (
                           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
-                            {canCancel && (
-                              <Button
-                                type="button"
-                                variant="outlined"
-                                size="sm"
-                                onClick={() => setCancelTarget(ann)}
-                                className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                              >
-                                <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Huỷ lịch</span>
-                              </Button>
-                            )}
-                            {canExpire && (
-                              <Button
-                                type="button"
-                                variant="outlined"
-                                size="sm"
-                                onClick={() => setExpireTarget(ann)}
-                                className="text-amber-700 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/10"
-                              >
-                                <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Gỡ banner</span>
-                              </Button>
-                            )}
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              size="sm"
+                              onClick={() => setCancelTarget(ann)}
+                              className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                            >
+                              <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Huỷ lịch</span>
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -683,21 +556,16 @@ export default function AdminAnnouncementsPage() {
                   <Table.Header>
                     <Table.Row>
                       <Table.Head>Thông báo</Table.Head>
+                      <Table.Head>Mức độ</Table.Head>
                       <Table.Head>Trạng thái</Table.Head>
-                      <Table.Head>Hiệu lực Banner</Table.Head>
-                      <Table.Head>Chuông</Table.Head>
+                      <Table.Head>Thời gian gửi</Table.Head>
+                      <Table.Head>Người nhận</Table.Head>
                       <Table.Head className="text-right">Thao tác</Table.Head>
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
                     {announcements.map((ann) => {
                       const canCancel = ann.status === AnnouncementStatus.SCHEDULED;
-                      const canExpire = isBannerStillActive(
-                        ann,
-                        activeIds,
-                        recentlyExpiredIds,
-                        nowMs,
-                      );
                       return (
                         <Table.Row key={ann.id} className="align-top">
                           <Table.Cell className="max-w-md">
@@ -709,23 +577,21 @@ export default function AdminAnnouncementsPage() {
                             )}
                           </Table.Cell>
                           <Table.Cell className="whitespace-nowrap">
-                            <StatusBadge status={ann.status} isBannerActive={canExpire} />
+                            <SeverityBadge severity={ann.severity} />
+                          </Table.Cell>
+                          <Table.Cell className="whitespace-nowrap">
+                            <StatusBadge status={ann.status} />
                           </Table.Cell>
                           <Table.Cell className="text-xs text-muted-foreground whitespace-nowrap">
-                            <div>Từ: {formatDateTime(ann.startsAt)}</div>
-                            <div>Đến: {formatDateTime(ann.expiresAt)}</div>
+                            {formatDateTime(ann.sentAt || ann.startsAt)}
                           </Table.Cell>
                           <Table.Cell className="text-xs whitespace-nowrap">
-                            {ann.alsoNotifyBell ? (
-                              <span className="font-semibold text-foreground">
-                                {ann.recipientCount} người nhận
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">Chỉ banner</span>
-                            )}
+                            <span className="font-semibold text-foreground">
+                              {ann.recipientCount} người nhận
+                            </span>
                           </Table.Cell>
                           <Table.Cell className="text-right whitespace-nowrap">
-                            {canCancel && (
+                            {canCancel ? (
                               <Button
                                 type="button"
                                 variant="outlined"
@@ -736,24 +602,8 @@ export default function AdminAnnouncementsPage() {
                                 <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Huỷ lịch</span>
                               </Button>
-                            )}
-                            {canExpire && (
-                              <Button
-                                type="button"
-                                variant="outlined"
-                                size="sm"
-                                onClick={() => setExpireTarget(ann)}
-                                className="text-amber-700 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/10"
-                              >
-                                <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Gỡ banner</span>
-                              </Button>
-                            )}
-                            {!canCancel && !canExpire && ann.status === AnnouncementStatus.SENT && (
-                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Đã gỡ banner</span>
-                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </Table.Cell>
                         </Table.Row>
@@ -809,12 +659,11 @@ export default function AdminAnnouncementsPage() {
             <Dialog.Icon className="bg-primary/10 text-primary">
               <Megaphone className="w-6 h-6" aria-hidden="true" />
             </Dialog.Icon>
-            <Dialog.Title>Xác nhận phát thông báo</Dialog.Title>
+            <Dialog.Title>Xác nhận gửi thông báo</Dialog.Title>
             <Dialog.Description>
               {scheduleMode === "NOW"
-                ? "Thông báo sẽ hiển thị ngay lập tức trên thanh Banner toàn hệ thống"
-                : `Thông báo sẽ tự động hiển thị vào lúc ${formatLocalInputPreview(startsAtLocal)}`}
-              {alsoNotifyBell ? " và được gửi tới Chuông thông báo của toàn bộ người dùng." : "."}
+                ? "Thông báo sẽ được gửi ngay lập tức tới Chuông thông báo của toàn bộ người dùng."
+                : `Thông báo sẽ tự động gửi tới Chuông thông báo của toàn bộ người dùng vào lúc ${formatLocalInputPreview(startsAtLocal)}.`}
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>
@@ -822,7 +671,7 @@ export default function AdminAnnouncementsPage() {
               Quay lại sửa
             </Button>
             <Button onClick={handleConfirmCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Đang xử lý…" : "Xác nhận phát"}
+              {createMutation.isPending ? "Đang xử lý…" : "Xác nhận gửi"}
             </Button>
           </Dialog.Footer>
         </Dialog.Content>
@@ -843,7 +692,7 @@ export default function AdminAnnouncementsPage() {
             <Dialog.Title>Huỷ thông báo đã lên lịch</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn huỷ thông báo &ldquo;{cancelTarget?.title}&rdquo;? Thông báo sẽ
-              không còn được hiển thị hay gửi tới người dùng.
+              không còn được gửi tới người dùng.
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>
@@ -857,35 +706,6 @@ export default function AdminAnnouncementsPage() {
               disabled={cancelMutation.isPending}
             >
               Huỷ thông báo
-            </Button>
-          </Dialog.Footer>
-        </Dialog.Content>
-      </Dialog>
-
-      {/* Confirm Early Banner Removal Dialog */}
-      <Dialog
-        open={!!expireTarget}
-        onOpenChange={(open) => {
-          if (!open) setExpireTarget(null);
-        }}
-      >
-        <Dialog.Content size="sm">
-          <Dialog.Header>
-            <Dialog.Icon className="bg-amber-500/15 text-amber-600">
-              <EyeOff className="w-6 h-6" aria-hidden="true" />
-            </Dialog.Icon>
-            <Dialog.Title>Gỡ banner khỏi toàn hệ thống</Dialog.Title>
-            <Dialog.Description>
-              Banner &ldquo;{expireTarget?.title}&rdquo; sẽ ẩn ngay lập tức trên mọi trang. Các
-              thông báo đã gửi vào chuông của người dùng vẫn được giữ trong lịch sử.
-            </Dialog.Description>
-          </Dialog.Header>
-          <Dialog.Footer>
-            <Button variant="text" onClick={() => setExpireTarget(null)}>
-              Đóng
-            </Button>
-            <Button onClick={handleConfirmExpire} disabled={expireMutation.isPending}>
-              {expireMutation.isPending ? "Đang gỡ…" : "Gỡ banner ngay"}
             </Button>
           </Dialog.Footer>
         </Dialog.Content>

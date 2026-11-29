@@ -47,8 +47,6 @@ class SystemAnnouncement(Entity):
     severity: AnnouncementSeverity
     status: AnnouncementStatus
     starts_at: datetime
-    expires_at: datetime
-    also_notify_bell: bool
     is_critical: bool
     created_by: str
     sent_at: datetime | None = None

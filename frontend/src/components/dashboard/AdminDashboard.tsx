@@ -18,7 +18,7 @@ import { useAdminCatalogStatsQuery } from "@/lib/queries/useCatalogQueries";
 import { useAdminCertificateStatsQuery } from "@/lib/queries/useCertificateQueries";
 import { useAdminIdentityStatsQuery } from "@/lib/queries/useIdentityQueries";
 import { useAdminLearningStatsQuery } from "@/lib/queries/useLearningQueries";
-import { useActiveAnnouncementsQuery } from "@/lib/queries/useNotificationQueries";
+import { useSystemAnnouncementsQuery } from "@/lib/queries/useNotificationQueries";
 import { usePartnersQuery } from "@/lib/queries/usePartnerQueries";
 import { useAdminPaymentStatsQuery } from "@/lib/queries/usePaymentQueries";
 import { AdminCourseQualityTable } from "./admin/AdminCourseQualityTable";
@@ -98,7 +98,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
     enabled: isAuthenticated && isSuperAdmin,
     staleTime: 60 * 1000,
   });
-  const activeAnnouncementsQuery = useActiveAnnouncementsQuery();
+  const announcementsQuery = useSystemAnnouncementsQuery(1, 1);
 
   const summaryQueries = [
     identityQuery,
@@ -172,8 +172,8 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             icon={Megaphone}
             iconClassName="bg-primary/10 text-primary"
             title="Thông Báo Hệ Thống"
-            description="Phát thông báo bảo trì tới toàn người dùng"
-            count={activeAnnouncementsQuery.data?.length}
+            description="Gửi thông báo tới toàn bộ người dùng"
+            count={announcementsQuery.data?.total}
           />
         </div>
 

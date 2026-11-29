@@ -85,28 +85,12 @@ class SystemAnnouncementRepository(ABC):
         pass
 
     @abstractmethod
-    async def list_active(
-        self, now: datetime, limit: int
-    ) -> Sequence[SystemAnnouncement]:
-        pass
-
-    @abstractmethod
     async def claim_due_for_dispatch(self, now: datetime) -> SystemAnnouncement | None:
-        """Atomically move one due, non-expired SCHEDULED row to SENDING."""
-
-    @abstractmethod
-    async def cancel_expired_scheduled(self, now: datetime) -> int:
-        """Mark SCHEDULED rows whose expires_at <= now as CANCELLED."""
+        """Atomically move one due SCHEDULED row to SENDING."""
 
     @abstractmethod
     async def cancel_scheduled(self, announcement_id: str) -> SystemAnnouncement | None:
         """Atomically transition SCHEDULED -> CANCELLED. Returns None if not matched."""
-
-    @abstractmethod
-    async def expire_active(
-        self, announcement_id: str, now: datetime
-    ) -> SystemAnnouncement | None:
-        """Atomically end banner display early (expires_at = now) for active SENT/SENDING rows."""
 
     @abstractmethod
     async def list_sending(self) -> Sequence[SystemAnnouncement]:

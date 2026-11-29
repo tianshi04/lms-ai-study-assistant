@@ -107,13 +107,11 @@ message SystemAnnouncement {
   AnnouncementSeverity severity = 5;
   AnnouncementStatus status = 6;
   string starts_at = 7;
-  string expires_at = 8;
-  bool also_notify_bell = 9;
-  bool is_critical = 10;
-  string created_by = 11;
-  string sent_at = 12;
-  int32 recipient_count = 13;
-  string created_at = 14;
+  bool is_critical = 8;
+  string created_by = 9;
+  string sent_at = 10;
+  int32 recipient_count = 11;
+  string created_at = 12;
 }
 
 message CreateSystemAnnouncementRequest {
@@ -123,10 +121,7 @@ message CreateSystemAnnouncementRequest {
   AnnouncementSeverity severity = 4;
   // ISO-8601. Empty = start immediately.
   string starts_at = 5;
-  // ISO-8601. Required.
-  string expires_at = 6;
-  bool also_notify_bell = 7;
-  bool is_critical = 8;
+  bool is_critical = 6;
 }
 
 message CreateSystemAnnouncementResponse {
@@ -149,20 +144,6 @@ message CancelSystemAnnouncementRequest {
 
 message CancelSystemAnnouncementResponse {
   SystemAnnouncement announcement = 1;
-}
-
-message ExpireSystemAnnouncementRequest {
-  string id = 1;
-}
-
-message ExpireSystemAnnouncementResponse {
-  SystemAnnouncement announcement = 1;
-}
-
-message GetActiveAnnouncementsRequest {}
-
-message GetActiveAnnouncementsResponse {
-  repeated SystemAnnouncement announcements = 1;
 }
 
 service NotificationService {
@@ -200,13 +181,5 @@ service NotificationService {
 
   rpc CancelSystemAnnouncement(CancelSystemAnnouncementRequest) returns (CancelSystemAnnouncementResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
-  }
-
-  rpc ExpireSystemAnnouncement(ExpireSystemAnnouncementRequest) returns (ExpireSystemAnnouncementResponse) {
-    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
-  }
-
-  rpc GetActiveAnnouncements(GetActiveAnnouncementsRequest) returns (GetActiveAnnouncementsResponse) {
-    option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
   }
 }

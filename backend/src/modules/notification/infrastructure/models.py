@@ -82,12 +82,6 @@ class SystemAnnouncementModel(Base):
     starts_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, index=True
-    )
-    also_notify_bell: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
     is_critical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_by: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(
