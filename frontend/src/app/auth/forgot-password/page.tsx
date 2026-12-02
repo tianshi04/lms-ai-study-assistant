@@ -77,17 +77,18 @@ function ForgotPasswordContent() {
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitResetOtpVerification = async (rawCode: string) => {
     const cleanEmail = otpEmail.trim();
-    if (otpCode.trim().length !== 6) {
+    const cleanCode = rawCode.replace(/\D/g, "").trim();
+    if (cleanCode.length !== 6) {
       setErrorMsg("Vui lòng nhập đủ 6 chữ số mã OTP.");
       return;
     }
+    if (otpVerifying) return;
     setErrorMsg("");
     setOtpVerifying(true);
     try {
-      const res = await verifyEmailOtpAction(cleanEmail, otpCode, "RESET_PASSWORD");
+      const res = await verifyEmailOtpAction(cleanEmail, cleanCode, "RESET_PASSWORD");
       if (res.success && "tempToken" in res && res.tempToken) {
         clearPendingGoogleVerification();
         setTempToken(res.tempToken);
@@ -103,6 +104,15 @@ function ForgotPasswordContent() {
     } finally {
       setOtpVerifying(false);
     }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpSent) {
+      await handleSendOtp();
+      return;
+    }
+    await submitResetOtpVerification(otpCode);
   };
 
   // Step 1 happens on /auth/google/callback; it hands the verified context back via sessionStorage.
@@ -200,8 +210,8 @@ function ForgotPasswordContent() {
             </span>
           </div>
 
-          {/* Error Alert */}
-          {errorMsg && (
+          {/* Error Alert (Step 2 or general) */}
+          {errorMsg && step === 2 && (
             <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium animate-in fade-in">
               {errorMsg}
             </div>
@@ -209,79 +219,124 @@ function ForgotPasswordContent() {
 
           {/* STEP 1: Email OTP or Google Verification */}
           {step === 1 && (
-            <div className="space-y-4 pt-2">
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <Input
-                  label="Email tài khoản"
-                  type="email"
-                  value={otpEmail}
-                  onChange={(e) => {
-                    setOtpEmail(e.target.value);
-                    if (errorMsg) setErrorMsg("");
-                  }}
-                  placeholder="name@example.com"
-                  autoComplete="email"
-                  startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
-                  disabled={otpSending || otpVerifying || isPending}
-                />
-
-                <Button
-                  type="button"
-                  variant={otpSent ? "outlined" : "filled"}
-                  onClick={handleSendOtp}
-                  disabled={otpSending || otpCooldown > 0 || !otpEmail.trim() || isPending}
-                  className="w-full"
-                  leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
-                >
-                  {otpSending
-                    ? "Đang gửi mã OTP…"
-                    : otpCooldown > 0
-                      ? `Gửi lại mã sau ${otpCooldown}s`
-                      : otpSent
-                        ? "Gửi lại mã OTP"
-                        : "Gửi mã xác thực OTP"}
-                </Button>
-
-                {otpSent && (
-                  <div className="space-y-4 pt-2 border-t border-border animate-in fade-in">
-                    <OTPField
-                      label="Nhập mã xác thực 6 chữ số"
-                      length={6}
-                      value={otpCode}
-                      onValueChange={(val) => {
-                        setOtpCode(val);
+            <div className="space-y-5 pt-2">
+              {!otpSent ? (
+                <>
+                  <form onSubmit={handleVerifyOtp} className="space-y-4">
+                    <Input
+                      label="Email tài khoản"
+                      type="email"
+                      value={otpEmail}
+                      onChange={(e) => {
+                        setOtpEmail(e.target.value);
                         if (errorMsg) setErrorMsg("");
                       }}
-                      disabled={otpVerifying}
-                      helperText="Mã có hiệu lực trong 10 phút."
+                      placeholder="name@gmail.com hoặc email trường .edu.vn"
+                      autoComplete="email"
+                      startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
+                      disabled={otpSending || isPending}
+                      error={errorMsg || undefined}
                     />
 
                     <Button
                       type="submit"
                       variant="filled"
-                      disabled={otpVerifying || otpCode.trim().length !== 6}
-                      className="w-full"
+                      disabled={otpSending || !otpEmail.trim() || isPending}
+                      className="w-full py-3"
+                      leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
                     >
-                      {otpVerifying ? "Đang xác minh OTP…" : "Xác nhận OTP & Đặt lại mật khẩu"}
+                      {otpSending ? "Đang gửi mã OTP…" : "Nhận mã khôi phục OTP qua Email"}
                     </Button>
+                  </form>
+
+                  <div className="relative flex items-center py-1">
+                    <div className="flex-grow border-t border-border" />
+                    <span className="shrink mx-3 text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+                      Hoặc
+                    </span>
+                    <div className="flex-grow border-t border-border" />
                   </div>
-                )}
-              </form>
 
-              <div className="relative flex items-center py-1">
-                <div className="flex-grow border-t border-border" />
-                <span className="shrink mx-3 text-xs uppercase font-medium text-muted-foreground">
-                  Hoặc
-                </span>
-                <div className="flex-grow border-t border-border" />
-              </div>
+                  <GoogleAuthButton
+                    intent="reset"
+                    disabled={isPending}
+                    text="Xác minh bằng Google để đổi MK"
+                    variant="outlined"
+                  />
+                </>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="space-y-5 animate-in fade-in">
+                  <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Mail aria-hidden="true" className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          Mã khôi phục gửi tới
+                        </p>
+                        <p className="text-sm font-semibold text-foreground truncate">{otpEmail}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpSent(false);
+                        setOtpCode("");
+                        setErrorMsg("");
+                      }}
+                      disabled={otpVerifying}
+                      className="text-xs font-semibold text-primary hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      Đổi email
+                    </button>
+                  </div>
 
-              <GoogleAuthButton
-                intent="reset"
-                disabled={isPending || otpVerifying}
-                text="Xác minh bằng Google để đổi MK"
-                variant="outlined"
-              />
+                  <OTPField
+                    label="Nhập mã xác thực 6 chữ số"
+                    length={6}
+                    autoFocusFirst
+                    value={otpCode}
+                    onValueChange={(val) => {
+                      setOtpCode(val);
+                      if (errorMsg) setErrorMsg("");
+                    }}
+                    onValueComplete={(val) => {
+                      void submitResetOtpVerification(val);
+                    }}
+                    disabled={otpVerifying}
+                    error={errorMsg || undefined}
+                    helperText="Bạn có thể gõ trực tiếp hoặc dán (Ctrl+V / Cmd+V) cả 6 chữ số từ email."
+                  />
+
+                  <Button
+                    type="submit"
+                    variant="filled"
+                    disabled={otpVerifying || otpCode.replace(/\D/g, "").length !== 6}
+                    className="w-full py-3"
+                  >
+                    {otpVerifying ? "Đang xác minh mã OTP…" : "Xác nhận OTP & Đặt lại mật khẩu"}
+                  </Button>
+
+                  <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                    <span>Chưa nhận được thư?</span>
+                    {otpCooldown > 0 ? (
+                      <span className="font-semibold tabular-nums text-foreground/80">
+                        Gửi lại sau {otpCooldown}s
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={otpSending || otpVerifying}
+                        className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        {otpSending ? "Đang gửi lại…" : "Gửi lại mã mới"}
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
