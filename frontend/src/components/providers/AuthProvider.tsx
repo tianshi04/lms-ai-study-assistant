@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { logoutAction } from "@/app/auth/actions";
+import { normalizeUserRole } from "@/lib/jwt";
 
 export interface UserAuth {
   userId: string | null;
@@ -90,10 +91,11 @@ export function AuthProvider({
   }, []);
 
   const isAuthenticated = Boolean(auth.userId || auth.userEmail);
+  const normalizedRole = auth.userRole ? normalizeUserRole(auth.userRole) : null;
   const isSuperAdmin = Boolean(
-    auth.userRole === "USER_ROLE_ADMIN" || auth.userRole === "USER_ROLE_SUPER_ADMIN",
+    normalizedRole === "USER_ROLE_ADMIN" || normalizedRole === "USER_ROLE_SUPER_ADMIN",
   );
-  const isInstructorOrAdmin = isSuperAdmin || auth.userRole === "USER_ROLE_INSTRUCTOR";
+  const isInstructorOrAdmin = isSuperAdmin || normalizedRole === "USER_ROLE_INSTRUCTOR";
   const isStaff = isInstructorOrAdmin;
 
   const contextValue = useMemo(

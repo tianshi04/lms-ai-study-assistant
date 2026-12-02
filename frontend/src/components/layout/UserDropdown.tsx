@@ -11,7 +11,6 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
-  Megaphone,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -23,6 +22,7 @@ import { Menu } from "@/components/ui/Menu";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
 import { getAvatarDataUri } from "@/lib/avatar";
 import { getRpcClient } from "@/lib/connect_client";
+import { normalizeUserRole } from "@/lib/jwt";
 import { useListUserPurchasesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
 import { computeSubscriptionStatus } from "@/lib/subscription";
 
@@ -68,9 +68,10 @@ export function UserDropdown() {
         .getUserProfile({})
         .then((res) => {
           if (!res.user) return;
-          const nextRole = String(res.user.role || userRole);
+          const nextRole = res.user.role ? normalizeUserRole(String(res.user.role)) : userRole;
+          const currentRole = userRole ? normalizeUserRole(String(userRole)) : null;
           const nextAvatar = res.user.avatarUrl || userAvatar || "";
-          if (nextRole !== String(userRole || "") || (!userAvatar && nextAvatar)) {
+          if (nextRole !== currentRole || (!userAvatar && nextAvatar)) {
             setAuth({
               userId: res.user.id || userId,
               userName: res.user.fullName || userName,
@@ -285,10 +286,6 @@ export function UserDropdown() {
             <Menu.Item render={<Link href="/admin/partners" />} className={itemClasses}>
               <Building2 aria-hidden="true" className={iconClasses} />
               <span>{"Quản trị Đối tác"}</span>
-            </Menu.Item>
-            <Menu.Item render={<Link href="/admin/announcements" />} className={itemClasses}>
-              <Megaphone aria-hidden="true" className={iconClasses} />
-              <span>{"Thông báo Hệ thống"}</span>
             </Menu.Item>
           </>
         )}
