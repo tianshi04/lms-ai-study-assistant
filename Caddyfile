@@ -22,6 +22,17 @@
 
 	# 3. Bộ kiểm soát tần suất truy cập tại tầng hạ tầng (Edge Rate Limiting - mholt/caddy-ratelimit)
 	rate_limit {
+		# Zone 0: Bảo vệ riêng các endpoint Email OTP chống spam / dò quét mã OTP (tối đa 5 req/phút/IP)
+		zone otp_zone {
+			match {
+				path /rpc/identity.v1.IdentityService/SendEmailOtp* /rpc/identity.v1.IdentityService/VerifyEmailOtp*
+			}
+			key {client_ip}
+			ipv6_prefix 64
+			events 5
+			window 1m
+		}
+
 		# Zone 1: Chống Brute-force & credential stuffing cho endpoint xác thực nhạy cảm (tối đa 20 req/phút/IP)
 		# Chỉ áp dụng cho Login/Register/OAuth/Verification, không ảnh hưởng các truy vấn quản trị của IdentityService
 		zone auth_zone {

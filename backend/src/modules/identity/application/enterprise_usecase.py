@@ -136,20 +136,21 @@ class EnterpriseLicenseUseCase:
             logger.info(
                 "User %s successfully assigned enterprise seat %s", user_id, clean_key
             )
+            partner_name = license_entity.partner_name
 
-            # Trigger domain event
-            await EventBus.publish(
-                EnterpriseSeatAssignedDomainEvent(
-                    user_id=user_id,
-                    partner_name=license_entity.partner_name,
-                    seat_key=clean_key,
-                )
+        # Trigger domain event AFTER DB transaction commit
+        await EventBus.publish(
+            EnterpriseSeatAssignedDomainEvent(
+                user_id=user_id,
+                partner_name=partner_name,
+                seat_key=clean_key,
             )
+        )
 
-            return (
-                True,
-                f"Kích hoạt thành công suất học từ đối tác {license_entity.partner_name}!",
-            )
+        return (
+            True,
+            f"Kích hoạt thành công suất học từ đối tác {partner_name}!",
+        )
 
     async def list_enterprise_seats(
         self,

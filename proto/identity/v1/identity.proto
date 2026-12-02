@@ -326,6 +326,59 @@ message CompleteResetPasswordResponse {
   User user = 3;
 }
 
+enum EmailOtpPurpose {
+  EMAIL_OTP_PURPOSE_UNSPECIFIED = 0;
+  EMAIL_OTP_PURPOSE_REGISTER = 1;
+  EMAIL_OTP_PURPOSE_RESET_PASSWORD = 2;
+}
+
+message SendEmailOtpRequest {
+  string email = 1;
+  EmailOtpPurpose purpose = 2;
+}
+
+message SendEmailOtpResponse {
+  bool success = 1;
+  string message = 2;
+  int32 expires_in_seconds = 3;
+  int32 resend_cooldown_seconds = 4;
+}
+
+message VerifyEmailOtpRequest {
+  string email = 1;
+  string otp_code = 2;
+  EmailOtpPurpose purpose = 3;
+}
+
+message VerifyEmailOtpResponse {
+  string temp_token = 1;
+  string email = 2;
+  string full_name = 3;
+}
+
+message CompleteEmailRegistrationRequest {
+  string temp_token = 1;
+  string password = 2;
+  string full_name = 3;
+  UserRole role = 4;
+}
+
+message CompleteEmailRegistrationResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  User user = 3;
+}
+
+message ResendInvitationRequest {
+  string invitation_id = 1;
+}
+
+message ResendInvitationResponse {
+  Invitation invitation = 1;
+  bool success = 2;
+  string message = 3;
+}
+
 message GetAdminIdentityStatsRequest {}
 
 message GetAdminIdentityStatsResponse {
@@ -356,6 +409,15 @@ service IdentityService {
     option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
   }
   rpc CompleteResetPassword(CompleteResetPasswordRequest) returns (CompleteResetPasswordResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
+  }
+  rpc SendEmailOtp(SendEmailOtpRequest) returns (SendEmailOtpResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
+  }
+  rpc VerifyEmailOtp(VerifyEmailOtpRequest) returns (VerifyEmailOtpResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
+  }
+  rpc CompleteEmailRegistration(CompleteEmailRegistrationRequest) returns (CompleteEmailRegistrationResponse) {
     option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
   }
   rpc GetUserProfile(GetUserProfileRequest) returns (GetUserProfileResponse) {
@@ -432,6 +494,9 @@ service IdentityService {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc CancelInvitation(CancelInvitationRequest) returns (CancelInvitationResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc ResendInvitation(ResendInvitationRequest) returns (ResendInvitationResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
 }

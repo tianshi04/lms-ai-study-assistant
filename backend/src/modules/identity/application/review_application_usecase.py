@@ -32,6 +32,7 @@ class ReviewInstructorApplicationUseCase:
         application_id: str,
         approve: bool,
         rejection_reason: str = "",
+        defer_events: bool = False,
     ) -> InstructorApplication:
         application = await self._application_repo.get_by_id(application_id)
         if not application:
@@ -70,15 +71,15 @@ class ReviewInstructorApplicationUseCase:
 
         saved_app = await self._application_repo.save(application)
 
-        # Trigger domain event
-        await EventBus.publish(
-            InstructorApplicationReviewedDomainEvent(
-                application_id=saved_app.id,
-                user_id=saved_app.user_id,
-                is_approved=approve,
-                status=saved_app.status.value,
-                reviewer_notes=saved_app.rejection_reason,
+        if not defer_events:
+            await EventBus.publish(
+                InstructorApplicationReviewedDomainEvent(
+                    application_id=saved_app.id,
+                    user_id=saved_app.user_id,
+                    is_approved=approve,
+                    status=saved_app.status.value,
+                    reviewer_notes=saved_app.rejection_reason,
+                )
             )
-        )
 
         return saved_app

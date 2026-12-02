@@ -4,8 +4,10 @@ from typing import Any
 
 from src.modules.identity.domain import (
     AdminIdentityStats,
+    ApplicationStatus,
     IIdentityRepository,
     InstructorApplication,
+    InstructorApplicationReviewedDomainEvent,
     User,
 )
 from src.modules.identity.infrastructure import repository as repo_module
@@ -14,6 +16,7 @@ from src.shared.auth import (
 )
 from src.shared.domain import ADMIN_REQUIRED_MESSAGE
 from src.shared.infrastructure import database
+from src.shared.infrastructure.event_bus import EventBus
 
 from .review_application_usecase import ReviewInstructorApplicationUseCase
 from .submit_application_usecase import SubmitInstructorApplicationUseCase
@@ -115,11 +118,23 @@ class UserProfileUseCase:
             use_case = ReviewInstructorApplicationUseCase(
                 app_repo, identity_repo, org_repo
             )
-            return await use_case.execute(
+            saved_app = await use_case.execute(
                 application_id=application_id,
                 approve=approve,
                 rejection_reason=rejection_reason,
+                defer_events=True,
             )
+
+        await EventBus.publish(
+            InstructorApplicationReviewedDomainEvent(
+                application_id=saved_app.id,
+                user_id=saved_app.user_id,
+                is_approved=saved_app.status == ApplicationStatus.APPROVED,
+                status=saved_app.status.value,
+                reviewer_notes=saved_app.rejection_reason,
+            )
+        )
+        return saved_app
 
     async def get_admin_identity_stats(
         self, current_user: CurrentUser

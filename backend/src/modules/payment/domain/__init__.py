@@ -24,6 +24,7 @@ from .entities import (
     UserSubscription,
     safe_enum_parse,
 )
+from .events import PaymentCompletedDomainEvent
 from .repositories import IPaymentRepository
 
 Subscription = UserSubscription
@@ -43,6 +44,7 @@ __all__ = [
     "AdminPaymentTrendPoint",
     "CoursePurchase",
     "IPaymentRepository",
+    "PaymentCompletedDomainEvent",
     "PaymentOrder",
     "PaymentOrderStatus",
     "PaymentTargetType",

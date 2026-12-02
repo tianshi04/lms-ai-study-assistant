@@ -189,16 +189,22 @@ function AcceptInvitationContent() {
                     lời mời này.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <Button variant="outlined">
-                      <Link href={`/login?redirect=/invitations/${token}`}>Đăng nhập</Link>
+                    <Button
+                      variant="outlined"
+                      render={<Link href={`/auth/login?redirect=/invitations/${token}`} />}
+                    >
+                      Đăng nhập
                     </Button>
-                    <Button variant="filled">
-                      <Link
-                        href={`/register?email=${encodeURIComponent(invitation.inviteeEmail)}&invite_token=${token}`}
-                      >
-                        <span>Đăng ký</span>{" "}
-                        <ArrowRight className="w-4 h-4 ml-1" aria-hidden="true" />
-                      </Link>
+                    <Button
+                      variant="filled"
+                      render={
+                        <Link
+                          href={`/auth/register?email=${encodeURIComponent(invitation.inviteeEmail)}&redirect=/invitations/${token}`}
+                        />
+                      }
+                    >
+                      <span>Đăng ký</span>
+                      <ArrowRight className="w-4 h-4 ml-1" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

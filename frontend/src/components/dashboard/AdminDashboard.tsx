@@ -7,6 +7,7 @@ import {
   CircleDollarSign,
   Clock,
   List,
+  Mail,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -120,7 +121,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
 
       <main className="relative max-w-7xl mx-auto px-6 py-8 space-y-8">
         {/* Quick Admin Operations Navigation Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <QuickAction
             href="/admin/applications"
             icon={CheckCircle2}
@@ -163,6 +164,13 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             title="Quản Trị Đối Tác"
             description="Trường đại học và doanh nghiệp"
             count={partnersQuery.data?.length}
+          />
+          <QuickAction
+            href="/admin/emails"
+            icon={Mail}
+            iconClassName="bg-primary/10 text-primary"
+            title="Hệ Thống Email"
+            description="Hàng đợi Outbox, SMTP & gửi thông báo"
           />
         </div>
 

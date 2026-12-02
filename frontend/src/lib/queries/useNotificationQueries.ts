@@ -12,6 +12,12 @@ import {
   type NotificationItem,
   type NotificationCategory,
   type NotificationPreferences,
+  type EmailDeliveryStatus,
+  type GetAdminEmailOverviewResponse,
+  type ListAdminEmailOutboxResponse,
+  type RetryAdminEmailResponse,
+  type SendAdminTestEmailResponse,
+  type ComposeAdminEmailResponse,
 } from "@/gen/notification/v1/notification_pb";
 
 /**
@@ -163,6 +169,129 @@ export function useUpdateNotificationPreferencesMutation(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notificationPreferences"] });
+    },
+    ...options,
+  });
+}
+
+export function useAdminEmailOverviewQuery(
+  options?: Partial<UseQueryOptions<GetAdminEmailOverviewResponse>>,
+) {
+  const { userId, isAuthenticated } = useAuth();
+  return useQuery<GetAdminEmailOverviewResponse>({
+    queryKey: ["adminEmailOverview", userId],
+    queryFn: async () => {
+      const client = getRpcClient(NotificationService);
+      return client.getAdminEmailOverview({});
+    },
+    enabled: isAuthenticated && !!userId,
+    refetchInterval: 15000,
+    ...options,
+  });
+}
+
+export function useAdminEmailOutboxQuery(
+  params: {
+    statusFilter: EmailDeliveryStatus;
+    searchQuery: string;
+    page: number;
+    pageSize: number;
+  },
+  options?: Partial<UseQueryOptions<ListAdminEmailOutboxResponse>>,
+) {
+  const { userId, isAuthenticated } = useAuth();
+  return useQuery<ListAdminEmailOutboxResponse>({
+    queryKey: [
+      "adminEmailOutbox",
+      userId,
+      params.statusFilter,
+      params.searchQuery,
+      params.page,
+      params.pageSize,
+    ],
+    queryFn: async () => {
+      const client = getRpcClient(NotificationService);
+      return client.listAdminEmailOutbox({
+        statusFilter: params.statusFilter,
+        searchQuery: params.searchQuery,
+        page: params.page,
+        pageSize: params.pageSize,
+      });
+    },
+    enabled: isAuthenticated && !!userId,
+    refetchInterval: 15000,
+    ...options,
+  });
+}
+
+export function useRetryAdminEmailMutation(
+  options?: Partial<UseMutationOptions<RetryAdminEmailResponse, Error, { emailId: string }>>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<RetryAdminEmailResponse, Error, { emailId: string }>({
+    mutationFn: async ({ emailId }) => {
+      const client = getRpcClient(NotificationService);
+      return client.retryAdminEmail({ emailId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
+    },
+    ...options,
+  });
+}
+
+export function useSendAdminTestEmailMutation(
+  options?: Partial<
+    UseMutationOptions<SendAdminTestEmailResponse, Error, { recipientEmail: string }>
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<SendAdminTestEmailResponse, Error, { recipientEmail: string }>({
+    mutationFn: async ({ recipientEmail }) => {
+      const client = getRpcClient(NotificationService);
+      return client.sendAdminTestEmail({ recipientEmail });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
+    },
+    ...options,
+  });
+}
+
+export function useComposeAdminEmailMutation(
+  options?: Partial<
+    UseMutationOptions<
+      ComposeAdminEmailResponse,
+      Error,
+      {
+        recipientEmails: string[];
+        targetAudience: string;
+        subject: string;
+        content: string;
+        actionLabel?: string;
+        actionUrl?: string;
+      }
+    >
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) => {
+      const client = getRpcClient(NotificationService);
+      return client.composeAdminEmail({
+        recipientEmails: input.recipientEmails,
+        targetAudience: input.targetAudience,
+        subject: input.subject,
+        content: input.content,
+        actionLabel: input.actionLabel ?? "",
+        actionUrl: input.actionUrl ?? "",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
+      queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
     },
     ...options,
   });

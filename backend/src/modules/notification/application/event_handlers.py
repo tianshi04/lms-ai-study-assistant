@@ -1,4 +1,8 @@
 import logging
+from collections.abc import Sequence
+from datetime import UTC, datetime
+
+from uuid6 import uuid7
 
 from src.modules.assessment.domain import (
     LabSubmittedDomainEvent,
@@ -16,17 +20,194 @@ from src.modules.certificate.domain import (
 )
 from src.modules.forum.domain import ForumReplyCreatedDomainEvent
 from src.modules.identity.domain import (
+    DEFAULT_INVITATION_EXPIRATION_DAYS,
+    EmailOtpRequestedDomainEvent,
     EnterpriseSeatAssignedDomainEvent,
     InstructorApplicationReviewedDomainEvent,
     InvitationSentDomainEvent,
     UserRegisteredDomainEvent,
 )
-from src.modules.notification.domain import NotificationCategory
+from src.modules.identity.infrastructure.repository import IdentityRepository
+from src.modules.notification.domain import (
+    EMAIL_SUBJECT_MAX_LENGTH,
+    FORUM_EMAIL_BUCKET_SECONDS,
+    EmailCategory,
+    EmailDeliveryStatus,
+    EmailOutbox,
+    NotificationCategory,
+    NotificationPreferences,
+)
+from src.modules.notification.infrastructure.email_templates import (
+    render_certificate_email,
+    render_invitation_email,
+    render_notification_email,
+    render_otp_email,
+    render_payment_receipt_email,
+)
+from src.modules.notification.infrastructure.repository import (
+    PostgresNotificationPreferenceRepository,
+)
+from src.modules.payment.domain import PaymentCompletedDomainEvent
+from src.shared.config import settings
+from src.shared.infrastructure.database import async_session_scope
 from src.shared.infrastructure.event_bus import EventBus
 
+from .email_outbox_usecase import EmailOutboxUseCase
 from .notification_usecase import NotificationUseCase
 
 logger = logging.getLogger(__name__)
+
+
+def _frontend_base() -> str:
+    return str(settings.FRONTEND_URL or "http://localhost:3000").rstrip("/")
+
+
+def _public_url(path: str) -> str:
+    if not path:
+        return ""
+    if path.startswith(("https://", "http://")):
+        return path
+    clean = path if path.startswith("/") else f"/{path}"
+    return f"{_frontend_base()}{clean}"
+
+
+def _unsubscribe_url() -> str:
+    return f"{_frontend_base()}/notifications"
+
+
+def _brand_name() -> str:
+    return settings.EMAIL_FROM_NAME or "LMS AI Platform"
+
+
+def _format_currency(amount: float, currency: str) -> str:
+    cur = (currency or "VND").upper()
+    if cur == "VND":
+        return f"{round(amount):,} ₫".replace(",", ".")
+    return f"{amount:,.2f} {cur}"
+
+
+def _format_invitation_labels(invitation_type: str, role: str) -> tuple[str, str]:
+    inv_type_upper = (invitation_type or "").upper()
+    if "COURSE" in inv_type_upper or "CO_INSTRUCTOR" in inv_type_upper:
+        type_label = "Giảng dạy Khóa học"
+    elif "ENTERPRISE" in inv_type_upper or "SEAT" in inv_type_upper:
+        type_label = "Suất học Doanh nghiệp"
+    else:
+        type_label = "Tổ chức Đối tác"
+
+    role_map = {
+        "INSTRUCTOR": "Giảng viên",
+        "CO_INSTRUCTOR": "Đồng giảng viên",
+        "TA": "Trợ giảng (TA)",
+        "MEMBER": "Thành viên",
+        "OWNER": "Chủ sở hữu",
+    }
+    clean_role = (role or "MEMBER").strip().upper()
+    role_label = role_map.get(clean_role, role or "Thành viên")
+    return type_label, role_label
+
+
+async def _load_users_and_prefs(
+    user_ids: Sequence[str],
+) -> tuple[dict[str, tuple[str, str]], dict[str, NotificationPreferences]]:
+    unique_ids = list({uid for uid in user_ids if uid})
+    if not unique_ids:
+        return {}, {}
+    async with async_session_scope() as session:
+        id_repo = IdentityRepository(session)
+        pref_repo = PostgresNotificationPreferenceRepository(session)
+        users_map = await id_repo.get_users_by_ids(unique_ids)
+        prefs_map = await pref_repo.get_by_user_ids(unique_ids)
+    contact_map = {
+        uid: (u.email, u.full_name)
+        for uid, u in users_map.items()
+        if getattr(u, "email", "")
+    }
+    return contact_map, prefs_map
+
+
+async def _enqueue_preference_gated_emails(
+    *,
+    user_ids: Sequence[str],
+    category: NotificationCategory,
+    email_category: EmailCategory,
+    subject: str,
+    heading: str,
+    content: str,
+    badge_label: str,
+    header_subtitle: str,
+    action_label: str = "",
+    action_path: str = "",
+    idempotency_prefix: str = "",
+) -> None:
+    contacts, prefs_map = await _load_users_and_prefs(user_ids)
+    if not contacts:
+        return
+
+    now = datetime.now(UTC)
+    action_url = _public_url(action_path)
+    unsub_url = _unsubscribe_url()
+    brand = _brand_name()
+    items: list[EmailOutbox] = []
+
+    for uid, (email_addr, full_name) in contacts.items():
+        prefs = prefs_map.get(uid) or NotificationPreferences(user_id=uid)
+        if not prefs.allows_email(category):
+            continue
+        rendered = render_notification_email(
+            subject=f"[{brand}] {subject}",
+            heading=heading,
+            content=content,
+            recipient_name=full_name,
+            badge_label=badge_label,
+            header_subtitle=header_subtitle,
+            action_label=action_label,
+            action_url=action_url,
+            unsubscribe_url=unsub_url,
+            brand_name=brand,
+        )
+        idem_key = f"{idempotency_prefix}:{uid}" if idempotency_prefix else None
+        items.append(
+            EmailOutbox(
+                id=f"mail_{uuid7().hex}",
+                recipient_email=email_addr,
+                recipient_name=(full_name or "")[:255],
+                subject=rendered.subject[:EMAIL_SUBJECT_MAX_LENGTH],
+                html_body=rendered.html_body,
+                text_body=rendered.text_body,
+                category=email_category,
+                status=EmailDeliveryStatus.PENDING,
+                idempotency_key=idem_key,
+                unsubscribe_url=unsub_url,
+                next_attempt_at=now,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+
+    if items:
+        await EmailOutboxUseCase().enqueue_batch_emails(items)
+
+
+async def handle_email_otp_requested(event: EmailOtpRequestedDomainEvent) -> None:
+    if not event.email or not event.otp_code:
+        return
+    purpose_label = (
+        "Đăng ký tài khoản mới" if event.purpose == "REGISTER" else "Đặt lại mật khẩu"
+    )
+    rendered = render_otp_email(
+        otp_code=event.otp_code,
+        purpose_label=purpose_label,
+        expires_minutes=event.expires_minutes or 10,
+        brand_name=_brand_name(),
+    )
+    await EmailOutboxUseCase().enqueue_email(
+        recipient_email=event.email,
+        subject=rendered.subject,
+        html_body=rendered.html_body,
+        text_body=rendered.text_body,
+        category=EmailCategory.TRANSACTIONAL,
+    )
 
 
 async def handle_quiz_submitted(event: QuizSubmittedDomainEvent) -> None:
@@ -69,18 +250,32 @@ async def handle_peer_assignment_graded(
     if not event.user_id:
         return
     status_str = "ĐẠT" if event.passed else "CHƯA ĐẠT"
-    action_url = (
+    action_path = (
         f"/learn/{event.course_id}?itemId={event.item_id}"
         if event.course_id and event.item_id
         else ""
     )
+    title = f"Bài tập đã được chấm điểm: {event.final_score:.1f}/100 ({status_str})"
+    content = f"Giảng viên/Trợ giảng đã hoàn tất chấm điểm bài nộp của bạn với kết quả {event.final_score:.1f}/100."
     notif_uc = NotificationUseCase()
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.ACADEMIC,
-        title=f"Bài tập đã được chấm điểm: {event.final_score:.1f}/100 ({status_str})",
-        content=f"Giảng viên/Trợ giảng đã hoàn tất chấm điểm bài nộp của bạn với kết quả {event.final_score:.1f}/100.",
-        action_url=action_url,
+        title=title,
+        content=content,
+        action_url=action_path,
+    )
+    await _enqueue_preference_gated_emails(
+        user_ids=[event.user_id],
+        category=NotificationCategory.ACADEMIC,
+        email_category=EmailCategory.ACADEMIC,
+        subject=title,
+        heading=title,
+        content=content,
+        badge_label="Kết quả chấm điểm",
+        header_subtitle="Đánh giá Học tập",
+        action_label="Xem bài nộp & nhận xét",
+        action_path=action_path,
     )
 
 
@@ -119,13 +314,30 @@ async def handle_course_announcement_created(
         if len(event.content) > 100
         else f"{event.title}: {event.content}"
     )
+    action_path = f"/learn/{event.course_id}" if event.course_id else ""
     notif_uc = NotificationUseCase()
     await notif_uc.send_batch_notifications(
         recipient_ids=event.student_ids,
         category=NotificationCategory.ANNOUNCEMENT,
         title=title_prefix,
         content=content_snippet,
-        action_url=f"/learn/{event.course_id}" if event.course_id else "",
+        action_url=action_path,
+    )
+    full_content = f"{event.title}\n\n{event.content}" if event.title else event.content
+    await _enqueue_preference_gated_emails(
+        user_ids=event.student_ids,
+        category=NotificationCategory.ANNOUNCEMENT,
+        email_category=EmailCategory.ANNOUNCEMENT,
+        subject=title_prefix,
+        heading=event.title or title_prefix,
+        content=full_content,
+        badge_label="Thông báo khóa học",
+        header_subtitle="Tin tức từ Giảng viên",
+        action_label="Vào khóa học",
+        action_path=action_path,
+        idempotency_prefix=(
+            f"course_ann:{event.announcement_id}" if event.announcement_id else ""
+        ),
     )
 
 
@@ -135,13 +347,26 @@ async def handle_student_reminder_sent(
     if not event.student_ids:
         return
     title = (event.title or "").strip() or "Nhắc nhở học tập từ Giảng viên"
+    action_path = f"/learn/{event.course_id}" if event.course_id else ""
     notif_uc = NotificationUseCase()
     await notif_uc.send_batch_notifications(
         recipient_ids=event.student_ids,
         category=NotificationCategory.ACADEMIC,
         title=title,
         content=event.content,
-        action_url=f"/learn/{event.course_id}" if event.course_id else "",
+        action_url=action_path,
+    )
+    await _enqueue_preference_gated_emails(
+        user_ids=event.student_ids,
+        category=NotificationCategory.ACADEMIC,
+        email_category=EmailCategory.ACADEMIC,
+        subject=title,
+        heading=title,
+        content=event.content,
+        badge_label="Nhắc nhở học tập",
+        header_subtitle="Đồng hành cùng tiến độ học",
+        action_label="Tiếp tục học ngay",
+        action_path=action_path,
     )
 
 
@@ -150,27 +375,133 @@ async def handle_financial_aid_reviewed(
 ) -> None:
     is_approved = event.is_approved or (event.status.upper() == "APPROVED")
     status_str = "chấp thuận" if is_approved else "chưa được duyệt"
+    title = f"Đơn Hỗ trợ Tài chính đã được {status_str}"
+    content = (
+        event.notes
+        or "Đơn nộp học bổng cho khóa học của bạn đã được quản trị viên xem xét."
+    )
+    action_path = f"/learn/{event.course_id}" if event.course_id else ""
     notif_uc = NotificationUseCase()
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.ACADEMIC,
-        title=f"Đơn Hỗ trợ Tài chính đã được {status_str}",
-        content=event.notes
-        or "Đơn nộp học bổng cho khóa học của bạn đã được quản trị viên xem xét.",
-        action_url=f"/learn/{event.course_id}" if event.course_id else "",
+        title=title,
+        content=content,
+        action_url=action_path,
     )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] {title}",
+            heading=title,
+            content=content,
+            recipient_name=full_name,
+            badge_label="Hỗ trợ Tài chính",
+            header_subtitle="Kết quả xét duyệt học bổng",
+            action_label="Xem khóa học" if action_path else "",
+            action_url=_public_url(action_path),
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=(
+                f"financial_aid:{event.application_id}"
+                if event.application_id
+                else None
+            ),
+        )
 
 
 async def handle_certificate_issued(event: CertificateIssuedDomainEvent) -> None:
     notif_uc = NotificationUseCase()
     course_title_text = f' "{event.course_title}"' if event.course_title else ""
+    verify_path = f"/verify/{event.certificate_id}"
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.ACADEMIC,
         title="Chúc mừng! Chứng chỉ xác minh của bạn đã được cấp",
         content=f"Bạn đã hoàn thành 100% khóa học{course_title_text}. Bấm để xem và chia sẻ chứng chỉ.",
-        action_url=f"/verify/{event.certificate_id}",
+        action_url=verify_path,
     )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        verify_base = str(
+            getattr(settings, "CERTIFICATE_VERIFY_BASE_URL", "") or _frontend_base()
+        ).rstrip("/")
+        verify_url = f"{verify_base}{verify_path}"
+        pdf_url = _public_url(
+            f"/api/v1/certificates/{event.certificate_id}/pdf?download=1"
+        )
+        rendered = render_certificate_email(
+            recipient_name=full_name,
+            course_title=event.course_title,
+            certificate_code=event.certificate_code or event.certificate_id,
+            verify_url=verify_url,
+            pdf_url=pdf_url,
+            brand_name=_brand_name(),
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=f"cert_issued:{event.certificate_id}",
+        )
+
+
+async def handle_payment_completed(event: PaymentCompletedDomainEvent) -> None:
+    if not event.user_id:
+        return
+    amount_str = _format_currency(event.amount, event.currency)
+    action_path = (
+        f"/learn/{event.target_id}"
+        if "COURSE" in (event.target_type or "").upper() and event.target_id
+        else "/courses"
+    )
+    item_title = event.item_title or "Khóa học trực tuyến"
+    notif_uc = NotificationUseCase()
+    await notif_uc.send_notification(
+        recipient_id=event.user_id,
+        category=NotificationCategory.SYSTEM,
+        title=f"Thanh toán thành công: {item_title}",
+        content=f"Giao dịch #{event.transaction_ref or event.order_id} ({amount_str}) đã được xác nhận.",
+        action_url=action_path,
+    )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        paid_at_display = datetime.now(UTC).strftime("%d/%m/%Y %H:%M UTC")
+        rendered = render_payment_receipt_email(
+            recipient_name=full_name,
+            order_ref=event.transaction_ref or event.order_id,
+            item_title=item_title,
+            amount_formatted=amount_str,
+            paid_at_display=paid_at_display,
+            action_url=_public_url(action_path),
+            brand_name=_brand_name(),
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=f"payment_receipt:{event.order_id}",
+        )
 
 
 async def handle_instructor_application_reviewed(
@@ -179,53 +510,132 @@ async def handle_instructor_application_reviewed(
     is_approved = event.is_approved or (event.status.upper() == "APPROVED")
     notif_uc = NotificationUseCase()
     if is_approved:
-        await notif_uc.send_notification(
-            recipient_id=event.user_id,
-            category=NotificationCategory.SYSTEM,
-            title="Đơn đăng ký Giảng viên đã được phê duyệt",
-            content="Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network.",
-            action_url="/instructor/courses",
-        )
+        title = "Đơn đăng ký Giảng viên đã được phê duyệt"
+        content = "Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network."
+        action_path = "/instructor/courses"
     else:
         reason = (
             event.reviewer_notes
             or "Hồ sơ chưa đáp ứng tiêu chuẩn thẩm định năng lực giảng dạy."
         )
-        await notif_uc.send_notification(
-            recipient_id=event.user_id,
-            category=NotificationCategory.SYSTEM,
-            title="Đơn đăng ký Giảng viên chưa được chấp thuận",
-            content=f"Lý do: {reason}",
-            action_url="/become-an-instructor",
+        title = "Đơn đăng ký Giảng viên chưa được chấp thuận"
+        content = f"Lý do: {reason}"
+        action_path = "/become-an-instructor"
+
+    await notif_uc.send_notification(
+        recipient_id=event.user_id,
+        category=NotificationCategory.SYSTEM,
+        title=title,
+        content=content,
+        action_url=action_path,
+    )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] {title}",
+            heading=title,
+            content=content,
+            recipient_name=full_name,
+            badge_label="Hồ sơ Giảng viên",
+            header_subtitle="Thẩm định Năng lực Giảng dạy",
+            action_label="Mở Bàn làm việc Giảng viên"
+            if is_approved
+            else "Xem lại hồ sơ",
+            action_url=_public_url(action_path),
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=(
+                f"instructor_app:{event.application_id}"
+                if event.application_id
+                else None
+            ),
         )
 
 
 async def handle_invitation_sent(event: InvitationSentDomainEvent) -> None:
-    if not event.invitee_id:
-        return
-    notif_uc = NotificationUseCase()
     role = event.role or "MEMBER"
     target = event.target_name or "không gian làm việc"
     inviter = event.inviter_name or "Quản trị viên"
-    await notif_uc.send_notification(
-        recipient_id=event.invitee_id,
-        category=NotificationCategory.SYSTEM,
-        title=f"Lời mời tham gia {target}",
-        content=f"{inviter} đã mời bạn tham gia {target} với vai trò {role}.",
-        action_url=f"/invitations/{event.raw_token}" if event.raw_token else "",
-        actor_avatar_url=event.actor_avatar_url,
-    )
+    accept_path = f"/invitations/{event.raw_token}" if event.raw_token else ""
+
+    if event.invitee_id:
+        notif_uc = NotificationUseCase()
+        await notif_uc.send_notification(
+            recipient_id=event.invitee_id,
+            category=NotificationCategory.SYSTEM,
+            title=f"Lời mời tham gia {target}",
+            content=f"{inviter} đã mời bạn tham gia {target} với vai trò {role}.",
+            action_url=accept_path,
+            actor_avatar_url=event.actor_avatar_url,
+        )
+
+    if event.email and accept_path:
+        type_label, role_label = _format_invitation_labels(event.invitation_type, role)
+        rendered = render_invitation_email(
+            inviter_name=inviter,
+            target_name=target,
+            role_label=role_label,
+            invitation_type_label=type_label,
+            personal_message="",
+            accept_url=_public_url(accept_path),
+            expires_days=DEFAULT_INVITATION_EXPIRATION_DAYS,
+            brand_name=_brand_name(),
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=event.email,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+        )
 
 
 async def handle_user_registered(event: UserRegisteredDomainEvent) -> None:
     notif_uc = NotificationUseCase()
+    title = "Chào mừng bạn đến với Hệ thống Đào tạo LMS!"
+    content = "Tài khoản của bạn đã được đăng ký thành công. Hãy khám phá danh mục khóa học ngay!"
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.SYSTEM,
-        title="Chào mừng bạn đến với Hệ thống Đào tạo LMS!",
-        content="Tài khoản của bạn đã được đăng ký thành công. Hãy khám phá danh mục khóa học ngay!",
+        title=title,
+        content=content,
         action_url="",
     )
+    if event.email:
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] Chào mừng bạn gia nhập {brand}!",
+            heading=f"Chào mừng {event.full_name or 'bạn'} đến với {brand}!",
+            content=(
+                "Tài khoản học tập của bạn đã được khởi tạo thành công.\n"
+                "Hãy khám phá kho khóa học chất lượng cao, thực hành Lab tương tác và đồng hành cùng Trợ lý học tập AI."
+            ),
+            recipient_name=event.full_name,
+            badge_label="Tài khoản Mới",
+            header_subtitle="Khởi đầu hành trình học tập",
+            action_label="Khám phá Khóa học",
+            action_url=_public_url("/courses"),
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=event.email,
+            recipient_name=event.full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=f"welcome:{event.user_id}",
+        )
 
 
 async def handle_enterprise_seat_assigned(
@@ -237,13 +647,38 @@ async def handle_enterprise_seat_assigned(
         if event.partner_name
         else "Tài khoản của bạn đã được kích hoạt suất học doanh nghiệp."
     )
+    title = "Kích hoạt Suất học Doanh nghiệp thành công"
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.SYSTEM,
-        title="Kích hoạt Suất học Doanh nghiệp thành công",
+        title=title,
         content=content,
         action_url="/courses",
     )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] {title}",
+            heading=title,
+            content=content,
+            recipient_name=full_name,
+            badge_label="Enterprise Seat",
+            header_subtitle="Đặc quyền Học tập Doanh nghiệp",
+            action_label="Vào danh mục khóa học",
+            action_url=_public_url("/courses"),
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+        )
 
 
 async def handle_forum_reply_created(event: ForumReplyCreatedDomainEvent) -> None:
@@ -261,18 +696,34 @@ async def handle_forum_reply_created(event: ForumReplyCreatedDomainEvent) -> Non
         if len(event.content) > 100
         else f'"{event.content}"'
     )
+    title = f"{author_name} đã phản hồi bài viết của bạn"
     notif_uc = NotificationUseCase()
     await notif_uc.send_notification(
         recipient_id=recipient_id,
         category=NotificationCategory.COMMUNITY,
-        title=f"{author_name} đã phản hồi bài viết của bạn",
+        title=title,
         content=content_snippet,
         action_url=action_url,
+    )
+    bucket = int(datetime.now(UTC).timestamp()) // FORUM_EMAIL_BUCKET_SECONDS
+    await _enqueue_preference_gated_emails(
+        user_ids=[recipient_id],
+        category=NotificationCategory.COMMUNITY,
+        email_category=EmailCategory.COMMUNITY,
+        subject=title,
+        heading=title,
+        content=f"{author_name} vừa bình luận trong chủ đề thảo luận của bạn:\n\n{content_snippet}",
+        badge_label="Diễn đàn Thảo luận",
+        header_subtitle="Tương tác Cộng đồng",
+        action_label="Xem thảo luận",
+        action_path=action_url,
+        idempotency_prefix=f"forum_reply:{event.thread_id}:{bucket}",
     )
 
 
 def register_notification_event_handlers() -> None:
     """Register all notification domain event handlers into EventBus."""
+    EventBus.subscribe(EmailOtpRequestedDomainEvent, handle_email_otp_requested)
     EventBus.subscribe(QuizSubmittedDomainEvent, handle_quiz_submitted)
     EventBus.subscribe(LabSubmittedDomainEvent, handle_lab_submitted)
     EventBus.subscribe(PeerReviewSubmittedDomainEvent, handle_peer_review_submitted)
@@ -283,6 +734,7 @@ def register_notification_event_handlers() -> None:
     EventBus.subscribe(StudentReminderSentDomainEvent, handle_student_reminder_sent)
     EventBus.subscribe(FinancialAidReviewedDomainEvent, handle_financial_aid_reviewed)
     EventBus.subscribe(CertificateIssuedDomainEvent, handle_certificate_issued)
+    EventBus.subscribe(PaymentCompletedDomainEvent, handle_payment_completed)
     EventBus.subscribe(
         InstructorApplicationReviewedDomainEvent,
         handle_instructor_application_reviewed,

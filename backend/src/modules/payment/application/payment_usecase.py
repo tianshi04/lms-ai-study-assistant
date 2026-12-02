@@ -19,6 +19,7 @@ from src.modules.payment.domain import (
     AdminPaymentTrendPoint,
     CoursePurchase,
     IPaymentRepository,
+    PaymentCompletedDomainEvent,
     PaymentOrder,
     PaymentOrderStatus,
     PaymentTargetType,
@@ -38,6 +39,7 @@ from src.shared.domain import (
     normalize_trend_days,
 )
 from src.shared.infrastructure.database import async_session_scope
+from src.shared.infrastructure.event_bus import EventBus
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +59,32 @@ class PaymentUseCase:
                 "PaymentUseCase requires catalog_repo_factory to be configured at the composition root."
             )
         return self._catalog_repo_factory(session)
+
+    async def _resolve_item_title(
+        self,
+        session: Any,
+        target_type: PaymentTargetType,
+        target_id: str,
+        plan_type: PlanType = PlanType.UNSPECIFIED,
+    ) -> str:
+        if target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
+            is_yearly = (
+                plan_type == PlanType.YEARLY or "yearly" in (target_id or "").lower()
+            )
+            return (
+                "Gói hội viên LMS AI Plus (Theo năm)"
+                if is_yearly
+                else "Gói hội viên LMS AI Plus (Theo tháng)"
+            )
+        try:
+            catalog_repo = self._catalog_repo_factory(session)
+            course = await catalog_repo.get_course_detail(target_id)
+            title = getattr(course, "title", "") if course else ""
+            if title:
+                return str(title)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Fallback course title for %s: %s", target_id, exc)
+        return f"Khóa học {target_id}"
 
     async def get_user_payment_access(
         self, user_id: str, course_id: str
@@ -120,6 +148,7 @@ class PaymentUseCase:
                 payment_method=payment_method,
             )
             saved = await repo.save_purchase(purchase)
+            item_title = str(getattr(course, "title", "") or f"Khóa học {course_id}")
             logger.info(
                 "User %s successfully purchased course %s for %s %s",
                 user_id,
@@ -127,7 +156,21 @@ class PaymentUseCase:
                 amount,
                 currency,
             )
-            return True, "Thanh toán mua khóa học thành công!", saved
+
+        if saved is not None:
+            await EventBus.publish(
+                PaymentCompletedDomainEvent(
+                    order_id=saved.id,
+                    user_id=user_id,
+                    target_type=PaymentTargetType.COURSE.value,
+                    target_id=course_id,
+                    item_title=item_title,
+                    amount=amount,
+                    currency=currency,
+                    transaction_ref=saved.id,
+                )
+            )
+        return True, "Thanh toán mua khóa học thành công!", saved
 
     async def subscribe_coursera_plus(
         self, user_id: str, plan_type: PlanType
@@ -204,6 +247,12 @@ class PaymentUseCase:
                 updated_at=now_str,
             )
             await repo.save_order(sub_order)
+            item_title = await self._resolve_item_title(
+                session,
+                PaymentTargetType.SYSTEM_SUBSCRIPTION,
+                sub_order.target_id,
+                plan_type,
+            )
 
             logger.info(
                 "User %s successfully subscribed to Coursera Plus (%s) until %s",
@@ -211,11 +260,24 @@ class PaymentUseCase:
                 plan_type.value,
                 expires_dt.isoformat(),
             )
-            return (
-                True,
-                f"Kích hoạt thành công gói Coursera Plus ({plan_type.value})!",
-                saved,
+
+        await EventBus.publish(
+            PaymentCompletedDomainEvent(
+                order_id=sub_order.id,
+                user_id=user_id,
+                target_type=PaymentTargetType.SYSTEM_SUBSCRIPTION.value,
+                target_id=sub_order.target_id,
+                item_title=item_title,
+                amount=amount,
+                currency=DEFAULT_CURRENCY,
+                transaction_ref=vnp_txn_ref,
             )
+        )
+        return (
+            True,
+            f"Kích hoạt thành công gói Coursera Plus ({plan_type.value})!",
+            saved,
+        )
 
     async def create_vnpay_payment_url(
         self,
@@ -496,7 +558,8 @@ class PaymentUseCase:
             await repo.save_transaction(tx)
 
             if vnp_response_code == "00":
-                if order.status != PaymentOrderStatus.COMPLETED:
+                should_emit_completed = order.status != PaymentOrderStatus.COMPLETED
+                if should_emit_completed:
                     order.mark_completed(
                         transaction_id=vnp_transaction_no, paid_at=vnp_pay_date
                     )
@@ -512,23 +575,20 @@ class PaymentUseCase:
                     order.target_id,
                     order.amount,
                 )
+                item_title = (
+                    await self._resolve_item_title(
+                        session, order.target_type, order.target_id, order.plan_type
+                    )
+                    if should_emit_completed
+                    else ""
+                )
 
                 logger.info(
                     "[VNPAY] Verified & completed order %s for TxnRef %s",
                     order.id,
                     vnp_txn_ref,
                 )
-                return (
-                    True,
-                    "Thanh toán VNPay thành công!",
-                    order.id,
-                    order.target_type,
-                    order.target_id,
-                    order.plan_type,
-                    purchase_res,
-                    sub_res,
-                )
-            if vnp_response_code == "24":
+            elif vnp_response_code == "24":
                 order.mark_cancelled()
                 await repo.update_order_status(order.id, PaymentOrderStatus.CANCELLED)
                 logger.info(
@@ -545,23 +605,49 @@ class PaymentUseCase:
                     None,
                     None,
                 )
-            order.mark_failed(error_message=f"Mã lỗi VNPay: {vnp_response_code}")
-            await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
-            logger.warning(
-                "[VNPAY] Payment failed for TxnRef %s with code %s",
-                vnp_txn_ref,
-                vnp_response_code,
+            else:
+                order.mark_failed(error_message=f"Mã lỗi VNPay: {vnp_response_code}")
+                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                logger.warning(
+                    "[VNPAY] Payment failed for TxnRef %s with code %s",
+                    vnp_txn_ref,
+                    vnp_response_code,
+                )
+                return (
+                    False,
+                    f"Thanh toán thất bại hoặc đã bị hủy (Mã lỗi: {vnp_response_code}).",
+                    order.id,
+                    order.target_type,
+                    order.target_id,
+                    order.plan_type,
+                    None,
+                    None,
+                )
+
+        if should_emit_completed:
+            await EventBus.publish(
+                PaymentCompletedDomainEvent(
+                    order_id=order.id,
+                    user_id=order.user_id,
+                    target_type=order.target_type.value,
+                    target_id=order.target_id,
+                    item_title=item_title,
+                    amount=order.amount,
+                    currency=order.currency,
+                    transaction_ref=vnp_transaction_no or vnp_txn_ref,
+                )
             )
-            return (
-                False,
-                f"Thanh toán thất bại hoặc đã bị hủy (Mã lỗi: {vnp_response_code}).",
-                order.id,
-                order.target_type,
-                order.target_id,
-                order.plan_type,
-                None,
-                None,
-            )
+
+        return (
+            True,
+            "Thanh toán VNPay thành công!",
+            order.id,
+            order.target_type,
+            order.target_id,
+            order.plan_type,
+            purchase_res,
+            sub_res,
+        )
 
     async def process_vnpay_ipn(self, query_params: dict[str, str]) -> dict[str, str]:
         """Server-to-Server IPN Callback handler for VNPay Webhook."""
@@ -611,7 +697,10 @@ class PaymentUseCase:
             )
             await repo.save_transaction(tx)
 
+            should_emit_ipn = False
+            ipn_item_title = ""
             if vnp_response_code == "00":
+                should_emit_ipn = True
                 order.mark_completed(
                     transaction_id=vnp_transaction_no, paid_at=vnp_pay_date
                 )
@@ -622,6 +711,9 @@ class PaymentUseCase:
                     order.target_type,
                     order.target_id,
                     order.amount,
+                )
+                ipn_item_title = await self._resolve_item_title(
+                    session, order.target_type, order.target_id, order.plan_type
                 )
                 logger.info(
                     "[VNPAY IPN] Order %s fulfilled successfully via IPN", order.id
@@ -635,7 +727,21 @@ class PaymentUseCase:
                 await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
                 logger.info("[VNPAY IPN] Order %s marked FAILED via IPN", order.id)
 
-            return {"RspCode": "00", "Message": "Confirm Success"}
+        if should_emit_ipn:
+            await EventBus.publish(
+                PaymentCompletedDomainEvent(
+                    order_id=order.id,
+                    user_id=order.user_id,
+                    target_type=order.target_type.value,
+                    target_id=order.target_id,
+                    item_title=ipn_item_title,
+                    amount=order.amount,
+                    currency=order.currency,
+                    transaction_ref=vnp_transaction_no or vnp_txn_ref,
+                )
+            )
+
+        return {"RspCode": "00", "Message": "Confirm Success"}
 
     async def fulfill_access(
         self,

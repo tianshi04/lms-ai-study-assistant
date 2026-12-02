@@ -1,4 +1,5 @@
 import inspect
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import MagicMock
@@ -127,6 +128,32 @@ class IdentityRepository(IIdentityRepository):
             )
         ).all()
         return {uid: (full_name or "") for uid, full_name in rows}
+
+    async def get_users_by_ids(self, user_ids: Sequence[str]) -> dict[str, User]:
+        unique_ids = list({uid for uid in user_ids if uid})
+        if not unique_ids:
+            return {}
+        models = (
+            (
+                await self._session.execute(
+                    select(UserModel).where(UserModel.id.in_(unique_ids))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return {m.id: self._to_entity(m) for m in models}
+
+    async def list_users_for_broadcast(self, role_filter: str = "") -> list[User]:
+        stmt = select(UserModel).where(UserModel.email != "")
+        if role_filter:
+            stmt = stmt.where(UserModel.role == role_filter)
+        models = (
+            (await self._session.execute(stmt.order_by(UserModel.id.asc())))
+            .scalars()
+            .all()
+        )
+        return [self._to_entity(m) for m in models]
 
     async def get_admin_identity_stats(self) -> AdminIdentityStats:
         user_sq = (

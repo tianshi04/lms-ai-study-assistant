@@ -571,6 +571,27 @@ export function useCancelInvitationMutation(
   });
 }
 
+export function useResendInvitationMutation(
+  options?: UseMutationOptions<
+    { success: boolean; message: string },
+    Error,
+    { invitationId: string }
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ invitationId }) => {
+      const client = getRpcClient(IdentityService);
+      const res = await client.resendInvitation({ invitationId });
+      return { success: res.success, message: res.message };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sentInvitations"] });
+    },
+    ...options,
+  });
+}
+
 export function useMyOrganizationsQuery(
   options?: Partial<UseQueryOptions<UserOrganizationDetail[], Error>>,
 ) {

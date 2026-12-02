@@ -49,8 +49,11 @@ from src.modules.learning.application import LearningUseCase
 from src.modules.learning.infrastructure.repository import SQLAlchemyLearningRepository
 from src.modules.learning.presentation.learning_handler import LearningHandler
 from src.modules.notification.application import (
+    EmailOutboxUseCase,
     NotificationUseCase,
+    get_email_outbox_wakeup_event,
 )
+from src.modules.notification.domain import EMAIL_DISPATCH_POLL_SECONDS
 from src.modules.notification.presentation.notification_handler import (
     NotificationHandler,
 )
@@ -80,6 +83,7 @@ logger = logging.getLogger("main")
 @asynccontextmanager
 async def lifespan(_app: Starlette):
     """Lifespan context manager for AuthPolicy and EventBus pre-initialization, plus graceful shutdown."""
+    email_worker_task: asyncio.Task[None] | None = None
     try:
         from src.modules.learning.application.learning_event_handler import (
             register_learning_event_handlers,
@@ -92,6 +96,29 @@ async def lifespan(_app: Starlette):
         register_notification_event_handlers()
         register_learning_event_handlers()
         AuthPolicyRegistry.initialize()
+
+        if settings.EMAIL_PROVIDER.strip().lower() not in {"", "disabled"}:
+
+            async def _email_outbox_worker_loop() -> None:
+                while True:
+                    wakeup_evt = get_email_outbox_wakeup_event()
+                    wakeup_evt.clear()
+                    try:
+                        await email_outbox_usecase.dispatch_due_batch()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("[EMAIL WORKER] Dispatch error: %s", exc)
+                    try:
+                        await asyncio.wait_for(
+                            wakeup_evt.wait(),
+                            timeout=EMAIL_DISPATCH_POLL_SECONDS,
+                        )
+                    except TimeoutError:
+                        pass
+
+            email_worker_task = asyncio.create_task(_email_outbox_worker_loop())
+
         logger.info(
             "[STARTUP] Pre-initialized AuthPolicyRegistry and EventBus handlers successfully."
         )
@@ -102,6 +129,12 @@ async def lifespan(_app: Starlette):
 
     # --- GRACEFUL SHUTDOWN ---
     logger.info("[SHUTDOWN] Initiating graceful shutdown...")
+    if email_worker_task is not None:
+        email_worker_task.cancel()
+        try:
+            await email_worker_task
+        except asyncio.CancelledError:
+            pass
 
     try:
         from src.shared.infrastructure.database import dispose_engine
@@ -203,7 +236,11 @@ payment_handler = PaymentHandler(use_case=payment_usecase)
 payment_app = PaymentServiceASGIApplication(payment_handler, interceptors=interceptors)
 
 notification_usecase = NotificationUseCase()
-notification_handler = NotificationHandler(use_case=notification_usecase)
+email_outbox_usecase = EmailOutboxUseCase()
+notification_handler = NotificationHandler(
+    use_case=notification_usecase,
+    email_use_case=email_outbox_usecase,
+)
 notification_app = NotificationServiceASGIApplication(
     notification_handler, interceptors=interceptors
 )

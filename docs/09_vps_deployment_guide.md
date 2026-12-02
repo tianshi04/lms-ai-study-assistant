@@ -76,13 +76,15 @@ Tất cả các thành phần được đóng gói và kết nối an toàn qua 
 - **Bảo mật cơ sở dữ liệu & quản trị**: PostgreSQL, MinIO, Redis và giao diện quản trị OpenObserve (`:5080`) chỉ bind vào `127.0.0.1` trên VPS (ngăn ngừa hoàn toàn nguy cơ brute-force từ Internet; truy cập an toàn qua SSH Port Forwarding `ssh -L 5080:localhost:5080 root@<ip>`).
 - **OpenObserve All-in-One Observability (Rust)**: Giải pháp giám sát hợp nhất thu thập **Backend OpenTelemetry Traces + Metrics** (qua cổng gRPC `:5081`) và **Frontend Browser RUM, Core Web Vitals, Error Logs & Session Replay** (qua đường dẫn `/rum/*` trên cùng domain, chống AdBlock và không cần cấu hình CORS).
 - **Bảo toàn dữ liệu (Data Persistence)**: Toàn bộ dữ liệu PostgreSQL, video MinIO, cache Redis và dữ liệu giám sát OpenObserve được lưu ở Docker Named Volumes (`postgres_data`, `minio_data`, `redis_data`, `openobserve_data`). Khi cập nhật image mới hoặc khởi động lại container, **dữ liệu không bao giờ bị mất hay bị reset**.
-- **Kiểm soát Tần suất Biên (Edge Rate Limiting - mholt/caddy-ratelimit)**: Caddy được build từ `caddy/Dockerfile` tích hợp sẵn module rate-limiting theo địa chỉ IP (`{client_ip}`), chia thành 4 zones:
+- **Kiểm soát Tần suất Biên (Edge Rate Limiting - mholt/caddy-ratelimit)**: Caddy được build từ `caddy/Dockerfile` tích hợp sẵn module rate-limiting theo địa chỉ IP (`{client_ip}`), chia thành 5 zones:
+  - `otp_zone`: 5 requests / phút / IP cho các endpoint Email OTP (`SendEmailOtp`, `VerifyEmailOtp`) chống spam/quét mã OTP.
   - `auth_zone`: 20 requests / phút / IP cho `/rpc/identity.v1.IdentityService/*`, `/api/auth/*` (chống brute-force / credential stuffing).
   - `ai_zone`: 30 requests / phút / IP cho `/copilotkit/*` (bảo vệ hạn ngạch và chi phí LLM Gemini).
   - `api_zone`: 150 requests / phút / IP cho toàn bộ `/rpc/*` và `/api/*`.
   - `global_zone`: 600 requests / phút / IP cho toàn hệ thống (ngoại trừ tài nguyên tĩnh `/_next/static/*`, hỗ trợ dung sai mạng NAT).
   - Tích hợp `ipv6_prefix 64` trên toàn bộ các zone để ngăn chặn nguy cơ xoay vòng IP trong dải IPv6 subnet.
   - Khi vượt ngưỡng, Caddy trả HTTP 429 dạng JSON chuẩn (`code: resource_exhausted`) cho `/rpc/*`, `/api/*`, `/copilotkit/*` và trang HTML thông báo thân thiện cho các route giao diện web, kèm header `Retry-After`.
+- **Hàng đợi Outbound Email (`email_outbox` + Worker nền)**: Backend tự động chạy background worker đọc bảng `email_outbox` trong PostgreSQL (`FOR UPDATE SKIP LOCKED`, exponential backoff 4 lần) để gửi Email OTP, lời mời tổ chức/khóa học, chứng chỉ, biên lai thanh toán và thông báo từ bảng quản trị `/admin/emails`. Hỗ trợ `SMTP` (Mailpit ở local, Gmail App Password / Resend SMTP / SES / Brevo ở VPS) hoặc `Resend HTTPS API`.
 
 ---
 
@@ -142,7 +144,26 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 FRONTEND_IMAGE=ghcr.io/<your-username>/<your-repo>/frontend:latest
 BACKEND_IMAGE=ghcr.io/<your-username>/<your-repo>/backend:latest
 CADDY_IMAGE=ghcr.io/<your-username>/<your-repo>/caddy:latest
+
+# --- 7. HỆ THỐNG GỬI EMAIL GIAO DỊCH (OUTBOUND MAIL) ---
+# Nếu VPS dùng IP/sslip.io (chưa có domain riêng): khuyến nghị Gmail App Password hoặc Gmail SMTP Relay
+# Nếu đã mua tên miền chính thức: dùng Resend/Brevo SMTP (smtp.resend.com:465) kèm bản ghi DNS SPF/DKIM/DMARC
+EMAIL_PROVIDER=smtp
+EMAIL_FROM_ADDRESS=your_sender@yourdomain.com
+EMAIL_FROM_NAME=LMS AI Platform
+EMAIL_REPLY_TO=support@yourdomain.com
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your_sender@gmail.com
+SMTP_PASSWORD=your_16_char_app_password
+SMTP_STARTTLS=true
+SMTP_USE_TLS=false
+# Tùy chọn Resend HTTP API nếu VPS chặn port SMTP 587/465 (đặt EMAIL_PROVIDER=resend):
+RESEND_API_KEY=
 ```
+
+> [!TIP]
+> **Lưu ý chọn SMTP theo tên miền**: Khi đang dùng địa chỉ dạng `*.sslip.io` (chưa sở hữu domain gốc để cấu hình bản ghi DNS **SPF / DKIM / DMARC**), hãy sử dụng `smtp.gmail.com` với **App Password** làm relay gửi mail thử nghiệm. Khi đã có tên miền thật, chuyển sang **Resend / Amazon SES / Brevo SMTP** và xác thực đầy đủ SPF, DKIM, DMARC trên nhà cung cấp DNS để email luôn vào Hộp thư đến (Inbox).
 
 > [!IMPORTANT]
 > **Nguyên tắc khởi tạo Database lần đầu**: PostgreSQL Docker sẽ đọc `POSTGRES_USER` và `POSTGRES_PASSWORD` để tạo tài khoản superuser **duy nhất trong lần khởi động đầu tiên** khi ổ cứng database đang trống. Hãy điền mật khẩu mong muốn vào file `.env` trước khi khởi động stack.

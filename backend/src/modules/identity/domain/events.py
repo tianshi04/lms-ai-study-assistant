@@ -24,6 +24,15 @@ class InvitationSentDomainEvent(DomainEvent):
     inviter_name: str = ""
     raw_token: str = ""
     actor_avatar_url: str = ""
+    invitation_type: str = ""
+
+
+@dataclass
+class EmailOtpRequestedDomainEvent(DomainEvent):
+    email: str = ""
+    otp_code: str = ""
+    purpose: str = ""
+    expires_minutes: int = 10
 
 
 @dataclass

@@ -118,11 +118,46 @@ def create_google_temp_token(
 ) -> str:
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
+        "jti": str(uuid7()),
         "sub": google_id,
         "email": email,
         "full_name": full_name,
         "avatar_url": avatar_url,
         "type": "google_temp_registration",
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def create_email_register_temp_token(email: str) -> str:
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "jti": str(uuid7()),
+        "sub": email.strip().lower(),
+        "email": email.strip().lower(),
+        "type": "email_temp_registration",
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def create_password_reset_temp_token(
+    email: str,
+    google_id: str = "",
+    full_name: str = "",
+    avatar_url: str = "",
+) -> str:
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "jti": str(uuid7()),
+        "sub": google_id or email.strip().lower(),
+        "email": email.strip().lower(),
+        "google_id": google_id,
+        "full_name": full_name,
+        "avatar_url": avatar_url,
+        "type": "password_reset_temp",
         "iat": now,
         "exp": now + timedelta(minutes=15),
     }

@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { createClient } from "@connectrpc/connect";
-import { IdentityService } from "@/gen/identity/v1/identity_pb";
+import { EmailOtpPurpose, IdentityService, UserRole } from "@/gen/identity/v1/identity_pb";
 import { normalizeUserRole } from "@/lib/jwt";
 import { getInternalApiUrl } from "@/lib/server_connect_client";
 
@@ -263,4 +263,97 @@ export async function logoutAction() {
  */
 export async function getGoogleClientIdAction(): Promise<string> {
   return process.env.GOOGLE_CLIENT_ID || "";
+}
+
+export async function sendEmailOtpAction(email: string, purpose: "REGISTER" | "RESET_PASSWORD") {
+  try {
+    const client = getUnauthenticatedBackendClient();
+    const protoPurpose =
+      purpose === "REGISTER" ? EmailOtpPurpose.REGISTER : EmailOtpPurpose.RESET_PASSWORD;
+    const res = await client.sendEmailOtp({
+      email: email.trim(),
+      purpose: protoPurpose,
+    });
+    return {
+      success: res.success,
+      message: res.message,
+      expiresInSeconds: res.expiresInSeconds,
+      resendCooldownSeconds: res.resendCooldownSeconds,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: formatActionError(err, "Không thể gửi mã xác thực OTP. Vui lòng thử lại."),
+    };
+  }
+}
+
+export async function verifyEmailOtpAction(
+  email: string,
+  otpCode: string,
+  purpose: "REGISTER" | "RESET_PASSWORD",
+) {
+  try {
+    const client = getUnauthenticatedBackendClient();
+    const protoPurpose =
+      purpose === "REGISTER" ? EmailOtpPurpose.REGISTER : EmailOtpPurpose.RESET_PASSWORD;
+    const res = await client.verifyEmailOtp({
+      email: email.trim(),
+      otpCode: otpCode.trim(),
+      purpose: protoPurpose,
+    });
+    if (!res.tempToken) {
+      return { success: false, error: "Mã OTP không hợp lệ hoặc đã hết hạn." };
+    }
+    return {
+      success: true,
+      tempToken: res.tempToken,
+      email: res.email,
+      fullName: res.fullName,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: formatActionError(err, "Xác minh mã OTP thất bại."),
+    };
+  }
+}
+
+export async function completeEmailRegistrationAction(
+  tempToken: string,
+  password: string,
+  fullName: string,
+) {
+  try {
+    const client = getUnauthenticatedBackendClient();
+    const res = await client.completeEmailRegistration({
+      tempToken,
+      password,
+      fullName: fullName.trim(),
+      role: UserRole.LEARNER,
+    });
+    if (!res.accessToken || !res.user) {
+      return { success: false, error: "Đăng ký tài khoản thất bại." };
+    }
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", res.accessToken, getCookieOptions(ACCESS_TOKEN_MAX_AGE));
+    if (res.refreshToken) {
+      cookieStore.set("refresh_token", res.refreshToken, getCookieOptions(REFRESH_TOKEN_MAX_AGE));
+    }
+    return {
+      success: true,
+      user: {
+        id: res.user.id,
+        fullName: res.user.fullName,
+        email: res.user.email,
+        role: normalizeUserRole(String(res.user.role)),
+        avatarUrl: res.user.avatarUrl,
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: formatActionError(err, "Hoàn tất đăng ký tài khoản thất bại."),
+    };
+  }
 }
