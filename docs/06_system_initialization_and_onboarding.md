@@ -48,8 +48,8 @@ Giai đoạn này thiết lập tư cách pháp lý, đại diện thương hi�
 | :---: | :--- | :--- | :--- | :--- |
 | **1.1** | Super Admin | Khởi tạo Hồ sơ Đối tác B2B | Tên trường (*Stanford Online*), Slug (`stanford`), Tên miền ủy quyền (`["@stanford.edu"]`). | Tổ chức Đối tác được ghi nhận chính thức trên Nền tảng. |
 | **1.2** | Super Admin | Bổ nhiệm Chủ sở hữu Tổ chức | Gán tài khoản đại diện với vai trò `Organization Owner` (`ORG_OWNER`). | Người đại diện Trường có toàn quyền tối cao quản lý hồ sơ và thành viên Tổ chức. |
-| **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/org/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
-| **1.3b** | Organization Owner | Theo dõi Lời mời đã gửi | Mở trang `/org/stanford/members`, sao chép Link Token chia sẻ hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức. |
+| **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/org/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất và tự động xếp hàng gửi Email lời mời (`InvitationSentDomainEvent`) qua `email_outbox` tới cả email nội bộ lẫn email chưa có tài khoản. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
+| **1.3b** | Organization Owner | Theo dõi & Gửi lại Lời mời | Mở trang `/org/stanford/members`, sao chép Link Token chia sẻ, bấm **"Gửi lại Email"** (`ResendInvitation`) hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức hoặc đi qua luồng đăng ký/đăng nhập tự động quay lại trang lời mời. |
 | **1.4** | Organization Owner | Thiết lập Nhận diện Thương hiệu | Mở `/org/stanford/settings`, tải lên Logo chính thức, Banner bìa, Website, Tên miền ủy quyền. | Cập nhật nhãn hiệu công khai và cấu hình tự động phân bổ Suất học Enterprise Seat cho sinh viên theo domain email (`@stanford.edu`). |
 | **1.5** | Organization Owner | Khởi tạo / Xoay Khóa Ký số | Chọn *"🔄 Tạo Cặp Khóa Ký số Mới"* trên Admin/Org Portal. | Hệ thống cấp Cặp khóa ECDSA P-256 mới. Khóa cũ tự động lưu vết vào danh sách lịch sử. |
 | **1.6** | Organization Owner | Ủy quyền Xác thực Tên miền | Bấm *"📥 Tải xuống File openbadges-issuer.json"* dán lên `https://stanford.edu/.well-known/openbadges-issuer.json`. | Minh chứng kỹ thuật công khai việc Trường ủy quyền ký số cho Nền tảng mà không cần máy chủ riêng. |
@@ -85,7 +85,7 @@ Giai đoạn trải nghiệm của Học viên từ khi mở tài khoản đến
 
 | Bước | Vai trò Nghiệp vụ (Actor) | Thao tác Nghiệp vụ | Dữ liệu Đầu vào (Business Input) | Kết quả Nghiệp vụ (Business Outcome) |
 | :---: | :--- | :--- | :--- | :--- |
-| **3.1** | Học viên | Đăng ký Tài khoản mới | Đăng ký qua Email/Mật khẩu hoặc Single Sign-On (SSO). | Khởi tạo tài khoản, tự động kích hoạt Ảnh đại diện cá nhân hóa DiceBear (`BR_AUTH_003`). |
+| **3.1** | Học viên | Đăng ký Tài khoản mới | Đăng ký bằng **Email OTP 2 bước** (`SendEmailOtp` -> `VerifyEmailOtp` -> `CompleteEmailRegistration`) hoặc Google Single Sign-On (SSO). | Khởi tạo tài khoản, kích hoạt Ảnh đại diện cá nhân hóa DiceBear (`BR_AUTH_003`) và tự động xếp hàng gửi Email Chào mừng (`handle_user_registered`). |
 | **3.2** | Học viên | Đăng ký Chế độ Học tập | Chọn Audit Mode (Miễn phí) hoặc Nâng cấp Paid Mode (Qua Thẻ cá nhân, Mã Enterprise Key, hoặc Đơn Financial Aid). | Mở khóa toàn bộ Bài kiểm tra tính điểm, Bài tập thực hành và Quyền nhận Chứng chỉ. |
 | **3.3** | Học viên / Admin | Quản lý Suất học Enterprise | Nhập mã Enterprise Key tài trợ từ Doanh nghiệp/Trường học. | Tự động hưởng quyền Paid Mode mà không tốn chi phí. Cho phép thu hồi & tái cấp suất học nếu trễ học (`BR_ACCESS_003`). |
 | **3.4** | Học viên | Cam kết Honor Code | Tích chọn cam kết *"Academic Honor Code"* trước bài thi đầu tiên. | Ghi nhận cam kết liêm chính học thuật (`BR_HONOR_001`). |
@@ -102,7 +102,7 @@ Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hàn
 | Bước | Vai trò Nghiệp vụ (Actor) | Thao tác Nghiệp vụ | Dữ liệu Đầu vào (Business Input) | Kết quả Nghiệp vụ (Business Outcome) |
 | :---: | :--- | :--- | :--- | :--- |
 | **4.1** | Học viên | Hoàn thành Khóa học | Đạt 100% Tiến độ xem bài & Đạt điểm tất cả Bài kiểm tra Graded Items >= 80%. | Tự động kích hoạt Động cơ Cấp chứng chỉ (`BR_CERT_001`). |
-| **4.2** | Hệ thống LMS | Tự động Cấp Chứng chỉ | Khóa thông tin cố định (Immutable Snapshot) Tên học viên, Tên khóa học, Logo trường, Chữ ký tay Giảng viên. | Ghi nhận bản ghi `VerifiedCertificate` công khai và sinh mã Hash độc nhất (VD: `CERT-DEMO12345`). |
+| **4.2** | Hệ thống LMS | Tự động Cấp Chứng chỉ & Gửi Email | Khóa thông tin cố định (Immutable Snapshot) Tên học viên, Tên khóa học, Logo trường, Chữ ký tay Giảng viên. | Ghi nhận bản ghi `VerifiedCertificate` công khai, sinh mã Hash độc nhất (VD: `CERT-DEMO12345`) và tự động gửi Email chúc mừng kèm link xác thực & tải PDF (`handle_certificate_issued`). |
 | **4.3** | Học viên | Xem & Chia sẻ Bằng cấp | Truy cập Danh sách Chứng chỉ (`/certificates`) hoặc Trang Xác thực (`/verify/[certId]`). | Xem tờ Chứng chỉ trang trọng có hiển thị Logo Trường, Khối Chữ ký tay Giảng viên & Mã QR Code. |
 | **4.4** | Nhà tuyển dụng | Tra cứu & Xác minh Kỹ thuật | Nhập Mã chứng chỉ hoặc Quét mã QR bằng Camera điện thoại. | Kiểm tra tính chính xác của bằng cấp, đối chiếu chữ ký số ECDSA P-256 và dữ liệu OpenBadges JSON-LD. |
 

@@ -5,6 +5,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import {
   useSentInvitationsQuery,
   useCancelInvitationMutation,
+  useResendInvitationMutation,
   useMyOrganizationsQuery,
 } from "@/lib/query_hooks";
 import { InvitationType, InvitationStatus } from "@/gen/identity/v1/identity_pb";
@@ -14,6 +15,7 @@ import { Surface } from "@/components/ui/Surface";
 import { IconButton } from "@/components/ui/IconButton";
 import { Table } from "@/components/ui/Table";
 import { Progress } from "@/components/ui/Progress";
+import { useToast } from "@/components/ui/Toast";
 import {
   Mail,
   Copy,
@@ -22,12 +24,14 @@ import {
   Clock,
   CheckCircle2,
   Inbox,
+  RefreshCw,
   Trash2,
   ShieldAlert,
 } from "lucide-react";
 
 export function InvitationsPanel({ slug }: { slug: string }) {
   const { userRole, isSuperAdmin } = useAuth();
+  const toast = useToast();
   const { data: myOrgs = [] } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
@@ -53,6 +57,15 @@ export function InvitationsPanel({ slug }: { slug: string }) {
     onSuccess: () => {
       refetch();
       setCancelingInvId(null);
+    },
+  });
+  const resendMutation = useResendInvitationMutation({
+    onSuccess: (res) => {
+      refetch();
+      toast.success(res.message || "Đã xếp hàng gửi lại Email lời mời!");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Không thể gửi lại Email lời mời.");
     },
   });
 
@@ -179,6 +192,29 @@ export function InvitationsPanel({ slug }: { slug: string }) {
                     </Table.Cell>
                     <Table.Cell className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {(inv.status === InvitationStatus.PENDING ||
+                          inv.status === InvitationStatus.EXPIRED) && (
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            size="sm"
+                            disabled={resendMutation.isPending}
+                            onClick={() => resendMutation.mutate({ invitationId: inv.id })}
+                            className="text-xs shrink-0"
+                          >
+                            <RefreshCw
+                              className={`w-3.5 h-3.5 ${
+                                resendMutation.isPending &&
+                                resendMutation.variables?.invitationId === inv.id
+                                  ? "animate-spin"
+                                  : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                            Gửi lại Email
+                          </Button>
+                        )}
+
                         {inv.status === InvitationStatus.PENDING && inv.token && (
                           <Button
                             type="button"
