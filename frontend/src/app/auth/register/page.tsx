@@ -261,8 +261,33 @@ function RegisterContent() {
                         autoComplete="email"
                         startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
                         disabled={otpSending}
-                        error={otpError || undefined}
+                        error={
+                          otpError && !otpError.includes("đã được đăng ký") ? otpError : undefined
+                        }
                       />
+
+                      {otpError && otpError.includes("đã được đăng ký") && (
+                        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-2 animate-in fade-in">
+                          <p className="font-semibold text-amber-600 dark:text-amber-400">
+                            {otpError}
+                          </p>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href="/auth/login"
+                              className="font-bold text-primary hover:underline"
+                            >
+                              Đăng nhập ngay →
+                            </Link>
+                            <span className="text-muted-foreground">•</span>
+                            <Link
+                              href="/auth/forgot-password"
+                              className="font-medium text-muted-foreground hover:text-foreground hover:underline"
+                            >
+                              Quên mật khẩu?
+                            </Link>
+                          </div>
+                        </div>
+                      )}
 
                       <Button
                         type="submit"
@@ -406,7 +431,9 @@ function RegisterContent() {
                     />
                     <div className="min-w-0 truncate">
                       <span className="text-[10px] uppercase font-bold text-success block tracking-wider">
-                        Email đã xác minh Google
+                        {authMethod === "email"
+                          ? "Email đã xác minh qua OTP"
+                          : "Email đã xác minh Google"}
                       </span>
                       <span className="text-xs font-semibold text-foreground min-w-0 truncate block">
                         {verifiedEmail}
@@ -476,7 +503,7 @@ function RegisterContent() {
                       field.state.meta.isTouched && field.state.meta.errors.length > 0;
                     return (
                       <Input
-                        label="Mật khẩu dự phòng"
+                        label={authMethod === "email" ? "Mật khẩu đăng nhập" : "Mật khẩu dự phòng"}
                         id={field.name}
                         name={field.name}
                         type={showPassword ? "text" : "password"}
