@@ -367,13 +367,13 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                   : "0%"}
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
-              {isLoading ? (
-                <Skeleton className="h-3.5 w-44 inline-block" />
-              ) : (
-                `${completedCount} / ${totalStudents} học viên đã hoàn thành điều kiện cấp bằng`
-              )}
-            </p>
+            {isLoading ? (
+              <Skeleton className="h-3.5 w-44" />
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                {`${completedCount} / ${totalStudents} học viên đã hoàn thành điều kiện cấp bằng`}
+              </p>
+            )}
           </div>
 
           <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">

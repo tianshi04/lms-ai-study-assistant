@@ -86,10 +86,10 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
     sample_url = "https://www.youtube.com/watch?v=aircAruvnKk"
     sample_url_2 = "https://www.youtube.com/watch?v=IHZwWFHWa-w"
     sample_url_3 = "https://www.youtube.com/watch?v=rfscVS0vtbw"
-    deeplearning_logo = (
-        "https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg"
+    deeplearning_logo = "/images/partners/deeplearning-ai.svg"
+    stanford_logo = (
+        "https://upload.wikimedia.org/wikipedia/commons/4/4b/Stanford_Cardinal_logo.svg"
     )
-    meta_logo = "https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg"
 
     # Course 1: Supervised Machine Learning
     course1 = CourseModel(
@@ -101,7 +101,7 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
         partner_logo_url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Stanford_Cardinal_logo.svg",
         issuer_partner_id="partner-stanford",
         owner_id="user_instructor_01",
-        subject="cat-subj-ds",
+        subject="cat-subj-ai",
         level="cat-lvl-int",
         status="PUBLISHED",
     )
@@ -525,8 +525,8 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
         title="Modern Fullstack Web Development with Next.js & ConnectRPC",
         slug="modern-fullstack-web-dev",
         description="Master modern Web Development using Next.js 15 App Router, TypeScript, ConnectRPC gRPC web, and Tailwind CSS v4.",
-        partner_name="Meta",
-        partner_logo_url=meta_logo,
+        partner_name="Stanford Online",
+        partner_logo_url=stanford_logo,
         owner_id="user_instructor_02",
         subject="cat-subj-it",
         level="cat-lvl-beg",
@@ -1381,7 +1381,7 @@ Tại Việt Nam, Bộ Giao thông Vận tải quy định khung giá trần vé
         partner_logo_url=neu_logo,
         issuer_partner_id="partner-neu",
         owner_id="user_instructor_econ",
-        subject="cat-subj-biz",
+        subject="cat-subj-ds",
         level="cat-lvl-int",
         status="PUBLISHED",
         price=1290000.0,
@@ -2637,9 +2637,29 @@ $$k_h(t) = \min \left( k_{\max}, 1.0 + \gamma \cdot \ln \left( \max(1.0, R_h) \r
 
     course6.week_modules = [week1_pricing, week2_pricing]
 
-    # Specializations are created on-demand by instructors via the Instructor Portal
-    # rather than hardcoded in seed data, ensuring zero drift between course owners and bundles.
-    return [course1, course2, course3, course4, course5, course6], []
+    spec_ai = SpecializationModel(
+        id="spec-ai-eng",
+        title="Chuyên ngành Trí tuệ Nhân tạo & Học sâu (Machine Learning & Deep Learning)",
+        description="Lộ trình bài bản từ Học máy có giám sát (Regression & Classification) đến Mạng nơ-ron sâu (Deep Neural Networks) thực chiến với Python.",
+        partner_name="DeepLearning.AI",
+        partner_logo_url=deeplearning_logo,
+        course_ids=[course1.id, course3.id],
+        owner_id="user_instructor_01",
+    )
+    spec_econ = SpecializationModel(
+        id="spec-economics-pricing",
+        title="Chuyên ngành Kinh tế Ứng dụng & Chiến lược Giá",
+        description="Lộ trình toàn diện từ Nguyên lý Kinh tế Vi mô, Phân tích Kinh tế lượng đến Thuật toán Định giá Động trong Doanh nghiệp.",
+        partner_name="NEU Business School",
+        partner_logo_url=neu_logo,
+        course_ids=[course4.id, course5.id, course6.id],
+        owner_id="user_instructor_econ",
+    )
+
+    return [course1, course2, course3, course4, course5, course6], [
+        spec_ai,
+        spec_econ,
+    ]
 
 
 async def seed_catalog_and_reviews(session: AsyncSession) -> None:

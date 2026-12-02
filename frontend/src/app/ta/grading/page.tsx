@@ -243,44 +243,54 @@ export default function TAGradingPage() {
               <Table>
                 <Table.Header>
                   <Table.Row>
-                    <Table.Head>Học viên</Table.Head>
-                    <Table.Head>Bài tập / Khóa học</Table.Head>
-                    <Table.Head>Thời gian nộp</Table.Head>
-                    <Table.Head>Điểm Peer</Table.Head>
-                    <Table.Head>Điểm TA</Table.Head>
-                    <Table.Head>Trạng thái</Table.Head>
-                    <Table.Head className="text-right">Thao tác</Table.Head>
+                    <Table.Head className="px-3 py-3 whitespace-nowrap">Học viên</Table.Head>
+                    <Table.Head className="px-3 py-3">Bài tập / Khóa học</Table.Head>
+                    <Table.Head className="px-3 py-3 whitespace-nowrap">Thời gian nộp</Table.Head>
+                    <Table.Head className="px-3 py-3 whitespace-nowrap">Điểm Peer</Table.Head>
+                    <Table.Head className="px-3 py-3 whitespace-nowrap">Điểm TA</Table.Head>
+                    <Table.Head className="px-3 py-3 whitespace-nowrap">Trạng thái</Table.Head>
+                    <Table.Head className="px-3 py-3 text-right whitespace-nowrap">
+                      Thao tác
+                    </Table.Head>
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {filteredSubmissions.map((sub) => (
                     <Table.Row key={sub.id}>
-                      <Table.Cell>
-                        <div className="font-bold text-foreground">{sub.studentName}</div>
-                        <div className="text-[10px] text-muted-foreground font-mono">
+                      <Table.Cell className="px-3 py-3.5">
+                        <div className="font-bold text-foreground whitespace-nowrap">
+                          {sub.studentName}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground font-mono max-w-[160px] truncate">
                           {sub.studentEmail}
                         </div>
                       </Table.Cell>
-                      <Table.Cell className="max-w-xs">
-                        <div className="font-bold text-foreground min-w-0 truncate">
+                      <Table.Cell className="px-3 py-3.5 max-w-[220px] xl:max-w-xs">
+                        <div
+                          className="font-bold text-foreground max-w-[210px] xl:max-w-[290px] truncate"
+                          title={sub.itemTitle}
+                        >
                           {sub.itemTitle}
                         </div>
-                        <div className="text-xs text-muted-foreground truncate font-medium">
+                        <div
+                          className="text-xs text-muted-foreground max-w-[210px] xl:max-w-[290px] truncate font-medium"
+                          title={sub.courseTitle}
+                        >
                           {sub.courseTitle}
                         </div>
                       </Table.Cell>
-                      <Table.Cell className="text-xs font-mono text-muted-foreground">
+                      <Table.Cell className="px-3 py-3.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
                         {sub.submittedAt}
                       </Table.Cell>
-                      <Table.Cell className="font-mono text-xs font-bold text-foreground">
+                      <Table.Cell className="px-3 py-3.5 font-mono text-xs font-bold text-foreground whitespace-nowrap">
                         {sub.peerScore}/100
                       </Table.Cell>
-                      <Table.Cell className="font-mono text-xs font-bold text-primary">
+                      <Table.Cell className="px-3 py-3.5 font-mono text-xs font-bold text-primary whitespace-nowrap">
                         {sub.taScore !== null ? `${sub.taScore}/100` : "--"}
                       </Table.Cell>
-                      <Table.Cell>
+                      <Table.Cell className="px-3 py-3.5 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${
                             sub.status === "GRADED"
                               ? "bg-success/10 text-success"
                               : sub.status === "APPEALED"
@@ -295,8 +305,13 @@ export default function TAGradingPage() {
                               : "Chờ trợ giảng"}
                         </span>
                       </Table.Cell>
-                      <Table.Cell className="text-right">
-                        <Button size="sm" variant="tonal" onClick={() => handleOpenGradeModal(sub)}>
+                      <Table.Cell className="px-3 py-3.5 text-right whitespace-nowrap">
+                        <Button
+                          size="sm"
+                          variant="tonal"
+                          className="shrink-0 whitespace-nowrap"
+                          onClick={() => handleOpenGradeModal(sub)}
+                        >
                           {sub.status === "GRADED" ? "Xem & Sửa điểm" : "Chấm điểm ngay"}
                         </Button>
                       </Table.Cell>

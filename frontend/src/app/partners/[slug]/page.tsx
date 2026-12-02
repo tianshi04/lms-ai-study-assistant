@@ -302,7 +302,7 @@ function PartnerPublicContent() {
                         width={120}
                         height={48}
                         onError={() => setSignatureError(true)}
-                        className="h-12 object-contain"
+                        className="h-12 object-contain dark:invert dark:brightness-90"
                         unoptimized
                       />
                     </div>
