@@ -5,8 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   BookOpen,
+  Briefcase,
   Building2,
-  CheckCircle2,
   Edit,
   Layers,
   LayoutDashboard,
@@ -277,15 +277,11 @@ export function UserDropdown() {
           <>
             <Menu.Item render={<Link href="/admin/dashboard" />} className={itemClasses}>
               <LayoutDashboard aria-hidden="true" className={iconClasses} />
-              <span>{"Trang quản trị"}</span>
+              <span>{"Dashboard Tổng quan"}</span>
             </Menu.Item>
-            <Menu.Item render={<Link href="/admin/applications" />} className={itemClasses}>
-              <CheckCircle2 aria-hidden="true" className={iconClasses} />
-              <span>{"Duyệt đơn Giảng viên"}</span>
-            </Menu.Item>
-            <Menu.Item render={<Link href="/admin/partners" />} className={itemClasses}>
-              <Building2 aria-hidden="true" className={iconClasses} />
-              <span>{"Quản trị Đối tác"}</span>
+            <Menu.Item render={<Link href="/admin/enterprise" />} className={itemClasses}>
+              <Briefcase aria-hidden="true" className={iconClasses} />
+              <span>{"Bàn làm việc Quản trị"}</span>
             </Menu.Item>
           </>
         )}
