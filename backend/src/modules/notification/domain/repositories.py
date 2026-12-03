@@ -98,7 +98,7 @@ class SystemAnnouncementRepository(ABC):
 
     @abstractmethod
     async def filter_announcement_recipients(
-        self, user_ids: Sequence[str], include_opted_out: bool
+        self, user_ids: Sequence[str]
     ) -> list[str]:
         pass
 

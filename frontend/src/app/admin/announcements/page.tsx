@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { create } from "@bufbuild/protobuf";
 import {
   Megaphone,
-  Bell,
   Clock,
   CheckCircle2,
   XCircle,
@@ -15,11 +15,12 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
+  Link2,
 } from "lucide-react";
 import {
-  AnnouncementSeverity,
   AnnouncementStatus,
+  NotificationCategory,
+  NotificationItemSchema,
   type SystemAnnouncement,
 } from "@/gen/notification/v1/notification_pb";
 import {
@@ -28,6 +29,7 @@ import {
   useCancelSystemAnnouncementMutation,
 } from "@/lib/query_hooks";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { NotificationItem } from "@/components/notification/NotificationItem";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -65,29 +67,6 @@ function formatLocalInputPreview(localValue: string): string {
   const d = new Date(localValue);
   if (Number.isNaN(d.getTime())) return "—";
   return formatDateTime(d.toISOString());
-}
-
-function SeverityBadge({ severity }: { severity: AnnouncementSeverity }) {
-  switch (severity) {
-    case AnnouncementSeverity.CRITICAL:
-      return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
-          Khẩn cấp
-        </span>
-      );
-    case AnnouncementSeverity.WARNING:
-      return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
-          Cảnh báo
-        </span>
-      );
-    default:
-      return (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-          Thông tin
-        </span>
-      );
-  }
 }
 
 function StatusBadge({ status }: { status: AnnouncementStatus }) {
@@ -134,10 +113,9 @@ export default function AdminAnnouncementsPage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [actionUrl, setActionUrl] = useState("");
-  const [severity, setSeverity] = useState<AnnouncementSeverity>(AnnouncementSeverity.WARNING);
   const [scheduleMode, setScheduleMode] = useState<"NOW" | "LATER">("NOW");
   const [startsAtLocal, setStartsAtLocal] = useState("");
-  const [isCritical, setIsCritical] = useState(false);
+  const [previewNowIso, setPreviewNowIso] = useState("");
 
   const [page, setPage] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -145,13 +123,37 @@ export default function AdminAnnouncementsPage() {
 
   useEffect(() => {
     const initTimer = window.setTimeout(() => {
-      const now = Date.now();
-      setStartsAtLocal((prev) => prev || toLocalDatetimeInputValue(new Date(now + 30 * 60 * 1000)));
+      const now = new Date();
+      setPreviewNowIso(now.toISOString());
+      setStartsAtLocal(
+        (prev) => prev || toLocalDatetimeInputValue(new Date(now.getTime() + 30 * 60 * 1000)),
+      );
     }, 0);
     return () => {
       window.clearTimeout(initTimer);
     };
   }, []);
+
+  const previewItem = useMemo(() => {
+    let createdAt = previewNowIso;
+    if (scheduleMode === "LATER" && startsAtLocal) {
+      const parsed = new Date(startsAtLocal);
+      if (!Number.isNaN(parsed.getTime())) {
+        createdAt = parsed.toISOString();
+      }
+    }
+    return create(NotificationItemSchema, {
+      id: "preview",
+      category: NotificationCategory.SYSTEM,
+      title: title.trim() || "Tiêu đề thông báo sẽ hiển thị tại đây",
+      content:
+        content.trim() ||
+        "Nội dung chi tiết của thông báo (ví dụ khung giờ bảo trì, nâng cấp hệ thống hoặc cập nhật tính năng mới)…",
+      actionUrl: "",
+      isRead: false,
+      createdAt,
+    });
+  }, [title, content, scheduleMode, startsAtLocal, previewNowIso]);
 
   const { data, isLoading, refetch } = useSystemAnnouncementsQuery(page, PAGE_SIZE);
   const createMutation = useCreateSystemAnnouncementMutation();
@@ -163,20 +165,28 @@ export default function AdminAnnouncementsPage() {
 
   const applyMaintenanceTemplate = () => {
     const start = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    start.setMinutes(0, 0, 0);
     const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const fmt = (d: Date) =>
-      d.toLocaleString("vi-VN", {
+    const fmtTime = (d: Date) =>
+      d.toLocaleTimeString("vi-VN", {
         hour: "2-digit",
         minute: "2-digit",
+      });
+    const fmtDate = (d: Date) =>
+      d.toLocaleDateString("vi-VN", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
       });
+    const sameDay = start.toDateString() === end.toDateString();
+    const timeRange = sameDay
+      ? `từ ${fmtTime(start)} đến ${fmtTime(end)} ngày ${fmtDate(start)}`
+      : `từ ${fmtTime(start)} ngày ${fmtDate(start)} đến ${fmtTime(end)} ngày ${fmtDate(end)}`;
+
     setTitle("Thông báo bảo trì hệ thống định kỳ");
     setContent(
-      `Hệ thống sẽ tạm dừng để bảo trì và nâng cấp từ ${fmt(start)} đến ${fmt(end)}. Vui lòng lưu lại tiến trình học tập trước thời điểm trên.`,
+      `Hệ thống sẽ tạm dừng để bảo trì và nâng cấp ${timeRange}. Vui lòng lưu lại tiến trình học tập trước thời điểm trên.`,
     );
-    setSeverity(AnnouncementSeverity.WARNING);
   };
 
   const handleOpenConfirm = (e: React.FormEvent) => {
@@ -211,21 +221,18 @@ export default function AdminAnnouncementsPage() {
         title: title.trim(),
         content: content.trim(),
         actionUrl: actionUrl.trim(),
-        severity,
         startsAt: startsAtIso,
-        isCritical,
       });
 
       setConfirmOpen(false);
       setTitle("");
       setContent("");
       setActionUrl("");
-      setIsCritical(false);
       setPage(1);
       await refetch();
       toast.success(
         scheduleMode === "NOW"
-          ? "Đã gửi thông báo tới toàn bộ người dùng!"
+          ? "Đã gửi thông báo tới Chuông thông báo của người dùng!"
           : "Đã lên lịch gửi thông báo thành công!",
       );
     } catch (err: unknown) {
@@ -256,8 +263,8 @@ export default function AdminAnnouncementsPage() {
           <div className="space-y-1">
             <PageHeader.Title>Thông báo Toàn Hệ thống</PageHeader.Title>
             <PageHeader.Description>
-              Soạn và gửi thông báo bảo trì, nâng cấp hoặc tin quan trọng trực tiếp vào Chuông thông
-              báo của toàn bộ người dùng.
+              Soạn và gửi thông báo bảo trì, nâng cấp hoặc cập nhật mới vào Chuông thông báo của
+              người dùng trên toàn nền tảng.
             </PageHeader.Description>
           </div>
           <PageHeader.Actions>
@@ -268,7 +275,7 @@ export default function AdminAnnouncementsPage() {
         </PageHeader>
 
         {/* Compose + Live Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <Surface variant="low" shape="2xl" className="p-6 lg:col-span-7 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -296,7 +303,7 @@ export default function AdminAnnouncementsPage() {
                   maxLength={150}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="VD: Hệ thống bảo trì định kỳ lúc 22:00 ngày 20/11"
+                  placeholder="VD: Thông báo bảo trì hệ thống định kỳ"
                   required
                 />
               </div>
@@ -310,60 +317,29 @@ export default function AdminAnnouncementsPage() {
                 </div>
                 <Textarea
                   id="ann-content"
-                  rows={3}
+                  rows={4}
                   maxLength={1000}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Mô tả thời gian dự kiến, phạm vi ảnh hưởng và khuyến nghị cho người học..."
+                  placeholder="Mô tả thời gian dự kiến, phạm vi ảnh hưởng và hướng dẫn cho người học..."
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <fieldset>
-                  <legend className="block text-sm font-medium text-foreground mb-1">
-                    Mức độ thông báo
-                  </legend>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: AnnouncementSeverity.INFO, label: "Thông tin" },
-                      { id: AnnouncementSeverity.WARNING, label: "Cảnh báo" },
-                      { id: AnnouncementSeverity.CRITICAL, label: "Khẩn cấp" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setSeverity(opt.id)}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                          severity === opt.id
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "bg-surface-container text-foreground border-border hover:bg-muted"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <div>
-                  <label
-                    htmlFor="ann-url"
-                    className="block text-sm font-medium text-foreground mb-1"
-                  >
-                    Liên kết đính kèm (tuỳ chọn)
-                  </label>
-                  <Input
-                    id="ann-url"
-                    maxLength={500}
-                    value={actionUrl}
-                    onChange={(e) => setActionUrl(e.target.value)}
-                    placeholder="/courses hoặc https://status.example.com"
-                  />
-                </div>
+              <div>
+                <label htmlFor="ann-url" className="block text-sm font-medium text-foreground mb-1">
+                  Liên kết điều hướng khi nhấn vào thông báo (tuỳ chọn)
+                </label>
+                <Input
+                  id="ann-url"
+                  maxLength={500}
+                  value={actionUrl}
+                  onChange={(e) => setActionUrl(e.target.value)}
+                  placeholder="VD: /courses hoặc https://lmsaiplatform.click"
+                />
               </div>
 
               <fieldset className="pt-1">
-                <legend className="block text-sm font-medium text-foreground mb-1">
+                <legend className="block text-sm font-medium text-foreground mb-1.5">
                   Thời điểm gửi
                 </legend>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
@@ -371,10 +347,10 @@ export default function AdminAnnouncementsPage() {
                     <button
                       type="button"
                       onClick={() => setScheduleMode("NOW")}
-                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border ${
+                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                         scheduleMode === "NOW"
                           ? "bg-primary/15 text-primary border-primary/40"
-                          : "bg-surface-container text-muted-foreground border-border"
+                          : "bg-surface-container text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
                       Gửi ngay
@@ -382,10 +358,10 @@ export default function AdminAnnouncementsPage() {
                     <button
                       type="button"
                       onClick={() => setScheduleMode("LATER")}
-                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border ${
+                      className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                         scheduleMode === "LATER"
                           ? "bg-primary/15 text-primary border-primary/40"
-                          : "bg-surface-container text-muted-foreground border-border"
+                          : "bg-surface-container text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
                       Hẹn giờ
@@ -404,27 +380,7 @@ export default function AdminAnnouncementsPage() {
                 </div>
               </fieldset>
 
-              <div className="pt-2 border-t border-border">
-                <div className="flex items-start gap-3">
-                  <input
-                    id="ann-is-critical"
-                    type="checkbox"
-                    checked={isCritical}
-                    onChange={(e) => setIsCritical(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-border text-destructive focus:ring-destructive cursor-pointer"
-                  />
-                  <label htmlFor="ann-is-critical" className="cursor-pointer select-none">
-                    <span className="block text-sm font-semibold text-foreground">
-                      Thông báo khẩn (bỏ qua cài đặt tắt thông báo của người dùng)
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      Chỉ bật cho các đợt bảo trì hoặc sự cố ảnh hưởng trực tiếp tới việc học.
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end pt-3 border-t border-border">
                 <Button type="submit" disabled={createMutation.isPending}>
                   <Send className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -435,45 +391,41 @@ export default function AdminAnnouncementsPage() {
             </form>
           </Surface>
 
-          {/* Live Preview */}
-          <Surface variant="low" shape="2xl" className="p-6 lg:col-span-5 space-y-5">
-            <h2 className="text-lg font-bold text-foreground">Xem trước hiển thị</h2>
-
-            <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Trong Chuông thông báo (/notifications)
+          {/* Live Preview — uses the exact real NotificationItem component */}
+          <Surface variant="low" shape="2xl" className="p-6 lg:col-span-5 space-y-4">
+            <div className="space-y-0.5">
+              <h2 className="text-lg font-bold text-foreground">Xem trước trong Chuông thông báo</h2>
+              <p className="text-xs text-muted-foreground">
+                Giao diện hiển thị thực tế khi người dùng mở Chuông thông báo hoặc trang{" "}
+                <span className="font-mono">/notifications</span>.
               </p>
-              <div className="p-4 rounded-2xl bg-card border border-border flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Bell className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                      Thông báo hệ thống
-                    </span>
-                    <SeverityBadge severity={severity} />
-                    {isCritical && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
-                        Bắt buộc gửi
-                      </span>
-                    )}
-                  </div>
-                  <p className="font-bold text-sm text-foreground mt-1.5 break-words">
-                    {title.trim() || "Tiêu đề thông báo sẽ hiển thị tại đây"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5 break-words whitespace-pre-line">
-                    {content.trim() ||
-                      "Nội dung chi tiết của thông báo (ví dụ khung giờ bảo trì, sự kiện hoặc cập nhật mới)…"}
-                  </p>
-                  {actionUrl.trim() && (
-                    <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                      <span>Xem chi tiết</span>
-                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
+            </div>
+
+            <div className="pointer-events-none select-none">
+              <NotificationItem item={previewItem} compact={false} onMarkAsRead={() => {}} />
+            </div>
+
+            {actionUrl.trim() && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/5 border border-primary/20 text-xs text-foreground">
+                <Link2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Nhấn vào thông báo sẽ mở:{" "}
+                  <span className="font-mono font-semibold text-primary">{actionUrl.trim()}</span>
+                </span>
               </div>
+            )}
+
+            <div className="p-3.5 rounded-xl bg-surface-container border border-border/60 space-y-1.5 text-xs text-muted-foreground">
+              <p>
+                <span className="font-semibold text-foreground">Đối tượng nhận:</span> Người dùng
+                đang bật nhận thông báo trong phần Cài đặt thông báo.
+              </p>
+              <p>
+                <span className="font-semibold text-foreground">Thời điểm gửi:</span>{" "}
+                {scheduleMode === "NOW"
+                  ? "Gửi ngay sau khi xác nhận"
+                  : `Tự động gửi lúc ${formatLocalInputPreview(startsAtLocal)}`}
+              </p>
             </div>
           </Surface>
         </div>
@@ -508,9 +460,6 @@ export default function AdminAnnouncementsPage() {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center gap-1.5">
-                              <SeverityBadge severity={ann.severity} />
-                            </div>
                             <p className="font-bold text-sm text-foreground break-words">
                               {ann.title}
                             </p>
@@ -556,7 +505,6 @@ export default function AdminAnnouncementsPage() {
                   <Table.Header>
                     <Table.Row>
                       <Table.Head>Thông báo</Table.Head>
-                      <Table.Head>Mức độ</Table.Head>
                       <Table.Head>Trạng thái</Table.Head>
                       <Table.Head>Thời gian gửi</Table.Head>
                       <Table.Head>Người nhận</Table.Head>
@@ -575,9 +523,11 @@ export default function AdminAnnouncementsPage() {
                                 {ann.content}
                               </p>
                             )}
-                          </Table.Cell>
-                          <Table.Cell className="whitespace-nowrap">
-                            <SeverityBadge severity={ann.severity} />
+                            {ann.actionUrl && (
+                              <p className="text-[11px] font-mono text-primary mt-1 truncate">
+                                {ann.actionUrl}
+                              </p>
+                            )}
                           </Table.Cell>
                           <Table.Cell className="whitespace-nowrap">
                             <StatusBadge status={ann.status} />
@@ -662,8 +612,8 @@ export default function AdminAnnouncementsPage() {
             <Dialog.Title>Xác nhận gửi thông báo</Dialog.Title>
             <Dialog.Description>
               {scheduleMode === "NOW"
-                ? "Thông báo sẽ được gửi ngay lập tức tới Chuông thông báo của toàn bộ người dùng."
-                : `Thông báo sẽ tự động gửi tới Chuông thông báo của toàn bộ người dùng vào lúc ${formatLocalInputPreview(startsAtLocal)}.`}
+                ? "Thông báo sẽ được gửi ngay tới Chuông thông báo của người dùng trên toàn hệ thống."
+                : `Thông báo sẽ tự động gửi tới Chuông thông báo của người dùng vào lúc ${formatLocalInputPreview(startsAtLocal)}.`}
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>

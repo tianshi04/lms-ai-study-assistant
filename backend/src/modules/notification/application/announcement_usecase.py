@@ -16,7 +16,6 @@ from src.modules.notification.domain import (
     CONTENT_MAX_LENGTH,
     MAX_PAGE_SIZE,
     TITLE_MAX_LENGTH,
-    AnnouncementSeverity,
     AnnouncementStatus,
     SystemAnnouncement,
     SystemAnnouncementRepository,
@@ -85,9 +84,7 @@ class AnnouncementUseCase:
         title: str,
         content: str,
         action_url: str,
-        severity: AnnouncementSeverity,
         starts_at: datetime | None,
-        is_critical: bool,
     ) -> SystemAnnouncement:
         _require_admin(actor_is_admin)
         title = title.strip()
@@ -117,12 +114,10 @@ class AnnouncementUseCase:
             title=title,
             content=content,
             action_url=action_url,
-            severity=severity,
             # Always SCHEDULED: the dispatcher performs bell fan-out in the
             # background so the admin request never blocks on N users.
             status=AnnouncementStatus.SCHEDULED,
             starts_at=effective_start,
-            is_critical=is_critical,
             created_by=actor_id,
             created_at=now,
         )
@@ -185,7 +180,7 @@ class AnnouncementUseCase:
                 if not user_ids:
                     break
                 recipients = await repos.announcements.filter_announcement_recipients(
-                    user_ids, include_opted_out=ann.is_critical
+                    user_ids
                 )
                 total += await repos.announcements.insert_bell_notifications(
                     ann, recipients

@@ -13,7 +13,6 @@ import {
   type NotificationCategory,
   type NotificationPreferences,
   type SystemAnnouncement,
-  type AnnouncementSeverity,
 } from "@/gen/notification/v1/notification_pb";
 
 /**
@@ -199,9 +198,7 @@ export interface CreateSystemAnnouncementInput {
   title: string;
   content: string;
   actionUrl: string;
-  severity: AnnouncementSeverity;
   startsAt: string;
-  isCritical: boolean;
 }
 
 /**

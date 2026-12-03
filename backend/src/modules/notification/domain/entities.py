@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from src.modules.notification.domain.constants import (
-    AnnouncementSeverity,
     AnnouncementStatus,
     NotificationCategory,
 )
@@ -44,10 +43,8 @@ class SystemAnnouncement(Entity):
     title: str
     content: str
     action_url: str
-    severity: AnnouncementSeverity
     status: AnnouncementStatus
     starts_at: datetime
-    is_critical: bool
     created_by: str
     sent_at: datetime | None = None
     recipient_count: int = 0

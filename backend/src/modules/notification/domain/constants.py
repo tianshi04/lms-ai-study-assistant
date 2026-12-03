@@ -17,12 +17,6 @@ ACTION_URL_MAX_LENGTH = 500
 RETENTION_DAYS = 90
 
 
-class AnnouncementSeverity(str, Enum):
-    INFO = "INFO"
-    WARNING = "WARNING"
-    CRITICAL = "CRITICAL"
-
-
 class AnnouncementStatus(str, Enum):
     SCHEDULED = "SCHEDULED"
     SENDING = "SENDING"

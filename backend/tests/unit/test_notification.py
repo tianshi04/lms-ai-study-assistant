@@ -15,7 +15,6 @@ from src.modules.notification.application import (
     NotificationUseCase,
 )
 from src.modules.notification.domain import (
-    AnnouncementSeverity,
     AnnouncementStatus,
     Notification,
     NotificationCategory,
@@ -95,10 +94,8 @@ class _FakeAnnouncementRepo(SystemAnnouncementRepository):
         ]
 
     async def filter_announcement_recipients(
-        self, user_ids: Sequence[str], include_opted_out: bool
+        self, user_ids: Sequence[str]
     ) -> list[str]:
-        if include_opted_out:
-            return list(user_ids)
         return [u for u in user_ids if u not in self.opted_out]
 
     async def insert_bell_notifications(
@@ -300,9 +297,7 @@ async def test_system_announcement_business_rules():
             title="Bảo trì",
             content="Hệ thống bảo trì",
             action_url="",
-            severity=AnnouncementSeverity.WARNING,
             starts_at=None,
-            is_critical=False,
         )
 
     # 2. Invalid action_url (javascript:) rejected
@@ -313,9 +308,7 @@ async def test_system_announcement_business_rules():
             title="Bảo trì",
             content="...",
             action_url="javascript:alert(1)",
-            severity=AnnouncementSeverity.WARNING,
             starts_at=None,
-            is_critical=False,
         )
 
     # 3. Past starts_at rejected
@@ -326,21 +319,17 @@ async def test_system_announcement_business_rules():
             title="Bảo trì",
             content="...",
             action_url="/status",
-            severity=AnnouncementSeverity.WARNING,
             starts_at=now - timedelta(minutes=5),
-            is_critical=False,
         )
 
-    # 4. Immediate announcement respecting preferences (u2 skipped -> 2 recipients)
+    # 4. Immediate announcement respecting user notification preferences (u2 opted out -> 2 recipients)
     ann1 = await uc.create(
         actor_id="admin1",
         actor_is_admin=True,
         title="Bảo trì định kỳ",
         content="Bảo trì từ 22:00 đến 23:00",
         action_url="/maintenance",
-        severity=AnnouncementSeverity.WARNING,
         starts_at=None,
-        is_critical=False,
     )
     assert ann1.status == AnnouncementStatus.SCHEDULED
 
@@ -352,27 +341,15 @@ async def test_system_announcement_business_rules():
     assert total == 1
     assert items[0].status == AnnouncementStatus.SENT
     assert items[0].recipient_count == 2
+    assert (ann1.id, "u1") in ann_repo.bell_pairs
+    assert (ann1.id, "u3") in ann_repo.bell_pairs
+    assert (ann1.id, "u2") not in ann_repo.bell_pairs
 
     with pytest.raises(ValueError, match="huỷ"):
         await uc.cancel(actor_is_admin=True, announcement_id=ann1.id)
 
-    # 5. Critical announcement bypasses opt-out (all 3 users receive bell)
-    ann2 = await uc.create(
-        actor_id="admin1",
-        actor_is_admin=True,
-        title="Bảo trì khẩn cấp",
-        content="Ngừng dịch vụ trong 15 phút",
-        action_url="https://status.example.com",
-        severity=AnnouncementSeverity.CRITICAL,
-        starts_at=None,
-        is_critical=True,
-    )
-    await uc.dispatch_due()
-    assert (ann2.id, "u2") in ann_repo.bell_pairs
-    assert (ann1.id, "u2") not in ann_repo.bell_pairs
-
-    # Duplicate insert for same (announcement_id, recipient_id) is ignored
-    assert await ann_repo.insert_bell_notifications(ann2, ["u1", "u2", "u3"]) == 0
+    # 5. Duplicate insert for same (announcement_id, recipient_id) is ignored
+    assert await ann_repo.insert_bell_notifications(ann1, ["u1", "u3"]) == 0
 
     # 6. Future scheduled announcement can be cancelled before starts_at
     ann3 = await uc.create(
@@ -381,9 +358,7 @@ async def test_system_announcement_business_rules():
         title="Sắp bảo trì tuần sau",
         content="...",
         action_url="",
-        severity=AnnouncementSeverity.INFO,
         starts_at=now + timedelta(hours=1),
-        is_critical=False,
     )
     cancelled = await uc.cancel(actor_is_admin=True, announcement_id=ann3.id)
     assert cancelled.status == AnnouncementStatus.CANCELLED
@@ -417,9 +392,7 @@ async def test_system_announcement_business_rules():
         title="Thông báo hẹn giờ",
         content="Sẽ gửi sau 10 phút",
         action_url="",
-        severity=AnnouncementSeverity.INFO,
         starts_at=now + timedelta(minutes=10),
-        is_critical=False,
     )
     assert await uc.dispatch_due() == 0
     later_uc = AnnouncementUseCase(

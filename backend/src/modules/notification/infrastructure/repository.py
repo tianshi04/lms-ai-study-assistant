@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid6 import uuid7
 
 from src.modules.notification.domain import (
-    AnnouncementSeverity,
     AnnouncementStatus,
     Notification,
     NotificationCategory,
@@ -247,10 +246,8 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
             title=m.title,
             content=m.content,
             action_url=m.action_url,
-            severity=AnnouncementSeverity(m.severity),
             status=AnnouncementStatus(m.status),
             starts_at=_aware(m.starts_at),
-            is_critical=m.is_critical,
             created_by=m.created_by,
             sent_at=_aware_opt(m.sent_at),
             recipient_count=m.recipient_count,
@@ -262,10 +259,8 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
         m.title = a.title
         m.content = a.content
         m.action_url = a.action_url
-        m.severity = a.severity.value
         m.status = a.status.value
         m.starts_at = a.starts_at
-        m.is_critical = a.is_critical
         m.created_by = a.created_by
         m.sent_at = a.sent_at
         m.recipient_count = a.recipient_count
@@ -368,10 +363,10 @@ class PostgresSystemAnnouncementRepository(SystemAnnouncementRepository):
         return [self._to_domain(r) for r in rows]
 
     async def filter_announcement_recipients(
-        self, user_ids: Sequence[str], include_opted_out: bool
+        self, user_ids: Sequence[str]
     ) -> list[str]:
-        if include_opted_out or not user_ids:
-            return list(user_ids)
+        if not user_ids:
+            return []
         opted_out = set(
             (
                 await self._session.execute(

@@ -77,12 +77,10 @@ class SystemAnnouncementModel(Base):
     action_url: Mapped[str] = mapped_column(
         String(ACTION_URL_MAX_LENGTH), nullable=False, default=""
     )
-    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="INFO")
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     starts_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
-    is_critical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_by: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

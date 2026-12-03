@@ -13,7 +13,6 @@ from src.modules.notification.application import (
     NotificationUseCase,
 )
 from src.modules.notification.domain import (
-    AnnouncementSeverity,
     AnnouncementStatus,
     Notification,
     NotificationCategory,
@@ -45,24 +44,6 @@ def _from_pb_category(pb_cat: pb.NotificationCategory) -> NotificationCategory:
     return mapping.get(pb_cat, NotificationCategory.UNSPECIFIED)
 
 
-def _to_pb_severity(sev: AnnouncementSeverity) -> pb.AnnouncementSeverity:
-    mapping = {
-        AnnouncementSeverity.INFO: pb.AnnouncementSeverity.INFO,
-        AnnouncementSeverity.WARNING: pb.AnnouncementSeverity.WARNING,
-        AnnouncementSeverity.CRITICAL: pb.AnnouncementSeverity.CRITICAL,
-    }
-    return mapping.get(sev, pb.AnnouncementSeverity.INFO)
-
-
-def _from_pb_severity(pb_sev: pb.AnnouncementSeverity) -> AnnouncementSeverity:
-    mapping = {
-        pb.AnnouncementSeverity.INFO: AnnouncementSeverity.INFO,
-        pb.AnnouncementSeverity.WARNING: AnnouncementSeverity.WARNING,
-        pb.AnnouncementSeverity.CRITICAL: AnnouncementSeverity.CRITICAL,
-    }
-    return mapping.get(pb_sev, AnnouncementSeverity.INFO)
-
-
 def _to_pb_status(st: AnnouncementStatus) -> pb.AnnouncementStatus:
     mapping = {
         AnnouncementStatus.SCHEDULED: pb.AnnouncementStatus.SCHEDULED,
@@ -79,10 +60,8 @@ def _to_pb_announcement(item: SystemAnnouncement) -> pb.SystemAnnouncement:
         title=item.title,
         content=item.content,
         action_url=item.action_url,
-        severity=_to_pb_severity(item.severity),
         status=_to_pb_status(item.status),
         starts_at=item.starts_at.isoformat() if item.starts_at else "",
-        is_critical=item.is_critical,
         created_by=item.created_by,
         sent_at=item.sent_at.isoformat() if item.sent_at else "",
         recipient_count=item.recipient_count,
@@ -288,9 +267,7 @@ class NotificationHandler(NotificationService):
                 title=request.title,
                 content=request.content,
                 action_url=request.action_url,
-                severity=_from_pb_severity(request.severity),
                 starts_at=starts_at,
-                is_critical=request.is_critical,
             )
             if starts_at is None:
                 self._schedule_background_dispatch()

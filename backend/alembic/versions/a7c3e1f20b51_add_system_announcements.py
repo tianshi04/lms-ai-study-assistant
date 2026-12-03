@@ -1,7 +1,7 @@
 """add system announcements
 
 Revision ID: a7c3e1f20b51
-Revises: 0d3341671506
+Revises: f6d65b33562b
 Create Date: 2026-11-18 19:30:00
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a7c3e1f20b51"
-down_revision: str | Sequence[str] | None = "0d3341671506"
+down_revision: str | Sequence[str] | None = "f6d65b33562b"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -27,14 +27,8 @@ def upgrade() -> None:
         sa.Column(
             "action_url", sa.String(length=500), nullable=False, server_default=""
         ),
-        sa.Column(
-            "severity", sa.String(length=16), nullable=False, server_default="INFO"
-        ),
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("starts_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column(
-            "is_critical", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
         sa.Column("created_by", sa.String(length=64), nullable=False),
         sa.Column("sent_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("recipient_count", sa.Integer(), nullable=False, server_default="0"),

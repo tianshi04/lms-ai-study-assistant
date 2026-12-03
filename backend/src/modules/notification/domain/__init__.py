@@ -7,7 +7,6 @@ from .constants import (
     MAX_PAGE_SIZE,
     RETENTION_DAYS,
     TITLE_MAX_LENGTH,
-    AnnouncementSeverity,
     AnnouncementStatus,
     NotificationCategory,
 )
@@ -27,7 +26,6 @@ __all__ = [
     "MAX_PAGE_SIZE",
     "RETENTION_DAYS",
     "TITLE_MAX_LENGTH",
-    "AnnouncementSeverity",
     "AnnouncementStatus",
     "Notification",
     "NotificationCategory",
