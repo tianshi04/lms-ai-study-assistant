@@ -394,7 +394,9 @@ export default function AdminAnnouncementsPage() {
           {/* Live Preview — uses the exact real NotificationItem component */}
           <Surface variant="low" shape="2xl" className="p-6 lg:col-span-5 space-y-4">
             <div className="space-y-0.5">
-              <h2 className="text-lg font-bold text-foreground">Xem trước trong Chuông thông báo</h2>
+              <h2 className="text-lg font-bold text-foreground">
+                Xem trước trong Chuông thông báo
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Giao diện hiển thị thực tế khi người dùng mở Chuông thông báo hoặc trang{" "}
                 <span className="font-mono">/notifications</span>.
