@@ -342,7 +342,6 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
     * Chống Zip Bomb cho `.docx`: tối đa `500` mục nén (`MAX_DOCX_ZIP_ENTRIES`), tổng dung lượng giải nén tối đa `40 MB` (`MAX_DOCX_UNCOMPRESSED_BYTES`), tỷ lệ nén tối đa `100:1` (`MAX_DOCX_COMPRESSION_RATIO`).
     * Giới hạn trang PDF: tối đa `40` trang (`MAX_PDF_IMPORT_PAGES`); trần độ dài Markdown đầu ra `80.000` ký tự (`MAX_IMPORTED_MARKDOWN_CHARS`), cảnh báo gợi ý chia nhỏ bài đọc khi vượt `15.000` ký tự (`LONG_READING_WARNING_CHARS`).
   * **Làm sạch dữ liệu & Hậu xử lý:** Chuẩn hóa tiếng Việt về **Unicode NFC**, bỏ qua sạch hình ảnh nhúng (không tạo chuỗi Base64, ghi nhận số ảnh bỏ qua vào `stats.skipped_images` và cảnh báo), bỏ qua lịch sử xóa (`<w:del>`) và chú thích Word (`comments.xml`), phẳng hóa bảng gộp ô (`colspan`/`rowspan`) sang bảng GFM hợp lệ, vô hiệu hóa liên kết `javascript:`/`vbscript:`/`data:` và loại bỏ các thẻ HTML nguy hiểm (`<script>`, `<iframe>`, `<object>`, `<embed>`) nằm ngoài khối code.
-  * **Tạo bộ tệp mẫu kiểm thử cục bộ:** Hỗ trợ script tái lập bộ tệp mẫu đầy đủ trường hợp khó (`.docx`, `.pdf` chuẩn/hỗn hợp và `.pdf` scan) bằng lệnh `uv run python -m src.scripts.generate_document_samples` tại `backend/src/scripts/generate_document_samples.py` (không lưu tệp nhị phân mẫu vào kho Git).
 
 
 ---
