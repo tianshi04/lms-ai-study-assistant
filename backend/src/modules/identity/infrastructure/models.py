@@ -42,9 +42,6 @@ class UserModel(Base):
     )
     seat_assigned_at: Mapped[str | None] = mapped_column(Text, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    is_identity_verified: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
     signature_image_url: Mapped[str] = mapped_column(
         String(512), nullable=False, default=""
     )

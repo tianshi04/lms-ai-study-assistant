@@ -18,7 +18,6 @@ message User {
   UserRole role = 4;
   string avatar_url = 6;
   string title = 7;
-  bool is_identity_verified = 8;
   string signature_image_url = 9;
   string enterprise_seat_key = 10;
 }
@@ -120,15 +119,6 @@ message UpdateInstructorProfileRequest {
 
 message UpdateInstructorProfileResponse {
   User user = 1;
-}
-
-message VerifyIdentityRequest {
-  string user_id = 1;
-}
-
-message VerifyIdentityResponse {
-  bool success = 1;
-  string message = 2;
 }
 
 enum InstructorApplicationStatus {
@@ -340,7 +330,6 @@ message GetAdminIdentityStatsResponse {
   int32 learner_count = 2;
   int32 instructor_count = 3;
   int32 admin_count = 4;
-  int32 verified_user_count = 5;
   int32 pending_instructor_applications = 6;
 }
 
@@ -385,9 +374,6 @@ service IdentityService {
     option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
   }
   rpc RevokeEnterpriseSeat(RevokeEnterpriseSeatRequest) returns (RevokeEnterpriseSeatResponse) {
-    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
-  }
-  rpc VerifyIdentity(VerifyIdentityRequest) returns (VerifyIdentityResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc SubmitInstructorApplication(SubmitInstructorApplicationRequest) returns (SubmitInstructorApplicationResponse) {

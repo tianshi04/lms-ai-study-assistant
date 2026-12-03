@@ -313,20 +313,7 @@ class CertificateUseCase:
                 )
                 return None, err_msg
 
-            # BR_CERT_003: Check user identity & KYC status
-            email, full_name, is_identity_verified = await repo.get_user_kyc_info(
-                user_id
-            )
-            if not is_identity_verified:
-                logger.warning(
-                    "User %s failed to get certificate for course %s: Identity not verified",
-                    user_id,
-                    real_course_id,
-                )
-                return (
-                    None,
-                    "Chưa đủ điều kiện nhận chứng chỉ: Bạn cần hoàn tất quy trình Xác minh Danh tính (KYC sinh trắc học/CCCD) trước khi phát hành chứng chỉ lần đầu (BR_CERT_003).",
-                )
+            email, full_name = await repo.get_user_identity_info(user_id)
 
             learner_name = full_name or "Học viên Coursera"
 
@@ -491,7 +478,7 @@ class CertificateUseCase:
                 return existing_spec_cert, ""
 
             # 4. Load user info for cert metadata
-            _, full_name, _ = await repo.get_user_kyc_info(user_id)
+            _, full_name = await repo.get_user_identity_info(user_id)
             learner_name = full_name or "Học viên"
 
             # 5. Build and save specialization certificate

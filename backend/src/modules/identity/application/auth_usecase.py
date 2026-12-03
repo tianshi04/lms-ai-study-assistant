@@ -385,7 +385,6 @@ class AuthUseCase:
             avatar_url=avatar_url,
             password_hash=password_hash,
             google_id=google_id,
-            is_identity_verified=False,
         )
 
         async with database.async_session_scope() as session:
@@ -456,7 +455,6 @@ class AuthUseCase:
                     avatar_url=avatar_url,
                     password_hash="",
                     google_id=google_id,
-                    is_identity_verified=False,
                 )
                 user = await repo.save(user)
 

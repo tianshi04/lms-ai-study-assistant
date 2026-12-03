@@ -253,7 +253,7 @@ class CertificateRepository(ICertificateRepository):
             course.partner_logo_url,
         )
 
-    async def get_user_kyc_info(self, user_id: str) -> tuple[str, str, bool]:
+    async def get_user_identity_info(self, user_id: str) -> tuple[str, str]:
         identity_repo_factory = __import__(
             "src.modules.identity.infrastructure.repository",
             fromlist=["IdentityRepository"],
@@ -261,11 +261,10 @@ class CertificateRepository(ICertificateRepository):
         identity_repo = identity_repo_factory(self._session)
         user_entity = await identity_repo.get_by_id(user_id)
         if not user_entity:
-            return "", "", False
+            return "", ""
         return (
             user_entity.email,
             user_entity.full_name or user_entity.email or user_id,
-            user_entity.is_identity_verified,
         )
 
     async def get_learning_progress_percent(

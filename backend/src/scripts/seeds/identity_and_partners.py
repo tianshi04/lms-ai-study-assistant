@@ -121,7 +121,6 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             avatar_url="https://api.dicebear.com/7.x/avataaars/svg?seed=learner@coursera.ai",
             enterprise_seat_key="ENT-DEMO-2026-X99",
             password_hash=default_pw_hash,
-            is_identity_verified=False,
         ),
         UserModel(
             id="user_learner_02",
@@ -131,7 +130,6 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             avatar_url="https://api.dicebear.com/7.x/avataaars/svg?seed=learner2@coursera.ai",
             enterprise_seat_key="ENT-UNI-HCMUT-2026",
             password_hash=default_pw_hash,
-            is_identity_verified=True,
         ),
         UserModel(
             id="user_learner_03",
@@ -141,7 +139,6 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             avatar_url="https://api.dicebear.com/7.x/avataaars/svg?seed=learner3@coursera.ai",
             enterprise_seat_key="",
             password_hash=default_pw_hash,
-            is_identity_verified=False,
         ),
         UserModel(
             id="user_instructor_01",

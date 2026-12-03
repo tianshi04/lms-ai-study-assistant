@@ -223,7 +223,6 @@ export function AdminOverviewCards({
             identityStats
               ? [
                   `${formatNumber(identityStats.learnerCount)} học viên · ${formatNumber(identityStats.instructorCount)} giảng viên · ${formatNumber(identityStats.adminCount)} admin`,
-                  `${formatNumber(identityStats.verifiedUserCount)} tài khoản đã xác minh danh tính (KYC)`,
                 ]
               : undefined
           }

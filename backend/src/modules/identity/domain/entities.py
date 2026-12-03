@@ -91,7 +91,6 @@ class User:
     enterprise_seat_key: str | None = None
     seat_assigned_at: str | None = None
     password_hash: str = ""
-    is_identity_verified: bool = False
     signature_image_url: str = ""
     title: str = ""
     google_id: str | None = None
@@ -215,5 +214,4 @@ class AdminIdentityStats:
     learner_count: int = 0
     instructor_count: int = 0
     admin_count: int = 0
-    verified_user_count: int = 0
     pending_instructor_applications: int = 0

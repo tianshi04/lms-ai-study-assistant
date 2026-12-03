@@ -300,7 +300,6 @@ async def test_dashboard_stats_reflect_seeded_rows_across_bounded_contexts():
                     full_name="Dash Learner",
                     role=UserRole.LEARNER,
                     password_hash="x",
-                    is_identity_verified=True,
                 ),
                 UserModel(
                     id=reviewer_id,
@@ -526,7 +525,6 @@ async def test_dashboard_stats_reflect_seeded_rows_across_bounded_contexts():
     assert after_identity.total_users == before_identity.total_users + 2
     assert after_identity.learner_count == before_identity.learner_count + 1
     assert after_identity.instructor_count == before_identity.instructor_count + 1
-    assert after_identity.verified_user_count == before_identity.verified_user_count + 1
     assert (
         after_identity.pending_instructor_applications
         == before_identity.pending_instructor_applications + 1

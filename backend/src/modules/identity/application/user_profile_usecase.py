@@ -46,19 +46,6 @@ class UserProfileUseCase:
             repo = repo_module.IdentityRepository(session)
             return await repo.get_by_id(user_id)
 
-    async def verify_identity(self, user_id: str) -> tuple[bool, str]:
-        """Completes biometric / ID card verification for learner (BR_CERT_003)."""
-        async with database.async_session_scope() as session:
-            repo = repo_module.IdentityRepository(session)
-            user = await repo.get_by_id(user_id)
-            if not user:
-                return False, "Không tìm thấy người dùng"
-
-            user.is_identity_verified = True
-            await repo.save(user)
-            logger.info("User %s successfully verified identity", user_id)
-            return True, "Xác minh danh tính sinh trắc học & CCCD thành công!"
-
     async def update_instructor_profile(
         self, user_id: str, title: str, signature_image_url: str
     ) -> tuple[User | None, str]:

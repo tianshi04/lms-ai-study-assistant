@@ -473,37 +473,6 @@ async def test_create_enterprise_seat(mock_session_scope):
 
 
 @pytest.mark.asyncio
-async def test_verify_identity(mock_session_scope, mock_identity_repo):
-    mock_session = AsyncMock()
-    mock_session_scope.return_value.__aenter__.return_value = mock_session
-
-    mock_repo_instance = AsyncMock()
-    mock_identity_repo.return_value = mock_repo_instance
-    user = User(
-        id="u1",
-        email="test@test.com",
-        full_name="Test",
-        role=UserRole.LEARNER,
-        avatar_url="",
-        password_hash="",
-        is_identity_verified=False,
-    )
-    mock_repo_instance.get_by_id.return_value = user
-
-    usecase = IdentityUseCase()
-    ok, msg = await usecase.verify_identity("u1")
-    assert ok is True
-    assert user.is_identity_verified is True
-    mock_repo_instance.save.assert_called_once()
-
-    # User not found case
-    mock_repo_instance.get_by_id.return_value = None
-    ok, msg = await usecase.verify_identity("u2")
-    assert ok is False
-    assert "Không tìm thấy" in msg
-
-
-@pytest.mark.asyncio
 async def test_revoke_enterprise_seat(mock_session_scope, mock_identity_repo):
     mock_session = AsyncMock()
     mock_session_scope.return_value.__aenter__.return_value = mock_session

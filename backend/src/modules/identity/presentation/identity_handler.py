@@ -79,7 +79,6 @@ def _to_pb_user(user: User) -> pb.User:
         enterprise_seat_key=user.enterprise_seat_key or "",
         signature_image_url=user.signature_image_url,
         title=user.title,
-        is_identity_verified=user.is_identity_verified,
     )
 
 
@@ -399,18 +398,6 @@ class IdentityHandler(IdentityService):
             raise ConnectError(Code.INVALID_ARGUMENT, err or "Cập nhật hồ sơ thất bại")
         return pb.UpdateInstructorProfileResponse(user=_to_pb_user(user))
 
-    async def verify_identity(
-        self,
-        request: pb.VerifyIdentityRequest,
-        ctx: RequestContext[pb.VerifyIdentityRequest, pb.VerifyIdentityResponse],
-    ) -> pb.VerifyIdentityResponse:
-        current_user = require_current_user()
-        target_user_id = request.user_id or current_user.id
-        success, msg = await self._use_case.verify_identity(
-            user_id=target_user_id,
-        )
-        return pb.VerifyIdentityResponse(success=success, message=msg)
-
     async def submit_instructor_application(
         self,
         request: pb.SubmitInstructorApplicationRequest,
@@ -514,7 +501,6 @@ class IdentityHandler(IdentityService):
             learner_count=stats.learner_count,
             instructor_count=stats.instructor_count,
             admin_count=stats.admin_count,
-            verified_user_count=stats.verified_user_count,
             pending_instructor_applications=stats.pending_instructor_applications,
         )
 

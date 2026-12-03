@@ -465,14 +465,7 @@ function CoursePlayerContent() {
                 setCertificateId("");
               }
             } catch (err: unknown) {
-              const msg = err instanceof Error ? err.message : "";
-              if (
-                !msg.includes("BR_CERT_003") &&
-                !msg.includes("KYC") &&
-                !msg.includes("Xác minh Danh tính")
-              ) {
-                console.error("Failed to load certificate on completion:", err);
-              }
+              console.error("Failed to load certificate on completion:", err);
               setCertificateId("");
             }
             setShowCompletionModal(true);
@@ -623,14 +616,7 @@ function CoursePlayerContent() {
                   setCertificateId(certRes.certificate.certificateId);
                 }
               } catch (err: unknown) {
-                const msg = err instanceof Error ? err.message : "";
-                if (
-                  !msg.includes("BR_CERT_003") &&
-                  !msg.includes("KYC") &&
-                  !msg.includes("Xác minh Danh tính")
-                ) {
-                  console.error("Failed to load certificate on load:", err);
-                }
+                console.error("Failed to load certificate on load:", err);
               }
             }
 

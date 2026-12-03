@@ -28,7 +28,6 @@ async def test_apply_financial_aid_validation():
 @pytest.mark.asyncio
 async def test_get_verified_certificate():
     try:
-        from src.modules.identity.application import IdentityUseCase
         from src.modules.learning.application import LearningUseCase
 
         usecase = CertificateUseCase()
@@ -46,18 +45,7 @@ async def test_get_verified_certificate():
             "user_cert_test", "course_python", "item_1"
         )
 
-        # 2b. Without KYC identity verification, cert issuance is rejected (BR_CERT_003)
-        id_uc = IdentityUseCase()
-        cert_kyc_fail, err_kyc = await usecase.get_verified_certificate(
-            "user_cert_test", "course_python"
-        )
-        assert cert_kyc_fail is None
-        assert "Xác minh Danh tính" in err_kyc
-
-        # Complete KYC Verification
-        await id_uc.verify_identity("user_cert_test")
-
-        # 3. With 100% progress and verified KYC, cert is issued successfully
+        # 3. With 100% progress, cert is issued successfully
         cert, err = await usecase.get_verified_certificate(
             "user_cert_test", "course_python"
         )
@@ -145,16 +133,12 @@ async def test_get_verified_certificate_failed_quiz_rejection():
         from src.modules.assessment.infrastructure.repository import (
             SQLAlchemyAssessmentRepository,
         )
-        from src.modules.identity.application import IdentityUseCase
         from src.modules.learning.application import LearningUseCase
         from src.shared.infrastructure.database import async_session_scope
 
         usecase = CertificateUseCase()
         user_id = "user_cert_failed_quiz"
         course_id = "course_python"
-
-        # Verify identity KYC
-        await IdentityUseCase().verify_identity(user_id)
 
         # Mark 100% progress
         learning_uc = LearningUseCase()
@@ -191,16 +175,12 @@ async def test_get_verified_certificate_custom_quiz_threshold_pass():
         from src.modules.assessment.infrastructure.repository import (
             SQLAlchemyAssessmentRepository,
         )
-        from src.modules.identity.application import IdentityUseCase
         from src.modules.learning.application import LearningUseCase
         from src.shared.infrastructure.database import async_session_scope
 
         usecase = CertificateUseCase()
         user_id = "user_cert_custom_threshold"
         course_id = "course_python"
-
-        # Verify identity KYC
-        await IdentityUseCase().verify_identity(user_id)
 
         # Mark 100% progress
         learning_uc = LearningUseCase()
@@ -247,12 +227,10 @@ async def test_get_verified_certificate_custom_quiz_threshold_pass():
 async def test_get_verified_certificate_with_slug():
     try:
         from src.modules.catalog.application import CatalogUseCase
-        from src.modules.identity.application import IdentityUseCase
         from src.modules.learning.application import LearningUseCase
 
         cat_uc = CatalogUseCase()
         cert_uc = CertificateUseCase()
-        id_uc = IdentityUseCase()
         learning_uc = LearningUseCase()
 
         course = await cat_uc.create_course(
@@ -263,8 +241,7 @@ async def test_get_verified_certificate_with_slug():
             partner_logo_url="",
         )
 
-        # Verify user identity & mark 100% progress
-        await id_uc.verify_identity("user_slug_cert")
+        # Mark 100% progress
         await learning_uc.mark_item_complete("user_slug_cert", course.id, "item_1")
 
         # Query certificate using SLUG

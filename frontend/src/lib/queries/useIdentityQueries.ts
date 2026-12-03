@@ -23,7 +23,7 @@ import {
 
 /**
  * Super Admin KPI aggregates owned by the Identity bounded context
- * (users by role, verified KYC count, pending instructor applications).
+ * (users by role, pending instructor applications).
  */
 export function useAdminIdentityStatsQuery(
   options?: Partial<UseQueryOptions<GetAdminIdentityStatsResponse, Error>>,

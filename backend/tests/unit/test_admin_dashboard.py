@@ -244,7 +244,6 @@ async def test_identity_admin_stats_use_case_and_handler() -> None:
         learner_count=38,
         instructor_count=6,
         admin_count=4,
-        verified_user_count=7,
         pending_instructor_applications=2,
     )
     repo = AsyncMock()
@@ -273,7 +272,6 @@ async def test_identity_admin_stats_use_case_and_handler() -> None:
 
     assert res.total_users == 48
     assert res.learner_count == 38
-    assert res.verified_user_count == 7
     assert res.pending_instructor_applications == 2
 
 

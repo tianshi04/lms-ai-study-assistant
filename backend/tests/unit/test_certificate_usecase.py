@@ -172,8 +172,8 @@ async def test_get_verified_certificate_new(
     mock_repo.check_graded_items_and_appeals_eligibility = AsyncMock(
         return_value=(True, "")
     )
-    mock_repo.get_user_kyc_info = AsyncMock(
-        return_value=("alice@example.com", "Alice", True)
+    mock_repo.get_user_identity_info = AsyncMock(
+        return_value=("alice@example.com", "Alice")
     )
     mock_repo.get_course_signer_info = AsyncMock(
         return_value=("Prof. Andrew Ng", "Instructor", "https://example.com/sig.png")
@@ -222,8 +222,8 @@ async def test_get_verified_certificate_new_defaults(
     mock_repo.check_graded_items_and_appeals_eligibility = AsyncMock(
         return_value=(True, "")
     )
-    mock_repo.get_user_kyc_info = AsyncMock(
-        return_value=("learner@coursera.ai", "Học viên Coursera", True)
+    mock_repo.get_user_identity_info = AsyncMock(
+        return_value=("learner@coursera.ai", "Học viên Coursera")
     )
     mock_repo.get_course_signer_info = AsyncMock(
         return_value=(
@@ -422,8 +422,8 @@ async def test_issue_specialization_certificate(
     )
     mock_repo.get_certificates_by_user = AsyncMock(return_value=[cert1, cert2])
     mock_repo.get_certificate = AsyncMock(return_value=None)
-    mock_repo.get_user_kyc_info = AsyncMock(
-        return_value=("alice@example.com", "Alice", True)
+    mock_repo.get_user_identity_info = AsyncMock(
+        return_value=("alice@example.com", "Alice")
     )
     mock_repo.get_course_signer_info = AsyncMock(
         return_value=("DeepLearning.AI", "DeepLearning.AI", "logo.svg")

@@ -70,7 +70,7 @@ class ICertificateRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_user_kyc_info(self, user_id: str) -> tuple[str, str, bool]:
+    async def get_user_identity_info(self, user_id: str) -> tuple[str, str]:
         pass
 
     @abstractmethod

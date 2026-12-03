@@ -74,7 +74,6 @@ class IdentityRepository(IIdentityRepository):
                 enterprise_seat_key=user.enterprise_seat_key,
                 seat_assigned_at=user.seat_assigned_at,
                 password_hash=user.password_hash,
-                is_identity_verified=user.is_identity_verified,
                 signature_image_url=user.signature_image_url,
                 title=user.title,
                 google_id=user.google_id,
@@ -88,7 +87,6 @@ class IdentityRepository(IIdentityRepository):
             model.enterprise_seat_key = user.enterprise_seat_key
             model.seat_assigned_at = user.seat_assigned_at
             model.password_hash = user.password_hash
-            model.is_identity_verified = user.is_identity_verified
             model.signature_image_url = user.signature_image_url
             model.title = user.title
             model.google_id = user.google_id
@@ -140,9 +138,6 @@ class IdentityRepository(IIdentityRepository):
                 func.count()
                 .filter(UserModel.role == UserRole.ADMIN)
                 .label("admin_count"),
-                func.count()
-                .filter(UserModel.is_identity_verified.is_(True))
-                .label("verified_user_count"),
             )
             .select_from(UserModel)
             .subquery()
@@ -163,7 +158,6 @@ class IdentityRepository(IIdentityRepository):
                     user_sq.c.learner_count,
                     user_sq.c.instructor_count,
                     user_sq.c.admin_count,
-                    user_sq.c.verified_user_count,
                     app_sq.c.pending_instructor_applications,
                 )
                 .select_from(user_sq)
@@ -175,7 +169,6 @@ class IdentityRepository(IIdentityRepository):
             learner_count=int(row.learner_count or 0),
             instructor_count=int(row.instructor_count or 0),
             admin_count=int(row.admin_count or 0),
-            verified_user_count=int(row.verified_user_count or 0),
             pending_instructor_applications=int(
                 row.pending_instructor_applications or 0
             ),
@@ -191,7 +184,6 @@ class IdentityRepository(IIdentityRepository):
             enterprise_seat_key=model.enterprise_seat_key,
             seat_assigned_at=model.seat_assigned_at,
             password_hash=model.password_hash,
-            is_identity_verified=model.is_identity_verified,
             signature_image_url=model.signature_image_url,
             title=model.title,
             google_id=model.google_id,
