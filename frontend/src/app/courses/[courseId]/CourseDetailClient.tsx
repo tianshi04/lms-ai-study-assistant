@@ -9,9 +9,6 @@ import {
   useMyCertificatesQuery,
   useMyEnrolledCoursesQuery,
   usePaymentAccessQuery,
-  useIsCourseBookmarkedQuery,
-  useBookmarkCourseMutation,
-  useUnbookmarkCourseMutation,
   useToggleCourseReviewHelpfulMutation,
 } from "@/lib/query_hooks";
 import Link from "next/link";
@@ -54,7 +51,6 @@ import {
   AlertTriangle,
   Sparkles,
   Award,
-  Bookmark,
   ThumbsUp,
 } from "lucide-react";
 
@@ -97,34 +93,6 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
   const levelMap = useMemo(() => new Map((levels ?? []).map((l) => [l.id, l.name])), [levels]);
 
   const resolvedCourseId = course?.id || courseId;
-
-  const { data: isBookmarked = false, isLoading: loadingBookmark } = useIsCourseBookmarkedQuery(
-    resolvedCourseId,
-    {
-      enabled: isAuthenticated && !!resolvedCourseId,
-    },
-  );
-  const bookmarkMutation = useBookmarkCourseMutation();
-  const unbookmarkMutation = useUnbookmarkCourseMutation();
-  const togglingBookmark = bookmarkMutation.isPending || unbookmarkMutation.isPending;
-
-  const handleToggleBookmark = async () => {
-    if (!isAuthenticated) {
-      toast.error("Vui lòng đăng nhập để lưu khóa học vào danh sách yêu thích.");
-      return;
-    }
-    try {
-      if (isBookmarked) {
-        await unbookmarkMutation.mutateAsync({ courseId: resolvedCourseId });
-        toast.success("Đã xóa khóa học khỏi danh sách lưu.");
-      } else {
-        await bookmarkMutation.mutateAsync({ courseId: resolvedCourseId });
-        toast.success("Đã lưu khóa học thành công!");
-      }
-    } catch {
-      toast.error("Có lỗi xảy ra khi thao tác lưu khóa học.");
-    }
-  };
 
   const { data: reviews = [], isLoading: loadingReviews } = useCourseReviewsQuery(resolvedCourseId);
   const { data: enrolledCourses = [] } = useMyEnrolledCoursesQuery({
@@ -488,21 +456,6 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
                 </Button>
               </div>
             )}
-
-            {/* Bookmark Course Button */}
-            <Button
-              type="button"
-              variant={isBookmarked ? "tonal" : "outlined"}
-              onClick={handleToggleBookmark}
-              disabled={loadingBookmark || togglingBookmark}
-              className="w-full py-2.5 px-6 rounded-full border-border text-foreground font-semibold text-sm justify-center gap-2"
-            >
-              <Bookmark
-                aria-hidden="true"
-                className={`w-4 h-4 ${isBookmarked ? "fill-primary text-primary" : "text-muted-foreground"}`}
-              />
-              <span>{isBookmarked ? "Đã lưu vào danh sách" : "Lưu khóa học"}</span>
-            </Button>
 
             {/* Specialization Combo Anchor Callout */}
             {specialization && (

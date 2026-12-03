@@ -304,10 +304,6 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
       * *Nguyên tắc Tính toán Tách biệt $O(1)$:* Quá trình sinh vector chỉ diễn ra 1 lần duy nhất khi Khóa học được Xuất bản (`PUBLISHED`) hoặc khi chạy CLI nạp dữ liệu (`make seed`). Khi người dùng mở trang Chi tiết Khóa học, hệ thống chỉ thực hiện phép chiếu Cosine trên các vector đã pre-computed trong Database, tuyệt đối không tính toán lại embedding on-the-fly.
   * **Số lượng và Lưới hiển thị:** Mặc định cung cấp 6 khóa học (`DEFAULT_RECOMMENDED_COURSES_COUNT = 6`), loại bỏ chính khóa học hiện tại và môn nền tảng đã hiển thị. Hiển thị dạng lưới 3 cột x 2 hàng trên desktop.
   * **Ràng buộc Trạng thái (Lifecycle Boundary):** Chỉ các khóa học ở trạng thái **`PUBLISHED`** mới tham gia vào tập ứng viên đề xuất và sinh vector embedding. Khóa học ở trạng thái `DRAFT` hoặc `PENDING_REVIEW` tuyệt đối không được hiển thị cho người học.
-* **BR_CATALOG_008 (Đánh dấu & Quản lý Khóa học Yêu thích - Course Bookmarks):**
-  * Mỗi tài khoản có thể lưu trữ danh sách các khóa học quan tâm/yêu thích (`course_bookmarks`).
-  * Khóa duy nhất `(user_id, course_id)` (`uq_user_course_bookmark`) đảm bảo tính idempotent: thao tác lưu lặp lại không tạo ra bản ghi thừa và thao tác hủy lưu xóa sạch bản ghi tương ứng.
-  * RPC `ListMyBookmarkedCourses` tự động join và tải dữ liệu thực thể `Course` mới nhất để hiển thị trực quan thông tin đối tác và khóa học.
 * **BR_SEARCH_001 (Ghi nhận Lịch sử Tìm kiếm Khóa học, Chống Spam & Tối ưu Prefix-Update Throttling - Course Search History Telemetry):**
   * **Mục tiêu & Nguyên tắc Write-only:** Ghi nhận toàn diện hành vi tìm kiếm khóa học của học viên vào bảng `user_search_history` phục vụ phân tích dữ liệu, tuyệt đối không cung cấp API GET hoặc gợi ý tìm kiếm chưa dùng đến (Write-Only Scope).
   * **Xác thực & Bảo mật Định danh:** RPC `RecordCourseSearch` yêu cầu chính sách `(auth.v1.policy) = AUTH_POLICY_AUTHENTICATED`. Danh tính `user_id` bắt buộc phân giải trực tiếp từ JWT Context (`require_current_user().id`), nghiêm cấm tin tưởng client payload.

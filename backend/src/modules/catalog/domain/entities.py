@@ -413,15 +413,6 @@ class InstructorAnalytics(Entity):
 
 
 @dataclass
-class CourseBookmark(Entity):
-    id: str
-    user_id: str
-    course_id: str
-    created_at: str
-    course: Course | None = None
-
-
-@dataclass
 class UserSearchHistory(Entity):
     id: str
     user_id: str

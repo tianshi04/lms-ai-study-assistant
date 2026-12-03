@@ -289,9 +289,6 @@ flowchart TD
   * Tự động liên kết khóa học với Chuyên ngành tương ứng thông qua trường `specialization` trong `GetCourseDetailResponse`.
   * Trình bày trực quan Lộ trình tuần tự các môn trong Chuyên ngành (Roadmap timeline), đánh dấu vị trí môn hiện tại (`Đang xem`), môn tiên quyết và môn nâng cao kế tiếp.
   * Hỗ trợ gói mua trọn bộ Chuyên ngành (Combo Bundle) với mức ưu đãi 25%, hiển thị so sánh minh bạch giữa tổng giá lẻ từng môn và giá trọn gói tiết kiệm kèm hộp thoại xác nhận thanh toán (`SpecializationCheckoutModal`).
-* **Lưu Khóa học Yêu thích (Course Bookmarks):**
-  * Học viên có thể đánh dấu lưu khóa học thông qua nút "Lưu khóa học" trên trang chi tiết `/courses/[courseId]` (`BookmarkCourse`, `UnbookmarkCourse`, `CheckCourseBookmarked`).
-  * Danh sách các khóa học đã lưu được quản lý tập trung tại Tab "Đã lưu" trong trang cá nhân `/my-learning` (`ListMyBookmarkedCourses`), hỗ trợ điều hướng nhanh tới khóa học hoặc hủy lưu trực tiếp.
 * **Mục 2: Khóa học Đề xuất Liên quan (Smart Recommendations Grid):**
   * Hiển thị lưới 6 thẻ khóa học (3 cột x 2 hàng trên desktop) chuẩn Design System đồng bộ.
   * Ứng dụng thuật toán chấm điểm lai (Hybrid Recommendation Algorithm): $Score = 0.55 \cdot S_{\text{vector}} + 0.30 \cdot I_{\text{author}} + 0.15 \cdot R_{\text{norm}}$.
