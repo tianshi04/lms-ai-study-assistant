@@ -27,6 +27,7 @@ export interface TextareaProps
   label?: string;
   error?: string;
   helperText?: string;
+  containerClassName?: string;
 }
 
 export function Textarea({
@@ -35,12 +36,13 @@ export function Textarea({
   helperText,
   variant,
   className = "",
+  containerClassName,
   id,
   ref,
   ...props
 }: TextareaProps) {
   return (
-    <Field.Root invalid={!!error} className="w-full space-y-1.5">
+    <Field.Root invalid={!!error} className={cn("w-full space-y-1.5", containerClassName)}>
       {label && <Field.Label>{label}</Field.Label>}
       <BaseField.Control
         ref={ref}

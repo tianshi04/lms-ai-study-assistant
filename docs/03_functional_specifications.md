@@ -158,7 +158,9 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
    * Tải tệp Video (MP4) và tệp Phụ đề (VTT/SRT).
    * Hệ thống tự động trích xuất chuỗi văn bản tạo thành **Interactive Transcript** (cho phép bấm vào từng câu thoại để tua video đến giây tương ứng).
    * **In-Video Quiz:** Giảng viên chèn câu hỏi trắc nghiệm tại mốc thời gian cụ thể (ví dụ: tại 03:15). Khi video chạy đến mốc này sẽ tự động dừng để học viên trả lời trước khi tiếp tục.
-2. **Reading Item:** Soạn thảo bài đọc nội dung Rich-text / Markdown, nhúng hình ảnh, code block và hiển thị thời gian đọc ước tính.
+2. **Reading Item (Trình soạn thảo Markdown mở rộng & Nhập tài liệu DOCX/PDF):**
+   * Soạn thảo bài đọc bằng Markdown (GFM, bảng biểu, code block, công thức KaTeX `$...$`) thông qua thành phần `MarkdownDocumentEditor` mở rộng (`max-w-6xl w-[95vw]`, khung soạn thảo & xem trước cao `540px–600px`, hỗ trợ **chuyển 3 chế độ Chia đôi / Soạn thảo / Xem trước**, **Mở rộng toàn màn hình** và debounce xem trước bằng `Streamdown`).
+   * **Nhập nhanh tài liệu văn bản (`ImportDocumentToMarkdown`):** Cho phép bấm nút **"Nhập .docx / .pdf"** ngay trên thanh công cụ hoặc kéo-thả trực tiếp tệp Word chuẩn (`.docx`) / PDF văn bản chuẩn (`.pdf`) vào khung soạn thảo để chuyển đổi không trạng thái (stateless) sang Markdown ở Backend (`BR_CATALOG_009`). Kết quả và các lưu ý chuyển đổi (bỏ qua ảnh nhúng, trang scan cục bộ, Track Changes, OMML hoặc lỗi font) được thông báo qua hệ thống Toast (`useToast`), kèm hộp thoại chọn **Thay thế** hoặc **Chèn thêm vào cuối** khi khung đã có nội dung để giảng viên xem trước và biên tập lại trước khi lưu. Tính năng này cũng được tích hợp cho khung đề bài của **Bài tập Tự luận (`ITEM_TYPE_PEER_REVIEW`)**.
 3. **Practice Quiz Item:** Bài tập trắc nghiệm ngắn không tính điểm, hiển thị giải thích chi tiết ngay sau mỗi câu trả lời để học viên tự ôn luyện.
 
 ```mermaid

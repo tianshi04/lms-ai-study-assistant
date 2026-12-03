@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { renderMarkdown } from "@/components/ai/AIChatMarkdownRenderer";
 import { EssayGradingMode, ItemType } from "@/gen/catalog/v1/catalog_pb";
 import { type QuestionBank } from "@/gen/assessment/v1/assessment_pb";
 import { Dialog } from "@/components/ui/Dialog";
@@ -13,8 +12,10 @@ import { RadioGroup, RadioItem } from "@/components/ui/RadioGroup";
 import { Textarea } from "@/components/ui/Textarea";
 import { VideoUploadWidget } from "@/components/course/VideoUploadWidget";
 import { InVideoQuizEditor, type InVideoQuizItem } from "@/components/course/InVideoQuizEditor";
+import { MarkdownDocumentEditor } from "@/components/course/MarkdownDocumentEditor";
 import type { LearningItemPayload } from "../../hooks/useCourseBuilder";
 import { Select } from "@/components/ui/Select";
+import { cn } from "@/lib/utils";
 
 import {
   Code,
@@ -22,11 +23,8 @@ import {
   HelpCircle,
   Video as VideoIcon,
   Users,
-  Eye,
-  Edit3,
   AlertTriangle,
   FileCode,
-  BookOpen,
   Terminal,
   Award,
   Pencil,
@@ -92,6 +90,7 @@ function parseRubricJsonWithFallback(jsonStr: string | undefined): RubricCriteri
 }
 
 interface LearningItemFormModalProps {
+  courseId: string;
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (payload: LearningItemPayload) => Promise<boolean>;
@@ -102,6 +101,7 @@ interface LearningItemFormModalProps {
 }
 
 export function LearningItemFormModal({
+  courseId,
   isOpen,
   onClose,
   onSubmit,
@@ -415,9 +415,20 @@ export function LearningItemFormModal({
     }
   };
 
+  const isWideModal =
+    itemType === ItemType.VIDEO ||
+    itemType === ItemType.READING ||
+    itemType === ItemType.PEER_REVIEW;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <Dialog.Content className="max-w-2xl max-h-[90vh] flex flex-col p-6 rounded-2xl bg-card border border-border">
+      <Dialog.Content
+        size={isWideModal ? "2xl" : "xl"}
+        className={cn(
+          "max-h-[94vh] flex flex-col p-6 rounded-2xl bg-card border border-border transition-all",
+          isWideModal ? "max-w-6xl w-[95vw]" : "max-w-2xl",
+        )}
+      >
         <Dialog.Header className="pb-2">
           <Dialog.Title className="text-lg font-bold flex items-center gap-2">
             <Pencil className="w-5 h-5 text-primary" />
@@ -577,46 +588,16 @@ export function LearningItemFormModal({
 
             {/* Reading specific fields */}
             {itemType === ItemType.READING && (
-              <div className="space-y-4 pt-1">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="readingMarkdown"
-                    className="block text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-primary" /> Soạn thảo bài đọc (Markdown)
-                  </label>
-                  <span className="text-[11px] text-muted-foreground">Hỗ trợ Markdown đầy đủ</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-[300px]">
-                  <div className="flex flex-col gap-1.5">
-                    <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1">
-                      <Edit3 className="w-3 h-3" /> Soạn thảo
-                    </div>
-                    <Textarea
-                      id="readingMarkdown"
-                      rows={12}
-                      value={readingMarkdown}
-                      onChange={(e) => setReadingMarkdown(e.target.value)}
-                      placeholder="# Tiêu đề chính&#10;&#10;Nội dung bài viết... Bạn có thể dùng **in đậm**, *in nghiêng*, [liên kết](url)..."
-                      className="w-full flex-1 font-mono text-xs shadow-2xs resize-none"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1">
-                      <Eye className="w-3 h-3" /> Xem trước
-                    </div>
-                    <div className="flex-1 p-3.5 rounded-xl border border-border bg-card text-xs overflow-y-auto max-h-[280px] prose prose-sm dark:prose-invert">
-                      {readingMarkdown ? (
-                        renderMarkdown(readingMarkdown)
-                      ) : (
-                        <span className="text-muted-foreground italic text-xs">
-                          Xem trước bài viết sẽ hiển thị tại đây khi bạn nhập nội dung…
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+              <div className="pt-1">
+                <MarkdownDocumentEditor
+                  id="readingMarkdown"
+                  courseId={courseId}
+                  value={readingMarkdown}
+                  onChange={setReadingMarkdown}
+                  label="Soạn thảo bài đọc (Markdown)"
+                  placeholder="# Tiêu đề chính&#10;&#10;Nội dung bài viết... Bạn có thể dùng **in đậm**, *in nghiêng*, bảng Markdown, [liên kết](url) hoặc tải tệp Word (.docx) / PDF văn bản chuẩn ở trên."
+                  emptyPreviewText="Xem trước bài viết sẽ hiển thị tại đây khi bạn nhập nội dung hoặc tải tệp lên…"
+                />
               </div>
             )}
 
@@ -1008,50 +989,16 @@ export function LearningItemFormModal({
                 </div>
 
                 {/* ─── 1. Đề bài bài tập & Hướng dẫn nộp bài (Markdown Preview) ─── */}
-                <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="peerReadingMarkdown"
-                      className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5"
-                    >
-                      <BookOpen className="w-4 h-4 text-primary" /> Yêu cầu Đề bài & Hướng dẫn nộp
-                      bài
-                    </label>
-                    <span className="text-[11px] text-muted-foreground">Markdown Preview</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-h-[220px]">
-                    <div className="flex flex-col gap-1.5">
-                      <label
-                        htmlFor="peerReadingMarkdown"
-                        className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1"
-                      >
-                        <FileText className="w-3 h-3" /> Soạn thảo đề bài (Markdown)
-                      </label>
-                      <Textarea
-                        id="peerReadingMarkdown"
-                        rows={9}
-                        value={readingMarkdown}
-                        onChange={(e) => setReadingMarkdown(e.target.value)}
-                        placeholder="## Yêu cầu Dự án / Bài tập&#10;Mô tả bối cảnh và mục tiêu cần giải quyết...&#10;&#10;## Hình thức nộp bài&#10;- Link sản phẩm: Figma, Canva, Github, Google Drive hoặc Slide...&#10;- Bản tóm tắt giải pháp / Bài luận văn bản."
-                        className="w-full flex-1 font-mono text-xs shadow-2xs resize-y"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1">
-                        <Eye className="w-3 h-3" /> Xem trước nội dung
-                      </div>
-                      <div className="flex-1 p-3.5 rounded-xl border border-border bg-card text-xs overflow-y-auto max-h-[240px] prose prose-sm dark:prose-invert">
-                        {readingMarkdown ? (
-                          renderMarkdown(readingMarkdown)
-                        ) : (
-                          <span className="text-muted-foreground italic text-xs">
-                            Xem trước đề bài sẽ hiển thị tại đây khi bạn nhập Markdown…
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
+                  <MarkdownDocumentEditor
+                    id="peerReadingMarkdown"
+                    courseId={courseId}
+                    value={readingMarkdown}
+                    onChange={setReadingMarkdown}
+                    label="Yêu cầu Đề bài & Hướng dẫn nộp bài (Markdown)"
+                    placeholder="## Yêu cầu Dự án / Bài tập&#10;Mô tả bối cảnh và mục tiêu cần giải quyết...&#10;&#10;## Hình thức nộp bài&#10;- Link sản phẩm: Figma, Canva, Github, Google Drive hoặc Slide...&#10;- Bản tóm tắt giải pháp / Bài luận văn bản."
+                    emptyPreviewText="Xem trước đề bài sẽ hiển thị tại đây khi bạn nhập Markdown hoặc tải tệp lên…"
+                  />
                 </div>
 
                 {/* ─── 2. Tiêu chí chấm điểm Peer Review (Visual Rubric Builder) ─── */}

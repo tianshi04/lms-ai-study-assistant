@@ -147,7 +147,7 @@ export function VideoUploadWidget({
         }}
       />
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
           {label}
         </label>
@@ -160,8 +160,12 @@ export function VideoUploadWidget({
             if (val[0]) setActiveTab(val[0] as "upload" | "url");
           }}
         >
-          <ButtonGroup.Item value="upload">Upload Tải lên</ButtonGroup.Item>
-          <ButtonGroup.Item value="url">Nhập Đường dẫn URL</ButtonGroup.Item>
+          <ButtonGroup.Item type="button" value="upload">
+            Upload Tải lên
+          </ButtonGroup.Item>
+          <ButtonGroup.Item type="button" value="url">
+            Nhập Đường dẫn URL
+          </ButtonGroup.Item>
         </ButtonGroup>
       </div>
 

@@ -1213,6 +1213,44 @@ class CatalogHandler(CatalogService):
         )
         return pb.UploadMediaFileResponse(file_url=file_url, object_key=object_key)
 
+    async def import_document_to_markdown(
+        self,
+        request: pb.ImportDocumentToMarkdownRequest,
+        ctx: RequestContext[
+            pb.ImportDocumentToMarkdownRequest,
+            pb.ImportDocumentToMarkdownResponse,
+        ],
+    ) -> pb.ImportDocumentToMarkdownResponse:
+        user = self._verify_instructor_permission()
+        try:
+            result = await self.use_case.import_document_to_markdown(
+                course_id=request.course_id,
+                filename=request.filename or "document",
+                file_bytes=bytes(request.file_bytes),
+                current_user=user,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        except TimeoutError as e:
+            raise ConnectError(Code.DEADLINE_EXCEEDED, str(e)) from e
+
+        return pb.ImportDocumentToMarkdownResponse(
+            markdown=result.markdown,
+            warnings=list(result.warnings),
+            stats=pb.DocumentImportStats(
+                detected_format=result.stats.detected_format,
+                page_count=result.stats.page_count,
+                word_count=result.stats.word_count,
+                char_count=result.stats.char_count,
+                skipped_images=result.stats.skipped_images,
+                skipped_scan_pages=result.stats.skipped_scan_pages,
+            ),
+        )
+
     async def export_course_to_scorm(
         self,
         request: pb.ExportCourseToScormRequest,

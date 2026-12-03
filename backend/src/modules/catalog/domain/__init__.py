@@ -22,6 +22,11 @@ from .constants import (
     STUDENT_DAILY_ACTIVITY_DAYS_WINDOW,
     VERIFIED_COMPLETER_PROGRESS_PERCENT,
 )
+from .document_converter import (
+    DocumentConversionResult,
+    DocumentConverterPort,
+    DocumentImportStats,
+)
 from .entities import (
     ActivityDataPoint,
     AdminCatalogStats,
@@ -103,6 +108,9 @@ __all__ = [
     "CourseReview",
     "CourseRole",
     "CourseStatus",
+    "DocumentConversionResult",
+    "DocumentConverterPort",
+    "DocumentImportStats",
     "EnrolledStudent",
     "HeatmapCell",
     "ICatalogRepository",
