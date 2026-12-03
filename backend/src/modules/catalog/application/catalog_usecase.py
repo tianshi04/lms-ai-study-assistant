@@ -3,7 +3,8 @@ from collections.abc import Callable
 from typing import Any
 
 from src.modules.catalog.application.helpers import verify_catalog_course_ownership
-from src.modules.catalog.domain import ICatalogRepository
+from src.modules.catalog.domain import DocumentConverterPort, ICatalogRepository
+from src.modules.catalog.infrastructure.document_converter import DocumentConverter
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.modules.learning.domain import ILearningRepository
 from src.modules.payment.domain import IPaymentRepository
@@ -79,6 +80,7 @@ class CatalogUseCase(
         learning_repo_factory: Callable[[Any], ILearningRepository] | None = None,
         identity_repo_factory: Callable[[Any], Any] | None = None,
         payment_repo_factory: Callable[[Any], IPaymentRepository] | None = None,
+        document_converter: DocumentConverterPort | None = None,
     ) -> None:
         self.repo_factory = repo_factory or (
             lambda session: SQLAlchemyCatalogRepository(session)
@@ -90,10 +92,16 @@ class CatalogUseCase(
             identity_repo_factory or _default_identity_repo_factory
         )
         self.payment_repo_factory = payment_repo_factory
+        self.document_converter: DocumentConverterPort = (
+            document_converter or DocumentConverter()
+        )
 
         # Composition sub-usecases for modular access
         self.course_uc = CourseUseCase(repo_factory=self.repo_factory)
-        self.curriculum_uc = CurriculumUseCase(repo_factory=self.repo_factory)
+        self.curriculum_uc = CurriculumUseCase(
+            repo_factory=self.repo_factory,
+            document_converter=self.document_converter,
+        )
         self.scorm_uc = ScormUseCase(repo_factory=self.repo_factory)
         self.review_uc = CourseReviewUseCase(
             repo_factory=self.repo_factory,

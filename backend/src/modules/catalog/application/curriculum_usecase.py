@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -6,10 +7,14 @@ from uuid6 import uuid7
 
 from src.modules.catalog.application.helpers import verify_catalog_course_ownership
 from src.modules.catalog.domain import (
+    DocumentConversionResult,
+    DocumentConverterPort,
     ICatalogRepository,
     ItemType,
     Lesson,
 )
+from src.modules.catalog.domain.constants import DOC_CONVERSION_TIMEOUT_SECONDS
+from src.modules.catalog.infrastructure.document_converter import DocumentConverter
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.shared.auth import CurrentUser
 from src.shared.infrastructure.database import async_session_scope
@@ -27,9 +32,13 @@ class CurriculumUseCase:
     def __init__(
         self,
         repo_factory: Callable[[Any], ICatalogRepository] | None = None,
+        document_converter: DocumentConverterPort | None = None,
     ) -> None:
         self.repo_factory = repo_factory or (
             lambda session: SQLAlchemyCatalogRepository(session)
+        )
+        self.document_converter: DocumentConverterPort = (
+            document_converter or DocumentConverter()
         )
 
     async def _verify_ownership(
@@ -389,3 +398,43 @@ class CurriculumUseCase:
         )
         file_url = s3.to_public_url(f"{s3.endpoint_url}/{s3.bucket_name}/{object_key}")
         return file_url, object_key
+
+    async def import_document_to_markdown(
+        self,
+        course_id: str,
+        filename: str,
+        file_bytes: bytes,
+        current_user: CurrentUser | None = None,
+    ) -> DocumentConversionResult:
+        """Authorize course ownership and convert a DOCX or digital PDF into Markdown."""
+        if not course_id or not course_id.strip():
+            raise ValueError(
+                "Thiếu mã khóa học (course_id) để kiểm tra quyền truy cập."
+            )
+
+        async with async_session_scope() as session:
+            repo = self.repo_factory(session)
+            await self._verify_ownership(
+                repo,
+                course_id,
+                current_user,
+                "nhập tài liệu văn bản vào bài học",
+            )
+
+        converter: DocumentConverterPort = (
+            getattr(self, "document_converter", None) or DocumentConverter()
+        )
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(converter.convert, filename, file_bytes),
+                timeout=DOC_CONVERSION_TIMEOUT_SECONDS,
+            )
+        except TimeoutError as exc:
+            logger.warning(
+                "Document conversion timed out after %.1fs for '%s'",
+                DOC_CONVERSION_TIMEOUT_SECONDS,
+                filename,
+            )
+            raise TimeoutError(
+                "Quá thời gian xử lý tài liệu. Vui lòng thử lại với tệp gọn hơn."
+            ) from exc

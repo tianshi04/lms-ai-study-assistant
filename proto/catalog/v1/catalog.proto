@@ -810,6 +810,9 @@ service CatalogService {
   rpc UploadMediaFile(UploadMediaFileRequest) returns (UploadMediaFileResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
+  rpc ImportDocumentToMarkdown(ImportDocumentToMarkdownRequest) returns (ImportDocumentToMarkdownResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
   rpc AddCourseCollaborator(AddCourseCollaboratorRequest) returns (AddCourseCollaboratorResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
@@ -909,6 +912,27 @@ message UploadMediaFileRequest {
 message UploadMediaFileResponse {
   string file_url = 1;
   string object_key = 2;
+}
+
+message ImportDocumentToMarkdownRequest {
+  string course_id = 1;
+  string filename = 2;
+  bytes file_bytes = 3;
+}
+
+message DocumentImportStats {
+  string detected_format = 1;
+  int32 page_count = 2;
+  int32 word_count = 3;
+  int32 char_count = 4;
+  int32 skipped_images = 5;
+  int32 skipped_scan_pages = 6;
+}
+
+message ImportDocumentToMarkdownResponse {
+  string markdown = 1;
+  repeated string warnings = 2;
+  DocumentImportStats stats = 3;
 }
 
 message CourseCollaboratorDetail {

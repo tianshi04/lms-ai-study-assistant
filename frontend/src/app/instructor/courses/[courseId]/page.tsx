@@ -262,6 +262,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       {/* Modal: Create Learning Item */}
       {showItemModal && (
         <LearningItemFormModal
+          courseId={courseId}
           isOpen={Boolean(showItemModal)}
           onClose={() => setShowItemModal(null)}
           onSubmit={(payload) => builder.handleCreateItem({ ...payload, lessonId: showItemModal })}
@@ -273,6 +274,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       {/* Modal: Edit Learning Item */}
       {editingItem && (
         <LearningItemFormModal
+          courseId={courseId}
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}
           onSubmit={(payload) => builder.handleUpdateItem({ ...payload, id: editingItem.id })}

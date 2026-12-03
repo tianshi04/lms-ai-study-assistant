@@ -332,6 +332,17 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
     * *Hero Hint Callout:* Nằm tại thẻ Ghi danh góc phải, thông báo cho học viên biết khóa học thuộc chương trình Chuyên ngành và gợi ý mức tiết kiệm $25\%$, kèm liên kết cuộn mượt xuống khu vực chuyên biệt.
     * *Khu vực Chuyên ngành Chuyên biệt (`#specialization-showcase`):* Bố cục 2 cột (Lộ trình học tập trực quan 65% vs Thẻ Thanh toán Combo Trọn gói 35%).
     * *Hộp thoại Xác nhận Mua Combo (`SpecializationCheckoutModal`):* Tóm tắt bảng giá chi tiết, danh sách môn học, số tiền tiết kiệm và dẫn tới cổng thanh toán VNPay.
+* **BR_CATALOG_009 (Quy tắc Chuyển đổi Tài liệu DOCX & PDF Văn bản chuẩn sang Markdown - Document-to-Markdown Import Guardrails):**
+  * **Phân quyền 3 lớp (`CatalogService/ImportDocumentToMarkdown`):** Yêu cầu xác thực JWT (`AUTH_POLICY_AUTHENTICATED`), lọc phạm vi tổ chức ở tầng truy vấn (`apply_organization_scope`), và xác minh quyền sở hữu khóa học (`enforce_course_ownership`) trước khi xử lý tệp.
+  * **Định dạng được hỗ trợ & Quét chữ ký nhị phân (Magic Bytes):**
+    * **Hỗ trợ:** Tệp Word hiện đại chuẩn OOXML (`.docx`, magic bytes `PK\x03\x04` chứa `[Content_Types].xml` và `word/document.xml`) và tệp PDF văn bản chuẩn (`.pdf`, magic bytes `%PDF-`, có lớp văn bản gốc xuất từ Word/Google Docs/LaTeX).
+    * **Từ chối rõ ràng:** Tệp Word nhị phân cũ (`.doc`), tệp `.rtf`, tệp giả mạo đuôi, tệp `.docx`/`.pdf` đặt mật khẩu mã hóa, và **tệp PDF scan/ảnh chụp** (khi tỷ lệ trang có ít hơn 25 ký tự văn bản chiếm $\ge 85\%$ tổng số trang hoặc không trích xuất được văn bản đáng kể).
+  * **Giới hạn an toàn & Bảo mật (`backend/src/modules/catalog/domain/constants.py`):**
+    * Dung lượng tệp tối đa `MAX_DOC_IMPORT_BYTES = 10 MB`; thời gian xử lý tối đa `DOC_CONVERSION_TIMEOUT_SECONDS = 25s` (chạy tách luồng qua `asyncio.to_thread` để không chặn ASGI event loop).
+    * Chống Zip Bomb cho `.docx`: tối đa `500` mục nén (`MAX_DOCX_ZIP_ENTRIES`), tổng dung lượng giải nén tối đa `40 MB` (`MAX_DOCX_UNCOMPRESSED_BYTES`), tỷ lệ nén tối đa `100:1` (`MAX_DOCX_COMPRESSION_RATIO`).
+    * Giới hạn trang PDF: tối đa `40` trang (`MAX_PDF_IMPORT_PAGES`); trần độ dài Markdown đầu ra `80.000` ký tự (`MAX_IMPORTED_MARKDOWN_CHARS`), cảnh báo gợi ý chia nhỏ bài đọc khi vượt `15.000` ký tự (`LONG_READING_WARNING_CHARS`).
+  * **Làm sạch dữ liệu & Hậu xử lý:** Chuẩn hóa tiếng Việt về **Unicode NFC**, bỏ qua sạch hình ảnh nhúng (không tạo chuỗi Base64, ghi nhận số ảnh bỏ qua vào `stats.skipped_images` và cảnh báo), bỏ qua lịch sử xóa (`<w:del>`) và chú thích Word (`comments.xml`), phẳng hóa bảng gộp ô (`colspan`/`rowspan`) sang bảng GFM hợp lệ, vô hiệu hóa liên kết `javascript:`/`vbscript:`/`data:` và loại bỏ các thẻ HTML nguy hiểm (`<script>`, `<iframe>`, `<object>`, `<embed>`) nằm ngoài khối code.
+  * **Tạo bộ tệp mẫu kiểm thử cục bộ:** Hỗ trợ script tái lập bộ tệp mẫu đầy đủ trường hợp khó (`.docx`, `.pdf` chuẩn/hỗn hợp và `.pdf` scan) bằng lệnh `uv run python -m src.scripts.generate_document_samples` tại `backend/src/scripts/generate_document_samples.py` (không lưu tệp nhị phân mẫu vào kho Git).
 
 
 ---
