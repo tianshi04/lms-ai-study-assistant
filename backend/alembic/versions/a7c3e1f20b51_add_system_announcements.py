@@ -1,7 +1,7 @@
 """add system announcements
 
 Revision ID: a7c3e1f20b51
-Revises: f6d65b33562b
+Revises: 185e5e6cf654
 Create Date: 2026-11-18 19:30:00
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a7c3e1f20b51"
-down_revision: str | Sequence[str] | None = "f6d65b33562b"
+down_revision: str | Sequence[str] | None = "185e5e6cf654"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
