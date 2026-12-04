@@ -32,7 +32,7 @@ import {
 function OrgInvitationsContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const { userRole, isSuperAdmin } = useAuth();
-  const { data: myOrgs = [] } = useMyOrganizationsQuery();
+  const { data: myOrgs = [], isLoading: myOrgsLoading } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
   const roleUpper = (currentOrg?.roleInOrg || "").toUpperCase();
@@ -55,9 +55,25 @@ function OrgInvitationsContent({ params }: { params: Promise<{ slug: string }> }
   });
   const { data: partners = [] } = usePartnersQuery();
 
+  const cancelMutation = useCancelInvitationMutation({
+    onSuccess: () => {
+      refetch();
+      setCancelingInvId(null);
+    },
+  });
+
   const partner = partners.find((p) => p.slug === slug || p.id === slug);
   const orgName =
     partner?.name || (slug === "partner_community" ? "Coursera Project Network" : slug);
+
+  if (!isOwnerOrAdmin && myOrgsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh] text-muted-foreground gap-2">
+        <Progress.Circular size="sm" />
+        <span className="text-sm">Đang kiểm tra quyền truy cập tổ chức…</span>
+      </div>
+    );
+  }
 
   if (!isOwnerOrAdmin) {
     return (
@@ -94,13 +110,6 @@ function OrgInvitationsContent({ params }: { params: Promise<{ slug: string }> }
       </div>
     );
   }
-
-  const cancelMutation = useCancelInvitationMutation({
-    onSuccess: () => {
-      refetch();
-      setCancelingInvId(null);
-    },
-  });
 
   const handleCopyInviteLink = (invId: string, token: string) => {
     const link = `${window.location.origin}/invitations/${token}`;

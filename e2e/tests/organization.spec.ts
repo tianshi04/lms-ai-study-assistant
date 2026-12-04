@@ -46,6 +46,28 @@ test.describe('Full System Blackbox - B2B Multi-Tenant Organization Flows (POM)'
     });
   });
 
+  // ─── Partner Owner (Non-SuperAdmin) Flows ───────────────────────────────────
+  test.describe('Partner Owner Invitations & Settings', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('should render invitations and settings cleanly for partner@coursera.ai without hook crash', async ({ page }) => {
+      await page.goto('/auth/login');
+      await page.locator('input[type="email"]').first().fill('partner@coursera.ai');
+      await page.locator('input[type="password"]').first().fill('123456');
+      await page.locator('button[type="submit"]').first().click();
+      await expect(page).not.toHaveURL(/\/auth\/login/, { timeout: 20000 });
+
+      const invPage = new OrganizationInvitationsPage(page);
+      await invPage.goto('stanford-online');
+      await invPage.verifyPageLoaded();
+      await expect(page.getByRole('heading', { name: /Lời mời đã gửi/i })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText(/Sự cố hệ thống/i)).toHaveCount(0);
+
+      await page.goto('/organizations/stanford-online/settings');
+      await expect(page.getByText(/Sự cố hệ thống/i)).toHaveCount(0);
+    });
+  });
+
   // ─── Learner Organization Flows ─────────────────────────────────────────────
   test.describe('Learner - Organization Membership & Invitations', () => {
     test.use({ storageState: LEARNER_AUTH });
