@@ -152,7 +152,7 @@ async def test_handle_quiz_submitted(mock_uc_cls):
     mock_uc.send_notification.assert_awaited_once_with(
         recipient_id="user_123",
         category=NotificationCategory.ACADEMIC,
-        title="Kết quả bài kiểm tra: 85.0% - ĐẠT (PASSED)",
+        title="Kết quả bài kiểm tra: 85.0% - ĐẠT",
         content="Bạn đã hoàn thành bài thi lần 2 với số điểm 85.0%.",
         action_url="/learn/course_abc?itemId=item_xyz",
     )
@@ -177,7 +177,7 @@ async def test_handle_lab_submitted(mock_uc_cls):
     mock_uc.send_notification.assert_awaited_once_with(
         recipient_id="user_456",
         category=NotificationCategory.ACADEMIC,
-        title="Kết quả bài thực hành Lab: ĐẠT (PASSED)",
+        title="Kết quả bài thực hành Lab: ĐẠT",
         content="Bạn đã vượt qua 5/5 test cases.",
         action_url="/learn/course_lab?itemId=item_lab_1",
     )

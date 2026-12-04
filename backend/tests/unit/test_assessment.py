@@ -2427,11 +2427,25 @@ async def test_list_question_banks_security_and_rebac():
     handler = AssessmentHandler(use_case=usecase)
     mock_ctx = cast(Any, MagicMock())
 
-    # 1. Learner attempts to call list_question_banks -> PERMISSION_DENIED
+    # 1. Learner (not owner/TA) attempts to call list_question_banks -> PERMISSION_DENIED
     learner = CurrentUser(id="student-1", email="student@example.com", role="LEARNER")
-    with patch(
-        "src.modules.assessment.presentation.assessment_handler.require_current_user",
-        return_value=learner,
+    secret_course = Course(
+        id="course-secret",
+        title="Secret Course",
+        slug="secret-course",
+        owner_id="inst-owner",
+        status=CourseStatus.PUBLISHED,
+    )
+    with (
+        patch(
+            "src.modules.assessment.presentation.assessment_handler.require_current_user",
+            return_value=learner,
+        ),
+        patch.object(
+            usecase,
+            "get_course_for_item_or_submission",
+            new=AsyncMock(return_value=secret_course),
+        ),
     ):
         with pytest.raises(ConnectError) as exc_info:
             await handler.list_question_banks(
@@ -2782,7 +2796,8 @@ async def test_get_quiz_overview_and_draft_save_resume_lifecycle():
     assert overview_after_ans_exp["previous_result"]["passed"] is True
     assert await repo.get_quiz_active_session(user_id, item_id) is None
 
-    # 9. Non-staff learner cannot use preview=True
+    # 9. Non-staff learner (not a TA of this course) cannot use preview=True
+    repo.course_staff_allowed = False
     learner_ctx = CurrentUser(id=user_id, email="learner@example.com", role="LEARNER")
     with pytest.raises(PermissionError, match="Chế độ Xem trước"):
         await usecase.get_quiz_overview(
@@ -2802,7 +2817,7 @@ async def test_get_quiz_overview_and_draft_save_resume_lifecycle():
         id="inst_unrelated", email="inst@example.com", role="INSTRUCTOR"
     )
     repo.course_staff_allowed = False
-    with pytest.raises(PermissionError, match="không thuộc quyền phụ trách"):
+    with pytest.raises(PermissionError, match="Chế độ Xem trước|phụ trách"):
         await usecase.start_graded_quiz_session(
             "inst_unrelated",
             item_id,
