@@ -7,6 +7,7 @@ from src.modules.identity.domain import (
     EnterpriseSeatSummary,
     IIdentityRepository,
     InstructorApplication,
+    IOtpStore,
     OrganizationIdentityStats,
     OrganizationSeatHoldersPage,
     User,
@@ -49,8 +50,12 @@ class IdentityUseCase:
         catalog_repo_factory: Callable[[Any], ICatalogRepository] | None = None,
         repo_factory: Callable[[Any], IIdentityRepository] | None = None,
         partner_repo_factory: Callable[[Any], IPartnerRepository] | None = None,
+        otp_store: IOtpStore | None = None,
     ) -> None:
-        self.auth = AuthUseCase(partner_repo_factory=partner_repo_factory)
+        self.auth = AuthUseCase(
+            partner_repo_factory=partner_repo_factory,
+            otp_store=otp_store,
+        )
         self.user_profile = UserProfileUseCase(repo_factory=repo_factory)
         self.organization = OrganizationUseCase()
         self.enterprise = EnterpriseLicenseUseCase(
@@ -125,6 +130,28 @@ class IdentityUseCase:
         return await self.auth.complete_reset_password(
             temp_token=temp_token,
             new_password=new_password,
+        )
+
+    async def send_email_otp(
+        self, email: str, purpose: str
+    ) -> tuple[bool, str, int, int]:
+        return await self.auth.send_email_otp(email=email, purpose=purpose)
+
+    async def verify_email_otp(
+        self, email: str, otp_code: str, purpose: str
+    ) -> tuple[str, str, str, str]:
+        return await self.auth.verify_email_otp(
+            email=email, otp_code=otp_code, purpose=purpose
+        )
+
+    async def complete_email_registration(
+        self, temp_token: str, password: str, full_name: str, role_str: str
+    ) -> tuple[User | None, str, str, str]:
+        return await self.auth.complete_email_registration(
+            temp_token=temp_token,
+            password=password,
+            full_name=full_name,
+            role_str=role_str,
         )
 
     # -------------------------------------------------------------------------
@@ -408,6 +435,16 @@ class IdentityUseCase:
         current_user: CurrentUser | None = None,
     ) -> bool:
         return await self.invitation.cancel_invitation(
+            invitation_id=invitation_id,
+            current_user=current_user,
+        )
+
+    async def resend_invitation(
+        self,
+        invitation_id: str,
+        current_user: CurrentUser | None = None,
+    ) -> tuple[dict, bool, str]:
+        return await self.invitation.resend_invitation(
             invitation_id=invitation_id,
             current_user=current_user,
         )

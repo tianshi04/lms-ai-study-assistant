@@ -84,6 +84,98 @@ message UpdateNotificationPreferencesResponse {
   NotificationPreferences preferences = 1;
 }
 
+enum EmailDeliveryStatus {
+  EMAIL_DELIVERY_STATUS_UNSPECIFIED = 0;
+  EMAIL_DELIVERY_STATUS_PENDING = 1;
+  EMAIL_DELIVERY_STATUS_SENDING = 2;
+  EMAIL_DELIVERY_STATUS_SENT = 3;
+  EMAIL_DELIVERY_STATUS_FAILED = 4;
+}
+
+message EmailOutboxItem {
+  string id = 1;
+  string recipient_email = 2;
+  string recipient_name = 3;
+  string subject = 4;
+  string category = 5;
+  EmailDeliveryStatus status = 6;
+  int32 attempts = 7;
+  int32 max_attempts = 8;
+  string last_error = 9;
+  string sent_at = 10;
+  string created_at = 11;
+  string html_body = 12;
+  string text_body = 13;
+}
+
+message AdminEmailSystemConfig {
+  string provider = 1;
+  string from_address = 2;
+  string from_name = 3;
+  string smtp_host = 4;
+  int32 smtp_port = 5;
+  bool is_configured = 6;
+}
+
+message GetAdminEmailOverviewRequest {}
+
+message GetAdminEmailOverviewResponse {
+  AdminEmailSystemConfig config = 1;
+  int32 total_count = 2;
+  int32 sent_count = 3;
+  int32 pending_count = 4;
+  int32 failed_count = 5;
+}
+
+message ListAdminEmailOutboxRequest {
+  EmailDeliveryStatus status_filter = 1;
+  string search_query = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListAdminEmailOutboxResponse {
+  repeated EmailOutboxItem items = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message RetryAdminEmailRequest {
+  string email_id = 1;
+}
+
+message RetryAdminEmailResponse {
+  EmailOutboxItem item = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message SendAdminTestEmailRequest {
+  string recipient_email = 1;
+}
+
+message SendAdminTestEmailResponse {
+  EmailOutboxItem item = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message ComposeAdminEmailRequest {
+  repeated string recipient_emails = 1;
+  string target_audience = 2;
+  string subject = 3;
+  string content = 4;
+  string action_label = 5;
+  string action_url = 6;
+}
+
+message ComposeAdminEmailResponse {
+  int32 queued_count = 1;
+  bool success = 2;
+  string message = 3;
+}
+
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
@@ -106,6 +198,26 @@ service NotificationService {
   }
 
   rpc UpdateNotificationPreferences(UpdateNotificationPreferencesRequest) returns (UpdateNotificationPreferencesResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc GetAdminEmailOverview(GetAdminEmailOverviewRequest) returns (GetAdminEmailOverviewResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc ListAdminEmailOutbox(ListAdminEmailOutboxRequest) returns (ListAdminEmailOutboxResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc RetryAdminEmail(RetryAdminEmailRequest) returns (RetryAdminEmailResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc SendAdminTestEmail(SendAdminTestEmailRequest) returns (SendAdminTestEmailResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc ComposeAdminEmail(ComposeAdminEmailRequest) returns (ComposeAdminEmailResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
 }

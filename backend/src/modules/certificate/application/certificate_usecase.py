@@ -259,19 +259,19 @@ class CertificateUseCase:
                 is_approved,
             )
 
-            # Trigger domain event
-            await EventBus.publish(
-                FinancialAidReviewedDomainEvent(
-                    application_id=app.id,
-                    user_id=app.user_id,
-                    course_id=app.course_id,
-                    is_approved=is_approved,
-                    status="APPROVED" if is_approved else "REJECTED",
-                    notes="",
-                )
+        # Trigger domain event AFTER DB commit
+        await EventBus.publish(
+            FinancialAidReviewedDomainEvent(
+                application_id=updated_app.id,
+                user_id=updated_app.user_id,
+                course_id=updated_app.course_id,
+                is_approved=is_approved,
+                status="APPROVED" if is_approved else "REJECTED",
+                notes="",
             )
+        )
 
-            return updated_app, ""
+        return updated_app, ""
 
     async def get_verified_certificate(
         self, user_id: str, course_id: str
@@ -390,18 +390,18 @@ class CertificateUseCase:
                 real_course_id,
             )
 
-            # Trigger domain event
-            await EventBus.publish(
-                CertificateIssuedDomainEvent(
-                    certificate_id=cert_id,
-                    user_id=user_id,
-                    course_id=real_course_id,
-                    certificate_code=cert_id,
-                    course_title=course_title,
-                )
+        # Trigger domain event AFTER DB commit
+        await EventBus.publish(
+            CertificateIssuedDomainEvent(
+                certificate_id=cert_id,
+                user_id=user_id,
+                course_id=real_course_id,
+                certificate_code=cert_id,
+                course_title=course_title,
             )
+        )
 
-            return saved_cert, ""
+        return saved_cert, ""
 
     async def revoke_certificate(
         self,
@@ -539,7 +539,17 @@ class CertificateUseCase:
                 cert_id,
                 specialization_id,
             )
-            return saved, ""
+
+        await EventBus.publish(
+            CertificateIssuedDomainEvent(
+                certificate_id=cert_id,
+                user_id=user_id,
+                course_id=specialization_id,
+                certificate_code=cert_id,
+                course_title=spec_title,
+            )
+        )
+        return saved, ""
 
     async def list_my_certificates(self, user_id: str) -> list[VerifiedCertificate]:
         """Lists all verified certificates for the given user."""

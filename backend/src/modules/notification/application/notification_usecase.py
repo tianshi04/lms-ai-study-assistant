@@ -48,13 +48,17 @@ class NotificationUseCase:
         content: str,
         action_url: str = "",
         actor_avatar_url: str = "",
-    ) -> Notification:
+    ) -> Notification | None:
         if not recipient_id:
             raise ValueError("recipient_id is required")
         if not title:
             raise ValueError("title is required")
 
         if self._notif_repo:
+            if self._pref_repo is not None:
+                prefs = await self._pref_repo.get_by_user_id(recipient_id)
+                if prefs is not None and not prefs.allows_in_app(category):
+                    return None
             return await self._send_notif(
                 self._notif_repo,
                 recipient_id,
@@ -66,6 +70,10 @@ class NotificationUseCase:
             )
 
         async with async_session_scope() as session:
+            pref_repo = PostgresNotificationPreferenceRepository(session)
+            prefs = await pref_repo.get_by_user_id(recipient_id)
+            if prefs is not None and not prefs.allows_in_app(category):
+                return None
             notif_repo = PostgresNotificationRepository(session)
             return await self._send_notif(
                 notif_repo,
@@ -112,9 +120,21 @@ class NotificationUseCase:
         if not recipient_ids:
             return 0
         if self._notif_repo:
+            filtered_ids = list(recipient_ids)
+            if self._pref_repo is not None:
+                prefs_map = await self._pref_repo.get_by_user_ids(filtered_ids)
+                filtered_ids = [
+                    rid
+                    for rid in filtered_ids
+                    if (
+                        prefs_map.get(rid) or NotificationPreferences(user_id=rid)
+                    ).allows_in_app(category)
+                ]
+            if not filtered_ids:
+                return 0
             return await self._send_batch(
                 self._notif_repo,
-                recipient_ids,
+                filtered_ids,
                 category,
                 title,
                 content,
@@ -123,10 +143,21 @@ class NotificationUseCase:
             )
 
         async with async_session_scope() as session:
+            pref_repo = PostgresNotificationPreferenceRepository(session)
+            prefs_map = await pref_repo.get_by_user_ids(recipient_ids)
+            filtered_ids = [
+                rid
+                for rid in recipient_ids
+                if (
+                    prefs_map.get(rid) or NotificationPreferences(user_id=rid)
+                ).allows_in_app(category)
+            ]
+            if not filtered_ids:
+                return 0
             notif_repo = PostgresNotificationRepository(session)
             return await self._send_batch(
                 notif_repo,
-                recipient_ids,
+                filtered_ids,
                 category,
                 title,
                 content,

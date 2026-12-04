@@ -262,6 +262,84 @@ class IdentityHandler(IdentityService):
             user=_to_pb_user(user),
         )
 
+    async def send_email_otp(
+        self,
+        request: pb.SendEmailOtpRequest,
+        ctx: RequestContext[pb.SendEmailOtpRequest, pb.SendEmailOtpResponse],
+    ) -> pb.SendEmailOtpResponse:
+        try:
+            ok, msg, expires_in, cooldown = await self._use_case.send_email_otp(
+                email=request.email,
+                purpose=str(request.purpose),
+            )
+            return pb.SendEmailOtpResponse(
+                success=ok,
+                message=msg,
+                expires_in_seconds=expires_in,
+                resend_cooldown_seconds=cooldown,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except RuntimeError as e:
+            raise ConnectError(Code.UNAVAILABLE, str(e)) from e
+
+    async def verify_email_otp(
+        self,
+        request: pb.VerifyEmailOtpRequest,
+        ctx: RequestContext[pb.VerifyEmailOtpRequest, pb.VerifyEmailOtpResponse],
+    ) -> pb.VerifyEmailOtpResponse:
+        try:
+            temp_token, email, full_name, err = await self._use_case.verify_email_otp(
+                email=request.email,
+                otp_code=request.otp_code,
+                purpose=str(request.purpose),
+            )
+            if err or not temp_token:
+                raise ConnectError(Code.INVALID_ARGUMENT, err or "Mã OTP không hợp lệ.")
+            return pb.VerifyEmailOtpResponse(
+                temp_token=temp_token,
+                email=email,
+                full_name=full_name,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except RuntimeError as e:
+            raise ConnectError(Code.UNAVAILABLE, str(e)) from e
+
+    async def complete_email_registration(
+        self,
+        request: pb.CompleteEmailRegistrationRequest,
+        ctx: RequestContext[
+            pb.CompleteEmailRegistrationRequest, pb.CompleteEmailRegistrationResponse
+        ],
+    ) -> pb.CompleteEmailRegistrationResponse:
+        role_str = _pb_role_to_domain_str(request.role)
+        try:
+            (
+                user,
+                access_token,
+                refresh_token,
+                err,
+            ) = await self._use_case.complete_email_registration(
+                temp_token=request.temp_token,
+                password=request.password,
+                full_name=request.full_name,
+                role_str=role_str,
+            )
+        except RuntimeError as e:
+            raise ConnectError(Code.UNAVAILABLE, str(e)) from e
+
+        if err or not user:
+            raise ConnectError(
+                Code.INVALID_ARGUMENT, err or "Hoàn tất đăng ký Email thất bại"
+            )
+
+        return pb.CompleteEmailRegistrationResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            user=_to_pb_user(user),
+        )
+
     async def get_user_profile(
         self,
         request: pb.GetUserProfileRequest,
@@ -858,6 +936,32 @@ class IdentityHandler(IdentityService):
             return pb.CancelInvitationResponse(success=success)
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e))
+
+    async def resend_invitation(
+        self,
+        request: pb.ResendInvitationRequest,
+        ctx: RequestContext[
+            pb.ResendInvitationRequest,
+            pb.ResendInvitationResponse,
+        ],
+    ) -> pb.ResendInvitationResponse:
+        current_user = require_current_user()
+        try:
+            inv_dict, ok, msg = await self._use_case.resend_invitation(
+                invitation_id=request.invitation_id,
+                current_user=current_user,
+            )
+            return pb.ResendInvitationResponse(
+                invitation=_dict_to_pb_invitation(inv_dict) if inv_dict else None,
+                success=ok,
+                message=msg,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
 
 
 def _pb_type_to_str(type_enum: pb.InvitationType) -> str:

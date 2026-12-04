@@ -5,6 +5,7 @@ import {
   useCreateInvitationMutation,
   useSentInvitationsQuery,
   useCancelInvitationMutation,
+  useResendInvitationMutation,
 } from "@/lib/query_hooks";
 import { InvitationType } from "@/gen/identity/v1/identity_pb";
 import { Dialog } from "@/components/ui/Dialog";
@@ -15,7 +16,17 @@ import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
-import { UserPlus, Send, CheckCircle2, AlertCircle, UserX, Check, Copy } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
+import {
+  UserPlus,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  UserX,
+  Check,
+  Copy,
+  RefreshCw,
+} from "lucide-react";
 import { Progress } from "@/components/ui/Progress";
 
 interface InviteMemberModalProps {
@@ -40,11 +51,13 @@ export function InviteMemberModal({
     { id: "MEMBER", label: "Thành viên / Học viên (Member)" },
   ],
 }: InviteMemberModalProps) {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<"send" | "pending">("send");
   const [email, setEmail] = useState("");
   const [roleId, setRoleId] = useState(defaultRole);
   const [message, setMessage] = useState("");
   const [copiedTokenId, setCopiedTokenId] = useState<string | null>(null);
+  const [resendingInvId, setResendingInvId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -76,6 +89,16 @@ export function InviteMemberModal({
   });
 
   const cancelMutation = useCancelInvitationMutation();
+  const resendMutation = useResendInvitationMutation({
+    onSuccess: (res) => {
+      setResendingInvId(null);
+      toast.success(res.message || "Đã xếp hàng gửi lại email lời mời.");
+    },
+    onError: (err) => {
+      setResendingInvId(null);
+      toast.error(err.message || "Gửi lại email lời mời thất bại.");
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -268,7 +291,28 @@ export function InviteMemberModal({
                         Tạo ngày: {new Date(inv.createdAt).toLocaleDateString("vi-VN")}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="tonal"
+                        size="sm"
+                        disabled={resendMutation.isPending && resendingInvId === inv.id}
+                        onClick={() => {
+                          setResendingInvId(inv.id);
+                          resendMutation.mutate({ invitationId: inv.id });
+                        }}
+                        className="text-xs"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${
+                            resendMutation.isPending && resendingInvId === inv.id
+                              ? "animate-spin"
+                              : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                        Gửi lại Email
+                      </Button>
                       <Button
                         type="button"
                         variant="text"

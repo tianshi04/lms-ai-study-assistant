@@ -63,6 +63,7 @@ async def test_notification_usecase_send_and_list():
         content="Quiz in 24h",
         action_url="/learn/c1",
     )
+    assert sent is not None
     assert sent.id == "notif_1"
     assert sent.title == "Deadline Reminder"
 
