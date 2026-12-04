@@ -26,7 +26,7 @@ export class TAGradingPage {
   }
 
   async goto() {
-    await this.page.goto('/ta/grading', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/studio/grading', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {

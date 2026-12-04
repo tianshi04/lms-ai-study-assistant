@@ -43,9 +43,7 @@ ROLE_PERMISSIONS: dict[OrgRole, set[OrgPermission]] = {
         OrgPermission.CREATE_COURSE,
         OrgPermission.VIEW_ANALYTICS,
     },
-    OrgRole.TA: {
-        OrgPermission.CREATE_COURSE,
-    },
+    OrgRole.TA: set(),
     OrgRole.MEMBER: set(),
 }
 
@@ -109,12 +107,13 @@ async def enforce_organization_permission(
             getattr(member, "role_id", "") or getattr(member, "role", "")
         ).upper()
 
+        role_tokens = {tok for tok in role_str.replace("-", "_").split("_") if tok}
         allowed_permissions: set[OrgPermission] = set()
-        if "OWNER" in role_str:
+        if "OWNER" in role_tokens or role_str == "ORG_OWNER":
             allowed_permissions = ROLE_PERMISSIONS[OrgRole.OWNER]
-        elif "INSTRUCTOR" in role_str:
+        elif "INSTRUCTOR" in role_tokens or role_str == "ORG_INSTRUCTOR":
             allowed_permissions = ROLE_PERMISSIONS[OrgRole.INSTRUCTOR]
-        elif "TA" in role_str:
+        elif "TA" in role_tokens or role_str == "ORG_TA":
             allowed_permissions = ROLE_PERMISSIONS[OrgRole.TA]
 
         if required_permission not in allowed_permissions:

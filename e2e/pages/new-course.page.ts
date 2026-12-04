@@ -28,11 +28,11 @@ export class NewCoursePage {
   }
 
   async goto() {
-    await this.page.goto('/instructor/courses/new', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/studio/courses/new', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/new/);
+    await expect(this.page).toHaveURL(/\/studio\/courses\/new/);
     await expect(this.titleInput).toBeVisible({ timeout: 20000 });
     await expect(this.submitButton).toBeVisible({ timeout: 20000 });
     await expect(this.partnerSelect).toBeVisible({ timeout: 20000 });
@@ -105,6 +105,6 @@ export class NewCoursePage {
     await expect(this.submitButton).toBeEnabled({ timeout: 5000 });
 
     await this.submitButton.click();
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/(?!new($|\?))[^/]+/, { timeout: 25000 });
+    await expect(this.page).toHaveURL(/\/studio\/courses\/(?!new($|\?))[^/]+/, { timeout: 25000 });
   }
 }

@@ -705,7 +705,7 @@ export function GradedQuizRunner({
           </div>
           <div className="flex justify-center pt-2">
             <Link
-              href="/my-purchases"
+              href="/billing?tab=orders"
               className="px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-all shadow-xs flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />

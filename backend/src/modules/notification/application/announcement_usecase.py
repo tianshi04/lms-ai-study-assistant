@@ -58,7 +58,7 @@ def _validate_action_url(url: str) -> None:
         return
     if len(url) > ACTION_URL_MAX_LENGTH:
         raise ValueError(f"Liên kết tối đa {ACTION_URL_MAX_LENGTH} ký tự")
-    is_relative = url.startswith("/") and not url.startswith("//")
+    is_relative = url.startswith("/") and not url.startswith("//") and "\\" not in url
     if not (is_relative or url.startswith("https://")):
         raise ValueError("Liên kết phải bắt đầu bằng '/' hoặc 'https://'")
 

@@ -1,0 +1,1337 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { getRpcClient } from "@/lib/connect_client";
+import {
+  CatalogService,
+  type Course,
+  type LearningItem,
+  type InVideoQuiz,
+} from "@/gen/catalog/v1/catalog_pb";
+import {
+  LearningService,
+  type LearningProgress,
+  type PersonalNote,
+} from "@/gen/learning/v1/learning_pb";
+import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
+import { VideoPlayer } from "@/components/player/VideoPlayer";
+import type { UniversalVideoRef } from "@/components/player/UniversalVideoPlayer";
+import { LearnSidebarWorkspace, type SidebarTab } from "@/components/player/sidebar";
+import { ThemeToggle } from "@/components/providers/ThemeToggle";
+import { LanguageToggle } from "@/components/providers/LanguageToggle";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { UserMenu } from "@/components/layout/UserMenu";
+import { CourseCompletionModal } from "@/components/course/CourseCompletionModal";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { usePaymentAccessQuery } from "@/lib/query_hooks";
+import { playbackTimeStore } from "@/lib/playback_time_store";
+import { CourseSyllabusDrawer } from "@/components/player/sidebar/CourseSyllabusDrawer";
+import { StreakBadge } from "@/components/player/StreakBadge";
+import { useStudyTracker } from "@/lib/hooks/useStudyTracker";
+import { useVideoPositionTracker } from "@/lib/hooks/useVideoPositionTracker";
+import { formatTime } from "@/components/player/ai/utils";
+import {
+  getCachedVideoPosition,
+  getResumableSnapshotForItem,
+  resolveMergedVideoPosition,
+  VIDEO_RESUME_MIN_SECONDS,
+  type VideoPositionEntry,
+  type VideoResumeSnapshot,
+} from "@/lib/video_position_cache";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
+import { Menu, Sparkles, X, CheckCircle2, ChevronRight } from "lucide-react";
+
+function CoursePlayerContent() {
+  const params = useParams();
+  const courseId = params?.courseId as string;
+  const toast = useToast();
+
+  const { isInstructorOrAdmin, userId: authUserId } = useAuth();
+  const searchParams = useSearchParams();
+  const previewItemId = searchParams?.get("itemId") || searchParams?.get("item") || null;
+  const isPreviewMode = isInstructorOrAdmin && searchParams?.get("preview") === "true";
+  const urlTab = searchParams?.get("tab");
+  const urlThreadId = searchParams?.get("threadId");
+
+  const [userId, setUserId] = useState<string>("");
+
+  const [course, setCourse] = useState<Course | null>(null);
+  const [activeItem, setActiveItem] = useState<LearningItem | null>(null);
+  const [progress, setProgress] = useState<LearningProgress | null>(null);
+  const [videoPositionsMap, setVideoPositionsMap] = useState<Record<string, VideoPositionEntry>>(
+    {},
+  );
+  const [activeResumeSnapshot, setActiveResumeSnapshot] = useState<VideoResumeSnapshot | null>(
+    null,
+  );
+  const [notes, setNotes] = useState<PersonalNote[]>([]);
+  const [activeTab, setActiveTab] = useState<
+    "transcript" | "forum" | "notes" | "deadlines" | "ai_assistant"
+  >(
+    urlThreadId || urlTab === "forum"
+      ? "forum"
+      : urlTab && ["transcript", "notes", "deadlines", "ai_assistant"].includes(urlTab)
+        ? (urlTab as "transcript" | "notes" | "deadlines" | "ai_assistant")
+        : "transcript",
+  );
+  const [isQuizActive, setIsQuizActive] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
+  const prevActiveItemIdRef = useRef<string | null>(null);
+  const isInitialLoadCompletedRef = useRef(false);
+
+  const resolvedCourseId = course?.id || courseId;
+
+  // Study time tracking with heartbeat and keepalive flush
+  useStudyTracker({
+    courseId: resolvedCourseId,
+    itemId: activeItem?.id || null,
+    isVideoPlaying,
+    isPreviewMode,
+    isEnrolled: Boolean(progress?.enrolledAt),
+  });
+
+  // Default sidebars closed on mobile (< 1024px). On desktop (1024px-1439px), keep only the left Syllabus open
+  // so the center player has ample room; auto-open both sidebars only on wide screens (>= 1440px) or deep-linked tabs.
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1023px)");
+    const wideDesktopMql = window.matchMedia("(min-width: 1440px)");
+    if (!mql.matches) {
+      setIsSidebarOpen(true);
+      setIsPanelOpen(wideDesktopMql.matches || Boolean(urlThreadId || urlTab));
+    } else if (urlThreadId || urlTab) {
+      setIsPanelOpen(true);
+    }
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setIsSidebarOpen(false);
+        setIsPanelOpen(false);
+      }
+    };
+    mql.addEventListener("change", handleMediaChange);
+    return () => mql.removeEventListener("change", handleMediaChange);
+  }, [urlThreadId, urlTab]);
+
+  // Close mobile syllabus drawer or split panel on Escape key for keyboard accessibility
+  useEffect(() => {
+    if (!isSidebarOpen && !isPanelOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && window.innerWidth < 1024) {
+        if (isSidebarOpen) {
+          setIsSidebarOpen(false);
+        } else if (isPanelOpen) {
+          setIsPanelOpen(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSidebarOpen, isPanelOpen]);
+
+  const toggleWeek = (weekId: string) => {
+    setCollapsedWeeks((prev) => ({
+      ...prev,
+      [weekId]: !prev[weekId],
+    }));
+  };
+
+  const { data: paymentAccess, isLoading: loadingPaymentAccess } = usePaymentAccessQuery(
+    resolvedCourseId,
+    {
+      enabled: !!resolvedCourseId && !isPreviewMode,
+    },
+  );
+  const isPaidAccess = isPreviewMode ? true : (paymentAccess?.hasPaidAccess ?? false);
+
+  const isGradedItem = useCallback((type: number): boolean => {
+    return type === 4 || type === 5 || type === 6;
+  }, []);
+
+  const isWeekUnlocked = useCallback(
+    (weekIndex: number): boolean => {
+      if (isPreviewMode || weekIndex === 0 || !course) return true;
+      if (!isPaidAccess) return false;
+      for (let k = 0; k < weekIndex; k++) {
+        const precedingWeek = course.weekModules[k];
+        if (!precedingWeek) continue;
+        const allPrecedingItems = precedingWeek.lessons.flatMap((l) => l.items);
+        const allDone = allPrecedingItems.every((item) =>
+          progress?.completedItemIds.includes(item.id),
+        );
+        if (!allDone) return false;
+      }
+      return true;
+    },
+    [course, progress, isPreviewMode, isPaidAccess],
+  );
+
+  const isItemLocked = useCallback(
+    (item: { type: number }, weekIndex: number): boolean => {
+      if (isPreviewMode) return false;
+      if (!isPaidAccess && isGradedItem(item.type)) return true;
+      if (!isWeekUnlocked(weekIndex)) return true;
+      return false;
+    },
+    [isPreviewMode, isPaidAccess, isGradedItem, isWeekUnlocked],
+  );
+
+  useEffect(() => {
+    if (course && activeItem && activeItem.id !== prevActiveItemIdRef.current) {
+      prevActiveItemIdRef.current = activeItem.id;
+      const parentWeek = course.weekModules.find((wm) =>
+        wm.lessons.some((l) => l.items.some((i) => i.id === activeItem.id)),
+      );
+      if (parentWeek) {
+        setCollapsedWeeks((prev) => {
+          if (prev[parentWeek.id]) {
+            const next = { ...prev };
+            delete next[parentWeek.id];
+            return next;
+          }
+          return prev;
+        });
+      }
+    }
+  }, [activeItem, course]);
+
+  const prevTabBeforeAiRef = useRef<"transcript" | "forum" | "notes" | "deadlines">("transcript");
+  const prevPanelOpenBeforeAiRef = useRef<boolean>(true);
+
+  const handleOpenAiAssistant = () => {
+    if (activeTab !== "ai_assistant") {
+      prevTabBeforeAiRef.current = activeTab as "transcript" | "forum" | "notes" | "deadlines";
+      prevPanelOpenBeforeAiRef.current = isPanelOpen;
+    }
+    setActiveTab("ai_assistant");
+    setIsPanelOpen(true);
+  };
+
+  const handleCloseAiAssistant = () => {
+    setActiveTab(prevTabBeforeAiRef.current || "transcript");
+    setIsPanelOpen(prevPanelOpenBeforeAiRef.current);
+  };
+
+  const handleToggleAiAssistant = () => {
+    if (isPanelOpen && activeTab === "ai_assistant") {
+      handleCloseAiAssistant();
+    } else {
+      handleOpenAiAssistant();
+    }
+  };
+
+  const handleTabClick = (tab: "transcript" | "forum" | "notes" | "deadlines" | "ai_assistant") => {
+    if (tab === "ai_assistant") {
+      handleToggleAiAssistant();
+      return;
+    }
+    if (isPanelOpen && activeTab === tab) {
+      setIsPanelOpen(false);
+    } else {
+      setActiveTab(tab);
+      setIsPanelOpen(true);
+    }
+  };
+
+  // AI được hỗ trợ cho học viên đã đăng ký ở các bài học, NGOẠI TRỪ Bài kiểm tra tính điểm (type === 4)
+  const isAiSupported = Boolean(activeItem && !isPreviewMode && activeItem.type !== 4);
+
+  useEffect(() => {
+    if (!isAiSupported && activeTab === "ai_assistant") {
+      setIsPanelOpen(false);
+      setActiveTab("transcript");
+    }
+  }, [isAiSupported, activeTab]);
+
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [certificateId, setCertificateId] = useState<string>("");
+
+  // Video & In-Video Quiz State
+  const videoRef = useRef<UniversalVideoRef | HTMLVideoElement | any>(null);
+  const maxTimeRef = useRef<number>(0);
+  const isMarkingRef = useRef<boolean>(false);
+  const markedItemIdsRef = useRef<Set<string>>(new Set());
+  // Seek requested from the transcript/AI: ignore stale (pre-seek) player times until the player catches up
+  const pendingSeekRef = useRef<{ target: number; expiresAt: number } | null>(null);
+  const [activeQuiz, setActiveQuiz] = useState<InVideoQuiz | null>(null);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [answeredQuizTimestamps, setAnsweredQuizTimestamps] = useState<Set<number>>(new Set());
+
+  // Personal Note & Locking State
+  const [highlightText, setHighlightText] = useState("");
+  const [noteComment, setNoteComment] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteError, setNoteError] = useState("");
+  const [lockNotice, setLockNotice] = useState("");
+  const [externalAiPrompt, setExternalAiPrompt] = useState<string | null>(null);
+  const isVideoItem = activeItem?.type === 1 || Boolean(activeItem?.videoUrl);
+  const isLectureItem = isVideoItem || activeItem?.type === 2;
+  const effectiveUserId = userId || authUserId || progress?.userId || "";
+
+  const activeWeekIndex = useMemo(() => {
+    if (!course || !activeItem) return -1;
+    return course.weekModules.findIndex((wm) =>
+      wm.lessons.some((l) => l.items.some((i) => i.id === activeItem.id)),
+    );
+  }, [course, activeItem]);
+
+  const isActiveItemLocked =
+    !isPreviewMode &&
+    !loadingPaymentAccess &&
+    Boolean(activeItem && activeWeekIndex !== -1 && isItemLocked(activeItem, activeWeekIndex));
+
+  const initialVideoTime =
+    activeItem && activeResumeSnapshot && activeResumeSnapshot.itemId === activeItem.id
+      ? activeResumeSnapshot.positionSeconds
+      : 0;
+  const initialVideoDuration =
+    activeItem && activeResumeSnapshot && activeResumeSnapshot.itemId === activeItem.id
+      ? activeResumeSnapshot.durationSeconds
+      : 0;
+
+  const handlePositionPersisted = useCallback(
+    (itemId: string, positionSeconds: number, durationSeconds: number, updatedAt: string) => {
+      setVideoPositionsMap((prev) => ({
+        ...prev,
+        [itemId]: { positionSeconds, durationSeconds, updatedAt },
+      }));
+    },
+    [],
+  );
+
+  const videoTracker = useVideoPositionTracker({
+    userId: effectiveUserId,
+    courseId: resolvedCourseId,
+    itemId: activeItem?.id || null,
+    isVideoItem,
+    isVideoPlaying,
+    isPreviewMode,
+    isItemLocked: isActiveItemLocked,
+    initialPositionSeconds: initialVideoTime,
+    initialDurationSeconds: initialVideoDuration,
+    onPositionPersisted: handlePositionPersisted,
+  });
+
+  const readPlayerMetrics = useCallback(() => {
+    const player = videoRef.current as UniversalVideoRef | null;
+    const pos = player?.getCurrentTime?.() ?? player?.currentTime ?? playbackTimeStore.get();
+    const dur = player?.getDuration?.() ?? player?.duration ?? 0;
+    return {
+      positionSeconds: Number.isFinite(pos) ? pos : 0,
+      durationSeconds: Number.isFinite(dur) ? dur : 0,
+    };
+  }, []);
+
+  const handleRestartVideoFromBeginning = useCallback(() => {
+    if (!activeItem) return;
+    maxTimeRef.current = 0;
+    pendingSeekRef.current = { target: 0, expiresAt: Date.now() + 2000 };
+    playbackTimeStore.set(0);
+    setAnsweredQuizTimestamps(new Set());
+    setActiveQuiz(null);
+    setSelectedOption(null);
+    setQuizSubmitted(false);
+
+    const { durationSeconds } = readPlayerMetrics();
+    setActiveResumeSnapshot((prev) =>
+      prev && prev.itemId === activeItem.id ? { ...prev, positionSeconds: 0 } : prev,
+    );
+    videoTracker.resetToZero(durationSeconds);
+
+    const player = videoRef.current as UniversalVideoRef | null;
+    if (player) {
+      if (typeof player.seekTo === "function") {
+        player.seekTo(0);
+      } else {
+        player.currentTime = 0;
+      }
+    }
+  }, [activeItem, readPlayerMetrics, videoTracker]);
+
+  const selectLearningItem = useCallback(
+    (
+      item: LearningItem | null,
+      positionsOverride?: Record<string, VideoPositionEntry>,
+      options?: { isLocked?: boolean },
+    ) => {
+      setIsVideoPlaying(false);
+      if (!item || isPreviewMode || options?.isLocked) {
+        setActiveResumeSnapshot(null);
+        setActiveItem(item);
+        return;
+      }
+      const itemIsVideo = item.type === 1 || Boolean(item.videoUrl);
+      if (!itemIsVideo) {
+        setActiveResumeSnapshot(null);
+        setActiveItem(item);
+        return;
+      }
+      const sourceMap = positionsOverride ?? videoPositionsMap;
+      const snapshot = getResumableSnapshotForItem(
+        item.id,
+        sourceMap[item.id] ?? null,
+        getCachedVideoPosition(effectiveUserId, item.id),
+        effectiveUserId,
+      );
+      setActiveResumeSnapshot(snapshot);
+      setActiveItem(item);
+    },
+    [effectiveUserId, isPreviewMode, videoPositionsMap],
+  );
+
+  // Auto-adjust activeTab when activeItem changes if the activeTab is not supported
+  useEffect(() => {
+    if (!activeItem) return;
+    if (activeTab === "transcript" && !isVideoItem) {
+      if (isLectureItem) {
+        setActiveTab("notes");
+      } else {
+        setActiveTab("deadlines");
+      }
+    } else if (activeTab === "notes" && !isLectureItem) {
+      setActiveTab("deadlines");
+    }
+  }, [activeItem, activeTab, isVideoItem, isLectureItem]);
+
+  // Total course items count
+  const totalCourseItems =
+    course?.weekModules.reduce(
+      (acc, wm) => acc + wm.lessons.reduce((lAcc, l) => lAcc + l.items.length, 0),
+      0,
+    ) || 1;
+
+  // Flatten all course items for Coursera-style Previous / Next navigation
+  const allCourseItems = useMemo(() => {
+    if (!course) return [];
+    const items: LearningItem[] = [];
+    course.weekModules.forEach((wm) => {
+      wm.lessons.forEach((l) => {
+        l.items.forEach((i) => {
+          items.push(i);
+        });
+      });
+    });
+    return items;
+  }, [course]);
+
+  const currentItemIndex = useMemo(() => {
+    return allCourseItems.findIndex((i: LearningItem) => i.id === activeItem?.id);
+  }, [allCourseItems, activeItem]);
+
+  const nextItem =
+    currentItemIndex !== -1 && currentItemIndex < allCourseItems.length - 1
+      ? allCourseItems[currentItemIndex + 1]
+      : null;
+
+  const activeItemNotes = useMemo(
+    () => (activeItem ? notes.filter((n) => n.itemId === activeItem.id) : []),
+    [notes, activeItem],
+  );
+
+  // Mark Item as Complete
+  const handleMarkItemComplete = useCallback(
+    async (itemId: string) => {
+      if (isPreviewMode) {
+        console.log("Preview mode: skipping mark item complete logic");
+        return;
+      }
+      if (!course || !progress || isMarkingRef.current) return;
+      isMarkingRef.current = true;
+      try {
+        const learningClient = getRpcClient(LearningService);
+        const res = await learningClient.markItemComplete({
+          courseId: resolvedCourseId,
+          itemId,
+        });
+        if (res.updatedProgress) {
+          setProgress(res.updatedProgress);
+          if (
+            res.updatedProgress.overallProgressPercent >= 100 ||
+            res.updatedProgress.completedItemIds.length >= totalCourseItems
+          ) {
+            try {
+              const certClient = getRpcClient(CertificateService);
+              const certRes = await certClient.getVerifiedCertificate({
+                courseId: resolvedCourseId,
+              });
+              if (certRes.certificate?.certificateId) {
+                setCertificateId(certRes.certificate.certificateId);
+              } else {
+                setCertificateId("");
+              }
+            } catch (err: unknown) {
+              console.error("Failed to load certificate on completion:", err);
+              setCertificateId("");
+            }
+            setShowCompletionModal(true);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to mark item complete:", err);
+      } finally {
+        isMarkingRef.current = false;
+      }
+    },
+    [course, progress, totalCourseItems, resolvedCourseId, isPreviewMode],
+  );
+
+  // Load Course & Progress
+  useEffect(() => {
+    if (!courseId) return;
+
+    const storedUserId = typeof window !== "undefined" ? localStorage.getItem("user_id") : null;
+
+    async function loadData() {
+      if (storedUserId) {
+        setUserId(storedUserId);
+      }
+      try {
+        const catalogClient = getRpcClient(CatalogService);
+        const courseRes = await catalogClient.getCourseDetail({ idOrSlug: courseId });
+        setCourse(courseRes.course ?? null);
+
+        let finalItem: LearningItem | null = null;
+
+        if (isPreviewMode) {
+          if (previewItemId && courseRes.course?.weekModules) {
+            for (const wm of courseRes.course.weekModules) {
+              for (const l of wm.lessons) {
+                const found = l.items.find((item) => item.id === previewItemId);
+                if (found) {
+                  finalItem = found;
+                  break;
+                }
+              }
+              if (finalItem) break;
+            }
+          }
+          if (!finalItem) {
+            finalItem = courseRes.course?.weekModules[0]?.lessons[0]?.items[0] || null;
+          }
+          setVideoPositionsMap({});
+          setActiveResumeSnapshot(null);
+          setActiveItem(finalItem);
+          setProgress({
+            userId: storedUserId || "preview-user",
+            courseId: courseRes.course?.id || courseId,
+            overallProgressPercent: 0,
+            completedItemIds: [],
+            lastResetAt: "",
+          } as unknown as LearningProgress);
+        } else {
+          try {
+            const resolvedId = courseRes.course?.id || courseId;
+            const learningClient = getRpcClient(LearningService);
+            // Pure query getProgress on initial load without passing currentItemId
+            const progressRes = await learningClient.getProgress({
+              courseId: resolvedId,
+              currentItemId: "",
+            });
+            const loadedProgress = progressRes.progress ?? null;
+            setProgress(loadedProgress);
+
+            const resolvedUserId = storedUserId || authUserId || loadedProgress?.userId || "";
+            const dbByItemId: Record<string, VideoPositionEntry> = {};
+            for (const vp of progressRes.videoPositions || []) {
+              dbByItemId[vp.itemId] = {
+                positionSeconds: vp.positionSeconds,
+                durationSeconds: vp.durationSeconds,
+                updatedAt: vp.updatedAt,
+              };
+            }
+
+            const mergedPositionsMap: Record<string, VideoPositionEntry> = { ...dbByItemId };
+            if (courseRes.course?.weekModules) {
+              for (const wm of courseRes.course.weekModules) {
+                for (const l of wm.lessons) {
+                  for (const it of l.items) {
+                    if (it.type === 1 || it.videoUrl) {
+                      const merged = resolveMergedVideoPosition(
+                        dbByItemId[it.id] ?? null,
+                        getCachedVideoPosition(resolvedUserId, it.id),
+                        { userId: resolvedUserId, itemId: it.id },
+                      );
+                      if (merged) {
+                        mergedPositionsMap[it.id] = merged;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            setVideoPositionsMap(mergedPositionsMap);
+
+            if (previewItemId && courseRes.course?.weekModules) {
+              for (const wm of courseRes.course.weekModules) {
+                for (const l of wm.lessons) {
+                  const found = l.items.find((item) => item.id === previewItemId);
+                  if (found) {
+                    finalItem = found;
+                    break;
+                  }
+                }
+                if (finalItem) break;
+              }
+            } else if (loadedProgress?.lastAccessedItemId && courseRes.course?.weekModules) {
+              const targetId = loadedProgress.lastAccessedItemId;
+              for (const wm of courseRes.course.weekModules) {
+                for (const l of wm.lessons) {
+                  const match = l.items.find((item) => item.id === targetId);
+                  if (match) {
+                    finalItem = match;
+                    break;
+                  }
+                }
+                if (finalItem) break;
+              }
+            }
+
+            if (!finalItem) {
+              finalItem = courseRes.course?.weekModules[0]?.lessons[0]?.items[0] || null;
+            }
+            if (finalItem && (finalItem.type === 1 || finalItem.videoUrl)) {
+              setActiveResumeSnapshot(
+                getResumableSnapshotForItem(
+                  finalItem.id,
+                  mergedPositionsMap[finalItem.id] ?? null,
+                  getCachedVideoPosition(resolvedUserId, finalItem.id),
+                  resolvedUserId,
+                ),
+              );
+            } else {
+              setActiveResumeSnapshot(null);
+            }
+            setActiveItem(finalItem);
+
+            if (loadedProgress && loadedProgress.overallProgressPercent >= 100) {
+              try {
+                const certClient = getRpcClient(CertificateService);
+                const certRes = await certClient.getVerifiedCertificate({ courseId: resolvedId });
+                if (certRes.certificate?.certificateId) {
+                  setCertificateId(certRes.certificate.certificateId);
+                }
+              } catch (err: unknown) {
+                console.error("Failed to load certificate on load:", err);
+              }
+            }
+
+            const notesRes = await learningClient.listPersonalNotes({ courseId: resolvedId });
+            setNotes(notesRes.notes);
+          } catch (err) {
+            console.error("Failed to load user progress or notes:", err);
+            if (!finalItem) {
+              finalItem = courseRes.course?.weekModules[0]?.lessons[0]?.items[0] || null;
+            }
+            setActiveResumeSnapshot(null);
+            setActiveItem(finalItem);
+          }
+        }
+        isInitialLoadCompletedRef.current = true;
+      } catch (err) {
+        console.error("Error loading course player data:", err);
+      }
+    }
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, previewItemId, isPreviewMode]);
+
+  // Adjust active item if currently active item is locked (Audit Mode or Locked Week)
+  useEffect(() => {
+    if (!course || isPreviewMode || loadingPaymentAccess || !progress || !activeItem) return;
+    const activeWeekIndex = course.weekModules.findIndex((wm) =>
+      wm.lessons.some((l) => l.items.some((i) => i.id === activeItem.id)),
+    );
+    if (activeWeekIndex !== -1 && isItemLocked(activeItem, activeWeekIndex)) {
+      if (!isPaidAccess && isGradedItem(activeItem.type)) {
+        setLockNotice(
+          "Tài khoản đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Paid Mode hoặc sử dụng mã Enterprise Key / Hỗ trợ tài chính để làm bài kiểm tra tính điểm.",
+        );
+      } else if (!isPaidAccess && activeWeekIndex > 0) {
+        setLockNotice(
+          "Tài khoản của bạn đang ở chế độ Audit (Miễn phí). Vui lòng đăng ký LMS AI Plus hoặc mua khóa học để mở khóa từ Tuần 2 trở đi.",
+        );
+      } else {
+        setLockNotice(
+          `Bạn cần hoàn thành tất cả các bài học ở Tuần ${activeWeekIndex} để mở khóa Tuần ${activeWeekIndex + 1}.`,
+        );
+      }
+
+      let foundUnlocked = null;
+      for (let wIdx = 0; wIdx < course.weekModules.length; wIdx++) {
+        const wm = course.weekModules[wIdx];
+        for (const l of wm.lessons) {
+          for (const it of l.items) {
+            if (!isItemLocked(it, wIdx)) {
+              foundUnlocked = it;
+              break;
+            }
+          }
+          if (foundUnlocked) break;
+        }
+        if (foundUnlocked) break;
+      }
+      if (foundUnlocked && foundUnlocked.id !== activeItem.id) {
+        selectLearningItem(foundUnlocked, undefined, { isLocked: false });
+      }
+    }
+  }, [
+    course,
+    isPreviewMode,
+    loadingPaymentAccess,
+    progress,
+    isPaidAccess,
+    activeItem,
+    isGradedItem,
+    isItemLocked,
+    selectLearningItem,
+  ]);
+
+  // Reset / restore playback & in-video quiz state when switching learning items
+  const activeItemId = activeItem?.id;
+  const restartHandlerRef = useRef(handleRestartVideoFromBeginning);
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    restartHandlerRef.current = handleRestartVideoFromBeginning;
+    toastRef.current = toast;
+  });
+
+  const lastInitializedItemIdRef = useRef<string | null>(null);
+  const prevToastItemIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!activeItemId) return;
+    if (lastInitializedItemIdRef.current === activeItemId) return;
+    lastInitializedItemIdRef.current = activeItemId;
+
+    if (prevToastItemIdRef.current && prevToastItemIdRef.current !== activeItemId) {
+      toastRef.current.dismiss(`video-resume-${prevToastItemIdRef.current}`);
+    }
+
+    const resumeSec =
+      activeResumeSnapshot && activeResumeSnapshot.itemId === activeItemId
+        ? activeResumeSnapshot.positionSeconds
+        : 0;
+
+    /* eslint-disable react-hooks/set-state-in-effect */
+    playbackTimeStore.set(resumeSec);
+    maxTimeRef.current = resumeSec;
+    pendingSeekRef.current = null;
+    setActiveQuiz(null);
+    setSelectedOption(null);
+    setQuizSubmitted(false);
+
+    const skippedTimestamps = new Set<number>();
+    if (resumeSec >= VIDEO_RESUME_MIN_SECONDS && activeItem?.inVideoQuizzes?.length) {
+      for (const quiz of activeItem.inVideoQuizzes) {
+        if (quiz.timestampSeconds < resumeSec - 1) {
+          skippedTimestamps.add(quiz.timestampSeconds);
+        }
+      }
+    }
+    setAnsweredQuizTimestamps(skippedTimestamps);
+    /* eslint-enable react-hooks/set-state-in-effect */
+
+    if (resumeSec >= VIDEO_RESUME_MIN_SECONDS) {
+      const toastId = `video-resume-${activeItemId}`;
+      prevToastItemIdRef.current = activeItemId;
+      toastRef.current.info(`Đã tiếp tục từ ${formatTime(resumeSec)}`, {
+        id: toastId,
+        timeout: 6000,
+        action: {
+          label: "Xem lại từ đầu",
+          onClick: () => {
+            toastRef.current.dismiss(toastId);
+            restartHandlerRef.current();
+          },
+        },
+      });
+    } else {
+      prevToastItemIdRef.current = null;
+    }
+  }, [activeItemId, activeItem, activeResumeSnapshot]);
+
+  // Dismiss any active video resume toast if user navigates away from the player
+  useEffect(() => {
+    return () => {
+      if (prevToastItemIdRef.current) {
+        toastRef.current.dismiss(`video-resume-${prevToastItemIdRef.current}`);
+      }
+    };
+  }, []);
+
+  // Track last accessed learning item in database (only after initial load completes)
+  useEffect(() => {
+    if (!isInitialLoadCompletedRef.current || !activeItemId || !resolvedCourseId || isPreviewMode) {
+      return;
+    }
+    const client = getRpcClient(LearningService);
+    client.getProgress({ courseId: resolvedCourseId, currentItemId: activeItemId }).catch(() => {
+      // Ignore background tracking failure
+    });
+  }, [resolvedCourseId, activeItemId, isPreviewMode]);
+
+  // Mark Item as Complete is now moved above useEffect hooks.
+
+  // Video timeupdate handler for In-Video Quiz interruption & Auto Progress Update at 80%
+  const handleTimeUpdate = (passedTime?: number) => {
+    if (!activeItem) return;
+
+    let currentSeconds = 0;
+    if (typeof passedTime === "number" && !isNaN(passedTime)) {
+      currentSeconds = passedTime;
+    } else if (videoRef.current) {
+      currentSeconds = videoRef.current.currentTime || 0;
+    }
+
+    // Right after a transcript seek, the player may still report the old position for a short while.
+    // Ignore those stale values so the highlight does not jump back to the previous cue.
+    const pendingSeek = pendingSeekRef.current;
+    if (pendingSeek) {
+      const hasCaughtUp = Math.abs(currentSeconds - pendingSeek.target) <= 1.5;
+      if (hasCaughtUp || Date.now() > pendingSeek.expiresAt) {
+        pendingSeekRef.current = null;
+      } else {
+        return;
+      }
+    }
+
+    if (currentSeconds === 0 && maxTimeRef.current > 2) {
+      return;
+    }
+
+    if (currentSeconds > maxTimeRef.current) {
+      maxTimeRef.current = currentSeconds;
+    }
+
+    // Keep exact float precision for the playback time to prevent clipping end words in transcripts
+    const currentFloat = Math.round(currentSeconds * 100) / 100;
+    if (Math.abs(playbackTimeStore.get() - currentFloat) >= 0.1) {
+      playbackTimeStore.set(currentFloat);
+    }
+
+    const integerTime = Math.floor(currentSeconds);
+
+    const videoDuration =
+      (videoRef.current as any)?.getDuration?.() || (videoRef.current as any)?.duration || 0;
+    const safeDuration = Number.isFinite(videoDuration) ? videoDuration : 0;
+    videoTracker.reportTimeUpdate(currentSeconds, safeDuration);
+
+    // Auto mark as completed if watched >= 80% of video duration
+    if (
+      safeDuration > 0 &&
+      currentSeconds >= safeDuration * 0.8 &&
+      !progress?.completedItemIds.includes(activeItem.id) &&
+      !markedItemIdsRef.current.has(activeItem.id)
+    ) {
+      markedItemIdsRef.current.add(activeItem.id);
+      handleMarkItemComplete(activeItem.id);
+    }
+
+    // Check for In-Video Quiz at current timestamp
+    if (activeItem.inVideoQuizzes && activeItem.inVideoQuizzes.length > 0) {
+      for (const quiz of activeItem.inVideoQuizzes) {
+        if (
+          Math.abs(integerTime - quiz.timestampSeconds) <= 1 &&
+          !answeredQuizTimestamps.has(quiz.timestampSeconds) &&
+          !activeQuiz
+        ) {
+          if (videoRef.current) {
+            videoRef.current.pause();
+          }
+          setActiveQuiz(quiz);
+          setSelectedOption(null);
+          setQuizSubmitted(false);
+          break;
+        }
+      }
+    }
+  };
+
+  // Video seeking handler
+  const handleSeeking = () => {
+    if (!videoRef.current || !activeItem) return;
+  };
+
+  const handleVideoSeeked = useCallback(
+    (seekedTime: number) => {
+      if (seekedTime === 0) {
+        maxTimeRef.current = 0;
+      }
+      const rounded = Math.round(seekedTime * 100) / 100;
+      playbackTimeStore.set(rounded);
+      const { durationSeconds } = readPlayerMetrics();
+      videoTracker.reportSeeked(seekedTime, durationSeconds);
+    },
+    [readPlayerMetrics, videoTracker],
+  );
+
+  // Jump to video timestamp from transcript
+  const handleSeekVideo = (timestampSeconds: number) => {
+    // Optimistic update: highlight the target cue immediately instead of waiting for the player to report back
+    pendingSeekRef.current = { target: timestampSeconds, expiresAt: Date.now() + 2000 };
+    if (timestampSeconds === 0) {
+      maxTimeRef.current = 0;
+    }
+    playbackTimeStore.set(timestampSeconds);
+    if (videoRef.current) {
+      videoRef.current.currentTime = timestampSeconds;
+      videoRef.current.play();
+    }
+  };
+
+  // Submit In-Video Quiz
+  const handleQuizSubmit = () => {
+    if (selectedOption === null || !activeQuiz) return;
+    setQuizSubmitted(true);
+  };
+
+  const handleContinueVideo = () => {
+    if (activeQuiz) {
+      setAnsweredQuizTimestamps((prev) => new Set(prev).add(activeQuiz.timestampSeconds));
+      setActiveQuiz(null);
+      if (videoRef.current) videoRef.current.play();
+    }
+  };
+
+  // Save Personal Note
+  const handleSaveNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingNote || !highlightText.trim() || !activeItem) return;
+    setSavingNote(true);
+    setNoteError("");
+    try {
+      const currentSeconds = Math.floor(
+        playbackTimeStore.get() || videoRef.current?.currentTime || 0,
+      );
+      const learningClient = getRpcClient(LearningService);
+      const res = await learningClient.savePersonalNote({
+        courseId: resolvedCourseId,
+        itemId: activeItem.id,
+        highlightedText: highlightText,
+        noteComment: noteComment,
+        timestampSeconds: currentSeconds,
+      });
+      if (res.note) {
+        setNotes((prev) => [res.note!, ...prev]);
+        setHighlightText("");
+        setNoteComment("");
+      }
+    } catch (err) {
+      console.error("Failed to save note:", err);
+      setNoteError("Không thể lưu ghi chú lúc này. Vui lòng thử lại.");
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  // Delete Personal Note
+  const handleDeleteNote = async (noteId: string) => {
+    try {
+      const learningClient = getRpcClient(LearningService);
+      const res = await learningClient.deletePersonalNote({ noteId });
+      if (res.success) {
+        setNotes((prev) => prev.filter((n) => n.id !== noteId));
+      }
+    } catch (err) {
+      console.error("Failed to delete note:", err);
+    }
+  };
+
+  // Reset My Deadlines
+  const handleResetDeadlines = async () => {
+    try {
+      const learningClient = getRpcClient(LearningService);
+      const res = await learningClient.resetDeadlines({ courseId: resolvedCourseId });
+      if (res.updatedProgress) {
+        setProgress(res.updatedProgress);
+      }
+      if (res.success) {
+        toast.success("Đã gia hạn thời hạn học tập thành công.");
+      } else {
+        toast.warning("Bạn chỉ có thể gia hạn thời hạn tối đa 1 lần trong 24 giờ.");
+      }
+    } catch (err) {
+      console.error("Failed to reset deadlines:", err);
+      toast.error("Không thể gia hạn lúc này. Vui lòng thử lại sau.");
+    }
+  };
+
+  // Navigate to Next Lesson
+  const handleNextLesson = useCallback(() => {
+    if (!nextItem || !course) return;
+    const nextWeekIndex = course.weekModules.findIndex((wm) =>
+      wm.lessons.some((l) => l.items.some((i) => i.id === nextItem.id)),
+    );
+    if (nextWeekIndex !== -1 && isItemLocked(nextItem, nextWeekIndex)) {
+      if (!isPreviewMode && !isPaidAccess && isGradedItem(nextItem.type)) {
+        setLockNotice(
+          "Tài khoản đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Paid Mode hoặc sử dụng mã Enterprise Key / Hỗ trợ tài chính để làm bài kiểm tra tính điểm.",
+        );
+      } else if (!isPaidAccess && nextWeekIndex > 0) {
+        setLockNotice(
+          "Tài khoản của bạn đang ở chế độ Audit (Miễn phí). Vui lòng đăng ký LMS AI Plus hoặc mua khóa học để mở khóa từ Tuần 2 trở đi.",
+        );
+      } else {
+        setLockNotice(
+          `Bạn cần hoàn thành tất cả các bài học ở Tuần ${nextWeekIndex} để mở khóa Tuần ${nextWeekIndex + 1}.`,
+        );
+      }
+      return;
+    }
+    setLockNotice("");
+    selectLearningItem(nextItem);
+    setActiveQuiz(null);
+  }, [
+    nextItem,
+    course,
+    isItemLocked,
+    isPreviewMode,
+    isPaidAccess,
+    isGradedItem,
+    selectLearningItem,
+  ]);
+
+  if (!course) {
+    return (
+      <div
+        data-page="learn"
+        className="min-h-screen bg-surface-container-low text-muted-foreground flex items-center justify-center"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <span>Đang mở Trình phát bài học…</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-page="learn"
+      className="h-screen h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-m3-short-4 ease-m3-emphasized"
+    >
+      {/* Top Player Navbar - Seamless Borderless Header */}
+      <header className="h-14 bg-surface-container-low px-3 sm:px-5 flex items-center justify-between flex-shrink-0 relative z-sticky">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          {!isPreviewMode && !isQuizActive && (
+            <Button
+              type="button"
+              variant="text"
+              iconOnly
+              onClick={() => setIsSidebarOpen((prev) => !prev)}
+              className="lg:hidden w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface shrink-0"
+              title="Mở Lộ trình Bài học"
+              aria-label="Mở Lộ trình Bài học"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </Button>
+          )}
+          <BrandLogo size="sm" />
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4">
+          {!isPreviewMode &&
+            progress &&
+            (progress.overallProgressPercent >= 100 ||
+              progress.completedItemIds.length >= totalCourseItems) && (
+              <Button
+                type="button"
+                onClick={() => setShowCompletionModal(true)}
+                className="px-4 py-1.5 rounded-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-xs shadow-xs hover:shadow"
+              >
+                <CheckCircle2 className="w-4 h-4 text-warning-foreground" aria-hidden="true" />
+                <span>{"Xem Chứng Chỉ"}</span>
+              </Button>
+            )}
+
+          {isPreviewMode && (
+            <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-warning/10 text-warning border border-warning/20 animate-pulse">
+              {"Xem trước học liệu"}
+            </span>
+          )}
+
+          {!isPreviewMode && <StreakBadge className="hidden sm:inline-flex" />}
+
+          <LanguageToggle />
+          <ThemeToggle />
+
+          {/* AI Assistant Icon Button matching ThemeToggle style with colored icon when supported */}
+          <Button
+            type="button"
+            variant="text"
+            iconOnly
+            disabled={!isAiSupported}
+            onClick={handleToggleAiAssistant}
+            aria-label="Bật/tắt Trợ lý AI"
+            className={`p-2 rounded-full h-9 w-9 shrink-0 ${
+              !isAiSupported
+                ? "text-on-surface-variant/30 opacity-40 cursor-not-allowed"
+                : isPanelOpen && activeTab === "ai_assistant"
+                  ? "bg-primary/15 text-primary"
+                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60"
+            }`}
+            title={
+              isAiSupported
+                ? "Trợ lý AI Học tập (Socratic)"
+                : isPreviewMode
+                  ? "Trợ lý AI chưa hỗ trợ ở chế độ xem trước"
+                  : activeItem?.type === 4
+                    ? "Trợ lý AI tạm khóa trong bài kiểm tra tính điểm"
+                    : "Trợ lý AI chưa hỗ trợ ở trang này"
+            }
+          >
+            <Sparkles
+              className={`w-5 h-5 ${isAiSupported ? "text-primary" : "text-on-surface-variant/30"}`}
+              aria-hidden="true"
+            />
+          </Button>
+
+          <UserMenu variant="consumer" />
+        </div>
+      </header>
+
+      {/* Main Workspace Layout */}
+      <div className="flex-1 flex overflow-hidden p-2 sm:p-3 gap-2 sm:gap-3 min-w-0">
+        {/* Left Sidebar - MD3 Collapsible Floating Surface Container Drawer */}
+        {!isPreviewMode && !isQuizActive && (
+          <>
+            {/* Mobile Backdrop Overlay for Course Syllabus Drawer */}
+            {isSidebarOpen && (
+              <div
+                className="fixed inset-0 bg-scrim backdrop-blur-xs z-[60] lg:hidden animate-in fade-in duration-200"
+                onClick={() => setIsSidebarOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+
+            <aside
+              className={`fixed top-14 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
+                isSidebarOpen
+                  ? "translate-x-0 visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
+                  : "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:w-14"
+              }`}
+              aria-label="Lộ trình khóa học"
+            >
+              {/* Collapsed Icon Strip Trigger (Desktop only) */}
+              {!isSidebarOpen && (
+                <div className="hidden lg:block absolute top-2 left-2 z-10">
+                  <Button
+                    type="button"
+                    variant="text"
+                    iconOnly
+                    onClick={() => setIsSidebarOpen(true)}
+                    className="w-10 h-10 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                    title="Mở Lộ trình Bài học"
+                    aria-label="Mở Lộ trình Bài học"
+                  >
+                    <Menu className="w-5 h-5" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+
+              {/* Expanded Full Drawer Content - Isolated Subcomponent to prevent parent re-renders */}
+              <CourseSyllabusDrawer
+                course={course}
+                isSidebarOpen={isSidebarOpen}
+                activeItem={activeItem}
+                progress={progress}
+                videoPositions={videoPositionsMap}
+                collapsedWeeks={collapsedWeeks}
+                onClose={() => setIsSidebarOpen(false)}
+                onToggleWeek={toggleWeek}
+                onSelectItem={(item) => {
+                  selectLearningItem(item);
+                  setActiveQuiz(null);
+                }}
+                onSetLockNotice={setLockNotice}
+                isItemLocked={isItemLocked}
+                isWeekUnlocked={isWeekUnlocked}
+                isPaidAccess={isPaidAccess}
+                isPreviewMode={isPreviewMode}
+                isGradedItem={isGradedItem}
+              />
+            </aside>
+          </>
+        )}
+
+        {/* Center Workspace & Bottom Panels */}
+        <main className="flex-1 flex flex-col overflow-hidden relative z-0 isolate text-on-surface min-w-0 h-full">
+          {/* Lock Notice Banner */}
+          {lockNotice && !isQuizActive && (
+            <div className="p-3 bg-warning/10 text-warning text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-in fade-in duration-m3-short-4 ease-m3-decelerate gap-3 rounded-2xl mb-2">
+              <span>{lockNotice}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {!isPaidAccess && (
+                  <Link
+                    href="/billing?tab=orders"
+                    className="px-3 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs transition-colors shadow-xs"
+                  >
+                    Nâng cấp Plus
+                  </Link>
+                )}
+                <Button
+                  type="button"
+                  variant="text"
+                  iconOnly
+                  onClick={() => setLockNotice("")}
+                  aria-label="Đóng thông báo"
+                  className="p-1 h-6 w-6 text-warning hover:opacity-75"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Center Video & Side Tool Panel Layout */}
+          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0 gap-2 sm:gap-3">
+            {/* Left/Center Video Media Viewer Canvas - MD3 Floating Surface Card */}
+            <div
+              className={`min-w-0 bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden flex flex-col relative min-h-0 ${
+                isPanelOpen
+                  ? isVideoItem
+                    ? "shrink-0 lg:flex-1 lg:shrink"
+                    : "flex-1 max-h-[38dvh] lg:max-h-none"
+                  : "flex-1"
+              }`}
+            >
+              <VideoPlayer
+                videoRef={videoRef}
+                activeItem={activeItem}
+                userId={effectiveUserId}
+                initialTime={initialVideoTime}
+                activeQuiz={activeQuiz}
+                selectedOption={selectedOption}
+                quizSubmitted={quizSubmitted}
+                completedItemIds={progress?.completedItemIds || []}
+                onTimeUpdate={handleTimeUpdate}
+                onSeeking={handleSeeking}
+                onSeeked={handleVideoSeeked}
+                onPlay={() => setIsVideoPlaying(true)}
+                onPause={() => {
+                  setIsVideoPlaying(false);
+                  const { positionSeconds, durationSeconds } = readPlayerMetrics();
+                  videoTracker.reportPause(positionSeconds, durationSeconds);
+                }}
+                onEnded={() => {
+                  setIsVideoPlaying(false);
+                  const { durationSeconds } = readPlayerMetrics();
+                  videoTracker.reportEnded(durationSeconds);
+                }}
+                onSelectOption={setSelectedOption}
+                onSubmitQuiz={handleQuizSubmit}
+                onContinueVideo={handleContinueVideo}
+                onMarkComplete={handleMarkItemComplete}
+                isPreviewMode={isPreviewMode}
+                isPaidAccess={isPaidAccess}
+                onSelectAiPrompt={(promptText) => {
+                  setActiveTab("ai_assistant");
+                  setIsPanelOpen(true);
+                  setExternalAiPrompt(promptText);
+                }}
+                onNextLesson={handleNextLesson}
+                onQuizActiveChange={setIsQuizActive}
+                isPanelOpen={isPanelOpen}
+              />
+
+              {/* Bottom Next Lesson Action Bar (non-overlapping) */}
+              {nextItem && !isQuizActive && (
+                <div className="shrink-0 border-t border-outline-variant/60 bg-surface-container-lowest px-4 py-2 flex items-center justify-end">
+                  <Button
+                    type="button"
+                    variant="tonal"
+                    onClick={handleNextLesson}
+                    className="px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container border border-outline-variant/60 hover:border-primary/40 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    title={`Chuyển sang: ${nextItem.title}`}
+                    aria-label={`Chuyển sang: ${nextItem.title}`}
+                  >
+                    <span>{"Bài tiếp theo"}</span>
+                    <ChevronRight
+                      className="w-3.5 h-3.5 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Right Tool & AI Sidebar Workspace */}
+            <LearnSidebarWorkspace
+              courseId={resolvedCourseId}
+              course={course}
+              activeItem={activeItem}
+              progress={progress}
+              notes={activeItemNotes}
+              highlightText={highlightText}
+              noteComment={noteComment}
+              savingNote={savingNote}
+              noteError={noteError}
+              activeTab={activeTab as SidebarTab}
+              isPanelOpen={isPanelOpen}
+              isVideoItem={isVideoItem}
+              isLectureItem={isLectureItem}
+              isPreviewMode={isPreviewMode}
+              isAiSupported={isAiSupported}
+              externalAiPrompt={externalAiPrompt}
+              urlThreadId={urlThreadId}
+              nextItem={nextItem}
+              onTabClick={handleTabClick}
+              onCloseAiAssistant={handleCloseAiAssistant}
+              onClosePanel={() => setIsPanelOpen(false)}
+              onSeekVideo={handleSeekVideo}
+              onNextLesson={handleNextLesson}
+              onNoteCreated={(newNote) => setNotes((prev) => [newNote, ...prev])}
+              onHighlightTextChange={(text) => {
+                setHighlightText(text);
+                if (noteError) setNoteError("");
+              }}
+              onNoteCommentChange={(text) => {
+                setNoteComment(text);
+                if (noteError) setNoteError("");
+              }}
+              onSaveNote={handleSaveNote}
+              onDeleteNote={handleDeleteNote}
+              onResetDeadlines={handleResetDeadlines}
+              onExternalPromptConsumed={() => setExternalAiPrompt(null)}
+            />
+          </div>
+        </main>
+
+        <CourseCompletionModal
+          isOpen={showCompletionModal}
+          onClose={() => setShowCompletionModal(false)}
+          courseId={resolvedCourseId}
+          courseTitle={course?.title || "Khóa học LMS"}
+          certificateId={
+            certificateId || `CERT-${resolvedCourseId.replace("course-", "").toUpperCase()}`
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function CoursePlayerPage() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          data-page="learn"
+          className="min-h-screen bg-surface-container-low flex items-center justify-center text-muted-foreground"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <span aria-live="polite">Đang mở Trình phát bài học…</span>
+          </div>
+        </div>
+      }
+    >
+      <CoursePlayerContent />
+    </Suspense>
+  );
+}

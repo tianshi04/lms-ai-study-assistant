@@ -29,7 +29,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
 * **Cấu hình Vector DB & Cloud Storage:** Địa chỉ kết nối Vector Database (Index Name, API Key) và Cloud Storage cho video/phụ đề.
 
 ### 1.4. Quản lý chất lượng, Thống kê toàn sàn & Báo cáo vi phạm (Admin Dashboard, Quality Control & Abuse Management)
-* **Kiến trúc Phân rã Theo Bounded Context (DDD-Segregated Admin RPCs):** Toàn bộ số liệu tổng quan và bảng quản trị trên `/admin/dashboard` được phân quyền `SUPER_ADMIN` và truy vấn song song theo đúng ranh giới miền nghiệp vụ (không gom về một God Service):
+* **Kiến trúc Phân rã Theo Bounded Context (DDD-Segregated Admin RPCs):** Toàn bộ số liệu tổng quan và bảng quản trị trên `/admin` được phân quyền `SUPER_ADMIN` và truy vấn song song theo đúng ranh giới miền nghiệp vụ (không gom về một God Service):
   * `IdentityService.GetAdminIdentityStats` (`proto/identity/v1/identity.proto`): Tổng số người dùng phân loại theo vai trò và số đơn đăng ký giảng viên chờ duyệt.
   * `CatalogService.GetAdminCatalogStats`, `ListAdminCourseMetrics`, `AcknowledgeLowReview` (`proto/catalog/v1/catalog.proto`): Thống kê khóa học theo trạng thái, số danh mục, điểm hài lòng trung bình & phân bổ CSAT (1–5 sao), bảng chất lượng & hiệu quả từng khóa học (phân trang, tìm kiếm, lọc `CourseStatus`, xếp theo doanh thu giảm dần), và hàng đợi đánh giá thấp (1–2 sao) kèm thao tác đánh dấu đã xem xét (tự động xuất hiện lại nếu học viên chỉnh sửa đánh giá).
   * `LearningService.GetAdminLearningStats` (`proto/learning/v1/learning.proto`): Tổng lượt ghi danh và tỷ lệ hoàn thành khóa học toàn sàn.
@@ -52,7 +52,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
 * **Phân quyền Self-Service cho Organization Admin:** Cho phép tài khoản `Organization Admin` tự chỉnh sửa hồ sơ thương hiệu, ảnh chữ ký đại diện, người ký và public key của chính tổ chức mình qua `UpdatePartner`, cũng như chủ động gọi `RotatePartnerKeyPair` để sinh cặp khóa ECDSA P-256 mới và nhận về duy nhất `public_key_pem` (`BR_PARTNER_001`, `BR_PARTNER_002`).
 
 
-* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh chuẩn OpenBadges 2.0 (`/partner/settings`) để Đối tác upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
+* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh chuẩn OpenBadges 2.0 (`/org/[slug]/settings`) để Đối tác upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
 
 ### 1.6. Quy trình Đăng ký & Xét duyệt Giảng viên Cá nhân (Individual Instructor Application & Approval Workflow)
 * **Khái niệm & Luồng Nghiệp vụ:** Cá nhân có tài khoản `Learner` tự do có thể gửi Đơn xin nâng cấp vai trò Giảng viên mà không cần một Trường Đại học hoặc Doanh nghiệp nào add trước vào hệ thống.
@@ -88,7 +88,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
   - **Đăng ký qua Google (Step 1)**: Người dùng xác minh email chính chủ qua Google OAuth2 (`GoogleRegisterVerify`).
   - **Thiết lập Mật khẩu Dự phòng (Step 2)**: Ngay sau khi xác minh Google thành công, người dùng khởi tạo Mật khẩu dự phòng (`CompleteGoogleRegistration`). Điều này đảm bảo tài khoản trong DB luôn sở hữu `password_hash`, cho phép đăng nhập độc lập bất kỳ lúc nào ngay cả khi dịch vụ Google bị sự cố (Disaster Recovery).
   - **Đăng nhập 2 Chế độ (Dual Login Options)**: Hỗ trợ nút bấm **Google 1-click** (`GoogleLogin`) và ô nhập **Email & Mật khẩu** truyền thống (`Login`).
-  - **Đồng bộ Ảnh đại diện (Google Avatar Synchronization)**: Tự động trích xuất ảnh đại diện chính chủ từ Google (`picture`), lưu trữ vào DB và đồng bộ lên toàn bộ giao diện Navbar Header (`UserDropdown`) và Hồ sơ cá nhân.
+  - **Đồng bộ Ảnh đại diện (Google Avatar Synchronization)**: Tự động trích xuất ảnh đại diện chính chủ từ Google (`picture`), lưu trữ vào DB và đồng bộ lên toàn bộ giao diện Navbar Header (`UserMenu`) và Hồ sơ cá nhân.
 
 
 ### 1.8. Hệ thống Quản lý Lời mời Gia nhập (Invitation Management System)
@@ -110,7 +110,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
 ### 1.9. Quản lý & Rời Thành viên Tổ chức (Organization Member Management & Voluntary Leave)
 * **Khái niệm & Phạm vi Nghiệp vụ:** Cung cấp cơ chế quản lý tư cách thành viên nội bộ của Tổ chức Đối tác thông qua RPC `RemoveOrganizationMember`.
 * **Kick Thành viên (Remove Member):**
-  * Thao tác xóa thành viên khỏi Tổ chức do **Chủ sở hữu Tổ chức (`ORG_OWNER`)** hoặc **Super Admin** thực hiện tại giao diện `/organizations/[slug]/members`.
+  * Thao tác xóa thành viên khỏi Tổ chức do **Chủ sở hữu Tổ chức (`ORG_OWNER`)** hoặc **Super Admin** thực hiện tại giao diện `/org/[slug]/members`.
   * Ràng buộc bảo vệ: Nghiêm cấm Kick tài khoản có vai trò `ORG_OWNER` khác khỏi Tổ chức. Giảng viên (`INSTRUCTOR`) không có quyền Kick thành viên.
 * **Tự nguyện Rời Tổ chức (Voluntary Self-Leave):**
   * Thành viên (`INSTRUCTOR` hoặc `MEMBER`) có quyền tự nguyện rút khỏi Tổ chức bất kỳ lúc nào (`user_id == current_user.id`).
@@ -124,7 +124,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
 ### 2.1. Quản lý Cấu trúc Học tập Coursera & Hồ sơ Chữ ký (Specialization, Course & Instructor Profile)
 * **Quản lý Hồ sơ & Chữ ký tay Điện tử (Instructor Profile & Signature V2):** Giảng viên chủ động cập nhật Chức danh khoa học (`title` - VD: *Professor of Computer Science, Stanford University*) và tải lên ảnh Chữ ký tay điện tử (`signature_image_url`) thông qua RPC `UpdateInstructorProfile`. Chữ ký này sẽ được nhúng tự động lên các chứng chỉ Verified Certificate do giảng viên đó phụ trách (`BR_CERT_002`).
 * **Quản lý & Thiết lập Chuỗi Chuyên ngành (Specialization Lifecycle & Track Management):**
-  * *Giao diện Quản lý Phân tầng:* Tab chuyên biệt *"Chuyên ngành (Specializations)"* ngay trên trang Quản lý Khóa học Giảng dạy (`/instructor/courses`), cho phép chuyển đổi mượt mà giữa các môn đơn lẻ và các chuỗi chuyên ngành.
+  * *Giao diện Quản lý Phân tầng:* Tab chuyên biệt *"Chuyên ngành (Specializations)"* ngay trên trang Quản lý Khóa học Giảng dạy (`/studio/courses`), cho phép chuyển đổi mượt mà giữa các môn đơn lẻ và các chuỗi chuyên ngành.
   * *Tạo & Cập nhật Lộ trình (`CreateSpecialization`, `UpdateSpecialization`):* Giảng viên chọn các khóa học do chính mình phụ trách, linh hoạt sắp xếp thứ tự các môn học ($1 \to 2 \to 3$) theo đúng trình tự sư phạm từ nền tảng đến nâng cao.
   * *Chính sách Giá Sàn Tự động (Platform Floor Price Enforced):* Hệ thống tự động kích hoạt ưu đãi trọn gói $25\%$ cho gói từ 2 môn trở lên. Giảng viên xem trước trực quan giá gốc, giá combo và khoản tiết kiệm của học viên trong thời gian thực mà không cần cấu hình giá thủ công.
   * *Xóa Chuyên ngành (`DeleteSpecialization`):* Cho phép gỡ bỏ gói chuyên ngành khỏi hệ thống mà vẫn giữ nguyên trạng thái độc lập của các khóa học thành phần.
@@ -352,7 +352,7 @@ flowchart TD
     * `ANNOUNCEMENT`: `/courses/[courseId]` (Trang tổng quan khóa học).
     * `COMMUNITY`: `/learn/[courseId]?tab=forum&threadId=[threadId]` (Bài viết thảo luận trên diễn đàn).
     * `SYSTEM`: `/become-an-instructor` (Trang xem kết quả Phê duyệt Hồ sơ Giảng viên).
-    * `ACADEMIC`: `/financial-aid` (Trang quản lý & xem Đơn xin Hỗ trợ Tài chính đã được chấp thuận).
+    * `ACADEMIC`: `/billing?tab=financial-aid` (Trang quản lý & xem Đơn xin Hỗ trợ Tài chính đã được chấp thuận).
   * *Xử lý liên kết hỏng (Broken Link Graceful Fallback):* Nếu nội dung gốc đã bị gỡ bỏ hoặc xóa khỏi hệ thống, Frontend tự động điều hướng về màn hình danh sách tổng tương ứng kèm thông báo cảnh báo Toast: *"Nội dung này không còn tồn tại hoặc đã bị gỡ bỏ."*
 * **Kiến trúc Kỹ thuật Điều phối Sự kiện (In-Memory Domain Event Bus & UUIDv7):**
   * *Tách rời Bounded Context (DDD Decoupling):* Các module nghiệp vụ (`assessment`, `catalog`, `certificate`, `identity`, `forum`) tuyệt đối không import trực tiếp `NotificationUseCase`. Sau khi commit transaction chính thành công, Use Case chỉ phát sinh `DomainEvent` (`QuizSubmittedDomainEvent`, `CertificateIssuedDomainEvent`, `InvitationSentDomainEvent`...) ra `EventBus` chung.
@@ -366,12 +366,12 @@ flowchart TD
 
 ## 4. VAI TRÒ: ĐỐI TÁC PHÁT HÀNH (PARTNER / ORGANIZATION ADMIN)
 
-### 4.1. Quản lý Thương hiệu, Ký số ECDSA & OpenBadges (`/organizations/[slug]/settings` & `/partner/settings`)
+### 4.1. Quản lý Thương hiệu, Ký số ECDSA & OpenBadges (`/org/[slug]/settings` & `/org/[slug]/settings`)
 * **Cấu hình Hồ sơ Đối tác Self-Service:** Chủ sở hữu Tổ chức (`ORG_OWNER`) và Quản trị viên hệ thống (`SUPER_ADMIN`) cập nhật Tên đối tác, Mô tả, Website, Logo, Banner, danh sách Tên miền Email ủy quyền (`allowed_domains`), chữ ký đại diện mặc định và danh sách nhiều người ký (Multi-Signatories) thông qua component dùng chung `frontend/src/components/partner/PartnerSelfServiceForm.tsx` gọi RPC `PartnerService.UpdatePartner`.
 * **Xoay Khóa Ký số ECDSA P-256 & Lịch sử Khóa (`historical_public_keys`):** Cho phép `ORG_OWNER` chủ động xoay cặp khóa bất đối xứng qua `PartnerService.RotatePartnerKeyPair`. Khóa công khai cũ được lưu trữ bền vững trong cột PostgreSQL `partners.historical_public_keys` (`TEXT[]`), và hệ thống xuất tệp tĩnh `openbadges-issuer.json` chuẩn W3C OpenBadges 2.0 chứa đầy đủ mảng `CryptographicKey` (cả khóa hiện hành lẫn khóa lịch sử).
 * **Tách biệt Ngữ cảnh Hiển thị & Tổ chức Phát hành (`issuer_partner_id`):** Các khóa học và chuỗi chuyên ngành thương mại công khai giữ `organization_id = "partner_community"` để hiển thị rộng rãi cho mọi học viên B2C, đồng thời lưu định danh pháp lý của trường/viện phát hành tại `issuer_partner_id` (`BR_PARTNER_003`).
 
-### 4.2. Bảng Điều khiển Tổ chức Phân tách Theo Bounded Context (`/organizations/[slug]/manage`)
+### 4.2. Bảng Điều khiển Tổ chức Phân tách Theo Bounded Context (`/org/[slug]`)
 * **Kiến trúc Truy vấn Song song Theo Bounded Context (DDD Multi-Service Aggregation):** Trang quản trị tổ chức gọi song song 6 RPC chuyên biệt thuộc đúng từng phân hệ sở hữu dữ liệu (không JOIN SQL chéo module ở tầng Application):
   * `IdentityService.GetOrganizationIdentityStats` & `IdentityService.ListOrganizationSeatHolders` (`proto/identity/v1/identity.proto`): Thống kê tổng thành viên, số giảng viên, lời mời đang chờ, hạn mức giấy phép (`used_seats / total_seats`), và danh sách phân trang học viên đang sử dụng Seat kèm trạng thái bảo vệ thu hồi (`can_revoke`, `revoke_reason_hint` theo `BR_ACCESS_003`).
   * `CatalogService.GetOrganizationCatalogStats` & `CatalogService.ListOrganizationCourseMetrics` (`proto/catalog/v1/catalog.proto`): Thống kê số lượng khóa học theo trạng thái (`PUBLISHED`, `PENDING_REVIEW`, `DRAFT`, `REJECTED`), điểm CSAT trung bình, và bảng phân trang hiệu quả khóa học (ghi danh, tỷ lệ hoàn thành, đánh giá, doanh thu). Cho phép `ORG_OWNER` phê duyệt (`APPROVE`) hoặc từ chối (`REJECT`) trực tiếp các khóa học thuộc tổ chức qua `CatalogService.ReviewCourse` (`BR_AUTH_006`).

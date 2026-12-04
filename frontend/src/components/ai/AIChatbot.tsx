@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { getMessageText } from "@/components/ai/utils";
+import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
 import { Progress } from "@/components/ui/Progress";
 
@@ -93,11 +94,11 @@ export function AIChatbot() {
         { path: "/courses", title: "Khám phá & Danh mục khóa học" },
         { path: "/my-learning", title: "Khóa học của tôi" },
         { path: "/my-learning?tab=certificates", title: "Chứng chỉ học tập cá nhân" },
-        { path: "/my-purchases", title: "Lịch sử mua hàng & Đơn hàng" },
+        { path: "/billing?tab=orders", title: "Lịch sử mua hàng & Gói Plus" },
+        { path: "/billing?tab=financial-aid", title: "Đơn xin Hỗ trợ tài chính & Học bổng" },
         { path: "/forum", title: "Diễn đàn cộng đồng học tập" },
-        { path: "/financial-aid", title: "Đơn xin Hỗ trợ tài chính & Học bổng" },
         { path: "/notifications", title: "Thông báo cá nhân" },
-        { path: "/account-settings", title: "Cài đặt tài khoản & Hồ sơ" },
+        { path: "/settings", title: "Cài đặt tài khoản & Hồ sơ" },
         { path: "/become-an-instructor", title: "Đăng ký làm Giảng viên" },
         { path: "/partners", title: "Trang Đối tác doanh nghiệp" },
       ],
@@ -118,15 +119,31 @@ export function AIChatbot() {
       path: z
         .string()
         .describe(
-          "Đường dẫn tương đối (ví dụ: '/courses', '/my-learning', '/my-purchases', '/forum', '/financial-aid', '/notifications', '/account-settings', '/partners', '/become-an-instructor', '/instructor', '/admin')",
+          "Đường dẫn tương đối (ví dụ: '/courses', '/my-learning', '/billing', '/forum', '/notifications', '/settings', '/partners', '/become-an-instructor', '/studio', '/org', '/admin')",
         ),
     }),
     handler: async ({ path }: { path: string }) => {
-      router.push(path);
+      const safePath = sanitizeRedirectPath(path, "");
+      if (
+        !safePath ||
+        safePath === "/api" ||
+        safePath.startsWith("/api/") ||
+        safePath === "/auth" ||
+        safePath.startsWith("/auth/") ||
+        safePath.startsWith("/rpc/") ||
+        safePath.startsWith("/copilotkit")
+      ) {
+        return {
+          success: false,
+          message: "Đường dẫn không hợp lệ hoặc không được phép điều hướng.",
+          path,
+        };
+      }
+      router.push(safePath);
       return {
         success: true,
-        message: `Đã chuyển hướng thành công đến ${path}`,
-        path,
+        message: `Đã chuyển hướng thành công đến ${safePath}`,
+        path: safePath,
       };
     },
   });
@@ -188,7 +205,7 @@ export function AIChatbot() {
     description: "Mở trang nộp đơn xin Hỗ trợ tài chính / Học bổng khóa học.",
     parameters: z.object({}),
     handler: async () => {
-      router.push("/financial-aid");
+      router.push("/billing?tab=financial-aid");
       return {
         success: true,
         message: "Đã chuyển sang trang nộp đơn Hỗ trợ tài chính",

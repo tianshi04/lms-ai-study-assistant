@@ -123,7 +123,7 @@ sequenceDiagram
    - Tài khoản được JIT-provision lần đầu qua `GoogleLogin` có `password_hash` rỗng (chưa thể đăng nhập bằng mật khẩu) cho tới khi người dùng đặt mật khẩu qua luồng "Quên mật khẩu".
 4. **Đồng bộ Ảnh Đại diện Chính chủ (Google Avatar Synchronization)**:
    - Tự động trích xuất ảnh đại diện chính chủ từ Google (`picture` claim), lưu trữ vào PostgreSQL và nạp vào JWT Token payload (`avatar_url`).
-   - Tự động đồng bộ hiển thị mượt mà trên Header Navbar (`UserDropdown`), Dropdown Menu, và Trang quản lý hồ sơ cá nhân.
+   - Tự động đồng bộ hiển thị mượt mà trên Header Navbar (`UserMenu`), Dropdown Menu, và Trang quản lý hồ sơ cá nhân.
 
 ### A.1. Các Ràng Buộc Bảo Mật Của Luồng Google (Security Invariants)
 | Ràng buộc | Lý do |
@@ -165,7 +165,8 @@ sequenceDiagram
 | **Phê duyệt / Từ chối Khóa học** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
 | **Quản lý Enterprise Seats** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
 | **Duyệt Đơn Giảng viên** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
-| **Duyệt Hỗ trợ Tài chính / Thu hồi Chứng chỉ** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
+| **Duyệt Hỗ trợ Tài chính** | `_is_admin(user)` HOẶC `owner_id` / `co_instructor_ids` của khóa học | Super Admin duyệt toàn sàn tại `/admin/reviews/billing?tab=financial-aid`; Giảng viên sở hữu duyệt đơn thuộc khóa mình tại `/studio/billing?tab=financial-aid`. |
+| **Thu hồi Chứng chỉ** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`) tại `/admin/certificates`. |
 | **Kiểm duyệt Diễn đàn** | `_can_moderate(user)` | Quản trị viên hệ thống HOẶC Giảng viên / Trợ giảng phụ trách khóa học. |
 | **Gửi Lời mời Thành viên Tổ chức** | `_verify_org_admin_permission(session, user, org_id)` | Owner của Tổ chức (Nghiêm cấm mời vai trò `ORG_OWNER`). |
 | **Gửi Lời mời Giảng viên Khóa học** | `SQLAlchemyCatalogRepository.get_course_detail(target_id)` | Owner/Co-Instructor của Khóa học hoặc Admin (Nghiêm cấm mời vai trò `COURSE_OWNER`). |

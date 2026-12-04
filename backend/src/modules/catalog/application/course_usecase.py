@@ -71,6 +71,7 @@ class CourseUseCase:
                 current_user,
                 "nộp khóa học phê duyệt",
                 allow_read_only_pending=True,
+                required_permission=CoursePermission.SUBMIT_LAUNCH,
             )
             course = await repo.get_course_detail(course_id)
             if not course:
@@ -222,13 +223,20 @@ class CourseUseCase:
             )
 
         async with async_session_scope() as session:
-            if current_user and organization_id:
-                await enforce_organization_permission(
-                    session,
-                    current_user,
-                    organization_id,
-                    required_permission=OrgPermission.CREATE_COURSE,
-                )
+            target_org_id = organization_id or INTERNAL_SYSTEM_ORG_ID
+            if current_user:
+                if target_org_id == INTERNAL_SYSTEM_ORG_ID:
+                    if not (current_user.is_instructor or current_user.is_admin):
+                        raise PermissionError(
+                            "Chỉ Giảng viên hoặc Quản trị viên mới có quyền tạo khóa học cộng đồng."
+                        )
+                else:
+                    await enforce_organization_permission(
+                        session,
+                        current_user,
+                        target_org_id,
+                        required_permission=OrgPermission.CREATE_COURSE,
+                    )
             repo = self.repo_factory(session)
             for cid in course_ids:
                 course = await repo.get_course_detail(cid)
@@ -388,13 +396,20 @@ class CourseUseCase:
             )
 
         async with async_session_scope() as session:
-            if current_user and organization_id:
-                await enforce_organization_permission(
-                    session,
-                    current_user,
-                    organization_id,
-                    required_permission=OrgPermission.CREATE_COURSE,
-                )
+            target_org_id = organization_id or INTERNAL_SYSTEM_ORG_ID
+            if current_user:
+                if target_org_id == INTERNAL_SYSTEM_ORG_ID:
+                    if not (current_user.is_instructor or current_user.is_admin):
+                        raise PermissionError(
+                            "Chỉ Giảng viên hoặc Quản trị viên mới có quyền tạo khóa học cộng đồng."
+                        )
+                else:
+                    await enforce_organization_permission(
+                        session,
+                        current_user,
+                        target_org_id,
+                        required_permission=OrgPermission.CREATE_COURSE,
+                    )
             repo = self.repo_factory(session)
             course = await repo.create_course(
                 title=title,
@@ -440,7 +455,11 @@ class CourseUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "chỉnh sửa khóa học"
+                repo,
+                course_id,
+                current_user,
+                "chỉnh sửa khóa học",
+                required_permission=CoursePermission.EDIT_DETAILS,
             )
             return await repo.update_course(
                 course_id=course_id,
@@ -464,6 +483,7 @@ class CourseUseCase:
                 course_id,
                 current_user,
                 "xóa khóa học",
+                required_permission=CoursePermission.DELETE_COURSE,
                 disallow_published_mutation=True,
             )
             return await repo.delete_course(course_id)

@@ -20,7 +20,7 @@ export class AdminApplicationsPage {
   }
 
   async goto() {
-    await this.page.goto('/admin/applications', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/admin/reviews/instructors', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {

@@ -32,7 +32,7 @@ function DropdownMenuContent({
         <BaseMenu.Popup
           ref={ref}
           className={cn(
-            "min-w-[160px] overflow-hidden rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-lg border border-outline-variant animate-in fade-in zoom-in-95 duration-m3-short-4 ease-m3-decelerate",
+            "min-w-[160px] overflow-hidden rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-lg border border-outline-variant animate-scale-up",
             className,
           )}
           {...props}

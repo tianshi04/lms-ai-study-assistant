@@ -78,7 +78,7 @@ export function InstructorContentBottleneckCard({
         </h3>
         {courseId && (
           <Link
-            href={`/instructor/courses/${courseId}`}
+            href={`/studio/courses/${courseId}`}
             className="text-[11px] font-semibold text-primary hover:underline shrink-0"
           >
             Chỉnh sửa bài ›

@@ -48,7 +48,8 @@ class CurriculumUseCase:
         user: CurrentUser | None,
         action_name: str = "quản lý khóa học",
         allow_read_only_pending: bool = False,
-        required_permission: CoursePermission | None = None,
+        required_permission: CoursePermission
+        | None = CoursePermission.MANAGE_CURRICULUM,
         disallow_published_mutation: bool = False,
     ):
         return await verify_catalog_course_ownership(

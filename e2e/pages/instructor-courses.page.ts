@@ -17,24 +17,24 @@ export class InstructorCoursesPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.createCourseButton = page.locator('a[href="/instructor/courses/new"], button:has-text("Soạn Khóa Học Mới")').first();
+    this.createCourseButton = page.locator('a[href="/studio/courses/new"], button:has-text("Soạn Khóa Học Mới")').first();
     this.titleInput = page.getByPlaceholder(/Ví dụ: Lập trình/i).first();
     this.descriptionTextarea = page.getByPlaceholder(/Tóm tắt những kiến thức/i).first();
     this.submitCourseButton = page.getByRole('button', { name: /Bắt Đầu Tạo Khóa Học|Tạo Khóa Học/i }).first();
     this.courseCards = page.locator('div.border.rounded-3xl');
-    this.builderLinks = page.locator('a[href^="/instructor/courses/"]');
+    this.builderLinks = page.locator('a[href^="/studio/courses/"]');
     this.learnerWarningNotice = page.locator('text=/Learner/i');
     this.deleteCourseButton = page.getByRole('button', { name: /Xóa/i }).first();
-    this.analyticsLink = page.locator('a[href*="/analytics"]').first();
+    this.analyticsLink = page.locator('a[href*="/learners"]').first();
     this.announcementsLink = page.locator('a[href*="/announcements"]').first();
   }
 
   async goto() {
-    await this.page.goto('/instructor/courses', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/studio/courses', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses/);
+    await expect(this.page).toHaveURL(/\/studio\/courses/);
     await expect(this.page.locator('body')).toBeVisible();
   }
 

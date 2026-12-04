@@ -16,11 +16,11 @@ export class InstructorAnnouncementsPage {
   }
 
   async goto(courseId: string) {
-    await this.page.goto(`/instructor/courses/${courseId}/announcements`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/studio/courses/${courseId}/announcements`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/.+\/announcements/);
+    await expect(this.page).toHaveURL(/\/studio\/courses\/.+\/announcements/);
     await expect(this.page.locator('h1', { hasText: 'Thông báo Khóa học' }).first()).toBeVisible({ timeout: 15000 });
     await expect(this.page.locator('h2', { hasText: 'Lịch sử Thông báo' }).first()).toBeVisible({ timeout: 15000 });
     await expect(this.page.getByText('Đang tải danh sách thông báo').first()).toBeHidden({ timeout: 15000 });

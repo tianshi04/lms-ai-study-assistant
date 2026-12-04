@@ -9,12 +9,12 @@ export class MyOrganizationsPage {
   constructor(page: Page) {
     this.page = page;
     this.pageHeading = page.locator('h1', { hasText: 'Tổ chức của tôi' }).first();
-    this.orgCards = page.locator('a[href^="/organizations/"]');
-    this.pendingInvitationsDrawerButton = page.getByRole('button', { name: /Lời mời đang chờ/i });
+    this.orgCards = page.locator('a[href^="/org/"]');
+    this.pendingInvitationsDrawerButton = page.getByRole('button', { name: /Lời mời của tôi|Lời mời đang chờ/i });
   }
 
   async goto() {
-    await this.page.goto('/my-organizations', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/org', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
@@ -36,7 +36,7 @@ export class OrganizationManagePage {
   }
 
   async goto(slug: string = 'stanford-online') {
-    await this.page.goto(`/organizations/${slug}/manage`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/org/${slug}`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
@@ -68,7 +68,7 @@ export class OrganizationMembersPage {
   }
 
   async goto(slug: string = 'stanford-online') {
-    await this.page.goto(`/organizations/${slug}/members`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/org/${slug}/members`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
@@ -95,7 +95,11 @@ export class OrganizationInvitationsPage {
   }
 
   async goto(slug: string = 'stanford-online') {
-    await this.page.goto(`/organizations/${slug}/invitations`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/org/${slug}/members`, { waitUntil: 'domcontentloaded' });
+    const invitationsTab = this.page.getByRole('tab', { name: /Lời mời đã gửi/i });
+    if (await invitationsTab.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await invitationsTab.click();
+    }
   }
 
   async verifyPageLoaded() {

@@ -11,12 +11,12 @@ flowchart TD
     subgraph B1["1. Nghiệp vụ Khởi tạo & Quản trị Tổ chức (Partner Onboarding & Hub)"]
         B1_1["Super Admin khởi tạo Hồ sơ Đối tác B2B (Stanford, Google...)"]
         B1_2["Gán tài khoản đại diện với vai trò Organization Owner (ORG_OWNER)"]
-        B1_3["Org Owner truy cập Hub (/organizations/slug/manage) gửi lời mời thành viên INSTRUCTOR / MEMBER"]
+        B1_3["Org Owner truy cập Hub (/org/[slug]) gửi lời mời thành viên INSTRUCTOR / MEMBER"]
         B1_4["Org Owner thiết lập Nhận diện Logo, Banner, Domain bảo chứng & Cặp khóa ECDSA P-256"]
     end
 
     subgraph B2["2. Nghiệp vụ Giảng viên & Khai thác Khóa học (Course Launch)"]
-        B2_1["Giảng viên đăng ký Hồ sơ, Chức danh & Upload Chữ ký tay (/instructor/profile)"]
+        B2_1["Giảng viên đăng ký Hồ sơ, Chức danh & Upload Chữ ký tay (/studio/settings)"]
         B2_2["Biên soạn Nội dung Khóa học (Video, Phụ đề VTT, Quiz Matrix, Rubrics)"]
         B2_3["Phân công Giảng viên đứng tên (owner_id) & Kiểm duyệt Phát hành (Publish)"]
     end
@@ -48,9 +48,9 @@ Giai đoạn này thiết lập tư cách pháp lý, đại diện thương hi�
 | :---: | :--- | :--- | :--- | :--- |
 | **1.1** | Super Admin | Khởi tạo Hồ sơ Đối tác B2B | Tên trường (*Stanford Online*), Slug (`stanford`), Tên miền ủy quyền (`["@stanford.edu"]`). | Tổ chức Đối tác được ghi nhận chính thức trên Nền tảng. |
 | **1.2** | Super Admin | Bổ nhiệm Chủ sở hữu Tổ chức | Gán tài khoản đại diện với vai trò `Organization Owner` (`ORG_OWNER`). | Người đại diện Trường có toàn quyền tối cao quản lý hồ sơ và thành viên Tổ chức. |
-| **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/organizations/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
-| **1.3b** | Organization Owner | Theo dõi Lời mời đã gửi | Mở trang `/organizations/stanford/invitations`, sao chép Link Token chia sẻ hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức. |
-| **1.4** | Organization Owner | Thiết lập Nhận diện Thương hiệu | Mở `/organizations/stanford/settings`, tải lên Logo chính thức, Banner bìa, Website, Tên miền ủy quyền. | Cập nhật nhãn hiệu công khai và cấu hình tự động phân bổ Suất học Enterprise Seat cho sinh viên theo domain email (`@stanford.edu`). |
+| **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/org/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
+| **1.3b** | Organization Owner | Theo dõi Lời mời đã gửi | Mở trang `/org/stanford/members`, sao chép Link Token chia sẻ hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức. |
+| **1.4** | Organization Owner | Thiết lập Nhận diện Thương hiệu | Mở `/org/stanford/settings`, tải lên Logo chính thức, Banner bìa, Website, Tên miền ủy quyền. | Cập nhật nhãn hiệu công khai và cấu hình tự động phân bổ Suất học Enterprise Seat cho sinh viên theo domain email (`@stanford.edu`). |
 | **1.5** | Organization Owner | Khởi tạo / Xoay Khóa Ký số | Chọn *"🔄 Tạo Cặp Khóa Ký số Mới"* trên Admin/Org Portal. | Hệ thống cấp Cặp khóa ECDSA P-256 mới. Khóa cũ tự động lưu vết vào danh sách lịch sử. |
 | **1.6** | Organization Owner | Ủy quyền Xác thực Tên miền | Bấm *"📥 Tải xuống File openbadges-issuer.json"* dán lên `https://stanford.edu/.well-known/openbadges-issuer.json`. | Minh chứng kỹ thuật công khai việc Trường ủy quyền ký số cho Nền tảng mà không cần máy chủ riêng. |
 
@@ -66,7 +66,7 @@ Giai đoạn này đảm bảo chất lượng chuyên môn bài giảng và s�
 | :---: | :--- | :--- | :--- | :--- |
 | **2.1a** | Học viên (Learner) | Nộp Đơn đăng ký Giảng viên cá nhân | Đăng nhập `/become-an-instructor`, điền Chức danh, Bio, Link LinkedIn, File CV (.pdf) & Link Video giảng demo. | Đơn xin cấp quyền được khởi tạo ở trạng thái `PENDING_REVIEW`. |
 | **2.1b** | Super Admin | Kiểm duyệt & Thẩm định Hồ sơ | Xem xét năng lực trên Admin Portal (`/admin/applications`) và chọn Phê duyệt (**Approve**). | Tài khoản chuyển vai trò `USER_ROLE_INSTRUCTOR`, hệ thống tự động gán vào Partner Mặc định **`Coursera Project Network`** (`partner_id = "partner_community"`). |
-| **2.1c** | Giảng viên | Cấu hình Hồ sơ & Chữ ký tay | Đăng nhập `/instructor/profile`, điền Chức danh khoa học (*GS. Andrew Ng - Senior AI Expert*) & Upload nét ký tay PNG. | Mẫu chữ ký tay điện tử sẵn sàng để nhúng lên chứng chỉ sau này (`BR_CERT_002`). |
+| **2.1c** | Giảng viên | Cấu hình Hồ sơ & Chữ ký tay | Đăng nhập `/studio/settings`, điền Chức danh khoa học (*GS. Andrew Ng - Senior AI Expert*) & Upload nét ký tay PNG. | Mẫu chữ ký tay điện tử sẵn sàng để nhúng lên chứng chỉ sau này (`BR_CERT_002`). |
 | **2.2** | Giảng viên | Xây dựng Cấu trúc Học tập | Tạo Tuần học (Week 1, Week 2), đăng Video kèm Phụ đề VTT, soạn Bài đọc và Ma trận Quiz. | Khung chương trình bài giảng hoàn thiện dưới dạng Bản nháp (Draft). |
 | **2.3** | Giảng viên | Cấu hình Rubric & Peer Review | Nhập tiêu chí chấm điểm tự luận/dự án (Rubric Criteria) và số lượng bài chấm bắt buộc ($N=3$). | Bộ bài tập thực hành & chấm chéo sẵn sàng vận hành. |
 | **2.4** | Organization Owner | Phân công Giảng viên phụ trách | Gán Giảng viên chính (`owner_id`) và Giảng viên đồng giảng dạy (`co_instructor_ids`). | Xác định tư cách Giảng viên đứng tên đại diện trên Chứng chỉ (`BR_CATALOG_001`). |

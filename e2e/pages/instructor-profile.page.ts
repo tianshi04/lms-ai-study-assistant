@@ -26,7 +26,7 @@ export class InstructorProfilePage {
   }
 
   async goto() {
-    await this.page.goto('/instructor/profile');
+    await this.page.goto('/studio/settings');
   }
 
   async verifyPageLoaded() {

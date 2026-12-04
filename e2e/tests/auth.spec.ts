@@ -19,7 +19,7 @@ test.describe('Full System Blackbox - Authentication Flow (POM)', () => {
     await loginPage.login(email, password);
 
     // Should redirect to homepage or dashboard after login
-    await expect(page).toHaveURL(/\/(courses|learn|learner\/dashboard|account-settings)?$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/(courses|learn|my-learning|settings)?$/, { timeout: 15000 });
   });
 
   test('should show error message when login fails with wrong password', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('Full System Blackbox - Authentication Flow (POM)', () => {
     const { email, password } = E2E_CONFIG.credentials.learner;
     await loginPage.login(email, password);
 
-    await expect(page).toHaveURL(/\/learner\/dashboard/, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/my-learning/, { timeout: 20000 });
     expect(new URL(page.url()).hostname).not.toContain('evil');
   });
 
@@ -120,12 +120,12 @@ test.describe('Full System Blackbox - Authentication Flow (POM)', () => {
     await page.addInitScript(() => localStorage.clear());
 
     const loginPage = new LoginPage(page);
-    await loginPage.goto('/account-settings');
+    await loginPage.goto('/settings');
 
     const { email, password } = E2E_CONFIG.credentials.learner;
     await loginPage.login(email, password);
 
-    // Should redirect specifically to /account-settings
-    await expect(page).toHaveURL(/\/account-settings/, { timeout: 20000 });
+    // Should redirect specifically to /settings
+    await expect(page).toHaveURL(/\/settings/, { timeout: 20000 });
   });
 });

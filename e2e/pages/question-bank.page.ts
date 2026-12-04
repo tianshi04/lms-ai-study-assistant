@@ -38,11 +38,11 @@ export class QuestionBankPage {
   }
 
   async goto(courseId: string = 'course-python-ai') {
-    await this.page.goto(`/instructor/courses/${courseId}/question-bank`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/studio/courses/${courseId}/question-bank`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/.*\/question-bank/);
+    await expect(this.page).toHaveURL(/\/studio\/courses\/.*\/question-bank/);
     await expect(this.page.locator('body')).toBeVisible();
   }
 

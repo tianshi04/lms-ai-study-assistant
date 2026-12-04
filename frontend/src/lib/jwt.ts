@@ -3,6 +3,7 @@ export interface JwtPayload {
   email: string;
   role?: string;
   full_name?: string;
+  avatar_url?: string;
   exp: number;
   iat: number;
   type: string;

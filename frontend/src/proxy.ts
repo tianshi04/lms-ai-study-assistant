@@ -30,14 +30,13 @@ async function refreshTokens(refreshToken: string) {
 const PROTECTED_ROUTES = [
   "/my-learning",
   "/learn",
+  "/billing",
+  "/settings",
+  "/notifications",
   "/assessments",
-  "/financial-aid",
-  "/account-settings",
-  "/partner",
-  "/organizations",
-  "/my-organizations",
+  "/studio",
+  "/org",
 ];
-const INSTRUCTOR_ROUTES = ["/instructor"];
 const ADMIN_ROUTES = ["/admin"];
 
 export async function proxy(request: NextRequest) {
@@ -65,7 +64,6 @@ export async function proxy(request: NextRequest) {
 
   const roleStr = payload ? normalizeUserRole(payload.role) : null;
   const isSystemAdmin = roleStr === "USER_ROLE_ADMIN" || roleStr === "USER_ROLE_SUPER_ADMIN";
-  const isInstructor = roleStr === "USER_ROLE_INSTRUCTOR" || isSystemAdmin;
 
   const requestHeaders = new Headers(request.headers);
   if (token && !requestHeaders.has("authorization")) {
@@ -75,13 +73,13 @@ export async function proxy(request: NextRequest) {
   const matchesRoutePrefix = (route: string) =>
     pathname === route || pathname.startsWith(`${route}/`);
   const isProtectedRoute = PROTECTED_ROUTES.some(matchesRoutePrefix);
-  const isInstructorRoute = INSTRUCTOR_ROUTES.some(matchesRoutePrefix);
   const isAdminRoute = ADMIN_ROUTES.some(matchesRoutePrefix);
 
   // Helper to build redirect response to login while clearing invalid tokens
   const redirectToLogin = () => {
     const loginUrl = new URL("/auth/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    const nextPath = `${pathname}${request.nextUrl.search || ""}`;
+    loginUrl.searchParams.set("redirect", nextPath);
     const redirectResponse = NextResponse.redirect(loginUrl);
     if (refreshFailed) {
       redirectResponse.cookies.delete("access_token");
@@ -90,22 +88,12 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   };
 
-  // 1. Check Protected User Routes
+  // 1. Check Protected User Routes (includes /studio and /org; workspace-level ReBAC is checked inside shells & backend)
   if (isProtectedRoute && !payload) {
     return redirectToLogin();
   }
 
-  // 2. Check Instructor Routes (Role 2: Instructor or System Admin)
-  if (isInstructorRoute) {
-    if (!payload) {
-      return redirectToLogin();
-    }
-    if (!isInstructor) {
-      return NextResponse.redirect(new URL("/courses", request.url));
-    }
-  }
-
-  // 3. Check Admin Routes (Role 3: System Admin)
+  // 2. Check Admin Routes (Role 3: System Admin)
   if (isAdminRoute) {
     if (!payload) {
       return redirectToLogin();

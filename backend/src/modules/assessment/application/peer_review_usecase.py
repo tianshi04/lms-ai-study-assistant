@@ -870,7 +870,6 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         Grades and publishes immediately, releases atomic lock,
         enforces Highest Score Wins policy, and dispatches domain event.
         """
-        self._verify_staff(current_user)
         import math
 
         for c in graded_criteria:
@@ -910,6 +909,14 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             sub = await repo.get_peer_submission(submission_id)
             if not sub:
                 raise ValueError(f"Không tìm thấy bài nộp {submission_id}")
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=sub.item_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="chấm bài nộp",
+            )
             if sub.user_id == staff_user_id:
                 raise PermissionError(
                     "Bạn không được phép tự chấm điểm bài làm của chính mình."
@@ -1037,7 +1044,6 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> tuple[bool, str, dict[str, Any]]:
         """Claims exclusive 30-min soft lock on a submission for grading (BR_GRADE_003)."""
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             sub = await repo.get_peer_submission(submission_id)
@@ -1047,6 +1053,14 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                     f"Không tìm thấy bài nộp {submission_id}",
                     {},
                 )
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=sub.item_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="tiếp nhận khóa chấm bài",
+            )
             if sub.user_id == staff_user_id:
                 raise PermissionError(
                     "Bạn không được phép tự khóa bài làm của chính mình để chấm điểm."
@@ -1080,12 +1094,19 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> tuple[bool, str, dict[str, Any]]:
         """Renews an existing grading lock held by the same user (BR_GRADE_003)."""
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             sub = await repo.get_peer_submission(submission_id)
             if not sub:
                 return False, f"Không tìm thấy bài nộp {submission_id}", {}
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=sub.item_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="gia hạn khóa chấm bài",
+            )
             if sub.user_id == staff_user_id:
                 raise PermissionError(
                     "Bạn không được phép tự khóa bài làm của chính mình để chấm điểm."
@@ -1117,9 +1138,20 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> tuple[bool, str]:
         """Actively releases a grading soft lock (BR_GRADE_003)."""
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            sub = await repo.get_peer_submission(submission_id)
+            if sub:
+                await self._verify_course_staff(
+                    session,
+                    repo,
+                    current_user,
+                    item_id=sub.item_id,
+                    required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                    action_name="nhả khóa chấm bài",
+                )
+            else:
+                self._verify_staff(current_user)
             success = await repo.release_submission_lock(submission_id, staff_user_id)
             if not success:
                 return (
@@ -1139,7 +1171,6 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
 
         Overriding final_score 100% with TA score and resolving Grade Appeal if present.
         """
-        self._verify_staff(current_user)
         import math
 
         if not math.isfinite(ta_score) or ta_score < 0.0 or ta_score > 100.0:
@@ -1153,6 +1184,14 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             sub = await repo.get_peer_submission(submission_id)
             if not sub:
                 raise ValueError(f"Không tìm thấy bài nộp {submission_id}")
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=sub.item_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="chấm bài nộp",
+            )
             if sub.user_id == staff_user_id:
                 raise PermissionError(
                     "Bạn không được phép tự chấm điểm bài làm của chính mình."
@@ -1389,7 +1428,6 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
         """Lists grading queue items for peer assignments across course or specific item."""
-        self._verify_staff(current_user)
         if not course_id:
             raise ValueError(
                 "Yêu cầu chỉ định mã khóa học (course_id) để tải hàng chờ chấm bài."
@@ -1397,6 +1435,14 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
 
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=course_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="xem hàng chờ chấm bài",
+            )
             items = await repo.list_grading_queue_items(
                 course_id=course_id, item_id=item_id
             )
@@ -1463,12 +1509,19 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
         """Gets full details of a peer assignment submission for grading workspace."""
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             sub = await repo.get_peer_submission(submission_id)
             if not sub:
                 raise ValueError(f"Không tìm thấy bài nộp {submission_id}")
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=sub.item_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="chấm bài nộp",
+            )
 
             queue_items = await repo.list_grading_queue_items(item_id=sub.item_id)
             matching_item = next(
@@ -1690,9 +1743,16 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
         """Gets urgent action tasks (overdue > 48h, appeals) for instructor cockpit."""
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=course_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="xem danh sách tác vụ chấm bài",
+            )
             items = await repo.list_grading_queue_items(course_id=course_id)
 
         now = datetime.now(UTC)
@@ -1724,7 +1784,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         "course_title": i["course_title"],
                         "time_ago": "Cần xử lý",
                         "action_text": "Xem khiếu nại",
-                        "action_url": f"/instructor/courses/{course_id}/grading?submissionId={i['submission_id']}",
+                        "action_url": f"/studio/courses/{course_id}/grading?submissionId={i['submission_id']}",
                         "course_id": course_id,
                         "priority": "HIGH",
                         "created_at": i["submitted_at"],
@@ -1744,7 +1804,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         "course_title": i["course_title"],
                         "time_ago": "Cần chấm ngay",
                         "action_text": "Chấm ngay",
-                        "action_url": f"/instructor/courses/{course_id}/grading?submissionId={i['submission_id']}",
+                        "action_url": f"/studio/courses/{course_id}/grading?submissionId={i['submission_id']}",
                         "course_id": course_id,
                         "priority": "HIGH",
                         "created_at": i["submitted_at"],
@@ -1761,7 +1821,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         "course_title": i["course_title"],
                         "time_ago": f"Quá {cold_hours}h",
                         "action_text": "Chấm ngay",
-                        "action_url": f"/instructor/courses/{course_id}/grading?submissionId={i['submission_id']}",
+                        "action_url": f"/studio/courses/{course_id}/grading?submissionId={i['submission_id']}",
                         "course_id": course_id,
                         "priority": "HIGH",
                         "created_at": i["submitted_at"],

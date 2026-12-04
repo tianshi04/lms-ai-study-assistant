@@ -136,7 +136,7 @@ export class PartnerSettingsPage {
   }
 
   async goto() {
-    await this.page.goto('/partner/settings');
+    await this.page.goto('/org/stanford-online/settings');
   }
 
   async verifyPageLoaded() {

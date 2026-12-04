@@ -26,7 +26,7 @@ export class AdminCourseReviewPage {
   }
 
   async goto() {
-    await this.page.goto('/admin/courses/review');
+    await this.page.goto('/admin/reviews/courses');
   }
 
   async verifyPageLoaded() {
@@ -62,7 +62,7 @@ export class AdminCategoriesPage {
   }
 
   async goto() {
-    await this.page.goto('/admin/categories');
+    await this.page.goto('/admin/taxonomy');
   }
 
   async verifyPageLoaded() {

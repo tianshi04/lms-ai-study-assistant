@@ -156,7 +156,7 @@ const columns: ColumnDef<AdminCourseQualityMetric>[] = [
           Xem
         </Button>
         {row.original.status === CourseStatus.PENDING_REVIEW && (
-          <Button size="sm" variant="tonal" render={<Link href="/admin/courses/review" />}>
+          <Button size="sm" variant="tonal" render={<Link href="/admin/reviews/courses" />}>
             Kiểm duyệt
           </Button>
         )}
@@ -301,7 +301,7 @@ export function AdminCourseQualityTable() {
                         <Button
                           size="sm"
                           variant="tonal"
-                          render={<Link href="/admin/courses/review" />}
+                          render={<Link href="/admin/reviews/courses" />}
                         >
                           Kiểm duyệt
                         </Button>

@@ -402,7 +402,7 @@ export function InstructorSpecificStudentTable({
           <div className="flex items-center gap-2">
             {isWeekFiltered && activeCourse?.id && (
               <Link
-                href={`/instructor/courses/${activeCourse.id}/announcements`}
+                href={`/studio/courses/${activeCourse.id}/announcements`}
                 className="px-2 py-0.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-bold inline-flex items-center gap-1 shadow-xs hover:bg-primary/90 transition-all cursor-pointer"
                 title="Tạo thông báo hướng dẫn toàn lớp cho tuần này"
               >

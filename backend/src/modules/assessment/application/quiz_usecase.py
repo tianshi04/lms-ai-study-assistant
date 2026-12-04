@@ -38,6 +38,7 @@ from src.shared.access_policy import AccessPolicyService
 from src.shared.auth import CurrentUser
 from src.shared.infrastructure.database import async_session_scope
 from src.shared.infrastructure.event_bus import EventBus
+from src.shared.permissions import CoursePermission
 
 from .base_usecase import BaseAssessmentUseCase
 
@@ -212,18 +213,13 @@ class QuizUseCase(BaseAssessmentUseCase):
     ) -> None:
         if not preview or current_user is None:
             return
-        if not current_user.is_staff:
+        if current_user.is_admin:
+            return
+        is_course_staff = await repo.is_course_staff_for_item(item_id, current_user.id)
+        if not is_course_staff:
             raise PermissionError(
-                "Chỉ tài khoản Giảng viên, Trợ giảng hoặc Quản trị viên mới có quyền sử dụng Chế độ Xem trước (Preview)."
+                "Chỉ Giảng viên, Trợ giảng phụ trách khóa học hoặc Quản trị viên mới có quyền sử dụng Chế độ Xem trước (Preview)."
             )
-        if not current_user.is_admin:
-            is_course_staff = await repo.is_course_staff_for_item(
-                item_id, current_user.id
-            )
-            if not is_course_staff:
-                raise PermissionError(
-                    "Bạn không có quyền xem trước bài kiểm tra của khóa học không thuộc quyền phụ trách."
-                )
 
     async def _verify_paid_quiz_access(
         self,
@@ -1063,9 +1059,16 @@ class QuizUseCase(BaseAssessmentUseCase):
         description: str,
         current_user: CurrentUser | None = None,
     ) -> QuestionBank:
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=course_id,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="tạo ngân hàng câu hỏi",
+            )
             return await repo.create_question_bank(
                 course_id=course_id,
                 title=title,
@@ -1088,9 +1091,17 @@ class QuizUseCase(BaseAssessmentUseCase):
         options_data: list[dict],
         current_user: CurrentUser | None = None,
     ) -> Question:
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            bank_course_id = await repo.get_course_id_by_bank_id(bank_id)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=bank_course_id or None,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="thêm câu hỏi vào ngân hàng",
+            )
             return await repo.add_question_to_bank(
                 bank_id=bank_id,
                 text=text,
@@ -1114,9 +1125,16 @@ class QuizUseCase(BaseAssessmentUseCase):
         cooldown_hours: int,
         current_user: CurrentUser | None = None,
     ) -> QuizMatrix:
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                item_id=item_id,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="cấu hình ma trận đề thi",
+            )
             return await repo.configure_quiz_matrix(
                 item_id=item_id,
                 bank_id=bank_id,
@@ -1138,9 +1156,17 @@ class QuizUseCase(BaseAssessmentUseCase):
     async def delete_question(
         self, question_id: str, current_user: CurrentUser | None = None
     ) -> bool:
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            q_course_id = await repo.get_course_id_by_question_id(question_id)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=q_course_id or None,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="xóa câu hỏi",
+            )
             return await repo.delete_question(question_id=question_id)
 
     async def update_question(
@@ -1153,9 +1179,17 @@ class QuizUseCase(BaseAssessmentUseCase):
         options_data: list[dict],
         current_user: CurrentUser | None = None,
     ) -> Question:
-        self._verify_staff(current_user)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            q_course_id = await repo.get_course_id_by_question_id(question_id)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=q_course_id or None,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="cập nhật câu hỏi",
+            )
             return await repo.update_question(
                 question_id=question_id,
                 text=text,
@@ -1277,7 +1311,11 @@ class QuizUseCase(BaseAssessmentUseCase):
             }
 
     async def get_quiz_attempt_detail(
-        self, user_id: str, submission_id: str, is_staff: bool = False
+        self,
+        user_id: str,
+        submission_id: str,
+        is_staff: bool = False,
+        current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
@@ -1285,8 +1323,17 @@ class QuizUseCase(BaseAssessmentUseCase):
             if not submission:
                 raise ValueError("Không tìm thấy bài nộp.")
 
-            # Layer 3: ReBAC IDOR protection
-            if submission.user_id != user_id and not is_staff:
+            is_course_staff = is_staff
+            if current_user is not None:
+                is_course_staff = (
+                    current_user.is_admin
+                    or await repo.is_course_staff_for_item(
+                        submission.item_id, current_user.id
+                    )
+                )
+
+            # Layer 3: ReBAC IDOR protection (scoped strictly to course staff / admin)
+            if submission.user_id != user_id and not is_course_staff:
                 raise PermissionError(
                     "Bạn không có quyền xem chi tiết bài làm của học viên khác."
                 )
@@ -1301,7 +1348,7 @@ class QuizUseCase(BaseAssessmentUseCase):
             # If user has not passed, correct answers and explanations MUST REMAIN MASKED
             # even when in cooldown or out of attempts for current batch, preventing sacrifice exploits.
             is_answer_masked = False
-            if is_graded and not is_staff:
+            if is_graded and not is_course_staff:
                 all_subs = await repo.get_quiz_submissions(user_id, submission.item_id)
                 has_passed = any(s.passed for s in all_subs)
                 if not has_passed:

@@ -11,9 +11,11 @@ from src.modules.assessment.infrastructure.sandbox_service import (
 )
 from src.modules.identity.domain import IIdentityRepository
 from src.shared.access_policy import AccessPolicyService
-from src.shared.auth import CurrentUser
+from src.shared.auth import CurrentUser, CurrentUserContext
 from src.shared.permissions import (
     COURSE_STAFF_PREVIEW_ONLY_MESSAGE,
+    CoursePermission,
+    enforce_course_ownership,
     is_course_staff,
 )
 
@@ -88,6 +90,55 @@ class BaseAssessmentUseCase:
             raise PermissionError(
                 "Chỉ Trợ giảng (TA) hoặc Giảng viên mới có quyền quản lý đánh giá."
             )
+
+    async def _verify_course_staff(
+        self,
+        session: Any,
+        repo: Any,
+        current_user: CurrentUser | None,
+        *,
+        course_id: str | None = None,
+        item_id: str | None = None,
+        required_permission: CoursePermission = CoursePermission.GRADE_ASSESSMENTS,
+        action_name: str = "quản lý đánh giá",
+    ) -> None:
+        if current_user is None or current_user.is_admin:
+            return
+
+        course = None
+        if course_id:
+            has_custom_catalog_factory = getattr(
+                self, "_has_custom_catalog_repo_factory", False
+            )
+            is_real_db_repo = (
+                "SQLAlchemy" in repo.__class__.__name__
+                and not repo.__class__.__name__.startswith("Mock")
+                and getattr(type(session), "__module__", "").startswith("sqlalchemy.")
+            )
+            if has_custom_catalog_factory or is_real_db_repo:
+                catalog_repo = self.catalog_repo_factory(session)
+                course = await catalog_repo.get_course_detail(course_id)
+            else:
+                course_map = getattr(repo, "course_detail_map", None)
+                if isinstance(course_map, dict):
+                    course = course_map.get(course_id)
+        elif item_id:
+            _, course = await self._resolve_course_for_item(session, repo, item_id)
+
+        if course is not None:
+            enforce_course_ownership(
+                course=course,
+                user=CurrentUserContext(
+                    id=current_user.id,
+                    role=current_user.role,
+                    email=current_user.email,
+                ),
+                required_permission=required_permission,
+                action_name=action_name,
+            )
+            return
+
+        self._verify_staff(current_user)
 
     async def _get_repo(self, session: Any) -> AssessmentRepositoryInterface:
         # If an explicit in-memory or mock repository was passed for unit testing, return it

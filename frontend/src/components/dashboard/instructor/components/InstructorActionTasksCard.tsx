@@ -164,8 +164,8 @@ export function InstructorActionTasksCard({
           <Link
             href={
               courseId
-                ? `/instructor/courses/${courseId}/grading`
-                : topGradingTask?.actionUrl || primaryActionUrl || "/instructor/courses"
+                ? `/studio/courses/${courseId}/grading`
+                : topGradingTask?.actionUrl || primaryActionUrl || "/studio/courses"
             }
             className="font-bold text-primary hover:underline text-xs flex items-center gap-0.5 shrink-0"
             title={

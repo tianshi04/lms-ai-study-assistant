@@ -3,7 +3,7 @@ import { BecomeAnInstructorPage } from '../pages';
 
 test.describe('Full System Blackbox - Individual Instructor Application (POM)', () => {
   test('should navigate to become an instructor page via link', async ({ page }) => {
-    await page.goto('/learner/dashboard');
+    await page.goto('/my-learning');
     const navLink = page.getByRole('link', { name: /Trở thành Giảng viên/i }).first();
     await expect(navLink).toBeVisible({ timeout: 15000 });
     await navLink.scrollIntoViewIfNeeded();

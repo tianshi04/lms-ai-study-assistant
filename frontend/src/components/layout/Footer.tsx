@@ -43,7 +43,7 @@ export function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <Link
-                  href="/landing"
+                  href="/"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
                   <Globe className="w-3.5 h-3.5" aria-hidden="true" />
@@ -88,7 +88,7 @@ export function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <Link
-                  href="/financial-aid"
+                  href="/billing?tab=financial-aid"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
                   <Award className="w-3.5 h-3.5" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/verify/CERT-DEMO12345"
+                  href="/verify"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />

@@ -25,7 +25,6 @@ import { AdminCourseQualityTable } from "./admin/AdminCourseQualityTable";
 import { AdminOverviewCards } from "./admin/AdminOverviewCards";
 import { AdminQualityAlerts } from "./admin/AdminQualityAlerts";
 import { formatNumber } from "./admin/formatters";
-import { AdminEnterpriseDashboard } from "./AdminEnterpriseDashboard";
 
 interface QuickActionProps {
   href: string;
@@ -117,7 +116,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
   };
 
   return (
-    <div className="w-full flex-1 bg-background min-h-screen">
+    <div className="relative w-full flex-1 bg-background min-h-screen">
       {/* Decorative background glow */}
       <div className="absolute top-0 left-0 w-full h-[50vh] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
 
@@ -125,7 +124,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
         {/* Quick Admin Operations Navigation Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <QuickAction
-            href="/admin/applications"
+            href="/admin/reviews/instructors"
             icon={CheckCircle2}
             iconClassName="bg-success/10 text-success"
             title="Duyệt Đơn Giảng Viên"
@@ -134,7 +133,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             isPendingQueue
           />
           <QuickAction
-            href="/admin/courses/review"
+            href="/admin/reviews/courses"
             icon={Clock}
             iconClassName="bg-warning/10 text-warning"
             title="Duyệt Khóa Học"
@@ -143,7 +142,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             isPendingQueue
           />
           <QuickAction
-            href="/instructor/financial-aid"
+            href="/admin/reviews/financial-aid"
             icon={CircleDollarSign}
             iconClassName="bg-primary/10 text-primary"
             title="Duyệt Hỗ Trợ Tài Chính"
@@ -152,7 +151,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             isPendingQueue
           />
           <QuickAction
-            href="/admin/categories"
+            href="/admin/taxonomy"
             icon={List}
             iconClassName="bg-accent text-accent-foreground"
             title="Quản Lý Danh Mục"
@@ -214,9 +213,6 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
           isAssessmentLoading={assessmentQuery.isLoading}
           isReviewsLoading={catalogQuery.isLoading}
         />
-
-        {/* Embedded Core Admin Enterprise Seat Management View */}
-        <AdminEnterpriseDashboard />
       </main>
     </div>
   );

@@ -2640,7 +2640,7 @@ async def test_instructor_action_tasks_url_format():
     # Verify URL structure
     assert "grading-cockpit" not in overdue_task["action_url"]
     assert (
-        "/instructor/courses/course-url-test/grading?submissionId=sub-overdue-123"
+        "/studio/courses/course-url-test/grading?submissionId=sub-overdue-123"
         == overdue_task["action_url"]
     )
 

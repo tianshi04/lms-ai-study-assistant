@@ -37,9 +37,9 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.3 UI Chatbot Components (Giao diện Kép)
 1. **Trợ lý Tổng quan Nền tảng (`AIChatbot.tsx`)**:
-   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx`
-   - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình cho toàn bộ các trang công khai và quản trị.
-   - Tự động bản ngữ hóa theo đa ngôn ngữ (Tiếng Việt `vi` & Tiếng Anh `en`).
+   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount qua `ConsumerAIChatbot.tsx`)
+   - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình chỉ trong các không gian khám phá & học tập (`(marketing)` và `(learner)`), tự động ẩn khỏi các không gian vận hành (`(auth)`, `(player)`, `(account)`, `(studio)`, `(org)`, `(admin)`).
+   - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath` để chống open-redirect.
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`
    - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`).
@@ -47,7 +47,7 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.4 Frontend Tools (Client-Side Actions)
 Đăng ký thông qua hook `useFrontendTool`:
-1. `navigateTo`: Cho phép trợ lý AI điều hướng người dùng trực tiếp tới các trang trong hệ thống (`/courses`, `/my-learning`, `/certificates`, `/financial-aid`, `/forum`, v.v.).
+1. `navigateTo`: Cho phép trợ lý AI điều hướng người dùng trực tiếp tới các trang trong hệ thống (`/courses`, `/my-learning`, `/billing`, `/forum`, `/settings`, `/notifications`, `/studio`, `/org`, `/admin`).
 2. `searchCourses`: Tìm kiếm khóa học theo từ khóa và điều hướng tới danh mục khóa học (`/courses?q=...`).
 3. `filterCoursesByCategory`: Lọc khóa học theo chủ đề/danh mục (`/courses?category=...`).
 4. `getCurrentLocation`: Trích xuất ngữ cảnh đường dẫn (URL) hiện tại của người dùng.

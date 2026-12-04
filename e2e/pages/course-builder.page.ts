@@ -29,11 +29,11 @@ export class CourseBuilderPage {
   }
 
   async goto(courseId: string) {
-    await this.page.goto(`/instructor/courses/${courseId}`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/studio/courses/${courseId}/curriculum`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/.+/);
+    await expect(this.page).toHaveURL(/\/studio\/courses\/.+/);
     await expect(this.page.locator('body')).toBeVisible();
     await expect(this.page.getByText(/Đang tải cấu trúc bài giảng/i).first()).not.toBeVisible({ timeout: 20000 });
     await expect(this.addWeekButton).toBeVisible({ timeout: 15000 });

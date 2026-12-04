@@ -74,7 +74,7 @@ export function InstructorExecutiveToolbar({
           </Button>
 
           <Link
-            href="/instructor/courses/new"
+            href="/studio/courses/new"
             className={`h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0 ${
               hasNoCourses
                 ? "bg-primary hover:bg-primary-hover text-primary-foreground ring-4 ring-primary/25 shadow-md animate-pulse"

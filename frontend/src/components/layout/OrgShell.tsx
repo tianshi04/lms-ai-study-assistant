@@ -1,0 +1,230 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+import {
+  Award,
+  BookOpen,
+  Building2,
+  ChevronDown,
+  GraduationCap,
+  KeyRound,
+  LayoutDashboard,
+  Settings,
+  Users,
+} from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { Sidebar, useSidebar } from "@/components/ui/Sidebar";
+import { ShellTopbar } from "@/components/layout/ShellTopbar";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { Menu } from "@/components/ui/Menu";
+import { useMyOrganizationsQuery, usePartnersQuery } from "@/lib/query_hooks";
+
+function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
+  const pathname = usePathname();
+  const { collapsed } = useSidebar();
+  const { isAuthenticated, isSuperAdmin } = useAuth();
+  const [openPath, setOpenPath] = React.useState<string | null>(null);
+  const open = openPath === pathname;
+  const setOpen = (next: boolean) => setOpenPath(next ? pathname : null);
+
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({ enabled: isAuthenticated });
+  const { data: allPartners = [] } = usePartnersQuery({
+    enabled: isAuthenticated && isSuperAdmin,
+    staleTime: 60_000,
+  });
+
+  const orgOptions = React.useMemo(() => {
+    if (isSuperAdmin && allPartners.length > 0) {
+      return allPartners.map((p) => ({
+        id: p.id,
+        slug: p.slug || p.id,
+        name: p.name,
+      }));
+    }
+    return myOrgs
+      .filter((o) => o.id !== "partner_community" && o.slug !== "partner_community")
+      .map((o) => ({
+        id: o.id,
+        slug: o.slug || o.id,
+        name: o.name,
+      }));
+  }, [isSuperAdmin, allPartners, myOrgs]);
+
+  const currentOrg = orgOptions.find((o) => o.slug === activeSlug || o.id === activeSlug);
+
+  if (collapsed || orgOptions.length === 0) return null;
+
+  return (
+    <div className="px-2.5 pt-3 pb-1">
+      <Menu open={open} onOpenChange={setOpen}>
+        <Menu.Trigger
+          aria-label="Chọn tổ chức quản trị"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-left transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Building2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <span className="text-xs font-bold text-on-surface truncate">
+              {currentOrg?.name || "Chọn Tổ chức"}
+            </span>
+          </div>
+          <ChevronDown
+            className="w-3.5 h-3.5 text-on-surface-variant shrink-0"
+            aria-hidden="true"
+          />
+        </Menu.Trigger>
+
+        <Menu.Content sideOffset={6} align="start" className="w-60 p-1.5 max-h-72 overflow-y-auto">
+          {orgOptions.map((org) => (
+            <Menu.Item
+              key={org.id}
+              render={<Link href={`/org/${org.slug}`} />}
+              onClick={() => setOpen(false)}
+              className="w-full rounded-xl px-3 py-2 text-xs font-semibold truncate"
+            >
+              <Building2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span className="truncate">{org.name}</span>
+            </Menu.Item>
+          ))}
+        </Menu.Content>
+      </Menu>
+    </div>
+  );
+}
+
+function OrgSidebarBody() {
+  const pathname = usePathname();
+  const params = useParams();
+  const activeSlug = typeof params?.slug === "string" ? params.slug : undefined;
+  const { collapsed } = useSidebar();
+  const { isAuthenticated, isSuperAdmin } = useAuth();
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({ enabled: isAuthenticated });
+
+  const currentMembership = myOrgs.find((o) => o.slug === activeSlug || o.id === activeSlug);
+  const roleUpper = (currentMembership?.roleInOrg || "").toUpperCase();
+  const isOwnerOrAdmin = isSuperAdmin || roleUpper.includes("OWNER") || roleUpper.includes("ADMIN");
+
+  const isActive = (href: string, exact = false) => {
+    if (!pathname) return false;
+    if (exact) return pathname === href;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  return (
+    <>
+      <Sidebar.Header>
+        {collapsed ? (
+          <Sidebar.CollapsedLogoToggle>
+            <BrandLogo.Icon size="sm" />
+          </Sidebar.CollapsedLogoToggle>
+        ) : (
+          <>
+            <BrandLogo size="sm" href={activeSlug ? `/org/${activeSlug}` : "/org"} showText={true}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandLogo.Icon size="sm" />
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-foreground leading-tight truncate">
+                    LMS Partner
+                  </p>
+                  <p className="text-[10px] font-semibold text-primary uppercase tracking-wider leading-tight">
+                    Cổng Tổ chức B2B
+                  </p>
+                </div>
+              </div>
+            </BrandLogo>
+            <Sidebar.CollapseButton />
+          </>
+        )}
+      </Sidebar.Header>
+
+      <OrgSwitcherInSidebar activeSlug={activeSlug} />
+
+      <Sidebar.Content>
+        <Sidebar.Group>
+          <Sidebar.GroupLabel>Danh sách</Sidebar.GroupLabel>
+          <Sidebar.Item
+            href="/org"
+            label="Tổ chức của tôi"
+            icon={Building2}
+            active={isActive("/org", true)}
+          />
+        </Sidebar.Group>
+
+        {activeSlug && (
+          <Sidebar.Group>
+            <Sidebar.GroupLabel>Quản trị Tổ chức</Sidebar.GroupLabel>
+            <Sidebar.Item
+              href={`/org/${activeSlug}`}
+              label="Tổng quan"
+              icon={LayoutDashboard}
+              active={isActive(`/org/${activeSlug}`, true)}
+            />
+            <Sidebar.Item
+              href={`/org/${activeSlug}/courses`}
+              label="Khóa học & Phê duyệt"
+              icon={BookOpen}
+              active={isActive(`/org/${activeSlug}/courses`)}
+            />
+            <Sidebar.Item
+              href={`/org/${activeSlug}/seats`}
+              label="Suất học Enterprise"
+              icon={KeyRound}
+              active={isActive(`/org/${activeSlug}/seats`)}
+            />
+            <Sidebar.Item
+              href={`/org/${activeSlug}/certificates`}
+              label="Chứng chỉ đã cấp"
+              icon={Award}
+              active={isActive(`/org/${activeSlug}/certificates`)}
+            />
+            <Sidebar.Item
+              href={`/org/${activeSlug}/members`}
+              label="Thành viên & Lời mời"
+              icon={Users}
+              active={isActive(`/org/${activeSlug}/members`)}
+            />
+            {isOwnerOrAdmin && (
+              <Sidebar.Item
+                href={`/org/${activeSlug}/settings`}
+                label="Thương hiệu & Khóa ECDSA"
+                icon={Settings}
+                active={isActive(`/org/${activeSlug}/settings`)}
+              />
+            )}
+          </Sidebar.Group>
+        )}
+      </Sidebar.Content>
+
+      <Sidebar.Footer>
+        <Sidebar.Item href="/my-learning" label="Giao diện Học viên" icon={GraduationCap} />
+      </Sidebar.Footer>
+    </>
+  );
+}
+
+export function OrgSidebarShell() {
+  return (
+    <>
+      <Sidebar.Root aria-label="Điều hướng Tổ chức B2B">
+        <OrgSidebarBody />
+      </Sidebar.Root>
+      <Sidebar.MobileDrawer title="Điều hướng Tổ chức B2B">
+        <OrgSidebarBody />
+      </Sidebar.MobileDrawer>
+    </>
+  );
+}
+
+export function OrgTopbar() {
+  return (
+    <ShellTopbar
+      plane="org"
+      left={
+        <span className="text-sm font-bold text-on-surface truncate">
+          Quản trị Tổ chức &amp; Đối tác B2B
+        </span>
+      }
+    />
+  );
+}

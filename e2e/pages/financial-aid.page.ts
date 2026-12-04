@@ -16,15 +16,15 @@ export class FinancialAidPage {
   }
 
   async goto(courseId = 'course-new-test') {
-    await this.page.goto(`/financial-aid?courseId=${courseId}`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/billing?tab=financial-aid&courseId=${courseId}`, { waitUntil: 'domcontentloaded' });
   }
 
   async gotoInstructorReview() {
-    await this.page.goto('/instructor/financial-aid', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/studio/financial-aid', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/financial-aid/);
+    await expect(this.page).toHaveURL(/\/(billing|studio\/financial-aid)/);
     await expect(this.page.locator('body')).toBeVisible();
     await expect(this.page.getByText('Đang tải danh sách Đơn Hỗ trợ tài chính').first()).toBeHidden({ timeout: 15000 });
   }

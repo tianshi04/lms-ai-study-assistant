@@ -1,9 +1,11 @@
+import { NextRequest, NextResponse } from "next/server";
 import {
   CopilotRuntime,
   createCopilotRuntimeHandler,
   InMemoryAgentRunner,
   BuiltInAgent,
 } from "@copilotkit/runtime/v2";
+import { decodeJwtPayload } from "@/lib/jwt";
 
 const modelName = process.env.COPILOT_MODEL || "google/gemini-3.5-flash-lite";
 
@@ -16,13 +18,12 @@ CÁC TRANG VÀ TÍNH NĂNG CHÍNH CỦA HỆ THỐNG LMS:
 1. Danh mục khóa học & Khám phá (/courses): Tìm kiếm khóa học theo từ khóa, kỹ năng, giảng viên hoặc danh mục chủ đề (Lập trình, AI & Data, Thiết kế, Kinh doanh).
 2. Chi tiết khóa học (/courses/[courseId]): Xem lộ trình bài học, xem trước nội dung, xem đánh giá của học viên và đăng ký học.
 3. Học tập cá nhân (/my-learning): Quản lý các khóa học đã đăng ký, khóa học đang học, khóa học đã hoàn thành và xem/tải Chứng chỉ hoàn thành bài học.
-4. Lịch sử giao dịch (/my-purchases): Xem danh sách đơn hàng và hóa đơn mua khóa học.
+4. Thanh toán, Gói Plus & Hỗ trợ tài chính (/billing): Xem lịch sử đơn hàng & gói Plus (/billing?tab=orders), nộp đơn xin hỗ trợ tài chính 50%-100% (/billing?tab=financial-aid), hoặc kích hoạt mã suất học doanh nghiệp (/billing?tab=redeem).
 5. Diễn đàn cộng đồng (/forum): Nơi học viên thảo luận, đặt câu hỏi, chia sẻ kinh nghiệm học tập và tương tác với cộng đồng.
-6. Hỗ trợ tài chính & Học bổng (/financial-aid): Hướng dẫn nộp đơn xin hỗ trợ tài chính 50%-100% cho học viên khó khăn.
-7. Thông báo hệ thống (/notifications): Xem các thông báo mới về bài học, phản hồi diễn đàn và hệ thống.
-8. Cài đặt tài khoản (/account-settings): Cập nhật thông tin cá nhân, ảnh đại diện, đổi mật khẩu và tùy chọn thông báo.
-9. Đăng ký Giảng viên (/become-an-instructor) & Đối tác (/partners): Hướng dẫn chuyên gia đăng ký tạo khóa học hoặc đối tác doanh nghiệp hợp tác.
-10. Dashboard Giảng viên (/instructor) & Admin (/admin): Dành cho giảng viên quản lý lớp học hoặc quản trị viên hệ thống.
+6. Thông báo hệ thống (/notifications): Xem các thông báo mới về bài học, phản hồi diễn đàn và hệ thống.
+7. Cài đặt tài khoản (/settings): Xem thông tin cá nhân, tùy chọn thông báo và bảo mật đăng nhập.
+8. Đăng ký Giảng viên (/become-an-instructor) & Đối tác (/partners): Hướng dẫn chuyên gia đăng ký tạo khóa học hoặc đối tác doanh nghiệp hợp tác.
+9. Studio Giảng dạy (/studio), Tổ chức (/org) & Quản trị (/admin): Dành cho giảng viên/trợ giảng quản lý lớp học, quản trị viên tổ chức B2B hoặc quản trị viên hệ thống.
 
 NGUYÊN TẮC HOẠT ĐỘNG:
 - Trả lời bằng tiếng Việt thân thiện, rõ ràng, súc tích, định dạng Markdown chuẩn.
@@ -54,8 +55,21 @@ const handler = createCopilotRuntimeHandler({
   basePath: "/copilotkit",
 });
 
-export const GET = handler;
-export const POST = handler;
-export const PATCH = handler;
-export const DELETE = handler;
+async function requireAuthenticatedRequest(req: NextRequest) {
+  const token = req.cookies.get("access_token")?.value;
+  const payload = token ? decodeJwtPayload(token) : null;
+  const isExpired = typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
+  if (!payload || isExpired) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập để sử dụng Trợ lý AI." },
+      { status: 401 },
+    );
+  }
+  return handler(req);
+}
+
+export const GET = requireAuthenticatedRequest;
+export const POST = requireAuthenticatedRequest;
+export const PATCH = requireAuthenticatedRequest;
+export const DELETE = requireAuthenticatedRequest;
 export const OPTIONS = handler;

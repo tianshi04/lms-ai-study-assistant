@@ -1,9 +1,26 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-function TableComponent({ className, ref, ...props }: React.ComponentProps<"table">) {
+interface TableProps extends React.ComponentProps<"table"> {
+  borderless?: boolean;
+  wrapperClassName?: string;
+}
+
+function TableComponent({
+  className,
+  borderless = false,
+  wrapperClassName,
+  ref,
+  ...props
+}: TableProps) {
   return (
-    <div className="relative w-full overflow-auto rounded-lg border border-outline-variant">
+    <div
+      className={cn(
+        "relative w-full overflow-auto",
+        !borderless && "rounded-lg border border-outline-variant",
+        wrapperClassName,
+      )}
+    >
       <table
         ref={ref}
         className={cn("w-full caption-bottom text-sm border-collapse text-foreground", className)}

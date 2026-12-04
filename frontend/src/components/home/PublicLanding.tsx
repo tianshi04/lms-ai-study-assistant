@@ -134,7 +134,7 @@ export function PublicLanding() {
           </Link>
 
           <Link
-            href="/financial-aid?courseId=course-python-ai"
+            href="/billing?tab=financial-aid&courseId=course-python-ai"
             className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant hover:border-primary/50 hover:bg-surface-container transition-colors duration-m3-medium-2 ease-m3-emphasized text-left group shadow-xs hover:shadow-md"
           >
             <div className="w-11 h-11 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold mb-3">

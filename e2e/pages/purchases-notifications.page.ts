@@ -20,7 +20,7 @@ export class MyPurchasesPage {
   }
 
   async goto() {
-    await this.page.goto('/my-purchases');
+    await this.page.goto('/billing?tab=orders');
   }
 
   async verifyPageLoaded() {
@@ -61,14 +61,14 @@ export class AccountSettingsPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.pageHeading = page.locator('h1, h2').filter({ hasText: /Cài đặt tài khoản|Thông tin cá nhân/i });
-    this.enterpriseKeyInput = page.locator('input[placeholder*="UIT-XXXX-YYYY"]');
+    this.pageHeading = page.locator('h1, h2').filter({ hasText: /Thanh toán|Kích hoạt|Suất học|Cài đặt tài khoản/i });
+    this.enterpriseKeyInput = page.locator('#enterpriseKey, input[placeholder*="ENTERPRISE"], input[placeholder*="UIT-XXXX-YYYY"]').first();
     this.activateKeyButton = page.getByRole('button', { name: /Kích hoạt suất học/i });
     this.fullNameInput = page.locator('input[placeholder*="Họ và tên"]');
   }
 
   async goto() {
-    await this.page.goto('/account-settings');
+    await this.page.goto('/billing?tab=redeem');
   }
 
   async verifyPageLoaded() {

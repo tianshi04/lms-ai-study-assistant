@@ -11,7 +11,6 @@ import {
   useMarkAllAsReadMutation,
 } from "@/lib/query_hooks";
 import { NotificationItem } from "./NotificationItem";
-import { NotificationPreferencesModal } from "./NotificationPreferencesModal";
 import { Popover } from "@/components/ui/Popover";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -19,7 +18,6 @@ import { Badge } from "@/components/ui/Badge";
 
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isPrefModalOpen, setIsPrefModalOpen] = useState(false);
 
   const { data: unreadCount = 0 } = useUnreadCountQuery();
   const { data, isLoading } = useNotificationsQuery(undefined, false, 5);
@@ -86,13 +84,11 @@ export function NotificationBell() {
               )}
 
               <IconButton
-                type="button"
+                render={
+                  <Link href="/settings?tab=notifications" onClick={() => setIsOpen(false)} />
+                }
                 variant="standard"
                 size="xs"
-                onClick={() => {
-                  setIsOpen(false);
-                  setIsPrefModalOpen(true);
-                }}
                 className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 title="Cài đặt thông báo"
                 aria-label="Cài đặt thông báo"
@@ -145,12 +141,6 @@ export function NotificationBell() {
           </div>
         </Popover.Content>
       </Popover>
-
-      {/* Preferences Modal */}
-      <NotificationPreferencesModal
-        isOpen={isPrefModalOpen}
-        onClose={() => setIsPrefModalOpen(false)}
-      />
     </>
   );
 }

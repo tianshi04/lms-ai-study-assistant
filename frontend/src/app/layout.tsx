@@ -10,7 +10,6 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
 import { OpenObserveProvider } from "@/components/providers/OpenObserveProvider";
-import { MainLayout } from "@/components/layout/MainLayout";
 import { getAuthServer } from "@/lib/auth_server";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -98,9 +97,7 @@ export default function RootLayout({
             <ToastProvider>
               <Suspense fallback={<AuthProvider>{children}</AuthProvider>}>
                 <AsyncAuthProvider>
-                  <CopilotProvider>
-                    <MainLayout>{children}</MainLayout>
-                  </CopilotProvider>
+                  <CopilotProvider>{children}</CopilotProvider>
                 </AsyncAuthProvider>
               </Suspense>
             </ToastProvider>

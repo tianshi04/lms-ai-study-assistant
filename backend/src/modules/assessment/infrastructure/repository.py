@@ -1778,6 +1778,20 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 if role in ("USER_ROLE_INSTRUCTOR", "USER_ROLE_ADMIN"):
                     staff_user_ids.add(uid)
 
+            row_course_ids = {row[2] for row in rows if row[2]}
+            if row_course_ids:
+                from src.modules.catalog.infrastructure.models import (
+                    CourseCollaboratorModel,
+                )
+
+                collab_stmt = select(CourseCollaboratorModel.user_id).where(
+                    CourseCollaboratorModel.course_id.in_(row_course_ids),
+                    CourseCollaboratorModel.user_id.in_(locked_user_ids),
+                )
+                c_res = await self.session.execute(collab_stmt)
+                for (uid,) in c_res.all():
+                    staff_user_ids.add(uid)
+
         # Batch 2: Query appeals and pending peer review reports for submissions
         appeal_stmt = select(GradeAppealModel).where(
             GradeAppealModel.submission_id.in_(sub_ids)

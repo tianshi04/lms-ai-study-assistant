@@ -299,7 +299,7 @@ async def test_handle_instructor_application_reviewed(mock_uc_cls):
         category=NotificationCategory.SYSTEM,
         title="Đơn đăng ký Giảng viên đã được phê duyệt",
         content="Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network.",
-        action_url="/instructor/courses",
+        action_url="/studio/courses",
     )
 
     # Rejected case

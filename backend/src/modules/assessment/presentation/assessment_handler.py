@@ -16,7 +16,7 @@ from src.modules.assessment.domain import (
     AdminAssessmentAlertKind,
     RubricCriteria,
 )
-from src.shared.auth import CurrentUser, CurrentUserContext, require_current_user
+from src.shared.auth import CurrentUserContext, require_current_user
 from src.shared.permissions import CoursePermission, enforce_course_ownership
 
 
@@ -361,15 +361,6 @@ class AssessmentHandler(AssessmentService):
         except ValueError as e:
             raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
 
-    def _verify_instructor_permission(self) -> CurrentUser:
-        user = require_current_user()
-        if not user.is_staff:
-            raise ConnectError(
-                Code.PERMISSION_DENIED,
-                "Chỉ tài khoản Giảng viên (Instructor) hoặc Quản trị viên mới có quyền quản lý Ngân hàng câu hỏi và Ma trận đề thi.",
-            )
-        return user
-
     async def create_question_bank(
         self,
         request: pb.CreateQuestionBankRequest,
@@ -377,7 +368,7 @@ class AssessmentHandler(AssessmentService):
             pb.CreateQuestionBankRequest, pb.CreateQuestionBankResponse
         ],
     ) -> pb.CreateQuestionBankResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         if not request.course_id or not request.course_id.strip():
             raise ConnectError(
                 Code.INVALID_ARGUMENT,
@@ -429,7 +420,7 @@ class AssessmentHandler(AssessmentService):
         request: pb.ListQuestionBanksRequest,
         ctx: RequestContext[pb.ListQuestionBanksRequest, pb.ListQuestionBanksResponse],
     ) -> pb.ListQuestionBanksResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         if not request.course_id or not request.course_id.strip():
             raise ConnectError(
                 Code.INVALID_ARGUMENT,
@@ -499,7 +490,7 @@ class AssessmentHandler(AssessmentService):
         request: pb.AddQuestionToBankRequest,
         ctx: RequestContext[pb.AddQuestionToBankRequest, pb.AddQuestionToBankResponse],
     ) -> pb.AddQuestionToBankResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         bank_id = request.bank_id.strip() if request.bank_id else ""
         if not bank_id:
             raise ConnectError(
@@ -565,7 +556,7 @@ class AssessmentHandler(AssessmentService):
             pb.ConfigureQuizMatrixRequest, pb.ConfigureQuizMatrixResponse
         ],
     ) -> pb.ConfigureQuizMatrixResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         item_id = request.item_id.strip() if request.item_id else ""
         if not item_id:
             raise ConnectError(
@@ -581,6 +572,13 @@ class AssessmentHandler(AssessmentService):
             course = await self.use_case.get_course_for_item_or_submission(
                 item_id=item_id
             )
+            bank_course = await self.use_case.get_course_for_item_or_submission(
+                bank_id=bank_id
+            )
+            if bank_course.id != course.id:
+                raise PermissionError(
+                    "Ngân hàng câu hỏi không thuộc khóa học của bài kiểm tra này."
+                )
             user_ctx = CurrentUserContext(id=user.id, role=user.role, email=user.email)
             enforce_course_ownership(
                 course=course,
@@ -626,7 +624,7 @@ class AssessmentHandler(AssessmentService):
         request: pb.GetQuizMatrixRequest,
         ctx: RequestContext[pb.GetQuizMatrixRequest, pb.GetQuizMatrixResponse],
     ) -> pb.GetQuizMatrixResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         item_id = request.item_id.strip() if request.item_id else ""
         if not item_id:
             raise ConnectError(
@@ -674,7 +672,7 @@ class AssessmentHandler(AssessmentService):
         request: pb.UpdateQuestionRequest,
         ctx: RequestContext[pb.UpdateQuestionRequest, pb.UpdateQuestionResponse],
     ) -> pb.UpdateQuestionResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         question_id = request.question_id.strip() if request.question_id else ""
         if not question_id:
             raise ConnectError(Code.INVALID_ARGUMENT, "Mã câu hỏi không được để trống")
@@ -736,7 +734,7 @@ class AssessmentHandler(AssessmentService):
         request: pb.DeleteQuestionRequest,
         ctx: RequestContext[pb.DeleteQuestionRequest, pb.DeleteQuestionResponse],
     ) -> pb.DeleteQuestionResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         question_id = request.question_id.strip() if request.question_id else ""
         if not question_id:
             raise ConnectError(Code.INVALID_ARGUMENT, "Mã câu hỏi không được để trống")
@@ -995,13 +993,11 @@ class AssessmentHandler(AssessmentService):
         ],
     ) -> pb.GetQuizAttemptDetailResponse:
         current_user = require_current_user()
-        user_role = str(getattr(current_user, "role", "")).upper()
-        is_staff = user_role in ("ADMIN", "STAFF", "INSTRUCTOR")
         try:
             res = await self.use_case.get_quiz_attempt_detail(
                 user_id=current_user.id,
                 submission_id=request.submission_id,
-                is_staff=is_staff,
+                current_user=current_user,
             )
         except ValueError as e:
             raise ConnectError(Code.NOT_FOUND, str(e))

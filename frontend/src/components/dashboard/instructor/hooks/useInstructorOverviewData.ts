@@ -352,9 +352,7 @@ export function useInstructorOverviewData({
         courseTitle: item.courseTitle || "Khóa học",
         timeAgo: urgencyLabel,
         actionText: "Chấm ngay",
-        actionUrl: targetCourseId
-          ? `/instructor/courses/${targetCourseId}/grading`
-          : "/instructor/courses",
+        actionUrl: targetCourseId ? `/studio/courses/${targetCourseId}/grading` : "/studio/courses",
         urgencyLevel,
         urgencyLabel,
         isAppeal: item.isAppeal,

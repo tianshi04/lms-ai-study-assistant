@@ -386,7 +386,7 @@ async def seed_commerce_and_community(session: AsyncSession) -> None:
             category="SYSTEM",
             title="Đơn xin Hỗ trợ Tài chính (Financial Aid) đã được tiếp nhận",
             content="Hồ sơ xin hỗ trợ học phí cho khóa học Python & AI đang được Hội đồng xét duyệt.",
-            action_url="/financial-aid",
+            action_url="/billing?tab=financial-aid",
             actor_avatar_url="",
             is_read=False,
             read_at=None,

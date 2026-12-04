@@ -887,7 +887,7 @@ export function InstructorStudentDetailModal({
 
                 {effectiveCourseId && (!isAuditLearner || submittedAssessmentsCount > 0) && (
                   <Link
-                    href={`/instructor/courses/${effectiveCourseId}/gradebook?search=${encodeURIComponent(student.userEmail)}`}
+                    href={`/studio/courses/${effectiveCourseId}/gradebook?search=${encodeURIComponent(student.userEmail)}`}
                     className="text-xs text-primary hover:underline font-semibold inline-flex items-center gap-1"
                   >
                     <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />

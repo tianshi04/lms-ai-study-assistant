@@ -184,7 +184,7 @@ async def handle_instructor_application_reviewed(
             category=NotificationCategory.SYSTEM,
             title="Đơn đăng ký Giảng viên đã được phê duyệt",
             content="Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network.",
-            action_url="/instructor/courses",
+            action_url="/studio/courses",
         )
     else:
         reason = (

@@ -23,11 +23,11 @@ export class AdminDashboardPage {
   }
 
   async goto() {
-    await this.page.goto('/admin/dashboard', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('/admin/enterprise-seats', { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/admin\/dashboard/);
+    await expect(this.page).toHaveURL(/\/admin/);
     await expect(this.page.locator('body')).toBeVisible();
     await expect(this.createSeatKeyButton).toBeVisible({ timeout: 10000 });
   }

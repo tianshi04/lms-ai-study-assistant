@@ -14,11 +14,11 @@ export class InstructorAnalyticsPage {
   }
 
   async goto(courseId: string) {
-    await this.page.goto(`/instructor/courses/${courseId}/analytics`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/studio/courses/${courseId}/learners`, { waitUntil: 'domcontentloaded' });
   }
 
   async verifyPageLoaded() {
-    await expect(this.page).toHaveURL(/\/instructor\/courses\/.+\/analytics/);
+    await expect(this.page).toHaveURL(/\/studio\/courses\/.+\/learners/);
     await expect(this.page.locator('body')).toBeVisible();
     await expect(this.totalStudentsCard).toBeVisible({ timeout: 15000 });
   }

@@ -43,10 +43,10 @@ test.describe('Full System Blackbox - Financial Aid & Certificate Verification (
     await aidPage.gotoInstructorReview();
 
     // Proxy middleware redirects non-instructors to /courses
-    if (!page.url().includes('/instructor/financial-aid')) {
+    if (!page.url().includes('/studio/financial-aid')) {
       return;
     }
-    await expect(page).toHaveURL(/\/instructor\/financial-aid/);
+    await expect(page).toHaveURL(/\/studio\/financial-aid/);
 
     // Switch to PENDING tab
     await aidPage.switchStatusTab('PENDING');
@@ -64,10 +64,10 @@ test.describe('Full System Blackbox - Financial Aid & Certificate Verification (
     await aidPage.gotoInstructorReview();
 
     // Proxy middleware redirects non-instructors to /courses
-    if (!page.url().includes('/instructor/financial-aid')) {
+    if (!page.url().includes('/studio/financial-aid')) {
       return;
     }
-    await expect(page).toHaveURL(/\/instructor\/financial-aid/);
+    await expect(page).toHaveURL(/\/studio\/financial-aid/);
 
     await aidPage.switchStatusTab('PENDING');
 

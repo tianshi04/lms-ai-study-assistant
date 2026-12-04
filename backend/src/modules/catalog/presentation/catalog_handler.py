@@ -577,6 +577,8 @@ class CatalogHandler(CatalogService):
                 foundational_course_ids=list(request.foundational_course_ids),
                 current_user=user,
             )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
             raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.CreateCourseResponse(course=_to_pb_course(course))
@@ -603,6 +605,8 @@ class CatalogHandler(CatalogService):
                 foundational_course_ids=list(request.foundational_course_ids),
                 current_user=user,
             )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
             raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not course:
@@ -614,13 +618,18 @@ class CatalogHandler(CatalogService):
         request: pb.CreateWeekModuleRequest,
         ctx: RequestContext[pb.CreateWeekModuleRequest, pb.CreateWeekModuleResponse],
     ) -> pb.CreateWeekModuleResponse:
-        user = self._verify_instructor_permission()
-        wm = await self.use_case.create_week_module(
-            course_id=request.course_id,
-            title=request.title,
-            summary=request.summary,
-            current_user=user,
-        )
+        user = require_current_user()
+        try:
+            wm = await self.use_case.create_week_module(
+                course_id=request.course_id,
+                title=request.title,
+                summary=request.summary,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.CreateWeekModuleResponse(week_module=_to_pb_week_module(wm))
 
     async def create_lesson(
@@ -628,14 +637,19 @@ class CatalogHandler(CatalogService):
         request: pb.CreateLessonRequest,
         ctx: RequestContext[pb.CreateLessonRequest, pb.CreateLessonResponse],
     ) -> pb.CreateLessonResponse:
-        user = self._verify_instructor_permission()
-        lesson = await self.use_case.create_lesson(
-            course_id=request.course_id,
-            week_module_id=request.week_module_id,
-            title=request.title,
-            estimated_minutes=request.estimated_minutes,
-            current_user=user,
-        )
+        user = require_current_user()
+        try:
+            lesson = await self.use_case.create_lesson(
+                course_id=request.course_id,
+                week_module_id=request.week_module_id,
+                title=request.title,
+                estimated_minutes=request.estimated_minutes,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.CreateLessonResponse(lesson=_to_pb_lesson(lesson))
 
     async def create_learning_item(
@@ -645,7 +659,7 @@ class CatalogHandler(CatalogService):
             pb.CreateLearningItemRequest, pb.CreateLearningItemResponse
         ],
     ) -> pb.CreateLearningItemResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         if not request.title or not request.title.strip():
             raise ConnectError(
                 Code.INVALID_ARGUMENT, "Tên học liệu không được để trống"
@@ -685,8 +699,10 @@ class CatalogHandler(CatalogService):
             return pb.CreateLearningItemResponse(item=_to_pb_learning_item(item))
         except ConnectError:
             raise
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
-            raise ConnectError(Code.INVALID_ARGUMENT, str(e))
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         except Exception as e:  # noqa: BLE001
             raise ConnectError(Code.INTERNAL, f"Không thể tạo học liệu: {e!s}")
 
@@ -836,7 +852,7 @@ class CatalogHandler(CatalogService):
         request: pb.UpdateWeekModuleRequest,
         ctx: RequestContext[pb.UpdateWeekModuleRequest, pb.UpdateWeekModuleResponse],
     ) -> pb.UpdateWeekModuleResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         wm = await self.use_case.update_week_module(
             module_id=request.id,
             course_id=request.course_id,
@@ -853,7 +869,7 @@ class CatalogHandler(CatalogService):
         request: pb.DeleteWeekModuleRequest,
         ctx: RequestContext[pb.DeleteWeekModuleRequest, pb.DeleteWeekModuleResponse],
     ) -> pb.DeleteWeekModuleResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.delete_week_module(
             module_id=request.id, course_id=request.course_id, current_user=user
         )
@@ -866,7 +882,7 @@ class CatalogHandler(CatalogService):
         request: pb.UpdateLessonRequest,
         ctx: RequestContext[pb.UpdateLessonRequest, pb.UpdateLessonResponse],
     ) -> pb.UpdateLessonResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         lesson = await self.use_case.update_lesson(
             lesson_id=request.id,
             course_id=request.course_id,
@@ -884,7 +900,7 @@ class CatalogHandler(CatalogService):
         request: pb.DeleteLessonRequest,
         ctx: RequestContext[pb.DeleteLessonRequest, pb.DeleteLessonResponse],
     ) -> pb.DeleteLessonResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.delete_lesson(
             lesson_id=request.id, course_id=request.course_id, current_user=user
         )
@@ -899,7 +915,7 @@ class CatalogHandler(CatalogService):
             pb.UpdateLearningItemRequest, pb.UpdateLearningItemResponse
         ],
     ) -> pb.UpdateLearningItemResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         item = await self.use_case.update_learning_item(
             item_id=request.id,
             course_id=request.course_id,
@@ -936,7 +952,7 @@ class CatalogHandler(CatalogService):
             pb.DeleteLearningItemRequest, pb.DeleteLearningItemResponse
         ],
     ) -> pb.DeleteLearningItemResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.delete_learning_item(
             item_id=request.id, course_id=request.course_id, current_user=user
         )
@@ -1150,7 +1166,7 @@ class CatalogHandler(CatalogService):
             pb.ReorderWeekModulesRequest, pb.ReorderWeekModulesResponse
         ],
     ) -> pb.ReorderWeekModulesResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.reorder_week_modules(
             course_id=request.course_id,
             ordered_week_module_ids=list(request.ordered_week_module_ids),
@@ -1163,7 +1179,7 @@ class CatalogHandler(CatalogService):
         request: pb.ReorderLessonsRequest,
         ctx: RequestContext[pb.ReorderLessonsRequest, pb.ReorderLessonsResponse],
     ) -> pb.ReorderLessonsResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.reorder_lessons(
             course_id=request.course_id,
             week_module_id=request.week_module_id,
@@ -1179,7 +1195,7 @@ class CatalogHandler(CatalogService):
             pb.ReorderLearningItemsRequest, pb.ReorderLearningItemsResponse
         ],
     ) -> pb.ReorderLearningItemsResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         success = await self.use_case.reorder_learning_items(
             course_id=request.course_id,
             lesson_id=request.lesson_id,
@@ -1262,7 +1278,7 @@ class CatalogHandler(CatalogService):
             pb.ExportCourseToScormRequest, pb.ExportCourseToScormResponse
         ],
     ) -> pb.ExportCourseToScormResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         download_url, object_key = await self.use_case.export_course_to_scorm(
             course_id=request.course_id,
             current_user=user,
@@ -1308,7 +1324,7 @@ class CatalogHandler(CatalogService):
             pb.ImportCourseFromScormRequest, pb.ImportCourseFromScormResponse
         ],
     ) -> pb.ImportCourseFromScormResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         course_res, item_res = await self.use_case.import_course_from_scorm(
             scorm_object_key=request.scorm_object_key,
             course_id=request.course_id,
