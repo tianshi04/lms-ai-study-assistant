@@ -519,15 +519,20 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
       3. `Chính thức — Đã tốt nghiệp` (Học viên chính thức đã hoàn thành 100% khóa học).
       4. `Học thử` (Học viên tài khoản Audit chỉ học nội dung mở Tuần 1).
     * Thiết kế này triệt tiêu hoàn toàn rủi ro mâu thuẫn dữ liệu giữa học thử và hoàn thành.
-  * **Quy tắc Tính Nhịp độ cho Học viên Học thử (Pacing for Audit Learners):**
-    * Do bị giới hạn phạm vi tuần 1, hệ thống không phạt nhịp độ của học viên Audit là "Chậm tiến độ" (`BEHIND`) khi họ đã học hết tuần 1, mà đánh giá nhịp độ dựa trên mức độ hoạt động và tính chuyên cần thực tế thay vì ép tiến độ theo ngày ghi danh như học viên chính thức.
+  * **Quy tắc Phân loại Nhịp độ & Cần Hỗ trợ Thống nhất (`classifyStudentPacing`):**
+    * Toàn bộ Dashboard Giảng viên (Tổng quan, Chi tiết từng lớp, Modal nhịp độ) sử dụng chung một hàm phân loại duy nhất với thứ tự ưu tiên chặt chẽ:
+      1. **Đã tốt nghiệp (`progress >= 100%`)**: Luôn thuộc nhóm tích cực, không bị báo cần hỗ trợ hay vắng mặt.
+      2. **Học viên học thử (`AUDIT`)**: Do bị giới hạn phạm vi Tuần 1, hệ thống miễn phạt chậm tiến độ và giữ ở nhóm `Đúng tiến độ` (`Học thử`).
+      3. **Cần hỗ trợ (`BEHIND`)** *(xét trước ngưỡng 80% để không che khuất rủi ro thực tế)*: Học viên chính thức chưa hoàn thành có ít nhất 1 tín hiệu — quá hạn chấm chéo (`is_peer_review_overdue`), tạm khóa bài kiểm tra (`is_in_cooldown`), vắng mặt `>= 7 ngày` (hoặc chưa bắt đầu học sau `>= 7 ngày` ghi danh), hoặc chậm tiến độ dự kiến `>= 25%` (hoặc quá thời lượng đề cương mà `< 75%`) sau thời gian ân hạn `7 ngày` đầu ghi danh.
+      4. **Vượt tiến độ (`AHEAD`)**: Không vướng tín hiệu cần hỗ trợ và đạt `>= 80%` tiến độ hoặc vượt tiến độ dự kiến `>= 20%`.
+      5. **Đúng tiến độ (`ON_TRACK`)**: Các học viên còn lại (bao gồm học viên mới ghi danh `< 7 ngày`).
   * **Quy tắc Theo dõi Khóa Kiểm tra (Assessment Cooldown Observation):**
     * Khi học viên thi trượt quá 3 lần liên tiếp, hệ thống ghi nhận `is_in_cooldown = True` và thời điểm mở lại `cooldown_until`. Giảng viên quan sát được trạng thái này trên Dashboard để chủ động gửi thông báo hỗ trợ giải đáp kiến thức kịp thời.
   * **Quy tắc Giám sát & Quá hạn Nghĩa vụ Chấm chéo (Peer Review Duty & Overdue Tracking):**
     * Học viên nộp bài tập tự luận có nghĩa vụ chấm chéo tối thiểu 3 bài tập của bạn học (`peer_review_duty_status = 'PENDING'`).
     * **Thời hạn chấm chéo (Review Window):** Được xác định chính xác theo cấu hình thời gian khởi động bài tập (`cold_start_hours`: 24h, 48h, 72h) do Giảng viên thiết lập trên bài tập tự luận tương ứng.
-    * Khi học viên còn nợ chấm nhưng chưa quá hạn: Giao diện hiển thị trạng thái đang trong hạn `[🕒 Đang trong hạn chấm]`.
-    * Khi khoảng thời gian từ lúc nộp bài vượt quá `cold_start_hours` mà học viên chưa hoàn thành nghĩa vụ: Hệ thống kích hoạt cờ `is_peer_review_overdue = True`, giao diện hiển thị cảnh báo đỏ `[⚠️ Nợ chấm chéo (Quá hạn)]` và tự động cập nhật tiêu đề/nội dung thư đôn đốc khẩn cấp trong Modal chi tiết.
+    * Khi học viên còn nợ chấm nhưng chưa quá hạn: Giao diện hiển thị nhãn trung tính `Đang trong hạn chấm` kèm icon `Clock`.
+    * Khi khoảng thời gian từ lúc nộp bài vượt quá `cold_start_hours` mà học viên chưa hoàn thành nghĩa vụ: Hệ thống kích hoạt cờ `is_peer_review_overdue = True`, giao diện hiển thị nhãn cảnh báo tông hổ phách (`warning`) `Nợ chấm chéo (Quá hạn)` kèm icon `ShieldAlert`, đồng thời xếp học viên vào nhóm `Cần hỗ trợ` và cập nhật mẫu thư đôn đốc trong Hồ sơ chi tiết.
   * **Quy tắc Tính Điểm Kiểm tra Trung bình (`average_quiz_score`):**
     * Điểm trung bình Quiz trên bảng lớp học (`GetInstructorAnalytics`) chỉ tính trên các bài `GRADED_QUIZ` (loại trừ `PRACTICE_QUIZ`) và lấy điểm cao nhất (`max`) của mỗi bài kiểm tra, đồng bộ 100% với cách tổng hợp điểm trong Hồ sơ chi tiết học viên (`GetInstructorStudentDossier`).
     * Khi học viên bị khóa cooldown ở nhiều bài kiểm tra cùng lúc, hệ thống giữ mốc mở khóa xa nhất (`max(cooldown_until)`).

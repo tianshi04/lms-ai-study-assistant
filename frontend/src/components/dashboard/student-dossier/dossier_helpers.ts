@@ -50,7 +50,6 @@ export interface ActivityBucket {
   isStartDate: boolean;
   isNewYearBoundary: boolean;
   newYearYear?: string;
-  isSubmittedOnly: boolean;
   submittedItems: { itemId: string; title: string; weekNumber?: number }[];
   items: { itemId?: string; title: string; mins: number }[];
 }
@@ -268,11 +267,7 @@ export function evaluateStudentRisk(
     statusLabel = "Đã tốt nghiệp";
     badgeVariant = "success";
     dotClass = "bg-success";
-  } else if (hasHighRisk) {
-    statusLabel = "Cần lưu ý";
-    badgeVariant = "destructive";
-    dotClass = "bg-destructive";
-  } else if (hasMediumRisk) {
+  } else if (hasHighRisk || hasMediumRisk) {
     statusLabel = "Cần lưu ý";
     badgeVariant = "warning";
     dotClass = "bg-warning";
@@ -331,7 +326,7 @@ export function evaluateStudentRisk(
     statusLabel,
     badgeVariant,
     dotClass,
-    alertSeverity: hasHighRisk ? "destructive" : hasMediumRisk ? "warning" : null,
+    alertSeverity: hasHighRisk || hasMediumRisk ? "warning" : null,
     alertTitle,
     alertReasons,
     primaryActionLabel,
@@ -465,7 +460,7 @@ export function buildActivityTimeline(params: {
 
   const findDefaultIdx = (buckets: ActivityBucket[]) => {
     for (let i = buckets.length - 1; i >= 0; i--) {
-      if (buckets[i].totalMinutes > 0 || buckets[i].isSubmittedOnly) {
+      if (buckets[i].totalMinutes > 0 || buckets[i].submittedItems.length > 0) {
         return i;
       }
     }
@@ -504,19 +499,16 @@ export function buildActivityTimeline(params: {
         isStartDate: iso === startDateIso,
         isNewYearBoundary: isJanFirst,
         newYearYear: isJanFirst ? String(cur.getUTCFullYear()) : undefined,
-        isSubmittedOnly: mins === 0 && submittedItems.length > 0,
         submittedItems,
         items: entry ? entry.items : [],
       });
     }
 
     const studyDays = buckets.filter((b) => b.totalMinutes > 0).length;
-    const amberDays = buckets.filter((b) => b.isSubmittedOnly).length;
-    const suffix = amberDays > 0 ? ` · ${amberDays} ngày nộp bài (0 phút học)` : "";
     const summaryText =
       activeMode === "all" || totalEnrolledDays <= DAYS_PER_WINDOW
-        ? `${studyDays}/${buckets.length} ngày có học từ ngày tham gia${suffix}`
-        : `${studyDays}/${buckets.length} ngày có học${suffix}`;
+        ? `${studyDays}/${buckets.length} ngày có học từ ngày tham gia`
+        : `${studyDays}/${buckets.length} ngày có học`;
 
     return {
       buckets,
@@ -587,7 +579,6 @@ export function buildActivityTimeline(params: {
       isStartDate: buckets.length === 0,
       isNewYearBoundary: Boolean(crossedYear),
       newYearYear: crossedYear,
-      isSubmittedOnly: totalMins === 0 && submittedItems.length > 0,
       submittedItems,
       items,
     });
@@ -596,14 +587,12 @@ export function buildActivityTimeline(params: {
   }
 
   const activeWeeks = buckets.filter((b) => b.totalMinutes > 0).length;
-  const amberWeeks = buckets.filter((b) => b.isSubmittedOnly).length;
-  const suffix = amberWeeks > 0 ? ` · ${amberWeeks} tuần nộp bài (0 phút học)` : "";
 
   return {
     buckets,
     canGoPrev: false,
     canGoNext: false,
-    summaryText: `${activeWeeks}/${buckets.length} tuần có học${suffix}`,
+    summaryText: `${activeWeeks}/${buckets.length} tuần có học`,
     defaultSelectedIdx: findDefaultIdx(buckets),
   };
 }

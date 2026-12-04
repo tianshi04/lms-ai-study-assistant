@@ -483,7 +483,7 @@ export function InstructorStudentDetailModal({
                   size="xs"
                   onClick={() => onOpenChange(false)}
                   aria-label="Đóng cửa sổ"
-                  className="text-muted-foreground hover:text-foreground absolute right-0 top-0 sm:static"
+                  className="text-muted-foreground hover:text-foreground absolute right-0 top-0 sm:relative"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </IconButton>
@@ -511,7 +511,7 @@ export function InstructorStudentDetailModal({
                 <div className="min-w-0">
                   <div
                     className={`text-xs font-semibold ${
-                      risk.alertSeverity === "destructive" ? "text-destructive" : "text-warning"
+                      risk.alertSeverity === "destructive" ? "text-destructive" : "text-foreground"
                     }`}
                   >
                     {risk.alertTitle}
@@ -624,7 +624,7 @@ export function InstructorStudentDetailModal({
               </div>
             </div>
 
-            {/* 4. Biểu đồ Hoạt động học tập trực quan & giải mã ngày nộp bài 0 phút học */}
+            {/* 4. Biểu đồ Hoạt động học tập trực quan */}
             <div className="py-5 border-b border-border space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -693,9 +693,7 @@ export function InstructorStudentDetailModal({
               <div className="flex items-end gap-1.5 pt-2 w-full">
                 {activityData.buckets.map((b, idx) => {
                   let barCls = "h-2.5 bg-outline-variant/60";
-                  if (b.isSubmittedOnly) {
-                    barCls = "h-6 bg-warning";
-                  } else if (b.totalMinutes >= DEEP_STUDY_MINUTES) {
+                  if (b.totalMinutes >= DEEP_STUDY_MINUTES) {
                     barCls = "h-9 bg-primary";
                   } else if (b.totalMinutes >= STREAK_MIN_MINUTES) {
                     barCls = "h-6 bg-primary/70";
@@ -712,9 +710,7 @@ export function InstructorStudentDetailModal({
                     <BaseButton
                       key={b.key}
                       type="button"
-                      aria-label={`${b.readoutLabel}: ${
-                        b.isSubmittedOnly ? "Có nộp bài nhưng 0 phút học" : `${b.totalMinutes} phút`
-                      }`}
+                      aria-label={`${b.readoutLabel}: ${b.totalMinutes} phút`}
                       onClick={() => setPinnedBucket(idx)}
                       style={{ flex: "1 1 0", maxWidth: "30px", minWidth: "8px" }}
                       className={`h-10 flex flex-col justify-end items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer group relative ${yearBorder}`}
@@ -762,10 +758,6 @@ export function InstructorStudentDetailModal({
                   Học ngắn (&lt; {STREAK_MIN_MINUTES}p)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-warning" aria-hidden="true" />
-                  Chỉ nộp bài (0p học)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
                   <span
                     className="w-2.5 h-2.5 rounded-xs bg-outline-variant/60"
                     aria-hidden="true"
@@ -776,21 +768,13 @@ export function InstructorStudentDetailModal({
 
               {/* Chi tiết hoạt động của ngày đang chọn (đặt dưới biểu đồ để không làm giật cột khi bấm chuyển ngày) */}
               {selectedBucket && (
-                <div
-                  className={`px-3.5 py-2.5 rounded-xl border text-xs space-y-1 ${
-                    selectedBucket.isSubmittedOnly
-                      ? "bg-warning/10 border-warning/30"
-                      : "bg-muted/25 border-border/60"
-                  }`}
-                >
+                <div className="px-3.5 py-2.5 rounded-xl border text-xs space-y-1 bg-muted/25 border-border/60">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-semibold text-foreground tabular-nums">
                       {selectedBucket.readoutLabel}
                       {selectedBucket.isStartDate ? " (Ngày tham gia)" : ""}
                       {" · "}
-                      {selectedBucket.isSubmittedOnly ? (
-                        <span className="text-warning">Có nộp bài nhưng 0 phút xem bài/video</span>
-                      ) : selectedBucket.totalMinutes > 0 ? (
+                      {selectedBucket.totalMinutes > 0 ? (
                         <span className="text-primary">
                           Tổng {formatDuration(selectedBucket.totalMinutes * 60)}
                         </span>
@@ -831,11 +815,9 @@ export function InstructorStudentDetailModal({
                         const wkNum = sub.weekNumber ?? itemWeekMap?.get(sub.itemId);
                         return (
                           <div key={`sub-${idx}`} className="flex items-baseline gap-1.5">
-                            <span className="text-warning font-bold shrink-0">•</span>
+                            <span className="text-primary font-bold shrink-0">•</span>
                             <span>
-                              {selectedBucket.isSubmittedOnly
-                                ? "Nộp bài (0 phút xem bài): "
-                                : "Đã nộp bài đánh giá: "}
+                              Đã nộp bài đánh giá:{" "}
                               {wkNum ? (
                                 <span className="font-semibold text-muted-foreground">
                                   Tuần {wkNum} ·{" "}

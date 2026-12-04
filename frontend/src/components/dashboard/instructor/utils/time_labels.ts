@@ -329,7 +329,9 @@ export function formatTimelineToSplineData(
         }
       }
 
-      const showTick = idx === 0 || idx === total - 1 || idx % stride === 0;
+      const isTooCloseToLast =
+        stride > 1 && idx !== total - 1 && total - 1 - idx < Math.ceil(stride * 0.6);
+      const showTick = idx === 0 || idx === total - 1 || (!isTooCloseToLast && idx % stride === 0);
 
       return {
         day,

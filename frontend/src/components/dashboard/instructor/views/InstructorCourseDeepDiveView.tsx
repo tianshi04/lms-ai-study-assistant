@@ -317,36 +317,36 @@ export function InstructorCourseDeepDiveView({
                 value={chartTab}
                 onValueChange={(val) => setChartTab(val as "bar" | "heatmap" | "funnel" | "certs")}
               >
-                <Tabs.List className="border-b-0 flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 overflow-x-auto no-scrollbar w-full sm:w-fit max-w-full">
+                <Tabs.List className="border-b-0 flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant/50 overflow-x-auto no-scrollbar w-full sm:w-fit max-w-full">
                   <Tabs.Tab
                     value="bar"
-                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-bold mb-0 after:hidden transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-foreground data-[selected]:shadow-xs data-[selected]:font-black"
+                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <BarChart3 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Hoạt động</span>
                   </Tabs.Tab>
 
                   <Tabs.Tab
                     value="heatmap"
-                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-bold mb-0 after:hidden transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-foreground data-[selected]:shadow-xs data-[selected]:font-black"
+                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <Flame className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />
+                    <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Khung giờ học</span>
                   </Tabs.Tab>
 
                   <Tabs.Tab
                     value="funnel"
-                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-bold mb-0 after:hidden transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-foreground data-[selected]:shadow-xs data-[selected]:font-black"
+                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <TrendingDown className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                    <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Tiến độ theo tuần ({calculatedWeeks.length} tuần)</span>
                   </Tabs.Tab>
 
                   <Tabs.Tab
                     value="certs"
-                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-bold mb-0 after:hidden transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-foreground data-[selected]:shadow-xs data-[selected]:font-black"
+                    className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <Award className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+                    <Award className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Chứng chỉ đã cấp</span>
                   </Tabs.Tab>
                 </Tabs.List>
@@ -372,7 +372,7 @@ export function InstructorCourseDeepDiveView({
                     >
                       <Select.Trigger
                         aria-label="Chọn khoảng thời gian biểu đồ môn học"
-                        className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
                       >
                         <Select.Value>
                           {chartDateRange === "today"
@@ -447,7 +447,7 @@ export function InstructorCourseDeepDiveView({
                     >
                       <Select.Trigger
                         aria-label="Phân khúc đối tượng học viên"
-                        className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
                       >
                         <Select.Value>
                           {chartLearnerFilter === "all"
@@ -487,7 +487,7 @@ export function InstructorCourseDeepDiveView({
               {chartTab === "bar" && (
                 <div className="space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>Số lượng sinh viên tương tác hàng ngày:</span>
+                    <span>Lượng học viên tương tác hàng ngày:</span>
                     <div className="flex items-center gap-3 text-xs">
                       <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập
@@ -528,7 +528,7 @@ export function InstructorCourseDeepDiveView({
                         <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate">
                           Tổng lượt truy cập
                         </div>
-                        <div className="text-sm font-bold text-foreground font-mono">
+                        <div className="text-sm font-bold text-foreground font-mono tabular-nums">
                           {splineSummary.totalAccess}{" "}
                           <span className="text-[11px] font-normal text-muted-foreground font-sans">
                             lượt
@@ -545,7 +545,7 @@ export function InstructorCourseDeepDiveView({
                         <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate">
                           Tổng bài hoàn thành
                         </div>
-                        <div className="text-sm font-bold text-foreground font-mono">
+                        <div className="text-sm font-bold text-foreground font-mono tabular-nums">
                           {splineSummary.totalCompleted}{" "}
                           <span className="text-[11px] font-normal text-muted-foreground font-sans">
                             bài
@@ -555,7 +555,7 @@ export function InstructorCourseDeepDiveView({
                     </div>
 
                     <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                      <div className="w-8 h-8 rounded-lg bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <Sparkles className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
@@ -563,14 +563,14 @@ export function InstructorCourseDeepDiveView({
                           Ngày cao điểm nhất
                         </div>
                         <div
-                          className="text-xs font-bold text-foreground font-mono truncate"
+                          className="text-xs font-bold text-foreground font-mono tabular-nums truncate"
                           title={splineSummary.peakLabel}
                         >
                           {splineSummary.peakCount > 0 ? (
                             <>
                               {splineSummary.peakLabel}{" "}
-                              <span className="text-[11px] font-normal text-primary">
-                                ({splineSummary.peakCount} SV)
+                              <span className="text-[11px] font-semibold text-primary font-sans">
+                                ({splineSummary.peakCount} học viên)
                               </span>
                             </>
                           ) : (

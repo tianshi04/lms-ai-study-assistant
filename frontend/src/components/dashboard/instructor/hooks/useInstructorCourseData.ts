@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Course, InstructorAnalytics, EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
 import type { SpecificCompletedStudent } from "../components/InstructorCertificatesTab";
 import type { CalculatedWeek, StudentWithPacing } from "../types";
+import { classifyStudentPacing } from "../utils/pacing";
 
 export interface UseInstructorCourseDataProps {
   activeCourse: Course | null;
@@ -136,51 +137,20 @@ export function useInstructorCourseData({
 
   const rawStudentsWithPacing = useMemo<StudentWithPacing[]>(() => {
     const totalWeeks = calculatedWeeks.length || 2;
-    const courseDurationDays = Math.max(14, totalWeeks * 7);
     const nowMs = currentTimeMs > 0 ? currentTimeMs : 0;
 
     return rawStudents.map((st) => {
-      let pace: "AHEAD" | "ON_TRACK" | "BEHIND" = "ON_TRACK";
-      let paceLabel = "Đúng tiến độ";
-      let paceDesc = "Bám sát tuần học";
-
-      const enrolledMs = st.enrolledAt ? new Date(st.enrolledAt).getTime() : nowMs;
-      const daysElapsed = Math.max(0, Math.floor((nowMs - enrolledMs) / (1000 * 60 * 60 * 24)));
-      const expectedProgressPct = Math.min(
-        100,
-        Math.round((daysElapsed / courseDurationDays) * 100),
-      );
-
-      if (st.enrollmentType === "AUDIT") {
-        pace = "ON_TRACK";
-        paceLabel = "Học thử (Audit)";
-        paceDesc =
-          st.progressPercent >= 20
-            ? "Đã học xong Tuần 1 • Sẵn sàng nâng cấp"
-            : "Đang xem bài học Tuần 1";
-      } else if (st.progressPercent >= 100) {
-        pace = "AHEAD";
-        paceLabel = "Vượt tiến độ";
-        paceDesc = "Đã hoàn thành khóa";
-      } else if (st.isInCooldown) {
-        pace = "BEHIND";
-        paceLabel = "Khóa Cooldown";
-        paceDesc = "Tạm khóa thi lại do trượt nhiều lần";
-      } else if (st.progressPercent >= 80 || st.progressPercent >= expectedProgressPct + 20) {
-        pace = "AHEAD";
-        paceLabel = "Vượt tiến độ";
-        paceDesc = "Học nhanh hơn hạn dự kiến";
-      } else if (
-        st.progressPercent < Math.max(25, expectedProgressPct - 25) ||
-        (daysElapsed > courseDurationDays && st.progressPercent < 75)
-      ) {
-        pace = "BEHIND";
-        paceLabel = "Chậm tiến độ";
-        paceDesc =
-          bottleneckWeek && st.progressPercent <= 20
-            ? `Dừng lại ở điểm nghẽn Tuần ${bottleneckWeek.weekNumber}`
-            : "Có nguy cơ tụt lại bài học";
-      }
+      const result = classifyStudentPacing({
+        progressPercent: st.progressPercent,
+        enrollmentType: st.enrollmentType,
+        enrolledAt: st.enrolledAt,
+        lastAccessedAt: st.lastAccessedAt,
+        isInCooldown: st.isInCooldown,
+        isPeerReviewOverdue: st.isPeerReviewOverdue,
+        totalWeeks,
+        bottleneckWeekNumber: bottleneckWeek?.weekNumber ?? null,
+        nowMs,
+      });
 
       const currentWeekNumber = Math.max(
         1,
@@ -189,9 +159,9 @@ export function useInstructorCourseData({
 
       return {
         ...st,
-        pace,
-        paceLabel,
-        paceDesc,
+        pace: result.pace,
+        paceLabel: result.paceLabel,
+        paceDesc: result.paceDesc,
         currentWeekNumber,
       };
     });

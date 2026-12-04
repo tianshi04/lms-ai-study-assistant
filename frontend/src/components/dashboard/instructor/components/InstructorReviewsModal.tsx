@@ -92,11 +92,11 @@ export function InstructorReviewsModal({
         {/* Header Modal */}
         <div className="flex items-start justify-between pb-2 gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <MessageSquareQuote className="w-4 h-4" aria-hidden="true" />
             </div>
             <h2 className="text-base sm:text-lg font-bold text-foreground">
-              Tất Cả Phản Hồi & Đánh Giá Của Sinh Viên
+              Tất Cả Phản Hồi &amp; Đánh Giá Của Học Viên
             </h2>
           </div>
         </div>

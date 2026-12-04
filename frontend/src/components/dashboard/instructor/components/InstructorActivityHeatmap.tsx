@@ -107,7 +107,7 @@ export function InstructorActivityHeatmap({
               <strong>
                 {DAY_FULL_LABELS[peakCell.day] || peakCell.day} • {peakCell.timeSlot}
               </strong>{" "}
-              ({peakCell.count} sinh viên)
+              ({peakCell.count} học viên)
             </span>
           </div>
         ) : (
@@ -154,7 +154,7 @@ export function InstructorActivityHeatmap({
                     return (
                       <div
                         key={`${day}_${slot}`}
-                        title={`${DAY_FULL_LABELS[day] || day}, ${slot}: ${count} sinh viên học bài`}
+                        title={`${DAY_FULL_LABELS[day] || day}, ${slot}: ${count} học viên học bài`}
                         className={`h-9 rounded-xl border flex items-center justify-center transition-all cursor-default select-none ${getCellIntensityStyle(
                           count,
                           isPeak,
@@ -195,7 +195,7 @@ export function InstructorActivityHeatmap({
         </div>
         <div className="flex items-center gap-1.5">
           <Star className="w-3 h-3 text-primary fill-primary" aria-hidden="true" />
-          <span>Biểu tượng sao đánh dấu khung giờ sinh viên học tập đông nhất</span>
+          <span>Biểu tượng sao đánh dấu khung giờ học viên học tập đông nhất</span>
         </div>
       </div>
     </div>

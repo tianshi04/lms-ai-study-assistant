@@ -33,19 +33,19 @@ export function InstructorRecentReviewsCard({
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-warning/10 text-warning flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <MessageSquareQuote className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Phản Hồi Sinh Viên
+              Phản Hồi Học Viên
             </h3>
           </div>
           <div
-            className="text-xs font-mono font-bold text-warning flex items-center gap-1"
+            className="text-xs font-mono tabular-nums font-bold text-foreground flex items-center gap-1"
             title="Điểm đánh giá trung bình"
           >
-            <Star className="w-3.5 h-3.5 fill-warning text-warning" />
-            <span>{calculatedAvg.toFixed(1)} TB</span>
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+            <span>{calculatedAvg.toFixed(1)}</span>
             <span className="text-[10px] text-muted-foreground font-sans font-normal">
               ({reviews.length})
             </span>
@@ -58,7 +58,7 @@ export function InstructorRecentReviewsCard({
             <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 text-center space-y-1">
               <p className="text-xs font-medium text-foreground">Chưa có đánh giá mới</p>
               <p className="text-[11px] text-muted-foreground">
-                Đánh giá từ sinh viên sau khi hoàn thành khóa học sẽ hiển thị tại đây.
+                Đánh giá từ học viên sau khi hoàn thành khóa học sẽ hiển thị tại đây.
               </p>
             </div>
           ) : (
@@ -85,8 +85,8 @@ export function InstructorRecentReviewsCard({
                     </div>
                   </div>
 
-                  <span className="text-[11px] font-mono font-bold text-warning flex items-center gap-0.5 shrink-0">
-                    <Star className="w-3 h-3 fill-warning text-warning" />
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-foreground flex items-center gap-0.5 shrink-0">
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {rev.rating.toFixed(1)}
                   </span>
                 </div>

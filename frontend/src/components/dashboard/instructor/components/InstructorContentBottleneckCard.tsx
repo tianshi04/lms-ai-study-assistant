@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
 import type { CalculatedWeek } from "../types";
@@ -73,9 +74,18 @@ export function InstructorContentBottleneckCard({
     <div className="p-4.5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3.5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-          Điểm Nghẽn Bài Giảng
-        </h3>
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+              bottleneckWeek ? "bg-warning/15 text-warning" : "bg-primary/10 text-primary"
+            }`}
+          >
+            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+          </div>
+          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
+            Điểm Nghẽn Bài Giảng
+          </h3>
+        </div>
         {courseId && (
           <Link
             href={`/studio/courses/${courseId}`}
@@ -108,12 +118,27 @@ export function InstructorContentBottleneckCard({
               <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>Tuần chững nhiều nhất</span>
                 <span className="font-semibold text-foreground tabular-nums">
-                  {stuckInBottleneck}/{bottleneckWeek.reachedCount} SV chưa qua
+                  {stuckInBottleneck}/{bottleneckWeek.reachedCount} học viên chưa qua
                 </span>
               </div>
 
-              <div className="text-xs font-bold text-foreground mt-1 line-clamp-1">
-                Tuần {bottleneckWeek.weekNumber} · {bottleneckWeek.title}
+              <div
+                className="text-xs font-bold text-foreground mt-1 line-clamp-1"
+                title={
+                  bottleneckWeek.title
+                    .trim()
+                    .toLowerCase()
+                    .startsWith(`tuần ${bottleneckWeek.weekNumber}`)
+                    ? bottleneckWeek.title
+                    : `Tuần ${bottleneckWeek.weekNumber} · ${bottleneckWeek.title}`
+                }
+              >
+                {bottleneckWeek.title
+                  .trim()
+                  .toLowerCase()
+                  .startsWith(`tuần ${bottleneckWeek.weekNumber}`)
+                  ? bottleneckWeek.title
+                  : `Tuần ${bottleneckWeek.weekNumber} · ${bottleneckWeek.title}`}
               </div>
 
               <div className="mt-2 flex items-center gap-2.5">
@@ -125,11 +150,7 @@ export function InstructorContentBottleneckCard({
                     style={{ width: `${Math.min(100, Math.max(4, bottleneckWeek.dropRate))}%` }}
                   />
                 </div>
-                <span
-                  className={`text-[11px] font-bold tabular-nums shrink-0 ${
-                    bottleneckWeek.dropRate >= 35 ? "text-warning" : "text-foreground"
-                  }`}
-                >
+                <span className="text-[11px] font-bold tabular-nums shrink-0 text-foreground">
                   {bottleneckWeek.dropRate}% dừng lại
                 </span>
               </div>
@@ -167,7 +188,7 @@ export function InstructorContentBottleneckCard({
                       </span>
                     </div>
                     <span className="text-[11px] font-bold text-foreground tabular-nums shrink-0">
-                      {item.count} SV
+                      {item.count} học viên
                     </span>
                   </div>
                 ))}
@@ -178,7 +199,7 @@ export function InstructorContentBottleneckCard({
           {/* 3. Tín hiệu bài kiểm tra & đánh giá */}
           <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 flex-wrap text-[11px] text-muted-foreground tabular-nums">
             <span>
-              Điểm TB kiểm tra:{" "}
+              Điểm trung bình kiểm tra:{" "}
               <strong className="text-foreground font-semibold">
                 {assessmentSignals.avgQuizScore !== null
                   ? `${assessmentSignals.avgQuizScore.toFixed(1)}/10`
@@ -187,15 +208,17 @@ export function InstructorContentBottleneckCard({
             </span>
 
             {assessmentSignals.cooldownCount > 0 ? (
-              <span className="font-semibold text-destructive">
-                Khóa thi lại: {assessmentSignals.cooldownCount} SV
+              <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                Tạm khóa kiểm tra: {assessmentSignals.cooldownCount} học viên
               </span>
             ) : assessmentSignals.peerOverdueCount > 0 ? (
-              <span className="font-semibold text-warning">
-                Quá hạn chấm chéo: {assessmentSignals.peerOverdueCount} SV
+              <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                Quá hạn chấm chéo: {assessmentSignals.peerOverdueCount} học viên
               </span>
             ) : (
-              <span>Không có ca khóa thi lại</span>
+              <span>Không có ca tạm khóa kiểm tra</span>
             )}
           </div>
         </div>

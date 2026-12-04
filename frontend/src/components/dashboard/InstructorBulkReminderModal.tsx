@@ -59,9 +59,9 @@ function getStudentPaceConfig(pace?: "AHEAD" | "ON_TRACK" | "BEHIND") {
     case "BEHIND":
     default:
       return {
-        label: "Chậm tiến độ",
-        textColor: "text-destructive",
-        badgeClass: "bg-destructive/10 text-destructive border-destructive/20",
+        label: "Cần hỗ trợ",
+        textColor: "text-foreground",
+        badgeClass: "bg-warning/15 text-foreground border-warning/35",
       };
   }
 }
@@ -231,11 +231,9 @@ export function InstructorBulkReminderModal({
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-foreground flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                <span>Danh sách học viên nhận thông báo ({students.length} SV)</span>
+                <span>Danh sách học viên nhận thông báo ({students.length} học viên)</span>
               </span>
-              <span className="text-[10px] text-muted-foreground font-mono">
-                Nhóm: Chậm tiến độ
-              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">Nhóm: Cần hỗ trợ</span>
             </div>
 
             <div className="max-h-28 overflow-y-auto rounded-xl border border-outline-variant/60 bg-surface p-2 divide-y divide-outline-variant/30 scrollbar-thin">

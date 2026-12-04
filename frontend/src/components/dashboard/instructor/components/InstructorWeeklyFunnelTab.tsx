@@ -86,14 +86,14 @@ export function InstructorWeeklyFunnelTab({
           </div>
 
           {bottleneckWeek ? (
-            <span className="px-2.5 py-1 rounded-lg bg-destructive/10 text-destructive text-[11px] font-bold flex items-center gap-1.5 shrink-0">
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="px-2.5 py-1 rounded-lg bg-warning/15 text-foreground border border-warning/35 text-[11px] font-bold flex items-center gap-1.5 shrink-0">
+              <AlertTriangle className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
               Điểm nghẽn: Tuần {bottleneckWeek.weekNumber} (-{bottleneckWeek.dropRate}%)
             </span>
           ) : (
             <span className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[11px] font-bold flex items-center gap-1.5 shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Tiến độ ổn định (0% drop)
+              Tiến độ ổn định
             </span>
           )}
         </div>
@@ -127,11 +127,11 @@ export function InstructorWeeklyFunnelTab({
                   onClick={() => {
                     onSelectWeekFilter(isSelected ? null : week.weekNumber);
                   }}
-                  className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`w-full text-left p-4 rounded-2xl border transition-colors cursor-pointer flex flex-col justify-between relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isSelected
-                      ? "bg-primary/10 border-primary ring-2 ring-primary/40 shadow-sm"
+                      ? "bg-primary/10 border-primary ring-2 ring-primary/35 shadow-sm"
                       : isBottleneck
-                        ? "bg-destructive/5 border-destructive/40 hover:border-destructive shadow-xs"
+                        ? "bg-warning/10 border-warning/40 hover:border-warning shadow-xs"
                         : "bg-surface border-outline-variant/60 hover:border-primary/50"
                   }`}
                 >
@@ -141,7 +141,7 @@ export function InstructorWeeklyFunnelTab({
                       <span
                         className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
                           isBottleneck
-                            ? "bg-destructive text-destructive-foreground"
+                            ? "bg-warning text-warning-foreground"
                             : week.passRate >= 80
                               ? "bg-success text-success-foreground"
                               : "bg-primary text-primary-foreground"
@@ -155,9 +155,9 @@ export function InstructorWeeklyFunnelTab({
                     </div>
 
                     <span
-                      className={`font-mono text-xs font-bold shrink-0 ${
+                      className={`font-mono tabular-nums text-xs font-bold shrink-0 ${
                         isBottleneck
-                          ? "text-destructive"
+                          ? "text-foreground"
                           : week.passRate >= 80
                             ? "text-success"
                             : "text-primary"
@@ -175,7 +175,7 @@ export function InstructorWeeklyFunnelTab({
                           style={{ width: `${week.passRate}%` }}
                           className={`h-full rounded-full transition-all min-w-0 ${
                             isBottleneck
-                              ? "bg-destructive"
+                              ? "bg-warning"
                               : week.passRate >= 80
                                 ? "bg-success"
                                 : "bg-primary"
@@ -183,12 +183,12 @@ export function InstructorWeeklyFunnelTab({
                         />
                       )}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+                    <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-muted-foreground">
                       <span>
-                        {week.completedCount}/{cohortDenominator} SV hoàn thành
+                        {week.completedCount}/{cohortDenominator} học viên hoàn thành
                       </span>
                       {week.dropRate > 0 && (
-                        <span className="text-destructive font-bold">
+                        <span className="text-foreground font-semibold">
                           -{week.dropRate}% dừng lại
                         </span>
                       )}
@@ -198,21 +198,22 @@ export function InstructorWeeklyFunnelTab({
                   {/* Footer bước: Nhãn cảnh báo & Nút lọc */}
                   <div className="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-[11px] w-full">
                     {isBottleneck ? (
-                      <span className="text-destructive font-bold flex items-center gap-1 text-[10px]">
-                        <AlertTriangle className="w-3 h-3" /> Điểm nghẽn chính
+                      <span className="text-foreground font-semibold flex items-center gap-1 text-[10px]">
+                        <AlertTriangle className="w-3 h-3 text-warning" aria-hidden="true" /> Điểm
+                        nghẽn chính
                       </span>
                     ) : isLastWeek && week.passRate > 0 ? (
                       <span className="text-success font-bold flex items-center gap-1 text-[10px]">
-                        <Award className="w-3 h-3" /> Cấp chứng chỉ
+                        <Award className="w-3 h-3" aria-hidden="true" /> Cấp chứng chỉ
                       </span>
                     ) : (
                       <span className="text-muted-foreground text-[10px]">
-                        {isSelected ? "Đang lọc tuần này" : "Click để lọc học viên"}
+                        {isSelected ? "Đang lọc tuần này" : "Bấm để lọc học viên"}
                       </span>
                     )}
 
                     <span className="text-primary font-bold text-[10px] inline-flex items-center gap-0.5">
-                      {isSelected ? "Bỏ lọc" : "Lọc SV →"}
+                      {isSelected ? "Bỏ lọc" : "Lọc học viên →"}
                     </span>
                   </div>
                 </button>
