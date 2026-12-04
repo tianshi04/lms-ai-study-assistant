@@ -76,6 +76,8 @@ class PaymentUseCase:
                 if is_yearly
                 else "Gói hội viên LMS AI Plus (Theo tháng)"
             )
+        if self._catalog_repo_factory is None:
+            return f"Khóa học {target_id}"
         try:
             catalog_repo = self._catalog_repo_factory(session)
             course = await catalog_repo.get_course_detail(target_id)
