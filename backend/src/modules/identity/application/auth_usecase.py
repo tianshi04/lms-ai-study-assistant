@@ -495,6 +495,7 @@ class AuthUseCase:
             google_id=google_id,
         )
 
+        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             existing = await repo.get_by_email(email)
@@ -511,6 +512,8 @@ class AuthUseCase:
                 full_name=final_name,
             )
         )
+        if seat_event is not None:
+            await EventBus.publish(seat_event)
 
         access_token = auth.create_access_token(
             user_id=saved_user.id,
@@ -545,8 +548,6 @@ class AuthUseCase:
             raise ValueError(
                 "Email này đã được đăng ký trên hệ thống. Vui lòng chuyển sang Đăng nhập!"
             )
-            if seat_event is not None:
-                await EventBus.publish(seat_event)
 
         if norm_purpose == "RESET_PASSWORD" and existing is None:
             # Anti-enumeration: respond identically without dispatching email
