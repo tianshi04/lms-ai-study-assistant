@@ -1,21 +1,113 @@
-from datetime import UTC, datetime
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from connectrpc.code import Code
+from connectrpc.errors import ConnectError
 
 from src.gen.notification.v1 import notification_pb as pb
 from src.modules.notification.application import (
+    AnnouncementRepos,
+    AnnouncementUseCase,
     NotificationUseCase,
 )
 from src.modules.notification.domain import (
+    AnnouncementStatus,
     Notification,
     NotificationCategory,
     NotificationPreferences,
+    SystemAnnouncement,
+    SystemAnnouncementRepository,
 )
 from src.modules.notification.presentation.notification_handler import (
     NotificationHandler,
 )
 from src.shared.auth import CurrentUserContext, set_current_user
+
+
+class _FakeUserDirectory:
+    def __init__(self, user_ids: Sequence[str]) -> None:
+        self._ids = sorted(user_ids)
+
+    async def list_user_ids_after(self, after_id: str, limit: int) -> list[str]:
+        filtered = [u for u in self._ids if u > after_id] if after_id else self._ids
+        return list(filtered[:limit])
+
+
+class _FakeAnnouncementRepo(SystemAnnouncementRepository):
+    def __init__(self, opted_out: set[str]) -> None:
+        self.items: dict[str, SystemAnnouncement] = {}
+        self.bell_pairs: set[tuple[str, str]] = set()
+        self.opted_out = opted_out
+
+    async def create(self, announcement: SystemAnnouncement) -> SystemAnnouncement:
+        self.items[announcement.id] = replace(announcement)
+        return replace(announcement)
+
+    async def get_by_id(self, announcement_id: str) -> SystemAnnouncement | None:
+        a = self.items.get(announcement_id)
+        return replace(a) if a else None
+
+    async def save(self, announcement: SystemAnnouncement) -> SystemAnnouncement:
+        self.items[announcement.id] = replace(announcement)
+        return replace(announcement)
+
+    async def list_paginated(
+        self, page: int, page_size: int
+    ) -> tuple[Sequence[SystemAnnouncement], int]:
+        rows = sorted(
+            self.items.values(),
+            key=lambda x: x.created_at or datetime.min.replace(tzinfo=UTC),
+            reverse=True,
+        )
+        start = (page - 1) * page_size
+        return [replace(r) for r in rows[start : start + page_size]], len(rows)
+
+    async def claim_due_for_dispatch(self, now: datetime) -> SystemAnnouncement | None:
+        due = [
+            a
+            for a in self.items.values()
+            if a.status == AnnouncementStatus.SCHEDULED and a.starts_at <= now
+        ]
+        if not due:
+            return None
+        due.sort(key=lambda x: x.starts_at)
+        chosen = due[0]
+        chosen.status = AnnouncementStatus.SENDING
+        return replace(chosen)
+
+    async def cancel_scheduled(self, announcement_id: str) -> SystemAnnouncement | None:
+        a = self.items.get(announcement_id)
+        if a is None or a.status != AnnouncementStatus.SCHEDULED:
+            return None
+        a.status = AnnouncementStatus.CANCELLED
+        return replace(a)
+
+    async def list_sending(self) -> Sequence[SystemAnnouncement]:
+        return [
+            replace(a)
+            for a in self.items.values()
+            if a.status == AnnouncementStatus.SENDING
+        ]
+
+    async def filter_announcement_recipients(
+        self, user_ids: Sequence[str]
+    ) -> list[str]:
+        return [u for u in user_ids if u not in self.opted_out]
+
+    async def insert_bell_notifications(
+        self, announcement: SystemAnnouncement, recipient_ids: Sequence[str]
+    ) -> int:
+        inserted = 0
+        for rid in recipient_ids:
+            key = (announcement.id, rid)
+            if key not in self.bell_pairs:
+                self.bell_pairs.add(key)
+                inserted += 1
+        return inserted
 
 
 def test_notification_entity_mark_as_read():
@@ -183,3 +275,131 @@ async def test_notification_handler_flow():
     )
     assert update_pref_res.preferences is not None
     assert update_pref_res.preferences.enable_in_app is True
+
+
+@pytest.mark.asyncio
+async def test_system_announcement_business_rules():
+    ann_repo = _FakeAnnouncementRepo(opted_out={"u2"})
+    user_dir = _FakeUserDirectory(["u1", "u2", "u3"])
+
+    @asynccontextmanager
+    async def repo_scope() -> AsyncIterator[AnnouncementRepos]:
+        yield AnnouncementRepos(announcements=ann_repo, users=user_dir)
+
+    now = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
+    uc = AnnouncementUseCase(repo_scope=repo_scope, batch_size=2, clock=lambda: now)
+
+    # 1. Non-admin rejected
+    with pytest.raises(PermissionError):
+        await uc.create(
+            actor_id="u1",
+            actor_is_admin=False,
+            title="Bảo trì",
+            content="Hệ thống bảo trì",
+            action_url="",
+            starts_at=None,
+        )
+
+    # 2. Invalid action_url (javascript:) rejected
+    with pytest.raises(ValueError, match="Liên kết"):
+        await uc.create(
+            actor_id="admin1",
+            actor_is_admin=True,
+            title="Bảo trì",
+            content="...",
+            action_url="javascript:alert(1)",
+            starts_at=None,
+        )
+
+    # 3. Past starts_at rejected
+    with pytest.raises(ValueError, match="1 phút"):
+        await uc.create(
+            actor_id="admin1",
+            actor_is_admin=True,
+            title="Bảo trì",
+            content="...",
+            action_url="/status",
+            starts_at=now - timedelta(minutes=5),
+        )
+
+    # 4. Immediate announcement respecting user notification preferences (u2 opted out -> 2 recipients)
+    ann1 = await uc.create(
+        actor_id="admin1",
+        actor_is_admin=True,
+        title="Bảo trì định kỳ",
+        content="Bảo trì từ 22:00 đến 23:00",
+        action_url="/maintenance",
+        starts_at=None,
+    )
+    assert ann1.status == AnnouncementStatus.SCHEDULED
+
+    dispatched = await uc.dispatch_due()
+    assert dispatched == 1
+    assert await uc.dispatch_due() == 0
+
+    items, total = await uc.list_all(actor_is_admin=True, page=1, page_size=10)
+    assert total == 1
+    assert items[0].status == AnnouncementStatus.SENT
+    assert items[0].recipient_count == 2
+    assert (ann1.id, "u1") in ann_repo.bell_pairs
+    assert (ann1.id, "u3") in ann_repo.bell_pairs
+    assert (ann1.id, "u2") not in ann_repo.bell_pairs
+
+    with pytest.raises(ValueError, match="huỷ"):
+        await uc.cancel(actor_is_admin=True, announcement_id=ann1.id)
+
+    # 5. Duplicate insert for same (announcement_id, recipient_id) is ignored
+    assert await ann_repo.insert_bell_notifications(ann1, ["u1", "u3"]) == 0
+
+    # 6. Future scheduled announcement can be cancelled before starts_at
+    ann3 = await uc.create(
+        actor_id="admin1",
+        actor_is_admin=True,
+        title="Sắp bảo trì tuần sau",
+        content="...",
+        action_url="",
+        starts_at=now + timedelta(hours=1),
+    )
+    cancelled = await uc.cancel(actor_is_admin=True, announcement_id=ann3.id)
+    assert cancelled.status == AnnouncementStatus.CANCELLED
+
+    # 7. Handler mapping check
+    handler = NotificationHandler(use_case=AsyncMock(), announcement_use_case=uc)
+    ctx_mock = MagicMock()
+    set_current_user(CurrentUserContext(id="u1", role="LEARNER"))
+    with pytest.raises(ConnectError) as exc_info:
+        await handler.create_system_announcement(
+            pb.CreateSystemAnnouncementRequest(
+                title="T",
+                content="C",
+            ),
+            ctx_mock,
+        )
+    assert exc_info.value.code == Code.PERMISSION_DENIED
+
+    set_current_user(CurrentUserContext(id="admin1", role="ADMIN"))
+    with pytest.raises(ConnectError) as exc_info2:
+        await handler.cancel_system_announcement(
+            pb.CancelSystemAnnouncementRequest(id=ann1.id),
+            ctx_mock,
+        )
+    assert exc_info2.value.code == Code.FAILED_PRECONDITION
+
+    # 8. Future scheduled announcement is dispatched once starts_at is reached
+    ann4 = await uc.create(
+        actor_id="admin1",
+        actor_is_admin=True,
+        title="Thông báo hẹn giờ",
+        content="Sẽ gửi sau 10 phút",
+        action_url="",
+        starts_at=now + timedelta(minutes=10),
+    )
+    assert await uc.dispatch_due() == 0
+    later_uc = AnnouncementUseCase(
+        repo_scope=repo_scope, batch_size=2, clock=lambda: now + timedelta(minutes=15)
+    )
+    assert await later_uc.dispatch_due() == 1
+    sent_ann4 = await ann_repo.get_by_id(ann4.id)
+    assert sent_ann4 is not None
+    assert sent_ann4.status == AnnouncementStatus.SENT
+    assert sent_ann4.recipient_count == 2

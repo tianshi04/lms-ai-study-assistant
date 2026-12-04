@@ -12,6 +12,7 @@ import {
   type NotificationItem,
   type NotificationCategory,
   type NotificationPreferences,
+  type SystemAnnouncement,
 } from "@/gen/notification/v1/notification_pb";
 
 /**
@@ -163,6 +164,82 @@ export function useUpdateNotificationPreferencesMutation(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notificationPreferences"] });
+    },
+    ...options,
+  });
+}
+
+/**
+ * Admin query: paginated history of system announcements.
+ */
+export function useSystemAnnouncementsQuery(
+  page = 1,
+  pageSize = 20,
+  options?: Partial<UseQueryOptions<{ announcements: SystemAnnouncement[]; total: number }, Error>>,
+) {
+  const { isSuperAdmin } = useAuth();
+  return useQuery<{ announcements: SystemAnnouncement[]; total: number }, Error>({
+    queryKey: ["systemAnnouncements", page, pageSize],
+    queryFn: async () => {
+      const client = getRpcClient(NotificationService);
+      const res = await client.listSystemAnnouncements({ page, pageSize });
+      return {
+        announcements: res.announcements || [],
+        total: res.total || 0,
+      };
+    },
+    enabled: isSuperAdmin,
+    refetchInterval: 15000,
+    ...options,
+  });
+}
+
+export interface CreateSystemAnnouncementInput {
+  title: string;
+  content: string;
+  actionUrl: string;
+  startsAt: string;
+}
+
+/**
+ * Admin mutation: create a new system announcement.
+ */
+export function useCreateSystemAnnouncementMutation(
+  options?: Partial<
+    UseMutationOptions<SystemAnnouncement | null, Error, CreateSystemAnnouncementInput>
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<SystemAnnouncement | null, Error, CreateSystemAnnouncementInput>({
+    mutationFn: async (input) => {
+      const client = getRpcClient(NotificationService);
+      const res = await client.createSystemAnnouncement(input);
+      return res.announcement ?? null;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["systemAnnouncements"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["unreadNotificationCount"] });
+    },
+    ...options,
+  });
+}
+
+/**
+ * Admin mutation: cancel a scheduled system announcement.
+ */
+export function useCancelSystemAnnouncementMutation(
+  options?: Partial<UseMutationOptions<SystemAnnouncement | null, Error, string>>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<SystemAnnouncement | null, Error, string>({
+    mutationFn: async (id: string) => {
+      const client = getRpcClient(NotificationService);
+      const res = await client.cancelSystemAnnouncement({ id });
+      return res.announcement ?? null;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["systemAnnouncements"] });
     },
     ...options,
   });

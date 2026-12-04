@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from datetime import datetime
 
 from src.modules.notification.domain.constants import NotificationCategory
 from src.modules.notification.domain.entities import (
     Notification,
     NotificationPreferences,
+    SystemAnnouncement,
 )
 
 
@@ -61,3 +63,47 @@ class NotificationPreferenceRepository(ABC):
         self, preferences: NotificationPreferences
     ) -> NotificationPreferences:
         pass
+
+
+class SystemAnnouncementRepository(ABC):
+    @abstractmethod
+    async def create(self, announcement: SystemAnnouncement) -> SystemAnnouncement:
+        pass
+
+    @abstractmethod
+    async def get_by_id(self, announcement_id: str) -> SystemAnnouncement | None:
+        pass
+
+    @abstractmethod
+    async def save(self, announcement: SystemAnnouncement) -> SystemAnnouncement:
+        pass
+
+    @abstractmethod
+    async def list_paginated(
+        self, page: int, page_size: int
+    ) -> tuple[Sequence[SystemAnnouncement], int]:
+        pass
+
+    @abstractmethod
+    async def claim_due_for_dispatch(self, now: datetime) -> SystemAnnouncement | None:
+        """Atomically move one due SCHEDULED row to SENDING."""
+
+    @abstractmethod
+    async def cancel_scheduled(self, announcement_id: str) -> SystemAnnouncement | None:
+        """Atomically transition SCHEDULED -> CANCELLED. Returns None if not matched."""
+
+    @abstractmethod
+    async def list_sending(self) -> Sequence[SystemAnnouncement]:
+        """Rows left in SENDING (e.g. after a crash) to resume."""
+
+    @abstractmethod
+    async def filter_announcement_recipients(
+        self, user_ids: Sequence[str]
+    ) -> list[str]:
+        pass
+
+    @abstractmethod
+    async def insert_bell_notifications(
+        self, announcement: SystemAnnouncement, recipient_ids: Sequence[str]
+    ) -> int:
+        """Insert idempotently; skip (announcement_id, recipient_id) duplicates."""

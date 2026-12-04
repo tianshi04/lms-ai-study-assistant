@@ -84,6 +84,57 @@ message UpdateNotificationPreferencesResponse {
   NotificationPreferences preferences = 1;
 }
 
+enum AnnouncementStatus {
+  ANNOUNCEMENT_STATUS_UNSPECIFIED = 0;
+  ANNOUNCEMENT_STATUS_SCHEDULED = 1;
+  ANNOUNCEMENT_STATUS_SENDING = 2;
+  ANNOUNCEMENT_STATUS_SENT = 3;
+  ANNOUNCEMENT_STATUS_CANCELLED = 4;
+}
+
+message SystemAnnouncement {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string action_url = 4;
+  AnnouncementStatus status = 5;
+  string starts_at = 6;
+  string created_by = 7;
+  string sent_at = 8;
+  int32 recipient_count = 9;
+  string created_at = 10;
+}
+
+message CreateSystemAnnouncementRequest {
+  string title = 1;
+  string content = 2;
+  string action_url = 3;
+  // ISO-8601. Empty = start immediately.
+  string starts_at = 4;
+}
+
+message CreateSystemAnnouncementResponse {
+  SystemAnnouncement announcement = 1;
+}
+
+message ListSystemAnnouncementsRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+}
+
+message ListSystemAnnouncementsResponse {
+  repeated SystemAnnouncement announcements = 1;
+  int32 total = 2;
+}
+
+message CancelSystemAnnouncementRequest {
+  string id = 1;
+}
+
+message CancelSystemAnnouncementResponse {
+  SystemAnnouncement announcement = 1;
+}
+
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
@@ -106,6 +157,18 @@ service NotificationService {
   }
 
   rpc UpdateNotificationPreferences(UpdateNotificationPreferencesRequest) returns (UpdateNotificationPreferencesResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc CreateSystemAnnouncement(CreateSystemAnnouncementRequest) returns (CreateSystemAnnouncementResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc ListSystemAnnouncements(ListSystemAnnouncementsRequest) returns (ListSystemAnnouncementsResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc CancelSystemAnnouncement(CancelSystemAnnouncementRequest) returns (CancelSystemAnnouncementResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
 }
