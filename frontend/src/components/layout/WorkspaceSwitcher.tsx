@@ -142,6 +142,7 @@ export function WorkspaceSwitcher({
   return (
     <Menu open={open} onOpenChange={setOpen}>
       <Menu.Trigger
+        id="workspace-switcher-trigger"
         aria-label="Chuyển không gian làm việc"
         className={cn(
           "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0",

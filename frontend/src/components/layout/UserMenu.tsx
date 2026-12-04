@@ -123,6 +123,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
   return (
     <Menu open={open} onOpenChange={setOpen}>
       <Menu.Trigger
+        id="user-menu-trigger"
         className="relative inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden outline-none ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring transition-all cursor-pointer shrink-0 bg-primary-container"
         aria-label={displayUserName || "Tài khoản người dùng"}
       >
