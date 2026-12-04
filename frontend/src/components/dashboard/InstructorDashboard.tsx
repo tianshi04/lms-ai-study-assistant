@@ -210,7 +210,6 @@ export function InstructorDashboard({ userName }: { userName: string }) {
               ? overviewData.totalStudentsAllCourses
               : courseData.rawStudents.length
           }
-          growthPercent={overviewData.growthPercent}
           avgCompletionRate={
             viewMode === "all"
               ? overviewData.avgCompletionRateAllCourses
@@ -244,11 +243,6 @@ export function InstructorDashboard({ userName }: { userName: string }) {
             viewMode === "all"
               ? overviewData.auditStudentsAllCourses
               : (analytics?.auditStudentsCount ?? courseData.auditStudentsCount)
-          }
-          totalLearningHours={
-            viewMode === "all"
-              ? overviewData.totalLearningHoursAllCourses
-              : courseData.totalLearningHours
           }
           paidLearningHours={
             viewMode === "all"

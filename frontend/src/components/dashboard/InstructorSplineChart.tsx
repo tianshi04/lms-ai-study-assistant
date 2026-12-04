@@ -32,23 +32,59 @@ function calculateNiceYTicks(maxVal: number): number[] {
   return [0, step, step * 2, step * 3, step * 4];
 }
 
-function generateSplinePath(pts: { x: number; y: number }[]) {
-  if (pts.length === 0) return "";
-  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+function generateSplinePath(pts: { x: number; y: number }[], minY: number, maxY: number) {
+  const n = pts.length;
+  if (n === 0) return "";
+  if (n === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  if (n === 2) {
+    return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+  }
 
-  let path = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i === 0 ? 0 : i - 1];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2 >= pts.length ? i + 1 : i + 2];
+  // Fritsch–Carlson monotone cubic interpolation (zero overshoot below y = 0)
+  const dx: number[] = new Array(n - 1);
+  const slopes: number[] = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x;
+    slopes[i] = dx[i] !== 0 ? (pts[i + 1].y - pts[i].y) / dx[i] : 0;
+  }
 
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
+  const m: number[] = new Array(n);
+  m[0] = slopes[0];
+  m[n - 1] = slopes[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (slopes[i - 1] * slopes[i] <= 0) {
+      m[i] = 0;
+    } else {
+      m[i] = (slopes[i - 1] + slopes[i]) / 2;
+    }
+  }
 
-    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(slopes[i]) < 1e-9) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const alpha = m[i] / slopes[i];
+      const beta = m[i + 1] / slopes[i];
+      const hypot = Math.hypot(alpha, beta);
+      if (hypot > 3) {
+        const tau = 3 / hypot;
+        m[i] = tau * alpha * slopes[i];
+        m[i + 1] = tau * beta * slopes[i];
+      }
+    }
+  }
+
+  const clampY = (val: number) => Math.min(maxY, Math.max(minY, val));
+
+  let path = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    const cp1x = pts[i].x + h;
+    const cp1y = clampY(pts[i].y + m[i] * h);
+    const cp2x = pts[i + 1].x - h;
+    const cp2y = clampY(pts[i + 1].y - m[i + 1] * h);
+    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
   }
   return path;
 }
@@ -90,8 +126,10 @@ function InstructorSplineChartComponent({
     .filter((p) => !p.data.isFuture)
     .map((p) => ({ x: p.x, y: p.yCompleted }));
 
-  const linePath = generateSplinePath(activePoints);
-  const completedLinePath = generateSplinePath(activeCompletedPoints);
+  const minPlotY = padding.top;
+  const maxPlotY = padding.top + innerHeight;
+  const linePath = generateSplinePath(activePoints, minPlotY, maxPlotY);
+  const completedLinePath = generateSplinePath(activeCompletedPoints, minPlotY, maxPlotY);
 
   const areaPath =
     activePoints.length > 0
@@ -444,7 +482,9 @@ function InstructorSplineChartComponent({
                 Chưa diễn ra
               </span>
             ) : (
-              <span className="text-primary font-bold">{activePoint.data.count} SV truy cập</span>
+              <span className="text-primary font-bold">
+                {activePoint.data.count} học viên truy cập
+              </span>
             )}
           </div>
 
@@ -459,7 +499,7 @@ function InstructorSplineChartComponent({
                   <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
                 </span>
                 <span className="font-mono font-bold text-foreground">
-                  {activePoint.data.count} SV
+                  {activePoint.data.count} học viên
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">

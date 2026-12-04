@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
-import { TrendingUp, Zap, Clock, AlertTriangle, ArrowRight } from "lucide-react";
+import { TrendingUp, Zap, Clock, AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { PACING_CRITERIA_EXPLANATION } from "../utils/pacing";
 
 interface InstructorPacingCohortsCardProps {
   totalStudents: number;
@@ -40,6 +42,31 @@ export function InstructorPacingCohortsCard({
             <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
               {totalStudents} học viên
             </span>
+            <Tooltip
+              side="bottom"
+              content={
+                <div className="max-w-xs space-y-1.5 py-0.5 text-[11px] leading-relaxed">
+                  <p className="font-semibold">Tiêu chí phân loại nhịp độ</p>
+                  <p>
+                    <strong>Vượt tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.ahead}
+                  </p>
+                  <p>
+                    <strong>Đúng tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.onTrack}
+                  </p>
+                  <p>
+                    <strong>Cần hỗ trợ:</strong> {PACING_CRITERIA_EXPLANATION.behind}
+                  </p>
+                </div>
+              }
+            >
+              <button
+                type="button"
+                aria-label="Xem tiêu chí phân loại nhịp độ học tập"
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <Info className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         </div>
 
@@ -63,7 +90,7 @@ export function InstructorPacingCohortsCard({
               type="button"
               style={{ width: `${aheadPercent}%` }}
               className="h-full rounded-full bg-success transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Vượt tiến độ: ${aheadCount} SV (${aheadPercent}%)`}
+              title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
               aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
               onClick={() => onOpenModal("AHEAD")}
             />
@@ -73,7 +100,7 @@ export function InstructorPacingCohortsCard({
               type="button"
               style={{ width: `${onTrackPercent}%` }}
               className="h-full rounded-full bg-primary transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Đúng tiến độ: ${onTrackCount} SV (${onTrackPercent}%)`}
+              title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
               aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
               onClick={() => onOpenModal("ON_TRACK")}
             />
@@ -83,8 +110,8 @@ export function InstructorPacingCohortsCard({
               type="button"
               style={{ width: `${behindPercent}%` }}
               className="h-full rounded-full bg-warning transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Chậm tiến độ: ${behindCount} SV (${behindPercent}%)`}
-              aria-label={`Chậm tiến độ: ${behindCount} học viên`}
+              title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
+              aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
               onClick={() => onOpenModal("BEHIND")}
             />
           )}
@@ -97,7 +124,7 @@ export function InstructorPacingCohortsCard({
             <span className="w-2 h-2 rounded-full bg-primary" /> {onTrackPercent}% Đúng tiến độ
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-warning" /> {behindPercent}% Cần nhắc nhở
+            <span className="w-2 h-2 rounded-full bg-warning" /> {behindPercent}% Cần hỗ trợ
           </span>
         </div>
       </div>
@@ -158,30 +185,59 @@ export function InstructorPacingCohortsCard({
           </div>
         </button>
 
-        {/* Card Cần nhắc nhở (Chậm tiến độ) - Sử dụng tông Amber dịu mắt, nút CTA rõ ràng */}
+        {/* Card Cần nhắc nhở (Chậm tiến độ) - Trung tính khi 0, tông Amber dịu mắt khi có học viên cần hỗ trợ */}
         <button
           type="button"
           onClick={() => onOpenModal("BEHIND")}
-          className="p-3.5 rounded-2xl bg-surface border border-warning/30 hover:border-warning/60 transition-all cursor-pointer space-y-2 group bg-warning/5 text-left w-full"
+          className={`p-3.5 rounded-2xl border transition-colors cursor-pointer space-y-2 group text-left w-full ${
+            behindCount > 0
+              ? "bg-warning/5 border-warning/35 hover:border-warning/60"
+              : "bg-surface border-outline-variant/60 hover:border-outline-variant"
+          }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-warning flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-warning" /> CẦN NHẮC NHỞ
+            <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+              <AlertTriangle
+                className={`w-3.5 h-3.5 ${
+                  behindCount > 0 ? "text-warning" : "text-muted-foreground"
+                }`}
+                aria-hidden="true"
+              />{" "}
+              CẦN HỖ TRỢ
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-warning/15 text-warning border border-warning/20">
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-bold font-mono tabular-nums ${
+                behindCount > 0
+                  ? "bg-warning/15 text-foreground border border-warning/30"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
               {behindPercent}%
             </span>
           </div>
           <div>
-            <span className="text-xl font-black text-warning font-mono">{behindCount}</span>
+            <span className="text-xl font-black text-foreground font-mono tabular-nums">
+              {behindCount}
+            </span>
             <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
           </div>
           <p className="text-[11px] text-muted-foreground line-clamp-2">
-            Dừng học quá 7 ngày hoặc chưa vượt qua điểm nghẽn bài học đầu kỳ.
+            Vắng mặt ≥ 7 ngày, chậm lộ trình, tạm khóa kiểm tra hoặc quá hạn chấm chéo.
           </p>
-          <div className="pt-1 text-[11px] font-bold text-warning group-hover:underline flex items-center gap-1">
-            <span>Can thiệp & Nhắc nhở {behindCount} SV</span>
-            <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+          <div
+            className={`pt-1 text-[11px] font-bold group-hover:underline flex items-center gap-1 ${
+              behindCount > 0 ? "text-primary" : "text-muted-foreground"
+            }`}
+          >
+            <span>
+              {behindCount > 0
+                ? `Theo dõi & nhắc nhở ${behindCount} học viên`
+                : "Chưa ghi nhận học viên cần hỗ trợ"}
+            </span>
+            <ArrowRight
+              className="w-3 h-3 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </div>
         </button>
       </div>

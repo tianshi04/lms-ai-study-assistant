@@ -11,7 +11,8 @@ import { GradingQueueStatus, type GradingQueueItem } from "@/gen/assessment/v1/a
 import { getAvatarDataUri } from "@/lib/avatar";
 import type { Course, InstructorAnalytics } from "@/gen/catalog/v1/catalog_pb";
 import type { StudentPacingRecord } from "../../InstructorPacingModal";
-import { formatLastActiveLabel, isInactiveOver7Days } from "../../student-dossier/dossier_helpers";
+import { formatLastActiveLabel } from "../../student-dossier/dossier_helpers";
+import { classifyStudentPacing } from "../utils/pacing";
 import type {
   OverviewActionTask,
   OverviewReview,
@@ -348,7 +349,7 @@ export function useInstructorOverviewData({
         id: `task-grading-${item.submissionId}`,
         type: "grading",
         title: item.itemTitle || "Bài nộp đánh giá ngang hàng",
-        studentName: item.studentName || "Sinh viên",
+        studentName: item.studentName || "Học viên",
         courseTitle: item.courseTitle || "Khóa học",
         timeAgo: urgencyLabel,
         actionText: "Chấm ngay",
@@ -412,7 +413,7 @@ export function useInstructorOverviewData({
         type: "video_qa",
         title: thread.title,
         lessonTitle: "Hỏi đáp thảo luận",
-        studentName: thread.authorName || "Sinh viên",
+        studentName: thread.authorName || "Học viên",
         courseTitle: course?.title || "Khóa học",
         timeAgo: urgencyLabel,
         actionText: "Trả lời",
@@ -511,7 +512,6 @@ export function useInstructorOverviewData({
       if (!an?.students || an.students.length === 0) return;
 
       const totalWeeks = course.weekModules?.length || 2;
-      const courseDurationDays = Math.max(14, totalWeeks * 7);
       let courseTotalItems = 0;
       let courseEstimatedMinutes = 0;
       for (const wm of course.weekModules || []) {
@@ -525,32 +525,16 @@ export function useInstructorOverviewData({
       }
 
       an.students.forEach((st) => {
-        let pace: "AHEAD" | "ON_TRACK" | "BEHIND" = "ON_TRACK";
-        let paceDescription = "Bám sát tiến độ tuần học";
-
-        const enrolledMs = st.enrolledAt ? new Date(st.enrolledAt).getTime() : nowMs;
-        const daysElapsed = Math.max(0, Math.floor((nowMs - enrolledMs) / (1000 * 60 * 60 * 24)));
-        const expectedProgressPct = Math.min(
-          100,
-          Math.round((daysElapsed / courseDurationDays) * 100),
-        );
-
-        if (st.enrollmentType === "AUDIT") {
-          pace = "ON_TRACK";
-          paceDescription = "Học tự do (Audit Mode — không áp dụng deadline)";
-        } else if (st.progressPercent >= 100) {
-          pace = "AHEAD";
-          paceDescription = "Đã hoàn thành toàn diện khóa học";
-        } else if (st.progressPercent >= 80 || st.progressPercent >= expectedProgressPct + 20) {
-          pace = "AHEAD";
-          paceDescription = "Học nhanh hơn tiến độ đề xuất";
-        } else if (
-          st.progressPercent < Math.max(25, expectedProgressPct - 25) ||
-          (daysElapsed > courseDurationDays && st.progressPercent < 75)
-        ) {
-          pace = "BEHIND";
-          paceDescription = "Có nguy cơ chậm tiến độ, cần khích lệ học";
-        }
+        const pacing = classifyStudentPacing({
+          progressPercent: st.progressPercent,
+          enrollmentType: st.enrollmentType,
+          enrolledAt: st.enrolledAt,
+          lastAccessedAt: st.lastAccessedAt,
+          isInCooldown: st.isInCooldown,
+          isPeerReviewOverdue: st.isPeerReviewOverdue,
+          totalWeeks,
+          nowMs,
+        });
 
         const currentWeekNumber = Math.max(
           1,
@@ -559,11 +543,6 @@ export function useInstructorOverviewData({
         const currentWeekTitle =
           course.weekModules?.find((w) => w.weekNumber === currentWeekNumber)?.title ||
           `Tuần ${currentWeekNumber}`;
-        const lastAccessedMs = st.lastAccessedAt ? new Date(st.lastAccessedAt).getTime() : 0;
-        const daysInactive =
-          lastAccessedMs > 0 && nowMs > lastAccessedMs
-            ? Math.floor((nowMs - lastAccessedMs) / (1000 * 60 * 60 * 24))
-            : 0;
         const resolvedTotalItems = st.totalCourseItems > 0 ? st.totalCourseItems : courseTotalItems;
         const resolvedCompletedItems =
           st.totalCourseItems > 0
@@ -587,11 +566,11 @@ export function useInstructorOverviewData({
           currentWeekNumber,
           currentWeekTitle,
           lastActive: formatLastActiveLabel(st.lastAccessedAt, nowMs),
-          daysInactive,
-          isInactive: isInactiveOver7Days(st.lastAccessedAt, nowMs),
-          pace,
-          paceDescription,
-          bottleneckStuck: pace === "BEHIND",
+          daysInactive: pacing.daysInactive,
+          isInactive: pacing.isInactive,
+          pace: pacing.pace,
+          paceDescription: pacing.paceDesc,
+          bottleneckStuck: pacing.pace === "BEHIND",
           enrolledAt: st.enrolledAt,
           enrollmentType: st.enrollmentType,
           totalTimeSpentSeconds: st.totalTimeSpentSeconds,

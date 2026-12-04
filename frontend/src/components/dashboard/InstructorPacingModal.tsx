@@ -234,7 +234,7 @@ export function InstructorPacingModal({
               variant="outlined"
               shape="square"
               onClick={() => setSelectedPace("ALL")}
-              className={`h-auto block p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+              className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "ALL"
                   ? "bg-surface border-primary ring-2 ring-primary/20 shadow-xs"
                   : "bg-surface-container-low border-outline-variant/60 hover:border-primary/50 hover:bg-surface-container-low"
@@ -243,8 +243,11 @@ export function InstructorPacingModal({
               <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                 Tất cả học viên
               </div>
-              <div className="text-lg font-black text-foreground font-mono mt-0.5">
-                {counts.all} SV
+              <div className="text-lg font-black text-foreground font-mono tabular-nums mt-0.5">
+                {counts.all}{" "}
+                <span className="text-xs font-medium text-muted-foreground font-sans">
+                  học viên
+                </span>
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">
                 Toàn bộ các khóa phụ trách
@@ -257,22 +260,35 @@ export function InstructorPacingModal({
               variant="outlined"
               shape="square"
               onClick={() => setSelectedPace("AHEAD")}
-              className={`h-auto block p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+              className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "AHEAD"
                   ? "bg-success/10 border-success ring-2 ring-success/20 shadow-xs hover:bg-success/10"
                   : "bg-surface-container-low border-outline-variant/60 hover:border-success/50 hover:bg-surface-container-low"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-success uppercase tracking-wider flex items-center gap-1">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                    counts.ahead > 0 ? "text-success" : "text-muted-foreground"
+                  }`}
+                >
                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
                 </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-success/20 text-success font-bold">
+                <span
+                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                    counts.ahead > 0
+                      ? "bg-success/15 text-success"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
                   {counts.all > 0 ? Math.round((counts.ahead / counts.all) * 100) : 0}%
                 </span>
               </div>
-              <div className="text-lg font-black text-success font-mono mt-0.5">
-                {counts.ahead} SV
+              <div className="text-lg font-black text-foreground font-mono tabular-nums mt-0.5">
+                {counts.ahead}{" "}
+                <span className="text-xs font-medium text-muted-foreground font-sans">
+                  học viên
+                </span>
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">Học nhanh hơn hạn</div>
             </Button>
@@ -283,22 +299,35 @@ export function InstructorPacingModal({
               variant="outlined"
               shape="square"
               onClick={() => setSelectedPace("ON_TRACK")}
-              className={`h-auto block p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+              className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "ON_TRACK"
                   ? "bg-primary/10 border-primary ring-2 ring-primary/20 shadow-xs hover:bg-primary/10"
                   : "bg-surface-container-low border-outline-variant/60 hover:border-primary/50 hover:bg-surface-container-low"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                    counts.onTrack > 0 ? "text-primary" : "text-muted-foreground"
+                  }`}
+                >
                   <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
                 </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-primary/20 text-primary font-bold">
+                <span
+                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                    counts.onTrack > 0
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
                   {counts.all > 0 ? Math.round((counts.onTrack / counts.all) * 100) : 0}%
                 </span>
               </div>
-              <div className="text-lg font-black text-primary font-mono mt-0.5">
-                {counts.onTrack} SV
+              <div className="text-lg font-black text-foreground font-mono tabular-nums mt-0.5">
+                {counts.onTrack}{" "}
+                <span className="text-xs font-medium text-muted-foreground font-sans">
+                  học viên
+                </span>
               </div>
               <div className="text-[10px] text-muted-foreground mt-0.5">Bám sát lịch tuần</div>
             </Button>
@@ -309,25 +338,46 @@ export function InstructorPacingModal({
               variant="outlined"
               shape="square"
               onClick={() => setSelectedPace("BEHIND")}
-              className={`h-auto block p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+              className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "BEHIND"
-                  ? "bg-destructive/10 border-destructive ring-2 ring-destructive/20 shadow-xs hover:bg-destructive/10"
-                  : "bg-surface-container-low border-outline-variant/60 hover:border-destructive/50 hover:bg-surface-container-low"
+                  ? "bg-warning/10 border-warning ring-2 ring-warning/20 shadow-xs hover:bg-warning/10"
+                  : counts.behind > 0
+                    ? "bg-surface-container-low border-outline-variant/60 hover:border-warning/60 hover:bg-surface-container-low"
+                    : "bg-surface-container-low border-outline-variant/60 hover:border-outline-variant hover:bg-surface-container-low"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-destructive uppercase tracking-wider flex items-center gap-1">
-                  <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Chậm tiến độ
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                    counts.behind > 0 ? "text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  <AlertTriangle
+                    className={`w-3 h-3 ${
+                      counts.behind > 0 ? "text-warning" : "text-muted-foreground"
+                    }`}
+                    aria-hidden="true"
+                  />{" "}
+                  Cần hỗ trợ
                 </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-destructive/20 text-destructive font-bold">
+                <span
+                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                    counts.behind > 0
+                      ? "bg-warning/15 text-foreground border border-warning/30"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
                   {counts.all > 0 ? Math.round((counts.behind / counts.all) * 100) : 0}%
                 </span>
               </div>
-              <div className="text-lg font-black text-destructive font-mono mt-0.5">
-                {counts.behind} SV
+              <div className="text-lg font-black text-foreground font-mono tabular-nums mt-0.5">
+                {counts.behind}{" "}
+                <span className="text-xs font-medium text-muted-foreground font-sans">
+                  học viên
+                </span>
               </div>
-              <div className="text-[10px] text-destructive/80 font-bold mt-0.5">
-                Cần can thiệp gấp
+              <div className="text-[10px] text-muted-foreground font-medium mt-0.5">
+                {counts.behind > 0 ? "Cần theo dõi & hỗ trợ" : "Chưa ghi nhận"}
               </div>
             </Button>
           </div>
@@ -382,18 +432,18 @@ export function InstructorPacingModal({
                   setReminderTargetStudents(behindStudents);
                   setIsBulkReminderModalOpen(true);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 shrink-0 self-end sm:self-auto"
+                className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50 shrink-0 self-end sm:self-auto"
                 title="Mở hộp thoại xem trước và tùy chỉnh thông báo nhắc nhở"
               >
                 <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
-                  {`Nhắc nhở toàn bộ (${filteredStudents.filter((s) => s.pace === "BEHIND").length} SV chậm)`}
+                  {`Nhắc nhở toàn bộ (${filteredStudents.filter((s) => s.pace === "BEHIND").length} học viên cần hỗ trợ)`}
                 </span>
               </Button>
             ) : null}
           </div>
 
-          {/* Bảng Danh Sách Học Viên Chi Tiết với Thanh cuộn tải động 25 SV */}
+          {/* Bảng Danh Sách Học Viên Chi Tiết với Thanh cuộn tải động 25 học viên */}
           <div
             onScroll={handleScroll}
             className="flex-1 overflow-y-auto overflow-x-auto rounded-2xl border border-outline-variant/60 bg-surface min-h-[300px]"
@@ -458,7 +508,7 @@ export function InstructorPacingModal({
                                     ? "bg-success"
                                     : st.pace === "ON_TRACK"
                                       ? "bg-primary"
-                                      : "bg-destructive"
+                                      : "bg-warning"
                                 }`}
                               />
                             </div>
@@ -475,12 +525,13 @@ export function InstructorPacingModal({
                               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
                             </span>
                           ) : st.pace === "ON_TRACK" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/25">
                               <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/15 text-destructive border border-destructive/30">
-                              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Chậm tiến độ
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-foreground border border-warning/35">
+                              <AlertTriangle className="w-3 h-3 text-warning" aria-hidden="true" />{" "}
+                              Cần hỗ trợ
                             </span>
                           )}
                           <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug max-w-[190px]">
@@ -505,23 +556,19 @@ export function InstructorPacingModal({
                             </div>
                           ) : (
                             <div className="space-y-0.5">
-                              <span
-                                className={`text-[11px] font-mono block ${
-                                  st.pace === "BEHIND" && st.daysInactive >= 7
-                                    ? "text-destructive font-bold"
-                                    : st.daysInactive >= 3
-                                      ? "text-warning font-semibold"
-                                      : "text-muted-foreground"
-                                }`}
-                              >
+                              <span className="text-[11px] font-mono tabular-nums block text-foreground font-medium">
                                 {st.lastActive}
                               </span>
                               {st.pace === "BEHIND" && st.daysInactive >= 7 ? (
-                                <span className="text-[9px] text-destructive block font-bold">
+                                <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1 font-medium">
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full bg-warning shrink-0"
+                                    aria-hidden="true"
+                                  />
                                   Không học &gt; {st.daysInactive} ngày
                                 </span>
                               ) : st.pace === "AHEAD" && st.daysInactive >= 7 ? (
-                                <span className="text-[9px] text-muted-foreground block font-medium">
+                                <span className="text-[10px] text-muted-foreground block font-medium">
                                   Tạm nghỉ {st.daysInactive} ngày
                                 </span>
                               ) : null}
@@ -547,14 +594,12 @@ export function InstructorPacingModal({
                               variant="outlined"
                               disabled={isNudged}
                               onClick={() => handleNudgeStudent(st)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
                                 isNudged
                                   ? "bg-success/15 text-success border border-success/30 cursor-default"
                                   : st.pace === "BEHIND"
-                                    ? "bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground border border-destructive/20 shadow-xs"
-                                    : st.pace === "AHEAD"
-                                      ? "bg-warning/10 text-warning hover:bg-warning/20 border border-warning/30 shadow-xs"
-                                      : "bg-surface-container-high hover:bg-primary hover:text-on-primary text-foreground border border-outline-variant"
+                                    ? "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground border border-primary/25 shadow-xs"
+                                    : "bg-surface-container-high hover:bg-primary hover:text-on-primary text-foreground border border-outline-variant"
                               }`}
                             >
                               {isNudged ? (
@@ -567,7 +612,7 @@ export function InstructorPacingModal({
                                 </>
                               ) : st.pace === "AHEAD" ? (
                                 <>
-                                  <Sparkles className="w-3 h-3 text-warning" aria-hidden="true" />
+                                  <Sparkles className="w-3 h-3" aria-hidden="true" />
                                   <span>Khích lệ</span>
                                 </>
                               ) : (
@@ -618,9 +663,8 @@ export function InstructorPacingModal({
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-primary" /> Đúng hạn: {counts.onTrack}
               </span>
-              <span className="flex items-center gap-1.5 font-bold text-destructive">
-                <span className="w-2 h-2 rounded-full bg-destructive" /> Cần can thiệp:{" "}
-                {counts.behind}
+              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <span className="w-2 h-2 rounded-full bg-warning" /> Cần hỗ trợ: {counts.behind}
               </span>
             </div>
           </div>

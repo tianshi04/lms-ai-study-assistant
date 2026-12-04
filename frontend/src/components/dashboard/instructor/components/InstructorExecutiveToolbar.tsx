@@ -94,13 +94,13 @@ export function InstructorExecutiveToolbar({
       {/* Hàng 2: Bộ lọc ngữ cảnh (Segmented Tabs + Dropdown chọn môn kèm số lượng học viên) */}
       <div className="pt-2.5 border-t border-outline-variant/40 flex items-center gap-2.5 flex-wrap">
         {/* Segmented Control: Tất cả môn vs Chi tiết từng lớp */}
-        <div className="p-1 rounded-2xl bg-muted/70 flex items-center gap-1 shrink-0">
+        <div className="p-1 rounded-2xl bg-surface-container border border-outline-variant/50 flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => onSelectViewMode("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               viewMode === "all"
-                ? "bg-surface text-primary shadow-xs font-black"
+                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -109,9 +109,9 @@ export function InstructorExecutiveToolbar({
           <button
             type="button"
             onClick={() => onSelectViewMode("specific")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               viewMode === "specific"
-                ? "bg-surface text-primary shadow-xs font-black"
+                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -155,7 +155,7 @@ export function InstructorExecutiveToolbar({
                     })()}
                   </Select.Value>
                 </Select.Trigger>
-                <Select.Content className="min-w-[var(--anchor-width)] w-max max-w-[min(calc(100vw-2rem),46rem)]">
+                <Select.Content className="w-[var(--anchor-width)] max-w-[calc(100vw-2rem)]">
                   {courses.map((course) => {
                     const studentCount = courseStudentCounts?.[course.id];
                     const countLabel =

@@ -129,8 +129,8 @@ export function InstructorCourseComparisonTab({
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted text-muted-foreground shrink-0">
                     {formatSubjectName(course.subject)}
                   </span>
-                  <span className="text-warning font-bold text-xs flex items-center gap-1 font-mono">
-                    <Star className="w-3 h-3 fill-warning text-warning" aria-hidden="true" />
+                  <span className="text-foreground font-bold text-xs flex items-center gap-1 font-mono tabular-nums">
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {course.rating.toFixed(1)}
                   </span>
                 </div>

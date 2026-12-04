@@ -116,15 +116,18 @@ export function InstructorActionTasksCard({
     <div className="p-4.5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
               Việc Cần Xử Lý
             </h3>
-            <span className="text-[10px] text-muted-foreground block">
+            <span
+              className="text-[10px] text-muted-foreground block truncate"
+              title={courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
+            >
               {courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
             </span>
           </div>
@@ -134,26 +137,45 @@ export function InstructorActionTasksCard({
       {/* Các Nhóm Công Việc Chức Năng (Trạm Điều Hành Cockpit) */}
       <div className="space-y-2">
         {/* Nhóm 1: Bàn chấm bài tập & Đồ án */}
-        <div className="p-3 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/40 transition-all flex items-center justify-between gap-2 group">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1 rounded-md shrink-0 bg-primary/10 text-primary">
+        <div
+          className={`p-3 rounded-2xl border transition-colors flex items-center justify-between gap-2 group ${
+            effectiveGradingCount > 0
+              ? "bg-surface border-primary/30 hover:border-primary/50"
+              : "bg-surface border-outline-variant/60 hover:border-primary/40"
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`p-1.5 rounded-lg shrink-0 ${
+                effectiveGradingCount > 0
+                  ? "bg-primary/10 text-primary"
+                  : "bg-surface-container text-muted-foreground"
+              }`}
+            >
               <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <div>
-              <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
-                Hàng Chờ Chấm Bài
-              </h4>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                  Hàng Chờ Chấm Bài
+                </h4>
+                {effectiveGradingCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                    {effectiveGradingCount}
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {isLoadingGrading
                   ? "Đang tải dữ liệu bài nộp..."
                   : effectiveGradingCount > 0
                     ? courseId
-                      ? `${effectiveGradingCount} bài tập tự luận cần can thiệp`
-                      : `${effectiveGradingCount} bài tập tự luận cần can thiệp trên các lớp`
-                    : "Không có bài nộp nào cần can thiệp"}
+                      ? `${effectiveGradingCount} bài tập tự luận cần chấm`
+                      : `${effectiveGradingCount} bài tập tự luận cần chấm trên các lớp`
+                    : "Không có bài nộp nào cần chấm"}
               </p>
               {isOverview && topGradingTask?.courseTitle && effectiveGradingCount > 0 && (
-                <p className="text-[10px] text-primary font-medium mt-0.5">
+                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên chấm: </span>
                   <span className="font-bold">{topGradingTask.courseTitle}</span>
                 </p>
@@ -180,26 +202,45 @@ export function InstructorActionTasksCard({
         </div>
 
         {/* Nhóm 2: Hỏi đáp & Thảo luận môn học / cộng đồng */}
-        <div className="p-3 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/40 transition-all flex items-center justify-between gap-2 group">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1 rounded-md shrink-0 bg-warning/10 text-warning">
+        <div
+          className={`p-3 rounded-2xl border transition-colors flex items-center justify-between gap-2 group ${
+            effectiveQaCount > 0
+              ? "bg-surface border-primary/30 hover:border-primary/50"
+              : "bg-surface border-outline-variant/60 hover:border-primary/40"
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`p-1.5 rounded-lg shrink-0 ${
+                effectiveQaCount > 0
+                  ? "bg-primary/10 text-primary"
+                  : "bg-surface-container text-muted-foreground"
+              }`}
+            >
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <div>
-              <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
-                Hỏi Đáp & Thảo Luận
-              </h4>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                  Hỏi Đáp & Thảo Luận
+                </h4>
+                {effectiveQaCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                    {effectiveQaCount}
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {isLoadingQa
                   ? "Đang tải dữ liệu thảo luận..."
                   : effectiveQaCount > 0
                     ? courseId
-                      ? `${effectiveQaCount} câu hỏi cần Giảng viên giải đáp trong lớp`
-                      : `${effectiveQaCount} câu hỏi cần Giảng viên giải đáp trên các lớp`
+                      ? `${effectiveQaCount} câu hỏi cần giảng viên giải đáp trong lớp`
+                      : `${effectiveQaCount} câu hỏi cần giảng viên giải đáp trên các lớp`
                     : "Không có câu hỏi nào cần giải đáp"}
               </p>
               {isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
-                <p className="text-[10px] text-warning font-medium mt-0.5">
+                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên phản hồi: </span>
                   <span className="font-bold">{topQaTask.courseTitle}</span>
                 </p>
@@ -225,19 +266,19 @@ export function InstructorActionTasksCard({
 
         {/* Nhóm 4: Học viên chậm tiến độ (Chỉ hiện ở Overview khi không có Cảnh báo điểm nghẽn) */}
         {!courseId && effectiveBehindCount > 0 && (
-          <div className="p-3 rounded-2xl bg-destructive/5 border border-destructive/20 transition-all flex items-center justify-between gap-2">
+          <div className="p-3 rounded-2xl bg-warning/10 border border-warning/35 transition-colors flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="p-1 rounded-md shrink-0 bg-destructive/10 text-destructive">
+              <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning">
                 <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-xs font-bold text-destructive">
-                  {effectiveBehindCount} Học Viên Chậm Tiến Độ
+                <h4 className="text-xs font-bold text-foreground">
+                  {effectiveBehindCount} Học Viên Cần Hỗ Trợ
                 </h4>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {courseId
-                    ? "Học viên dừng học hoặc tụt lại lộ trình"
-                    : "Học viên dừng học hoặc tụt lại lộ trình trên các lớp"}
+                    ? "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá"
+                    : "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá trên các lớp"}
                 </p>
               </div>
             </div>
@@ -246,9 +287,9 @@ export function InstructorActionTasksCard({
               <button
                 type="button"
                 onClick={onFilterBehind}
-                className="px-2 py-1 rounded-lg text-xs font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors shrink-0 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors shrink-0 cursor-pointer"
               >
-                Lọc SV
+                Lọc học viên
               </button>
             )}
           </div>

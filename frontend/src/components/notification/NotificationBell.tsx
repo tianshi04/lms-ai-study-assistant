@@ -39,6 +39,7 @@ export function NotificationBell() {
     <>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <Popover.Trigger
+          id="notification-bell-trigger"
           type="button"
           className="relative p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           aria-label={`Thông báo (${unreadCount} chưa đọc)`}

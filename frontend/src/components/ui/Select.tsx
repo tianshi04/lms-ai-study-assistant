@@ -46,6 +46,8 @@ function SelectContent({
     <BaseSelect.Portal>
       <BaseSelect.Positioner
         sideOffset={6}
+        align="start"
+        alignItemWithTrigger={false}
         className="z-dropdown outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <BaseSelect.Popup
