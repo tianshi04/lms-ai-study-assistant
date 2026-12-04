@@ -86,7 +86,7 @@ export function NotificationPreferencesModal({
                   <Bell className="w-4 h-4 text-primary" aria-hidden="true" />
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      Thông báo Nội sàn (In-App Feed)
+                      Thông báo trong ứng dụng
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Hiển thị quả chuông trên thanh điều hướng

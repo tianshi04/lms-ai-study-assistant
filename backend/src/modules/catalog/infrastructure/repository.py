@@ -1608,8 +1608,14 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
 
     async def create_category(self, name: str, category_type: str) -> Category:
         import re
+        import unicodedata
 
-        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        normalized = (
+            unicodedata.normalize("NFD", name.replace("đ", "d").replace("Đ", "D"))
+            .encode("ascii", "ignore")
+            .decode("ascii")
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
         cat_id = f"cat-{uuid7().hex}"
         now_str = datetime.now(UTC).isoformat()
 

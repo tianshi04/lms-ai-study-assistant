@@ -20,7 +20,7 @@ import { Progress } from "@/components/ui/Progress";
 const emptySubscribe = () => () => {};
 
 export default function InstructorFinancialAidPage() {
-  const { isStaff: isInstructorOrAdmin } = useAuth();
+  const { isStaff: isInstructorOrAdmin, isSuperAdmin } = useAuth();
   const { data: courses = [] } = useCoursesQuery();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -127,19 +127,22 @@ export default function InstructorFinancialAidPage() {
         {/* Breadcrumb & Navigation */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link href="/instructor/courses" className="hover:text-primary transition-colors">
-              Giảng viên
+            <Link
+              href={isSuperAdmin ? "/admin/dashboard" : "/instructor/courses"}
+              className="hover:text-primary transition-colors"
+            >
+              {isSuperAdmin ? "Quản trị Hệ thống" : "Giảng viên"}
             </Link>
             <span>/</span>
             <span className="font-semibold text-foreground">Xét duyệt Hỗ trợ tài chính</span>
           </div>
 
           <Link
-            href="/instructor/courses"
+            href={isSuperAdmin ? "/admin/dashboard" : "/instructor/courses"}
             className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 border border-border"
           >
             <ArrowLeft aria-hidden="true" className="w-4 h-4" />
-            <span>Quản lý Khóa học</span>
+            <span>{isSuperAdmin ? "Bảng điều khiển Admin" : "Quản lý Khóa học"}</span>
           </Link>
         </div>
 

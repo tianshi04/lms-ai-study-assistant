@@ -110,7 +110,12 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
           "Cho tôi ví dụ thực tế",
         ];
       }
-      if (activeItem?.type === 3) {
+      if (
+        activeItem?.type === 3 ||
+        activeItem?.type === 4 ||
+        activeItem?.type === 5 ||
+        activeItem?.type === 6
+      ) {
         return [
           "Gợi ý hướng giải bài tập này",
           "Giải thích khái niệm liên quan đến câu hỏi",

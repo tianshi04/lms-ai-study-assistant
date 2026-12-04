@@ -30,7 +30,7 @@ const SECTIONS: Section[] = [
   { id: "du-lieu-thu-thap", title: "2. Dữ liệu cá nhân thu thập", icon: Database },
   { id: "muc-dich-su-dung", title: "3. Mục đích sử dụng thông tin", icon: Eye },
   { id: "ai-assistant", title: "4. Dữ liệu AI Study Assistant", icon: Bot },
-  { id: "openbadges", title: "5. Chứng chỉ số OpenBadges 3.0", icon: Award },
+  { id: "openbadges", title: "5. Chứng chỉ số OpenBadges 2.0", icon: Award },
   { id: "thanh-toan", title: "6. An toàn thanh toán VNPay", icon: CreditCard },
   { id: "quyen-nguoi-dung", title: "7. Quyền hạn của bạn đối với dữ liệu", icon: UserCheck },
   { id: "bao-mat-luu-tru", title: "8. Bảo mật & Thời gian lưu trữ", icon: Lock },
@@ -314,12 +314,12 @@ export default function PrivacyPolicyPage() {
                   <Award className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
-                  5. Mã hóa & Xác thực Chứng chỉ số OpenBadges 3.0
+                  5. Mã hóa & Xác thực Chứng chỉ số OpenBadges 2.0
                 </h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Chứng chỉ thành tích sau khi hoàn thành khóa học tuân thủ tiêu chuẩn quốc tế{" "}
-                <strong className="font-bold text-foreground">OpenBadges 3.0</strong>. Dữ liệu chứng
+                <strong className="font-bold text-foreground">OpenBadges 2.0</strong>. Dữ liệu chứng
                 chỉ được mã hóa mật mã học (cryptographic hash) công khai tại đường dẫn tra cứu{" "}
                 <code className="bg-muted px-1.5 py-0.5 rounded text-xs">/verify/[certId]</code>.
               </p>

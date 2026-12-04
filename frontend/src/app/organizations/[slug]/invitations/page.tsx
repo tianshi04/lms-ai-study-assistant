@@ -54,6 +54,12 @@ function OrgInvitationsContent({ params }: { params: Promise<{ slug: string }> }
     enabled: isOwnerOrAdmin,
   });
   const { data: partners = [] } = usePartnersQuery();
+  const cancelMutation = useCancelInvitationMutation({
+    onSuccess: () => {
+      refetch();
+      setCancelingInvId(null);
+    },
+  });
 
   const partner = partners.find((p) => p.slug === slug || p.id === slug);
   const orgName =
@@ -94,13 +100,6 @@ function OrgInvitationsContent({ params }: { params: Promise<{ slug: string }> }
       </div>
     );
   }
-
-  const cancelMutation = useCancelInvitationMutation({
-    onSuccess: () => {
-      refetch();
-      setCancelingInvId(null);
-    },
-  });
 
   const handleCopyInviteLink = (invId: string, token: string) => {
     const link = `${window.location.origin}/invitations/${token}`;

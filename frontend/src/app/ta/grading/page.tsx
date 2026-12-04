@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
-import { AssessmentService } from "@/gen/assessment/v1/assessment_pb";
+import { AssessmentService, GradingQueueStatus } from "@/gen/assessment/v1/assessment_pb";
+import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { mapConnectError } from "@/lib/connect_error_mapper";
 import { Dialog } from "@/components/ui/Dialog";
+import { Progress } from "@/components/ui/Progress";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -13,7 +18,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Table } from "@/components/ui/Table";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
 
-interface DemoSubmission {
+interface QueueSubmission {
   id: string;
   studentName: string;
   studentEmail: string;
@@ -26,71 +31,113 @@ interface DemoSubmission {
   status: "PENDING" | "APPEALED" | "GRADED";
 }
 
-const INITIAL_SUBMISSIONS: DemoSubmission[] = [
-  {
-    id: "sub-101",
-    studentName: "Nguyễn Văn An",
-    studentEmail: "an.nguyen@example.com",
-    courseTitle: "Lập trình Web Fullstack với Next.js & Python",
-    itemTitle: "Bài luận: Phân tích Kiến trúc Microservices vs Modular Monolith",
-    submittedAt: "31/07/2026 14:30",
-    textContent:
-      "Bài luận phân tích ưu nhược điểm của Modular Monolith. Đã trình bày chi tiết về DDD layer boundaries (domain, application, infrastructure, presentation) và SQL scope pushdown…",
-    peerScore: 78,
-    taScore: null,
-    status: "PENDING",
-  },
-  {
-    id: "sub-102",
-    studentName: "Trần Thị Mai",
-    studentEmail: "mai.tran@example.com",
-    courseTitle: "Trí Tuệ Nhân Tạo & Deep Learning",
-    itemTitle: "Báo cáo thực hành: Xây dựng mô hình Convolutional Neural Network (CNN)",
-    submittedAt: "31/07/2026 11:15",
-    textContent:
-      "Kết quả huấn luyện mô hình CNN nhận diện ảnh cifar-10 đạt độ chính xác 91.2%. Các lớp Conv2D, BatchNorm, Dropout và Adam Optimizer…",
-    peerScore: 65,
-    taScore: null,
-    status: "APPEALED",
-  },
-  {
-    id: "sub-103",
-    studentName: "Lê Hoàng Nam",
-    studentEmail: "nam.le@example.com",
-    courseTitle: "Quản trị Cơ sở Dữ liệu PostgreSQL Nâng cao",
-    itemTitle: "Bài thu hoạch: Tối ưu hóa truy vấn SQL & Cấu hình PgBouncer",
-    submittedAt: "30/07/2026 18:45",
-    textContent:
-      "Phân tích Execution Plan giải thích chỉ mục B-Tree và BRIN index. Đã cấu hình PgBouncer transaction pooling…",
-    peerScore: 85,
-    taScore: 92,
-    status: "GRADED",
-  },
-];
-
 export default function TAGradingPage() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const [submissions, setSubmissions] = useState<DemoSubmission[]>(INITIAL_SUBMISSIONS);
+  const [submissions, setSubmissions] = useState<QueueSubmission[]>([]);
+  const [loadingQueue, setLoadingQueue] = useState(true);
   const [filterStatus, setFilterStatus] = useState<"ALL" | "PENDING" | "APPEALED" | "GRADED">(
     "ALL",
   );
 
-  const [selectedSubmission, setSelectedSubmission] = useState<DemoSubmission | null>(null);
+  const [selectedSubmission, setSelectedSubmission] = useState<QueueSubmission | null>(null);
   const [inputScore, setInputScore] = useState<number>(85);
   const [feedback, setFeedback] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.replace("/auth/login?redirect=/ta/grading");
+    }
+  }, [isAuthenticated, router]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+
+    async function loadQueue() {
+      setLoadingQueue(true);
+      try {
+        const catalogClient = getRpcClient(CatalogService);
+        const assessmentClient = getRpcClient(AssessmentService);
+        const coursesRes = await catalogClient.listInstructorCourses({ pageSize: 100 });
+        const queueResults = await Promise.all(
+          coursesRes.courses.map((course) =>
+            assessmentClient
+              .listGradingQueue({
+                courseId: course.id,
+                status: GradingQueueStatus.ALL,
+                searchQuery: "",
+              })
+              .catch(() => ({ items: [] })),
+          ),
+        );
+
+        if (cancelled) return;
+        const mapped: QueueSubmission[] = [];
+        for (const res of queueResults) {
+          for (const item of res.items) {
+            const mappedStatus: "PENDING" | "APPEALED" | "GRADED" =
+              item.status === GradingQueueStatus.GRADED
+                ? "GRADED"
+                : item.isAppeal || item.status === GradingQueueStatus.APPEALED
+                  ? "APPEALED"
+                  : "PENDING";
+            mapped.push({
+              id: item.submissionId,
+              studentName: item.studentName || item.studentId,
+              studentEmail: item.studentId,
+              courseTitle: item.courseTitle || item.courseId,
+              itemTitle: item.itemTitle || item.itemId,
+              submittedAt: item.submittedAt
+                ? new Date(item.submittedAt).toLocaleString("vi-VN")
+                : "--",
+              textContent:
+                item.appealReason || "Xem chi tiết và cập nhật điểm trợ giảng cho bài nộp này.",
+              peerScore: Math.round(item.peerScore || 0),
+              taScore: item.staffScore > 0 ? Math.round(item.staffScore) : null,
+              status: mappedStatus,
+            });
+          }
+        }
+        setSubmissions(mapped);
+      } catch (err) {
+        if (!cancelled) {
+          toast.error(err instanceof Error ? err.message : "Không thể tải hàng chờ chấm bài.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingQueue(false);
+        }
+      }
+    }
+
+    loadQueue();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, toast]);
 
   const filteredSubmissions = submissions.filter((s) => {
     if (filterStatus === "ALL") return true;
     return s.status === filterStatus;
   });
 
-  const handleOpenGradeModal = (sub: DemoSubmission) => {
+  const handleOpenGradeModal = (sub: QueueSubmission) => {
     setSelectedSubmission(sub);
     setInputScore(sub.taScore !== null ? sub.taScore : sub.peerScore);
     setFeedback("");
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Progress.Circular size="md" ariaLabel="Đang kiểm tra quyền truy cập" />
+      </div>
+    );
+  }
 
   const handleGradingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,7 +165,7 @@ export default function TAGradingPage() {
         toast.error(res.message || "Chấm điểm thất bại.");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Chấm điểm thất bại. Vui lòng thử lại.");
+      toast.error(mapConnectError(err, "Chấm điểm thất bại. Vui lòng thử lại."));
     } finally {
       setSubmitting(false);
     }
@@ -179,7 +226,12 @@ export default function TAGradingPage() {
 
         {/* Submissions Table */}
         <div className="bg-card border border-border rounded-3xl p-6 shadow-sm">
-          {filteredSubmissions.length === 0 ? (
+          {loadingQueue ? (
+            <div className="py-16 flex items-center justify-center gap-3 text-muted-foreground">
+              <Progress.Circular size="sm" ariaLabel="Đang tải hàng chờ chấm bài" />
+              <span className="text-sm font-semibold">Đang tải danh sách bài nộp…</span>
+            </div>
+          ) : filteredSubmissions.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground space-y-2">
               <p className="text-sm font-semibold">Không có bài nộp nào trong mục này</p>
             </div>

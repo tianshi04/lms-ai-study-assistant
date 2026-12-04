@@ -122,11 +122,11 @@ export function PaymentCheckoutModal({
             }`}
           >
             <div className="w-full">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Mua Lẻ Khóa
                 </span>
-                <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">
+                <span className="w-4 h-4 shrink-0 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "SINGLE" && (
                     <span className="w-2 h-2 rounded-full bg-primary" />
                   )}
@@ -175,7 +175,7 @@ export function PaymentCheckoutModal({
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-border w-full text-left">
-              <span className="text-lg font-bold text-primary">790,000 VNĐ</span>
+              <span className="text-lg font-bold text-primary">790.000 VNĐ</span>
               <span className="text-xs text-muted-foreground font-normal"> / tháng</span>
             </div>
           </Button>
@@ -212,7 +212,7 @@ export function PaymentCheckoutModal({
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-border w-full text-left">
-              <span className="text-lg font-bold text-primary">5,900,000 VNĐ</span>
+              <span className="text-lg font-bold text-primary">5.900.000 VNĐ</span>
               <span className="text-xs text-muted-foreground font-normal"> / năm</span>
             </div>
           </Button>

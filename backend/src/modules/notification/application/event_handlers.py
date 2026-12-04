@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 async def handle_quiz_submitted(event: QuizSubmittedDomainEvent) -> None:
-    status_str = "ĐẠT (PASSED)" if event.passed else "CHƯA ĐẠT"
+    status_str = "ĐẠT" if event.passed else "CHƯA ĐẠT"
     action_url = (
         f"/learn/{event.course_id}?itemId={event.item_id}"
         if event.course_id and event.item_id
@@ -47,7 +47,7 @@ async def handle_quiz_submitted(event: QuizSubmittedDomainEvent) -> None:
 
 
 async def handle_lab_submitted(event: LabSubmittedDomainEvent) -> None:
-    status_str = "ĐẠT (PASSED)" if event.passed else "CHƯA ĐẠT"
+    status_str = "ĐẠT" if event.passed else "CHƯA ĐẠT"
     action_url = (
         f"/learn/{event.course_id}?itemId={event.item_id}"
         if event.course_id and event.item_id

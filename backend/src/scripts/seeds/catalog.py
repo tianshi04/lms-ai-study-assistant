@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.catalog.infrastructure.models import (
     CategoryModel,
     CourseAnnouncementModel,
+    CourseCollaboratorModel,
     CourseModel,
     CourseReviewModel,
     InteractiveTranscriptModel,
@@ -2804,3 +2805,22 @@ async def seed_catalog_and_reviews(session: AsyncSession) -> None:
     ]
     for ann in announcements:
         await session.merge(ann)
+
+    ta_collaborators = [
+        CourseCollaboratorModel(
+            id="collab-ta-python-ai",
+            course_id="course-python-ai",
+            user_id="user_ta_01",
+            role="TA",
+            created_at="2026-07-24T00:00:00Z",
+        ),
+        CourseCollaboratorModel(
+            id="collab-ta-web-dev",
+            course_id="course-web-dev",
+            user_id="user_ta_01",
+            role="TA",
+            created_at="2026-07-24T00:00:00Z",
+        ),
+    ]
+    for collab in ta_collaborators:
+        await session.merge(collab)

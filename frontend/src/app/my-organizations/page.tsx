@@ -40,6 +40,13 @@ function MyOrganizationsContent() {
         </span>
       );
     }
+    if (roleUpper === "TA" || roleUpper.includes("TA")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-info/10 text-info border border-info/20">
+          Trợ giảng
+        </span>
+      );
+    }
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border">
         Thành viên

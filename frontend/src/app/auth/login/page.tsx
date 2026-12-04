@@ -321,99 +321,100 @@ function LoginFormContent() {
           </form>
 
           {/* Quick Test Accounts Selector for Dev Mode */}
-          {process.env.NEXT_PUBLIC_ENV !== "production" && (
-            <div className="mt-6 p-4 rounded-2xl bg-muted/60 border border-border/80 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                  <Zap aria-hidden="true" className="w-4 h-4 text-amber-500 fill-amber-500" />
-                  {"1-Click Đăng nhập nhanh"}
-                </span>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  {"Mật khẩu: 123456"}
-                </span>
-              </div>
+          {process.env.NODE_ENV !== "production" &&
+            process.env.NEXT_PUBLIC_ENV !== "production" && (
+              <div className="mt-6 p-4 rounded-2xl bg-muted/60 border border-border/80 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <Zap aria-hidden="true" className="w-4 h-4 text-amber-500 fill-amber-500" />
+                    {"1-Click Đăng nhập nhanh"}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground">
+                    {"Mật khẩu: 123456"}
+                  </span>
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {[
-                  {
-                    label: "NGUYEN THANH PHONG",
-                    email: "n22dccn158@student.ptithcm.edu.vn",
-                    roleTag: "Học viên PTIT",
-                  },
-                  {
-                    label: "Nguyễn Phong",
-                    email: "phongnguyen.30604@gmail.com",
-                    roleTag: "Giảng viên",
-                  },
-                  {
-                    label: "Nguyễn Thanh Phong",
-                    email: "ttxmath1110@gmail.com",
-                    roleTag: "Quản trị viên",
-                  },
-                  {
-                    label: "Prof. Andrew Ng",
-                    email: "instructor@coursera.ai",
-                    roleTag: "Giảng viên AI",
-                  },
-                  {
-                    label: "PGS. TS. Trần Minh Tuấn",
-                    email: "tuan.tran@neu.edu.vn",
-                    roleTag: "Giảng viên Kinh tế",
-                  },
-                  {
-                    label: "Học viên Cá nhân",
-                    email: "learner@coursera.ai",
-                    roleTag: "Learner",
-                  },
-                  {
-                    label: "Trợ giảng Tổ chức",
-                    email: "ta@coursera.ai",
-                    roleTag: "Org TA",
-                  },
-                  {
-                    label: "Quản trị viên Tổ chức",
-                    email: "partner@coursera.ai",
-                    roleTag: "Org Admin",
-                  },
-                  {
-                    label: "Super Admin toàn sàn",
-                    email: "admin@coursera.ai",
-                    roleTag: "Super Admin",
-                  },
-                ].map((acc) => {
-                  const isCurrentLoading = quickLoggingInEmail === acc.email;
-                  return (
-                    <Button
-                      key={acc.email}
-                      type="button"
-                      variant="outlined"
-                      disabled={isAnyLoading}
-                      onClick={() => handleQuickLogin(acc.email, acc.roleTag)}
-                      className="w-full text-left p-2.5 h-auto rounded-xl bg-card border border-border hover:border-primary/80 hover:shadow-sm text-xs font-medium flex items-center justify-between group cursor-pointer transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed justify-between"
-                    >
-                      <div className="min-w-0 flex-1 pr-1.5 text-left">
-                        <div className="font-semibold text-foreground group-hover:text-primary min-w-0 truncate text-[11px]">
-                          {acc.label}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    {
+                      label: "NGUYEN THANH PHONG",
+                      email: "n22dccn158@student.ptithcm.edu.vn",
+                      roleTag: "Học viên PTIT",
+                    },
+                    {
+                      label: "Nguyễn Phong",
+                      email: "phongnguyen.30604@gmail.com",
+                      roleTag: "Giảng viên",
+                    },
+                    {
+                      label: "Nguyễn Thanh Phong",
+                      email: "ttxmath1110@gmail.com",
+                      roleTag: "Quản trị viên",
+                    },
+                    {
+                      label: "Prof. Andrew Ng",
+                      email: "instructor@coursera.ai",
+                      roleTag: "Giảng viên AI",
+                    },
+                    {
+                      label: "PGS. TS. Trần Minh Tuấn",
+                      email: "tuan.tran@neu.edu.vn",
+                      roleTag: "Giảng viên Kinh tế",
+                    },
+                    {
+                      label: "Học viên Cá nhân",
+                      email: "learner@coursera.ai",
+                      roleTag: "Learner",
+                    },
+                    {
+                      label: "Trợ giảng Tổ chức",
+                      email: "ta@coursera.ai",
+                      roleTag: "Org TA",
+                    },
+                    {
+                      label: "Quản trị viên Tổ chức",
+                      email: "partner@coursera.ai",
+                      roleTag: "Org Admin",
+                    },
+                    {
+                      label: "Super Admin toàn sàn",
+                      email: "admin@coursera.ai",
+                      roleTag: "Super Admin",
+                    },
+                  ].map((acc) => {
+                    const isCurrentLoading = quickLoggingInEmail === acc.email;
+                    return (
+                      <Button
+                        key={acc.email}
+                        type="button"
+                        variant="outlined"
+                        disabled={isAnyLoading}
+                        onClick={() => handleQuickLogin(acc.email, acc.roleTag)}
+                        className="w-full text-left p-2.5 h-auto rounded-xl bg-card border border-border hover:border-primary/80 hover:shadow-sm text-xs font-medium flex items-center justify-between group cursor-pointer transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed justify-between"
+                      >
+                        <div className="min-w-0 flex-1 pr-1.5 text-left">
+                          <div className="font-semibold text-foreground group-hover:text-primary min-w-0 truncate text-[11px]">
+                            {acc.label}
+                          </div>
+                          <div className="text-[10px] font-mono text-muted-foreground min-w-0 truncate">
+                            {acc.email}
+                          </div>
                         </div>
-                        <div className="text-[10px] font-mono text-muted-foreground min-w-0 truncate">
-                          {acc.email}
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {isCurrentLoading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                          ) : (
+                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                              {acc.roleTag}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {isCurrentLoading ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                        ) : (
-                          <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                            {acc.roleTag}
-                          </span>
-                        )}
-                      </div>
-                    </Button>
-                  );
-                })}
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           <div className="mt-6 text-center pt-4 border-t border-border">
             <p className="text-sm text-muted-foreground">

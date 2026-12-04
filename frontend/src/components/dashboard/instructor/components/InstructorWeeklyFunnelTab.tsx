@@ -27,6 +27,13 @@ export function InstructorWeeklyFunnelTab({
   paidCount = 0,
   auditCount = 0,
 }: InstructorWeeklyFunnelTabProps) {
+  const cohortDenominator =
+    weeklyCohortFilter === "PAID"
+      ? paidCount
+      : weeklyCohortFilter === "AUDIT"
+        ? auditCount
+        : totalStudents;
+
   return (
     <div className="space-y-4">
       {/* Header: Tiêu đề, Bộ lọc Gói & Cảnh báo điểm nghẽn */}
@@ -178,7 +185,7 @@ export function InstructorWeeklyFunnelTab({
                     </div>
                     <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
                       <span>
-                        {week.completedCount}/{totalStudents} SV hoàn thành
+                        {week.completedCount}/{cohortDenominator} SV hoàn thành
                       </span>
                       {week.dropRate > 0 && (
                         <span className="text-destructive font-bold">

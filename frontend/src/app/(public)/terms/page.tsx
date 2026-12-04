@@ -210,7 +210,7 @@ export default function TermsOfServicePage() {
                 <li>
                   <strong className="text-foreground">Chính xác thông tin:</strong> Người dùng có
                   trách nhiệm cung cấp thông tin họ tên, email chính xác để đảm bảo hiệu lực pháp lý
-                  của chứng chỉ OpenBadges 3.0 khi hoàn thành khóa học.
+                  của chứng chỉ OpenBadges 2.0 khi hoàn thành khóa học.
                 </li>
                 <li>
                   <strong className="text-foreground">Bảo mật tài khoản:</strong> Bạn chịu trách

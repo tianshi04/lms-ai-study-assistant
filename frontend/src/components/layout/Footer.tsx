@@ -124,7 +124,7 @@ export function Footer() {
             <div className="bg-muted/50 border border-border p-3.5 rounded-2xl text-xs space-y-1.5">
               <div className="flex items-center gap-1.5 text-primary font-semibold">
                 <Award className="w-4 h-4" aria-hidden="true" />
-                <span>OpenBadges 3.0 Standard</span>
+                <span>Chuẩn OpenBadges 2.0</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Tất cả chứng chỉ hoàn thành khóa học được xác thực mật mã bởi đối tác và chứng nhận

@@ -115,7 +115,7 @@ function ForumPageContent() {
     }
 
     const totalQuestions = unanswered + answered;
-    const resolvedRate = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 100;
+    const resolvedRate = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
 
     return {
       total,

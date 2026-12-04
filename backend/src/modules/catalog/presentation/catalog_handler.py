@@ -954,7 +954,9 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.CreateCourseAnnouncementResponse:
         user = self._verify_instructor_permission()
-        author_name = user.email.split("@")[0] if user.email else user.id
+        author_name = user.full_name or (
+            user.email.split("@")[0] if user.email else user.id
+        )
         ann = await self.use_case.create_course_announcement(
             course_id=request.course_id,
             author_id=user.id,

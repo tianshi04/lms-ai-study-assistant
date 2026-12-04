@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Dialog } from "@/components/ui/Dialog";
+import { useToast } from "@/components/ui/Toast";
 
 import { Progress } from "@/components/ui/Progress";
 import { Avatar } from "@/components/ui/Avatar";
@@ -28,6 +29,7 @@ import { Users, UserPlus, Trash2, Shield, CheckCircle2, Search, Copy, Check } fr
 
 function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const toast = useToast();
   const { userRole, isSuperAdmin } = useAuth();
   const { data: myOrgs = [] } = useMyOrganizationsQuery();
 
@@ -87,6 +89,11 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
     onSuccess: () => {
       refetch();
       setRemovingMember(null);
+      toast.success("Đã xóa thành viên khỏi tổ chức.");
+    },
+    onError: (err: unknown) => {
+      setRemovingMember(null);
+      toast.error(mapConnectError(err, "Không thể xóa thành viên này."));
     },
   });
 

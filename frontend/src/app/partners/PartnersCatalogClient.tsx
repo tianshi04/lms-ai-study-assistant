@@ -420,7 +420,7 @@ export function PartnersCatalogClient() {
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Mỗi chứng chỉ hoàn thành khóa học từ các đối tác trên LMS AI đều tuân thủ định dạng mã
-              hóa OpenBadges 3.0, hỗ trợ kiểm tra mã ký công khai (Public Key PEM) và dễ dàng tích
+              hóa OpenBadges 2.0, hỗ trợ kiểm tra mã ký công khai (Public Key PEM) và dễ dàng tích
               hợp vào hồ sơ LinkedIn, CV cá nhân.
             </p>
           </div>
@@ -437,7 +437,7 @@ export function PartnersCatalogClient() {
 
             <div className="bg-background border border-border p-5 rounded-2xl space-y-2">
               <GraduationCap className="w-6 h-6 text-primary" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-foreground">Chuẩn OpenBadges 3.0</h3>
+              <h3 className="text-sm font-bold text-foreground">Chuẩn OpenBadges 2.0</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Tiêu chuẩn chứng chỉ số toàn cầu được công nhận bởi hàng ngàn nhà tuyển dụng và tổ
                 chức giáo dục.

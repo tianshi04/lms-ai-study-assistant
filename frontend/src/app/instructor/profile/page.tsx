@@ -14,11 +14,13 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Progress } from "@/components/ui/Progress";
 
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useToast } from "@/components/ui/Toast";
 import { Check, X } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 
 export default function InstructorProfilePage() {
   const router = useRouter();
+  const toast = useToast();
   const { userId: authUserId } = useAuth();
   const userId = authUserId || "";
 
@@ -91,8 +93,11 @@ export default function InstructorProfilePage() {
         type: "success",
         text: "Cập nhật chức danh và chữ ký tay điện tử thành công!",
       });
+      toast.success("Cập nhật chức danh và chữ ký tay điện tử thành công!");
     } catch (err: unknown) {
-      setStatusMessage({ type: "error", text: (err as Error).message || "Cập nhật thất bại" });
+      const msg = (err as Error).message || "Cập nhật thất bại";
+      setStatusMessage({ type: "error", text: msg });
+      toast.error(msg);
     }
   };
 

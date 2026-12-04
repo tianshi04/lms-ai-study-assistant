@@ -1,6 +1,7 @@
 import ast
 import asyncio
 import os
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -154,56 +155,54 @@ except Exception as e:
 
             stdin_bytes = input_val.encode("utf-8") if input_val else None
 
-            try:
-                proc = await asyncio.create_subprocess_exec(
-                    sys.executable,
-                    tmp_path,
-                    stdin=asyncio.subprocess.PIPE if stdin_bytes else None,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
+            def _run_sandbox(
+                path: str = tmp_path,
+                stdin_data: bytes | None = stdin_bytes,
+            ) -> subprocess.CompletedProcess[bytes]:
+                return subprocess.run(
+                    [sys.executable, path],
+                    input=stdin_data,
+                    capture_output=True,
+                    timeout=self.timeout_seconds,
                     env=clean_env,
+                    check=False,
                 )
-                try:
-                    stdout, stderr = await asyncio.wait_for(
-                        proc.communicate(input=stdin_bytes),
-                        timeout=self.timeout_seconds,
-                    )
-                    out_text = stdout.decode("utf-8", errors="replace").strip()
-                    err_text = stderr.decode("utf-8", errors="replace").strip()
 
-                    if "TEST_PASSED" in out_text:
-                        passed_count += 1
-                        log_lines.append(
-                            f"[PASS] Test Case #{idx}: Passed ({assertion or 'Input test'})"
-                        )
-                    elif "ASSERTION_FAILED" in out_text:
-                        exp_msg = f" (Expected: {expected})" if expected else ""
-                        log_lines.append(
-                            f"[FAIL] Test Case #{idx}: Failed ({assertion}) - Assertion Error{exp_msg}"
-                        )
-                    elif "EXECUTION_ERROR" in out_text:
-                        log_lines.append(
-                            f"[FAIL] Test Case #{idx}: Runtime Error: {out_text}"
-                        )
-                    elif err_text:
-                        log_lines.append(
-                            f"[FAIL] Test Case #{idx}: Syntax/Runtime Error: {err_text}"
-                        )
-                    else:
-                        log_lines.append(
-                            f"[FAIL] Test Case #{idx}: Failed ({assertion}) - {out_text}"
-                        )
-                except TimeoutError:
-                    proc.kill()
-                    try:
-                        await proc.wait()
-                    except Exception:  # noqa: BLE001, S110
-                        pass
+            try:
+                completed = await asyncio.to_thread(_run_sandbox)
+                out_text = completed.stdout.decode("utf-8", errors="replace").strip()
+                err_text = completed.stderr.decode("utf-8", errors="replace").strip()
+
+                if "TEST_PASSED" in out_text:
+                    passed_count += 1
                     log_lines.append(
-                        f"[TIMEOUT] Test Case #{idx}: Timed out (> {self.timeout_seconds}s)"
+                        f"[PASS] Test Case #{idx}: Passed ({assertion or 'Input test'})"
                     )
+                elif "ASSERTION_FAILED" in out_text:
+                    exp_msg = f" (Expected: {expected})" if expected else ""
+                    log_lines.append(
+                        f"[FAIL] Test Case #{idx}: Failed ({assertion}) - Assertion Error{exp_msg}"
+                    )
+                elif "EXECUTION_ERROR" in out_text:
+                    log_lines.append(
+                        f"[FAIL] Test Case #{idx}: Runtime Error: {out_text}"
+                    )
+                elif err_text:
+                    log_lines.append(
+                        f"[FAIL] Test Case #{idx}: Syntax/Runtime Error: {err_text}"
+                    )
+                else:
+                    log_lines.append(
+                        f"[FAIL] Test Case #{idx}: Failed ({assertion}) - {out_text}"
+                    )
+            except subprocess.TimeoutExpired:
+                log_lines.append(
+                    f"[TIMEOUT] Test Case #{idx}: Timed out (> {self.timeout_seconds}s)"
+                )
             except Exception as exc:  # noqa: BLE001
-                log_lines.append(f"[FAIL] Test Case #{idx}: System error: {exc}")
+                log_lines.append(
+                    f"[FAIL] Test Case #{idx}: System error: {type(exc).__name__}: {exc}"
+                )
             finally:
                 if os.path.exists(tmp_path):
                     try:

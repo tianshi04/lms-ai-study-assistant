@@ -537,7 +537,10 @@ export function useInstructorOverviewData({
           Math.round((daysElapsed / courseDurationDays) * 100),
         );
 
-        if (st.progressPercent >= 100) {
+        if (st.enrollmentType === "AUDIT") {
+          pace = "ON_TRACK";
+          paceDescription = "Học tự do (Audit Mode — không áp dụng deadline)";
+        } else if (st.progressPercent >= 100) {
           pace = "AHEAD";
           paceDescription = "Đã hoàn thành toàn diện khóa học";
         } else if (st.progressPercent >= 80 || st.progressPercent >= expectedProgressPct + 20) {
