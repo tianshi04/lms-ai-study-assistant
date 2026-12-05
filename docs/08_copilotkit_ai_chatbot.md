@@ -32,7 +32,8 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.2 React Provider & Style
 - **Vị trí**: `frontend/src/components/providers/CopilotProvider.tsx`
-- Bọc `<CopilotKit runtimeUrl="/copilotkit" useSingleEndpoint={false}>` từ `@copilotkit/react-core/v2`.
+- Bọc `<CopilotKit runtimeUrl={isAuthenticated ? "/copilotkit" : undefined} useSingleEndpoint={false}>` từ `@copilotkit/react-core/v2`.
+- **Kết nối Runtime chỉ khi đã đăng nhập**: Route `/copilotkit/*` yêu cầu cookie `access_token` hợp lệ (trả HTTP 401 nếu thiếu/hết hạn). Vì vậy với khách chưa đăng nhập, `runtimeUrl` được để `undefined` để CopilotKit không gọi `/copilotkit/info` (tránh lỗi `runtime_info_fetch_failed` 401 và cảnh báo `Agent default not found` trên các trang công khai như `/auth/login`). Khi người dùng đăng nhập, `runtimeUrl` chuyển sang `/copilotkit` và CopilotKit tự kết nối lại mà không remount cây component.
 - Tự động nạp stylesheet chuẩn `@copilotkit/react-core/v2/styles.css`.
 
 ### 2.3 UI Chatbot Components (Giao diện Kép)
@@ -70,4 +71,4 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
    pnpm run dev
    ```
 3. **Kiểm tra thông tin Runtime Endpoint**:
-   Tải `http://localhost:3000/copilotkit/info` để xác nhận danh sách Agents khả dụng (`default` và `learnAgent`).
+   Sau khi đăng nhập (cần cookie `access_token`), tải `http://localhost:3000/copilotkit/info` để xác nhận danh sách Agents khả dụng (`default` và `learnAgent`).
