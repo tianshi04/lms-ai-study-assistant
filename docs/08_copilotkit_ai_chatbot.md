@@ -32,8 +32,11 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.2 React Provider & Style
 - **Vị trí**: `frontend/src/components/providers/CopilotProvider.tsx`
-- Bọc `<CopilotKit runtimeUrl={isAuthenticated ? "/copilotkit" : undefined} useSingleEndpoint={false}>` từ `@copilotkit/react-core/v2`.
-- **Kết nối Runtime chỉ khi đã đăng nhập**: Route `/copilotkit/*` yêu cầu cookie `access_token` hợp lệ (trả HTTP 401 nếu thiếu/hết hạn). Vì vậy với khách chưa đăng nhập, `runtimeUrl` được để `undefined` để CopilotKit không gọi `/copilotkit/info` (tránh lỗi `runtime_info_fetch_failed` 401 và cảnh báo `Agent default not found` trên các trang công khai như `/auth/login`). Khi người dùng đăng nhập, `runtimeUrl` chuyển sang `/copilotkit` và CopilotKit tự kết nối lại mà không remount cây component.
+- Bọc `<CopilotKit runtimeUrl="/copilotkit" useSingleEndpoint={false}>` từ `@copilotkit/react-core/v2`. `runtimeUrl` luôn được định nghĩa (CopilotKit báo lỗi `Missing required prop: 'runtimeUrl'...` và `throw` ở production nếu thiếu).
+- **Provider có phạm vi (Scoped Provider) — chỉ mount ở bề mặt AI đã đăng nhập**: Route `/copilotkit/*` yêu cầu cookie `access_token` hợp lệ (trả HTTP 401 nếu thiếu/hết hạn). Vì vậy `CopilotProvider` **không** được bọc ở root layout, mà chỉ mount tại:
+  1. `frontend/src/components/ai/AIChatbot.tsx` — bọc quanh panel chatbot tổng quan (chỉ render khi `isAuthenticated` qua `ConsumerAIChatbot.tsx`, tải động `ssr: false`).
+  2. `frontend/src/app/(player)/layout.tsx` — bọc trình phát `/learn/[courseId]` (route được `proxy.ts` bảo vệ).
+- Nhờ đó khách chưa đăng nhập không bao giờ gọi `/copilotkit/info` (không có lỗi 401 / `Agent default not found`), và bundle CopilotKit không bị tải trên các trang công khai. Lưu ý: hội thoại của trợ lý tổng quan được reset khi chuyển giữa nhóm route `(marketing)` và `(learner)` vì mỗi layout mount một provider riêng.
 - Tự động nạp stylesheet chuẩn `@copilotkit/react-core/v2/styles.css`.
 
 ### 2.3 UI Chatbot Components (Giao diện Kép)

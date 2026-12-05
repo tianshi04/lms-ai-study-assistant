@@ -18,8 +18,17 @@ import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
 import { Progress } from "@/components/ui/Progress";
+import { CopilotProvider } from "@/components/providers/CopilotProvider";
 
 export function AIChatbot() {
+  return (
+    <CopilotProvider>
+      <AIChatbotPanel />
+    </CopilotProvider>
+  );
+}
+
+function AIChatbotPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
