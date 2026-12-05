@@ -77,7 +77,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
         category: newBankCategory,
         description: newBankDesc,
       });
-      toast.success("Tạo Kho Ngân hàng Đề thành công!");
+      toast.success("Tạo bộ câu hỏi thành công!");
       setShowCreateBankModal(false);
       setNewBankTitle("");
       setNewBankDesc("");
@@ -88,7 +88,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       }
     } catch (err: unknown) {
       console.error(err);
-      toast.error("Tạo Kho Ngân hàng Đề thất bại.");
+      toast.error("Tạo bộ câu hỏi thất bại.");
     } finally {
       setCreatingBank(false);
     }
@@ -245,11 +245,11 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               Question Pool Engine
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground text-balance">
-              {"Ngân hàng Câu hỏi & Đề thi"}
+              {"Bộ câu hỏi khóa học"}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               {
-                "Quản lý các kho đề thi và câu hỏi của khóa học. Thiết lập các bậc câu hỏi để rút ngẫu nhiên làm đề thi."
+                "Quản lý các bộ câu hỏi riêng của khóa học. Thiết lập phân bậc độ khó để trộn và rút ngẫu nhiên cho bài kiểm tra."
               }
             </p>
           </div>
@@ -259,7 +259,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
             className="px-5 py-3 rounded-xl font-bold text-sm shadow-md gap-2"
           >
             <Plus aria-hidden="true" className="w-4 h-4" />
-            <span>{"Tạo Kho Ngân hàng Đề"}</span>
+            <span>{"Tạo bộ câu hỏi"}</span>
           </Button>
         </Surface>
 
@@ -273,14 +273,12 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
             {/* Left Panel - Question Banks Directory */}
             <div className="lg:col-span-4 space-y-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
-                Danh sách Kho đề ({banks.length})
+                Danh sách Bộ câu hỏi ({banks.length})
               </h2>
 
               {banks.length === 0 ? (
                 <div className="p-8 text-center bg-card rounded-3xl border border-dashed border-border text-muted-foreground">
-                  <p className="text-sm font-semibold">
-                    {"Khóa học này chưa có Kho ngân hàng đề nào."}
-                  </p>
+                  <p className="text-sm font-semibold">{"Khóa học này chưa có bộ câu hỏi nào."}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -335,11 +333,9 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                     className="w-16 h-16 mx-auto text-muted-foreground/40"
                   />
                   <div>
-                    <h3 className="text-base font-bold text-foreground">
-                      Chưa chọn Kho ngân hàng đề
-                    </h3>
+                    <h3 className="text-base font-bold text-foreground">Chưa chọn bộ câu hỏi</h3>
                     <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                      Vui lòng chọn một Kho đề thi ở danh sách bên trái hoặc tạo Kho mới để bắt đầu
+                      Vui lòng chọn một bộ câu hỏi ở danh sách bên trái hoặc tạo bộ mới để bắt đầu
                       quản lý danh sách câu hỏi.
                     </p>
                   </div>
@@ -514,23 +510,23 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       <Dialog open={showCreateBankModal} onOpenChange={(open) => setShowCreateBankModal(open)}>
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Title>{"Tạo Kho Ngân hàng Đề mới"}</Dialog.Title>
+            <Dialog.Title>{"Tạo bộ câu hỏi mới"}</Dialog.Title>
           </Dialog.Header>
           <form onSubmit={handleCreateBank} className="space-y-4 pt-2">
             <Input
-              label="Tên Kho Ngân hàng Đề *"
+              label="Tên bộ câu hỏi *"
               required
               value={newBankTitle}
               onChange={(e) => setNewBankTitle(e.target.value)}
-              placeholder="Ví dụ: Kho thi kết thúc Tuần 1: Khái niệm AI"
-              aria-label="Tên Kho Ngân hàng Đề"
+              placeholder="Ví dụ: Bộ câu hỏi Tuần 1: Khái niệm AI"
+              aria-label="Tên bộ câu hỏi"
               spellCheck={false}
               className="font-semibold"
             />
 
             <div>
               <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-                {"Phân loại Kho"}
+                {"Phân loại bộ câu hỏi"}
               </label>
               <Select
                 value={newBankCategory}
@@ -893,7 +889,7 @@ export default function QuestionBankPage({ params }: { params: Promise<{ courseI
     <Suspense
       fallback={
         <div className="p-8 text-center text-muted-foreground animate-pulse">
-          Đang tải ngân hàng câu hỏi…
+          Đang tải bộ câu hỏi…
         </div>
       }
     >

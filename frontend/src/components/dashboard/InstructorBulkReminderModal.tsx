@@ -280,8 +280,7 @@ export function InstructorBulkReminderModal({
                 <strong className="text-foreground font-semibold">
                   Thông báo ứng dụng (In-app)
                 </strong>{" "}
-                kèm <strong className="text-foreground font-semibold">Email tự động</strong> tới học
-                viên.
+                tới học viên.
               </p>
             </div>
           </div>

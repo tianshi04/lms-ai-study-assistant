@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import Link from "next/link";
 import { Table } from "@/components/ui/Table";
 import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -12,7 +11,6 @@ import {
   AlertTriangle,
   Search,
   Filter,
-  BookOpen,
   X,
   Lock,
   ShieldAlert,
@@ -21,7 +19,6 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import type { Course } from "@/gen/catalog/v1/catalog_pb";
 import type { CalculatedWeek, StudentWithPacing } from "../types";
 import type { StudentDetailRecord } from "../../InstructorStudentDetailModal";
 import { formatLastActiveLabel, isInactiveOver7Days } from "../../student-dossier/dossier_helpers";
@@ -61,7 +58,6 @@ export interface InstructorSpecificStudentTableProps {
   selectedWeekFilter: number | null;
   selectedStudentId?: string | null;
   onClearFilters: () => void;
-  activeCourse: Course | null;
   calculatedWeeks: CalculatedWeek[];
   totalItemsInActiveCourse: number;
   currentTimeMs: number;
@@ -87,7 +83,6 @@ export function InstructorSpecificStudentTable({
   selectedWeekFilter,
   selectedStudentId,
   onClearFilters,
-  activeCourse,
   calculatedWeeks,
   totalItemsInActiveCourse,
   currentTimeMs,
@@ -503,26 +498,14 @@ export function InstructorSpecificStudentTable({
             <Filter className="w-3.5 h-3.5" aria-hidden="true" />
             Đang lọc theo: <strong>{activeFilterLabel}</strong>
           </span>
-          <div className="flex items-center gap-2">
-            {isWeekFiltered && activeCourse?.id && (
-              <Link
-                href={`/studio/courses/${activeCourse.id}/announcements`}
-                className="px-2 py-0.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-bold inline-flex items-center gap-1 shadow-xs hover:bg-primary/90 transition-all cursor-pointer"
-                title="Tạo thông báo hướng dẫn toàn lớp cho tuần này"
-              >
-                <BookOpen className="w-3 h-3" aria-hidden="true" />
-                <span>Đăng thông báo Tuần {selectedWeekFilter}</span>
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={onClearFilters}
-              className="text-xs underline hover:opacity-80 flex items-center gap-1 cursor-pointer font-bold"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-              Hủy lọc
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClearFilters}
+            className="text-xs underline hover:opacity-80 flex items-center gap-1 cursor-pointer font-bold"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+            Hủy lọc
+          </button>
         </div>
       )}
 
