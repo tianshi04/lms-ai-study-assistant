@@ -108,9 +108,8 @@ class OrganizationUseCase:
             )
             if current_user and not current_user.is_admin:
                 member = await org_repo.get_member(current_user.id, target_org_id)
-                user_orgs = await org_repo.list_user_organizations(current_user.id)
-                if not member and not user_orgs:
-                    # Non-org member returning empty list cleanly for UI
+                if not member:
+                    # Non-member of target_org_id: never leak cross-tenant members
                     return []
             return await org_repo.list_members_with_details(target_org_id)
 

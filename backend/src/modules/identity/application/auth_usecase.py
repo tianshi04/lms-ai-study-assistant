@@ -321,7 +321,7 @@ class AuthUseCase:
             existing = await repo.get_by_email(email)
             if existing:
                 logger.warning("Registration failed: Email %s already exists", email)
-                return None, "Email đằng ký đã tồn tại trên hệ thống"
+                return None, "Email đăng ký đã tồn tại trên hệ thống."
 
             user_role = UserRole.LEARNER
             try:

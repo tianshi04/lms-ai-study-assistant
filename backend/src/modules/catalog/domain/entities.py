@@ -253,6 +253,11 @@ class Course(Entity):
             for lesson in week.lessons:
                 items.extend(lesson.items)
 
+        if not items:
+            errors.append(
+                "Khóa học phải có ít nhất một tuần học và một học liệu trước khi gửi duyệt xuất bản."
+            )
+
         for item in items:
             if item.type == ItemType.VIDEO and not item.vtt_subtitle_url:
                 errors.append(f"Bài video '{item.title}' chưa có tệp phụ đề VTT.")

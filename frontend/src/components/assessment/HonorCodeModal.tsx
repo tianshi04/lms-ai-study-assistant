@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getRpcClient } from "@/lib/connect_client";
 import { AssessmentService } from "@/gen/assessment/v1/assessment_pb";
 import { Dialog } from "@/components/ui/Dialog";
@@ -28,13 +28,19 @@ export function HonorCodeModal({
 }: HonorCodeModalProps) {
   const [isChecked, setIsChecked] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const busy = isSubmitting || localSubmitting;
 
   const handleSubmit = async () => {
+    if (submittingRef.current || isSubmitting) return;
     if (!isChecked) {
       setErrorMsg("Bạn phải tích chọn đồng ý với Quy tắc Liêm chính Học thuật để nộp bài.");
       return;
     }
 
+    submittingRef.current = true;
+    setLocalSubmitting(true);
     setErrorMsg("");
 
     try {
@@ -46,6 +52,9 @@ export function HonorCodeModal({
       await onAgreedAndSubmit();
     } catch (err) {
       setErrorMsg(mapConnectError(err, "Không thể nộp Cam kết Trung thực. Vui lòng thử lại."));
+    } finally {
+      submittingRef.current = false;
+      setLocalSubmitting(false);
     }
   };
 
@@ -100,12 +109,12 @@ export function HonorCodeModal({
         </div>
 
         <Dialog.Footer>
-          <Button variant="text" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="text" onClick={onClose} disabled={busy}>
             Hủy / Kiểm tra lại
           </Button>
-          <Button variant="filled" onClick={handleSubmit} disabled={!isChecked || isSubmitting}>
-            {isSubmitting ? "Đang chấm điểm…" : "Đồng ý & Nộp bài ngay"}
-            {!isSubmitting && <Send aria-hidden="true" className="w-3.5 h-3.5 ml-1.5" />}
+          <Button variant="filled" onClick={handleSubmit} disabled={!isChecked || busy}>
+            {busy ? "Đang chấm điểm…" : "Đồng ý & Nộp bài ngay"}
+            {!busy && <Send aria-hidden="true" className="w-3.5 h-3.5 ml-1.5" />}
           </Button>
         </Dialog.Footer>
       </Dialog.Content>

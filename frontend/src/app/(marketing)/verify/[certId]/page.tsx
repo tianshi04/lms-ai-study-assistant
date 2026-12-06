@@ -1,15 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { cacheLife, cacheTag } from "next/cache";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
 import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
 import { VerifyDetailClient } from "./VerifyDetailClient";
 
-async function getCachedVerifiedCertificate(certId: string) {
-  "use cache";
-  cacheLife("days");
-  cacheTag("certificates", `cert-${certId}`);
-
+async function getVerifiedCertificate(certId: string) {
   try {
     const client = getPublicRpcServerClient(CertificateService);
     const res = await client.verifyCertificatePublic({ certificateId: certId });
@@ -56,7 +51,7 @@ export async function generateMetadata({
 
 async function VerifyContent({ paramsPromise }: { paramsPromise: Promise<{ certId: string }> }) {
   const { certId } = await paramsPromise;
-  const initialData = await getCachedVerifiedCertificate(certId);
+  const initialData = await getVerifiedCertificate(certId);
 
   return <VerifyDetailClient certId={certId} initialData={initialData} />;
 }

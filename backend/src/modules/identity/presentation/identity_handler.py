@@ -134,7 +134,12 @@ class IdentityHandler(IdentityService):
             role_str=role_str,
         )
         if err or not user:
-            raise ConnectError(Code.ALREADY_EXISTS, err or "Đăng ký thất bại")
+            code = (
+                Code.ALREADY_EXISTS
+                if err and "tồn tại" in err.lower()
+                else Code.INVALID_ARGUMENT
+            )
+            raise ConnectError(code, err or "Đăng ký thất bại")
         return pb.RegisterResponse(user=_to_pb_user(user))
 
     async def google_register_verify(

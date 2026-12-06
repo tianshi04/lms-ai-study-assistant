@@ -22,6 +22,18 @@ def test_submit_for_launch_without_owner():
         course.submit_for_launch()
 
 
+def test_submit_for_launch_empty_course():
+    course = Course(
+        id="c1",
+        title="Empty Course",
+        slug="empty-course",
+        owner_id="user-1",
+        week_modules=[],
+    )
+    with pytest.raises(ValueError, match="ít nhất một tuần học và một học liệu"):
+        course.submit_for_launch()
+
+
 def test_submit_for_launch_missing_vtt():
     item = LearningItem(
         id="i1",

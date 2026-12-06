@@ -151,6 +151,30 @@ async def test_list_and_remove_organization_members():
 
 
 @pytest.mark.asyncio
+async def test_list_organization_members_blocks_cross_tenant_member():
+    use_case = IdentityUseCase()
+    org_a_owner = CurrentUserContext(id="owner_org_a", role="INSTRUCTOR")
+
+    with (
+        patch(
+            "src.modules.identity.infrastructure.repository.OrganizationRepository.get_member",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
+        patch(
+            "src.modules.identity.infrastructure.repository.OrganizationRepository.list_members_with_details",
+            new_callable=AsyncMock,
+            return_value=[{"user_id": "secret_org_b_member"}],
+        ) as mock_list_details,
+    ):
+        members = await use_case.list_organization_members(
+            "org_b", current_user=org_a_owner
+        )
+        assert members == []
+        mock_list_details.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_list_my_organizations_success():
     use_case = IdentityUseCase()
     current_user = CurrentUserContext(id="user_123", role="INSTRUCTOR")
