@@ -649,7 +649,6 @@ export function InstructorCourseDeepDiveView({
         selectedDayFilter={selectedDayFilter}
         selectedWeekFilter={selectedWeekFilter}
         onClearFilters={handleClearFilters}
-        activeCourse={activeCourse}
         calculatedWeeks={calculatedWeeks}
         totalItemsInActiveCourse={totalItemsInActiveCourse}
         currentTimeMs={currentTimeMs}

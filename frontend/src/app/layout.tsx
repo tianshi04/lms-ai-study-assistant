@@ -8,7 +8,6 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { CopilotProvider } from "@/components/providers/CopilotProvider";
 import { OpenObserveProvider } from "@/components/providers/OpenObserveProvider";
 import { getAuthServer } from "@/lib/auth_server";
 
@@ -96,9 +95,7 @@ export default function RootLayout({
           >
             <ToastProvider>
               <Suspense fallback={<AuthProvider>{children}</AuthProvider>}>
-                <AsyncAuthProvider>
-                  <CopilotProvider>{children}</CopilotProvider>
-                </AsyncAuthProvider>
+                <AsyncAuthProvider>{children}</AsyncAuthProvider>
               </Suspense>
             </ToastProvider>
           </ThemeProvider>

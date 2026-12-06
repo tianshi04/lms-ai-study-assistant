@@ -62,7 +62,7 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
     },
     {
       href: `/studio/courses/${courseId}/question-bank`,
-      label: "Ngân hàng câu hỏi",
+      label: "Bộ câu hỏi",
       icon: FileText,
     },
     {

@@ -690,14 +690,14 @@ export function LearningItemFormModal({
                     <HelpCircle className="w-4 h-4 text-primary" /> Ma trận đề thi ngẫu nhiên
                   </h4>
                   <p className="text-[11px] text-muted-foreground">
-                    Hệ thống sẽ bốc ngẫu nhiên câu hỏi theo từng độ khó từ Ngân hàng câu hỏi được
-                    chỉ định mỗi khi học viên bắt đầu lượt làm bài mới.
+                    Hệ thống sẽ bốc ngẫu nhiên câu hỏi theo từng độ khó từ Bộ câu hỏi được chỉ định
+                    mỗi khi học viên bắt đầu lượt làm bài mới.
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1 uppercase tracking-wider">
-                    Ngân hàng câu hỏi nguồn *
+                    Bộ câu hỏi nguồn *
                   </label>
                   <Select
                     value={quizBankId}
@@ -706,17 +706,17 @@ export function LearningItemFormModal({
                     }}
                   >
                     <Select.Trigger className="w-full text-xs font-semibold">
-                      <Select.Value placeholder="-- Chọn ngân hàng câu hỏi --">
+                      <Select.Value placeholder="-- Chọn bộ câu hỏi --">
                         {(() => {
                           const bank = questionBanks.find((b) => b.id === quizBankId);
                           return bank
                             ? `${bank.title} (${bank.questions?.length || 0} câu hỏi)`
-                            : "-- Chọn ngân hàng câu hỏi --";
+                            : "-- Chọn bộ câu hỏi --";
                         })()}
                       </Select.Value>
                     </Select.Trigger>
                     <Select.Content>
-                      <Select.Item value="">-- Chọn ngân hàng câu hỏi --</Select.Item>
+                      <Select.Item value="">-- Chọn bộ câu hỏi --</Select.Item>
                       {questionBanks.map((bank) => (
                         <Select.Item key={bank.id} value={bank.id}>
                           {bank.title} ({bank.questions?.length || 0} câu hỏi)
