@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -58,10 +59,12 @@ from src.modules.catalog.domain.constants import (
     MAX_SEARCH_QUERY_LENGTH,
     MIN_COMPLETED_ITEMS_FOR_FAST_PACE_CHECK,
     MIN_SEARCH_QUERY_LENGTH,
+    MIN_SPECIALIZATION_BUNDLE_COURSES,
     QUIZ_PERCENT_TO_SCORE_DIVISOR,
     SEARCH_HISTORY_THROTTLE_SECONDS,
     SECONDS_PER_HOUR,
     SECONDS_PER_MINUTE,
+    SPECIALIZATION_PRICE_ROUNDING_UNIT,
     STUDENT_DAILY_ACTIVITY_DAYS_WINDOW,
     VALID_TIMELINE_DATE_RANGES,
 )
@@ -214,18 +217,29 @@ def _model_to_domain_specialization(
 ) -> Specialization:
     loaded_courses = courses or []
     total_price = sum(getattr(c, "price", 0.0) for c in loaded_courses)
-    is_bundle = len(loaded_courses) >= 2
+    is_bundle = len(loaded_courses) >= MIN_SPECIALIZATION_BUNDLE_COURSES
     discount_pct = (
         DEFAULT_SPECIALIZATION_DISCOUNT_PERCENT if is_bundle and total_price > 0 else 0
     )
-    bundle_price = (
-        round(total_price * (1.0 - discount_pct / 100.0) / 10000) * 10000
-        if total_price > 0
-        else 0.0
+    if total_price > 0:
+        rounding_unit = Decimal(SPECIALIZATION_PRICE_ROUNDING_UNIT)
+        raw_units = (
+            Decimal(str(total_price))
+            * (Decimal(100 - discount_pct) / Decimal(100))
+            / rounding_unit
+        )
+        bundle_price = float(
+            raw_units.quantize(Decimal(1), rounding=ROUND_HALF_UP) * rounding_unit
+        )
+    else:
+        bundle_price = 0.0
+    derived_slug = (
+        model.id.removeprefix("spec-") if model.id.startswith("spec-") else model.id
     )
     return Specialization(
         id=model.id,
         title=model.title,
+        slug=derived_slug,
         description=model.description,
         partner_name=model.partner_name,
         partner_logo_url=model.partner_logo_url,
@@ -537,10 +551,17 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         return _model_to_domain_lesson(l_model)
 
     async def get_specialization(
-        self, specialization_id: str
+        self, specialization_id: str, published_only: bool = True
     ) -> tuple[Specialization | None, list[Course]]:
+        lookup = (specialization_id or "").strip()
+        if not lookup:
+            return None, []
+        slug_candidate = lookup if lookup.startswith("spec-") else f"spec-{lookup}"
         stmt = select(SpecializationModel).where(
-            SpecializationModel.id == specialization_id
+            or_(
+                SpecializationModel.id == lookup,
+                SpecializationModel.id == slug_candidate,
+            )
         )
         stmt = apply_organization_scope(stmt, SpecializationModel, get_current_user())
         res = await self.session.execute(stmt)
@@ -548,19 +569,19 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         if not spec_model:
             return None, []
         if not spec_model.course_ids:
+            if published_only:
+                return None, []
             return _model_to_domain_specialization(spec_model, []), []
 
-        courses_stmt = (
-            select(CourseModel)
-            .where(
-                CourseModel.id.in_(spec_model.course_ids),
-                CourseModel.status == CourseStatus.PUBLISHED,
+        courses_stmt = select(CourseModel).where(
+            CourseModel.id.in_(spec_model.course_ids)
+        )
+        if published_only:
+            courses_stmt = courses_stmt.where(
+                CourseModel.status == CourseStatus.PUBLISHED
             )
-            .options(
-                selectinload(CourseModel.week_modules).selectinload(
-                    WeekModuleModel.lessons
-                )
-            )
+        courses_stmt = courses_stmt.options(
+            selectinload(CourseModel.week_modules).selectinload(WeekModuleModel.lessons)
         )
         c_res = await self.session.execute(courses_stmt)
         hydrated = await self._hydrate_instructor_names(
@@ -568,6 +589,8 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         )
         c_map = {c.id: c for c in hydrated}
         courses = [c_map[cid] for cid in spec_model.course_ids if cid in c_map]
+        if published_only and not courses:
+            return None, []
         return _model_to_domain_specialization(spec_model, courses), courses
 
     async def get_specialization_for_course(
@@ -770,7 +793,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             model.title = title
         if description is not None:
             model.description = description
-        if partner_name:
+        if partner_name is not None:
             model.partner_name = partner_name
         if partner_logo_url is not None:
             model.partner_logo_url = partner_logo_url

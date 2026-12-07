@@ -45,7 +45,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
   const handleOpenCreate = () => {
     if (!isInstructorOrAdmin) {
-      toast.error("Chỉ tài khoản Giảng viên (Instructor) mới có quyền tạo Chuyên ngành.");
+      toast.error("Chỉ tài khoản Giảng viên mới có quyền tạo Chuyên ngành.");
       return;
     }
     setEditingSpec(null);
@@ -54,7 +54,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
   const handleOpenEdit = (spec: Specialization) => {
     if (!isInstructorOrAdmin) {
-      toast.error("Chỉ tài khoản Giảng viên (Instructor) mới có quyền chỉnh sửa Chuyên ngành.");
+      toast.error("Chỉ tài khoản Giảng viên mới có quyền chỉnh sửa Chuyên ngành.");
       return;
     }
     setEditingSpec(spec);
@@ -92,11 +92,9 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
             <Layers className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">
-              {"Lộ trình Chuyên ngành (Specializations)"}
-            </h3>
+            <h3 className="text-base font-bold text-foreground">{"Lộ trình Chuyên ngành"}</h3>
             <p className="text-xs text-muted-foreground">
-              {"Gói từ 2 môn học trở lên để tự động nhận ưu đãi 25% chuẩn Nền tảng."}
+              {"Gom từ 2 khóa học trở lên để tự động áp dụng ưu đãi 25%."}
             </p>
           </div>
         </div>
@@ -157,7 +155,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5">
                         <Award className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{"Chuyên ngành (Specialization)"}</span>
+                        <span>{"Chuyên ngành"}</span>
                       </span>
 
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-foreground">
@@ -167,7 +165,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                       {hasCombo && (
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30 flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{"-25% Giá sàn Nền tảng"}</span>
+                          <span>{"Giảm 25%"}</span>
                         </span>
                       )}
                     </div>
@@ -234,7 +232,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
                       {savings > 0 && (
                         <p className="text-xs font-semibold text-success">
-                          {`Tiết kiệm ${savings.toLocaleString("vi-VN")} đ (-25%)`}
+                          {`Tiết kiệm ${savings.toLocaleString("vi-VN")} đ`}
                         </p>
                       )}
                     </div>

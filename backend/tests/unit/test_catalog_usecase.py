@@ -582,9 +582,23 @@ async def test_create_specialization_success(
         full_name="Instructor 1",
         role="INSTRUCTOR",
     )
-    # Both courses owned by inst_1
-    c1 = Course(id="c1", title="AI 1", slug="ai-1", owner_id="inst_1", price=1000000.0)
-    c2 = Course(id="c2", title="AI 2", slug="ai-2", owner_id="inst_1", price=1000000.0)
+    # Both courses owned by inst_1 and published
+    c1 = Course(
+        id="c1",
+        title="AI 1",
+        slug="ai-1",
+        owner_id="inst_1",
+        price=1000000.0,
+        status=CourseStatus.PUBLISHED,
+    )
+    c2 = Course(
+        id="c2",
+        title="AI 2",
+        slug="ai-2",
+        owner_id="inst_1",
+        price=1000000.0,
+        status=CourseStatus.PUBLISHED,
+    )
     mock_repo.get_course_detail.side_effect = lambda cid: c1 if cid == "c1" else c2
     mock_repo.create_specialization.return_value = Specialization(
         id="spec-ai",
@@ -755,7 +769,14 @@ async def test_create_specialization_deduplicates_and_enforces_org_permission(
         full_name="Instructor 1",
         role="INSTRUCTOR",
     )
-    c1 = Course(id="c1", title="AI 1", slug="ai-1", owner_id="inst_1", price=1000000.0)
+    c1 = Course(
+        id="c1",
+        title="AI 1",
+        slug="ai-1",
+        owner_id="inst_1",
+        price=1000000.0,
+        status=CourseStatus.PUBLISHED,
+    )
     mock_repo.get_course_detail.return_value = c1
     mock_repo.create_specialization.return_value = Specialization(
         id="spec-ai",
@@ -810,8 +831,22 @@ async def test_update_specialization_deduplicates_courses(
         full_name="Instructor 1",
         role="INSTRUCTOR",
     )
-    c1 = Course(id="c1", title="AI 1", slug="ai-1", owner_id="inst_1", price=1000000.0)
-    c2 = Course(id="c2", title="AI 2", slug="ai-2", owner_id="inst_1", price=1000000.0)
+    c1 = Course(
+        id="c1",
+        title="AI 1",
+        slug="ai-1",
+        owner_id="inst_1",
+        price=1000000.0,
+        status=CourseStatus.PUBLISHED,
+    )
+    c2 = Course(
+        id="c2",
+        title="AI 2",
+        slug="ai-2",
+        owner_id="inst_1",
+        price=1000000.0,
+        status=CourseStatus.PUBLISHED,
+    )
     mock_repo.get_specialization.return_value = (
         Specialization(id="s1", title="Spec 1", owner_id="inst_1"),
         [],
@@ -836,6 +871,131 @@ async def test_update_specialization_deduplicates_courses(
     mock_repo.update_specialization.assert_called_once()
     call_kwargs = mock_repo.update_specialization.call_args.kwargs
     assert call_kwargs["course_ids"] == ["c1", "c2"]
+    assert call_kwargs["partner_name"] == "Hệ thống LMS"
+
+
+@pytest.mark.asyncio
+@patch("src.modules.catalog.application.course_usecase.async_session_scope")
+async def test_create_specialization_rejects_draft_course(
+    mock_scope, catalog_usecase, mock_repo, mock_session
+):
+    mock_ctx = AsyncMock()
+    mock_ctx.__aenter__.return_value = mock_session
+    mock_scope.return_value = mock_ctx
+
+    instructor = CurrentUser(
+        id="inst_1",
+        email="inst1@coursera.ai",
+        full_name="Instructor 1",
+        role="INSTRUCTOR",
+    )
+    draft_course = Course(
+        id="c_draft",
+        title="Draft Course",
+        slug="draft",
+        owner_id="inst_1",
+        price=500000.0,
+        status=CourseStatus.DRAFT,
+    )
+    mock_repo.get_course_detail.return_value = draft_course
+
+    with pytest.raises(ValueError, match="chưa được xuất bản"):
+        await catalog_usecase.create_specialization(
+            title="Draft Track",
+            slug="draft-track",
+            description="",
+            partner_name="",
+            partner_logo_url="",
+            course_ids=["c_draft"],
+            current_user=instructor,
+        )
+
+
+@pytest.mark.asyncio
+async def test_create_specialization_validates_field_lengths(catalog_usecase):
+    instructor = CurrentUser(
+        id="inst_1",
+        email="inst1@coursera.ai",
+        full_name="Instructor 1",
+        role="INSTRUCTOR",
+    )
+    with pytest.raises(ValueError, match="255"):
+        await catalog_usecase.create_specialization(
+            title="A" * 256,
+            slug="",
+            description="",
+            partner_name="",
+            partner_logo_url="",
+            course_ids=["c1"],
+            current_user=instructor,
+        )
+    with pytest.raises(ValueError, match="128"):
+        await catalog_usecase.create_specialization(
+            title="Valid Title",
+            slug="",
+            description="",
+            partner_name="P" * 129,
+            partner_logo_url="",
+            course_ids=["c1"],
+            current_user=instructor,
+        )
+    with pytest.raises(ValueError, match="50"):
+        await catalog_usecase.create_specialization(
+            title="Valid Title",
+            slug="s" * 51,
+            description="",
+            partner_name="",
+            partner_logo_url="",
+            course_ids=["c1"],
+            current_user=instructor,
+        )
+    with pytest.raises(ValueError, match="512"):
+        await catalog_usecase.create_specialization(
+            title="Valid Title",
+            slug="",
+            description="",
+            partner_name="",
+            partner_logo_url="https://example.com/" + "a" * 500,
+            course_ids=["c1"],
+            current_user=instructor,
+        )
+
+
+def test_specialization_half_up_rounding_and_slug():
+    from src.modules.catalog.infrastructure.models import SpecializationModel
+    from src.modules.catalog.infrastructure.repository import (
+        _model_to_domain_specialization,
+    )
+
+    model = SpecializationModel(
+        id="spec-econ-bundle",
+        title="Econ Bundle",
+        description="",
+        partner_name="NEU",
+        partner_logo_url="",
+        course_ids=["c1", "c2"],
+        owner_id="inst_1",
+    )
+    c1 = Course(
+        id="c1",
+        title="Micro",
+        slug="micro",
+        price=790000.0,
+        status=CourseStatus.PUBLISHED,
+    )
+    c2 = Course(
+        id="c2",
+        title="Python",
+        slug="python",
+        price=1190000.0,
+        status=CourseStatus.PUBLISHED,
+    )
+    spec = _model_to_domain_specialization(model, [c1, c2])
+    # 1,980,000 * 0.75 = 1,485,000 -> 148.5 -> ROUND_HALF_UP -> 149 * 10,000 = 1,490,000
+    assert spec.total_individual_price == 1980000.0
+    assert spec.discount_percent == 25
+    assert spec.bundle_price == 1490000.0
+    assert spec.slug == "econ-bundle"
 
 
 @pytest.mark.asyncio

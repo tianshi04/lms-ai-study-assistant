@@ -64,7 +64,7 @@ class ICatalogRepository(ABC):
 
     @abstractmethod
     async def get_specialization(
-        self, specialization_id: str
+        self, specialization_id: str, published_only: bool = True
     ) -> tuple[Specialization | None, list[Course]]:
         pass
 

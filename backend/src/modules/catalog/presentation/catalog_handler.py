@@ -234,6 +234,7 @@ def _to_pb_specialization(
     return pb.Specialization(
         id=spec.id,
         title=spec.title,
+        slug=getattr(spec, "slug", "") or "",
         description=spec.description,
         partner_name=spec.partner_name,
         partner_logo_url=spec.partner_logo_url,

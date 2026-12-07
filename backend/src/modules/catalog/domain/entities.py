@@ -322,9 +322,11 @@ class Specialization(Entity):
         owner_id: str = "",
         organization_id: str = "partner_community",
         issuer_partner_id: str = "",
+        slug: str = "",
     ) -> None:
         super().__init__(id=id)
         self.title = title
+        self.slug = slug or (id.removeprefix("spec-") if id.startswith("spec-") else id)
         self.description = description
         self.partner_name = partner_name
         self.partner_logo_url = partner_logo_url

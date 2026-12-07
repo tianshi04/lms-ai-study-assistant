@@ -787,7 +787,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
             <div className="mb-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide mb-3">
                 <Award className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                <span>{"Chương trình Chuyên ngành (Specialization)"}</span>
+                <span>{"Chương trình Chuyên ngành"}</span>
               </div>
               <h2
                 id="specialization-showcase-heading"

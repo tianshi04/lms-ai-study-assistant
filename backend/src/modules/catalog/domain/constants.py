@@ -36,8 +36,15 @@ CATEGORY_LABEL_MAP: dict[str, str] = {
     "cat-lvl-adv": "Nâng cao",
 }
 
-# Specialization Bundle defaults
+# Specialization Bundle defaults & validation limits
 DEFAULT_SPECIALIZATION_DISCOUNT_PERCENT: int = 25
+MIN_SPECIALIZATION_BUNDLE_COURSES: int = 2
+SPECIALIZATION_PRICE_ROUNDING_UNIT: int = 10000
+DEFAULT_SPECIALIZATION_PARTNER_NAME: str = "Hệ thống LMS"
+MAX_SPECIALIZATION_TITLE_LENGTH: int = 255
+MAX_SPECIALIZATION_PARTNER_NAME_LENGTH: int = 128
+MAX_SPECIALIZATION_LOGO_URL_LENGTH: int = 512
+MAX_SPECIALIZATION_SLUG_LENGTH: int = 50
 
 # Public S3 Storage Asset Folders & Prefixes (bypass JWT auth)
 PUBLIC_ASSET_FOLDERS: set[str] = {"thumbnails", "banners", "avatars"}
