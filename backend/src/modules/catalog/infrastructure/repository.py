@@ -127,7 +127,6 @@ def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
                 language=getattr(i_model, "language", ""),
                 rubric_criteria_json=getattr(i_model, "rubric_criteria_json", ""),
                 quiz_matrix_id=getattr(i_model, "quiz_matrix_id", ""),
-                auto_transcribe=getattr(i_model, "auto_transcribe", False),
                 essay_grading_mode=getattr(i_model, "essay_grading_mode", "PEER_REVIEW")
                 or "PEER_REVIEW",
                 required_peer_reviews=getattr(i_model, "required_peer_reviews", 3) or 3,
@@ -1269,7 +1268,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         video_url: str,
         reading_markdown: str,
         vtt_subtitle_url: str = "",
-        auto_transcribe: bool = False,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -1335,7 +1333,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             estimated_minutes=estimated_minutes or 10,
             video_url=video_url or "",
             vtt_subtitle_url=vtt_subtitle_url or "",
-            auto_transcribe=auto_transcribe,
             reading_markdown=reading_markdown or "",
             starter_code=starter_code or "",
             test_cases_json=test_cases_json or "",
@@ -1400,7 +1397,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             estimated_minutes=estimated_minutes or 10,
             video_url=video_url or "",
             vtt_subtitle_url=vtt_subtitle_url or "",
-            auto_transcribe=auto_transcribe,
             interactive_transcripts=[],
             in_video_quizzes=in_video_quizzes or [],
             reading_markdown=reading_markdown or "",
@@ -1759,7 +1755,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         video_url: str,
         reading_markdown: str,
         vtt_subtitle_url: str | None = None,
-        auto_transcribe: bool | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -1799,8 +1794,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         item.video_url = video_url
         if vtt_subtitle_url is not None:
             item.vtt_subtitle_url = vtt_subtitle_url
-        if auto_transcribe is not None:
-            item.auto_transcribe = auto_transcribe
         item.reading_markdown = reading_markdown
         item.starter_code = starter_code
         item.test_cases_json = test_cases_json

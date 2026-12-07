@@ -126,7 +126,6 @@ class ScormUseCase:
                             "videoUrl": item.video_url,
                             "readingMarkdown": item.reading_markdown,
                             "vttSubtitleUrl": item.vtt_subtitle_url,
-                            "autoTranscribe": item.auto_transcribe,
                             "starterCode": item.starter_code,
                             "testCasesJson": item.test_cases_json,
                             "language": item.language,
@@ -423,9 +422,6 @@ class ScormUseCase:
                                     ),
                                     vtt_subtitle_url=item_dict.get(
                                         "vttSubtitleUrl", ""
-                                    ),
-                                    auto_transcribe=item_dict.get(
-                                        "autoTranscribe", False
                                     ),
                                     in_video_quizzes=item_dict.get(
                                         "inVideoQuizzes", []

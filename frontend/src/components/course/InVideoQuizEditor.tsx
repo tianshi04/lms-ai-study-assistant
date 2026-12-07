@@ -25,11 +25,48 @@ interface InVideoQuizEditorProps {
   onChange: (quizzes: InVideoQuizItem[]) => void;
 }
 
+const formatSeconds = (sec: number): string => {
+  const safe = Math.max(0, Math.floor(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
+
+const parseTimestampToSeconds = (raw: string): number | null => {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.includes(":")) {
+    const parts = trimmed.split(":");
+    if (parts.length !== 2 && parts.length !== 3) return null;
+    if (parts.some((p) => !/^\d+$/.test(p))) return null;
+
+    if (parts.length === 2) {
+      const minutes = Number(parts[0]);
+      const seconds = Number(parts[1]);
+      if (seconds >= 60) return null;
+      return minutes * 60 + seconds;
+    }
+
+    const hours = Number(parts[0]);
+    const minutes = Number(parts[1]);
+    const seconds = Number(parts[2]);
+    if (minutes >= 60 || seconds >= 60) return null;
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+
+  if (/^\d+$/.test(trimmed)) {
+    return Number(trimmed);
+  }
+  return null;
+};
+
 export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEditorProps) {
   const videoRef = useRef<UniversalVideoRef | HTMLVideoElement | any>(null);
   const toast = useToast();
 
   const [timestampSeconds, setTimestampSeconds] = useState<number>(0);
+  const [timestampInput, setTimestampInput] = useState<string>("00:00");
   const [question, setQuestion] = useState<string>("");
   const [optionsList, setOptionsList] = useState<string[]>(["", ""]);
   const [correctOptionIndex, setCorrectOptionIndex] = useState<number>(0);
@@ -59,7 +96,8 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     }
     if (currentSec < 0) currentSec = 0;
     setTimestampSeconds(currentSec);
-    toast.info(`Đã chọn mốc thời gian ${currentSec}s từ Video.`);
+    setTimestampInput(formatSeconds(currentSec));
+    toast.info(`Đã chọn mốc thời gian ${formatSeconds(currentSec)} từ Video.`);
   };
 
   const handleAddOption = () => {
@@ -91,6 +129,14 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
   const handleAddOrUpdateQuiz = (e: React.FormEvent) => {
     e.preventDefault();
 
+    const parsedSeconds = parseTimestampToSeconds(timestampInput);
+    if (parsedSeconds === null || parsedSeconds < 0) {
+      toast.error(
+        "Mốc thời gian không hợp lệ. Vui lòng nhập theo định dạng phút:giây (VD: 01:30).",
+      );
+      return;
+    }
+
     if (!question.trim()) {
       toast.error("Vui lòng nhập nội dung câu hỏi.");
       return;
@@ -105,7 +151,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     const finalCorrectIndex = correctOptionIndex < trimmedOptions.length ? correctOptionIndex : 0;
 
     const newQuiz: InVideoQuizItem = {
-      timestampSeconds: Math.max(0, timestampSeconds),
+      timestampSeconds: parsedSeconds,
       question: question.trim(),
       options: trimmedOptions,
       correctOptionIndex: finalCorrectIndex,
@@ -118,7 +164,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
       toast.success("Đã cập nhật câu hỏi dừng video!");
     } else {
       updatedList.push(newQuiz);
-      toast.success(`Đã chèn câu hỏi dừng tại giây thứ ${timestampSeconds}s!`);
+      toast.success(`Đã chèn câu hỏi dừng tại mốc ${formatSeconds(parsedSeconds)}!`);
     }
 
     // Sort quizzes by timestampSeconds
@@ -142,6 +188,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     if (!q) return;
 
     setTimestampSeconds(q.timestampSeconds);
+    setTimestampInput(formatSeconds(q.timestampSeconds));
     setQuestion(q.question);
     setOptionsList(q.options.length >= 2 ? [...q.options] : ["", ""]);
     setCorrectOptionIndex(q.correctOptionIndex);
@@ -157,12 +204,6 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     const updated = quizzes.filter((_, i) => i !== index);
     onChange(updated);
     toast.success("Đã xóa câu hỏi dừng video.");
-  };
-
-  const formatSeconds = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
   return (
@@ -200,7 +241,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               className="bg-primary/10 text-primary border-primary/20 text-xs font-bold hover:bg-primary/20"
             >
               <Clock className="w-4 h-4" aria-hidden="true" />
-              <span>Lấy mốc giây hiện tại từ Video</span>
+              <span>Lấy mốc thời gian hiện tại từ Video</span>
             </Button>
           </div>
         </div>
@@ -236,26 +277,38 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-1">
             <label
-              htmlFor="timestampSeconds"
+              htmlFor="timestampInput"
               className="block text-[11px] font-bold text-muted-foreground mb-1"
             >
-              Mốc thời gian (Giây)
+              Mốc thời gian (mm:ss)
             </label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="timestampSeconds"
-                type="number"
-                min={0}
-                value={timestampSeconds}
-                onChange={(e) => setTimestampSeconds(parseInt(e.target.value) || 0)}
-                aria-label="Mốc thời gian (Giây)"
-                className="font-mono font-bold"
-                required
-              />
-              <span className="text-xs font-mono font-semibold text-muted-foreground shrink-0">
-                ({formatSeconds(timestampSeconds)})
-              </span>
-            </div>
+            <Input
+              id="timestampInput"
+              type="text"
+              inputMode="numeric"
+              value={timestampInput}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^\d:]/g, "");
+                setTimestampInput(raw);
+                const parsed = parseTimestampToSeconds(raw);
+                if (parsed !== null) {
+                  setTimestampSeconds(parsed);
+                }
+              }}
+              onBlur={() => {
+                const parsed = parseTimestampToSeconds(timestampInput);
+                if (parsed !== null) {
+                  setTimestampSeconds(parsed);
+                  setTimestampInput(formatSeconds(parsed));
+                } else {
+                  setTimestampInput(formatSeconds(timestampSeconds));
+                }
+              }}
+              placeholder="00:00"
+              aria-label="Mốc thời gian theo định dạng phút:giây"
+              className="font-mono font-bold"
+              required
+            />
           </div>
 
           <div className="col-span-2">
