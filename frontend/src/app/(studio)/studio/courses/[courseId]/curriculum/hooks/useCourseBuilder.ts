@@ -22,7 +22,6 @@ export interface LearningItemPayload {
   estimatedMinutes: number;
   videoUrl?: string;
   vttSubtitleUrl?: string;
-  autoTranscribe?: boolean;
   inVideoQuizzes?: InVideoQuizItem[];
   readingMarkdown?: string;
   starterCode?: string;
@@ -267,7 +266,6 @@ export function useCourseBuilder(courseId: string) {
         estimatedMinutes: payload.estimatedMinutes,
         videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : "",
         vttSubtitleUrl: payload.type === ItemType.VIDEO ? payload.vttSubtitleUrl : "",
-        autoTranscribe: payload.type === ItemType.VIDEO ? payload.autoTranscribe : false,
         inVideoQuizzes:
           payload.type === ItemType.VIDEO
             ? payload.inVideoQuizzes?.map((q) => ({
@@ -353,7 +351,6 @@ export function useCourseBuilder(courseId: string) {
         estimatedMinutes: payload.estimatedMinutes,
         videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : undefined,
         vttSubtitleUrl: payload.type === ItemType.VIDEO ? payload.vttSubtitleUrl : undefined,
-        autoTranscribe: payload.type === ItemType.VIDEO ? payload.autoTranscribe : undefined,
         readingMarkdown:
           payload.type === ItemType.READING ||
           payload.type === ItemType.AUTO_GRADED_LAB ||

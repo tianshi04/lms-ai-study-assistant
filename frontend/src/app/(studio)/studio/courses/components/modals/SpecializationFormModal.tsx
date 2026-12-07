@@ -16,7 +16,7 @@ import {
   useCreateSpecializationMutation,
   useUpdateSpecializationMutation,
 } from "@/lib/queries/useCatalogQueries";
-import type { Specialization, Course } from "@/gen/catalog/v1/catalog_pb";
+import { CourseStatus, type Specialization, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { Layers, ArrowUp, ArrowDown, ShieldCheck, BookOpen, Sparkles, Info, X } from "lucide-react";
 
 interface SpecializationFormModalProps {
@@ -192,12 +192,10 @@ export function SpecializationFormModal({
             </div>
             <div>
               <Dialog.Title>
-                {isEdit ? "Chỉnh sửa Chuyên ngành" : "Tạo Chuyên ngành mới (Specialization)"}
+                {isEdit ? "Chỉnh sửa Chuyên ngành" : "Tạo Chuyên ngành mới"}
               </Dialog.Title>
               <Dialog.Description className="mt-1">
-                {
-                  "Gom nhóm các khóa học thành lộ trình học tập bài bản, áp dụng ưu đãi trọn gói chuẩn Nền tảng."
-                }
+                {"Gom nhóm các khóa học thành lộ trình học tập với ưu đãi trọn gói."}
               </Dialog.Description>
             </div>
           </div>
@@ -215,9 +213,10 @@ export function SpecializationFormModal({
               </label>
               <Input
                 id="spec-title"
-                placeholder="VD: Deep Learning & MLOps Specialization"
+                placeholder="VD: Chuyên ngành Học sâu & MLOps"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                maxLength={255}
                 required
               />
             </div>
@@ -235,6 +234,7 @@ export function SpecializationFormModal({
                   placeholder="VD: DeepLearning.AI, Stanford University"
                   value={partnerName}
                   onChange={(e) => setPartnerName(e.target.value)}
+                  maxLength={128}
                 />
               </div>
 
@@ -273,7 +273,7 @@ export function SpecializationFormModal({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-bold text-foreground">
-                    {"Chính sách giá & Chiết khấu trọn gói Nền tảng (Quy tắc sàn)"}
+                    {"Ưu đãi trọn gói Chuyên ngành"}
                   </h4>
                   <Badge variant="success" className="px-2 py-0.5 text-xs font-bold">
                     {"Giảm 25% tự động"}
@@ -281,7 +281,7 @@ export function SpecializationFormModal({
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {
-                    "Theo chính sách thương mại của Nền tảng (Chuẩn Coursera), mọi gói Chuyên ngành gom từ 2 môn trở lên sẽ tự động áp dụng ưu đãi cố định 25%. Giảng viên tập trung thiết kế lộ trình đào tạo, hệ thống tự động khóa giá sàn để bảo vệ uy tín và quyền lợi chung."
+                    "Chuyên ngành gồm từ 2 khóa học trở lên sẽ tự động áp dụng mức giảm cố định 25% trên tổng giá lẻ."
                   }
                 </p>
 
@@ -315,7 +315,7 @@ export function SpecializationFormModal({
 
                   {pricing.hasCombo && pricing.savings > 0 && (
                     <span className="text-xs font-semibold text-success bg-success/10 px-2.5 py-1 rounded-full border border-success/20">
-                      {`Học viên tiết kiệm: ${pricing.savings.toLocaleString("vi-VN")} đ (-25%)`}
+                      {`Học viên tiết kiệm: ${pricing.savings.toLocaleString("vi-VN")} đ`}
                     </span>
                   )}
                 </div>
@@ -435,24 +435,36 @@ export function SpecializationFormModal({
                 <div className="max-h-48 overflow-y-auto space-y-1.5 border border-border rounded-xl p-2 bg-muted/10">
                   {courses.map((course) => {
                     const isSelected = selectedCourseIds.includes(course.id);
+                    const isPublished = course.status === CourseStatus.PUBLISHED;
+                    const isDisabled = !isPublished && !isSelected;
                     return (
                       <label
                         key={course.id}
                         htmlFor={`course-pick-${course.id}`}
-                        className={`flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors ${
-                          isSelected
-                            ? "bg-primary/10 border border-primary/20 text-foreground"
-                            : "hover:bg-muted/60 text-muted-foreground hover:text-foreground"
+                        className={`flex items-center justify-between p-2.5 rounded-lg transition-colors ${
+                          isDisabled
+                            ? "opacity-60 cursor-not-allowed text-muted-foreground"
+                            : isSelected
+                              ? "cursor-pointer bg-primary/10 border border-primary/20 text-foreground"
+                              : "cursor-pointer hover:bg-muted/60 text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0 pr-2">
                           <Checkbox
                             id={`course-pick-${course.id}`}
                             checked={isSelected}
-                            onCheckedChange={() => toggleCourseSelection(course.id)}
+                            disabled={isDisabled}
+                            onCheckedChange={() => {
+                              if (!isDisabled) toggleCourseSelection(course.id);
+                            }}
                             aria-label={`Chọn khóa học ${course.title}`}
                           />
                           <span className="text-sm font-medium truncate">{course.title}</span>
+                          {!isPublished && (
+                            <Badge variant="muted" className="text-[11px] px-1.5 py-0 shrink-0">
+                              {"Chưa xuất bản"}
+                            </Badge>
+                          )}
                         </div>
                         <span className="text-xs font-semibold shrink-0">
                           {course.price > 0

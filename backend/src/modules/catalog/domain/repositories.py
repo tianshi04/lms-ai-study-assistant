@@ -64,7 +64,7 @@ class ICatalogRepository(ABC):
 
     @abstractmethod
     async def get_specialization(
-        self, specialization_id: str
+        self, specialization_id: str, published_only: bool = True
     ) -> tuple[Specialization | None, list[Course]]:
         pass
 
@@ -279,7 +279,6 @@ class ICatalogRepository(ABC):
         video_url: str,
         reading_markdown: str,
         vtt_subtitle_url: str = "",
-        auto_transcribe: bool = False,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -305,7 +304,6 @@ class ICatalogRepository(ABC):
         video_url: str,
         reading_markdown: str,
         vtt_subtitle_url: str | None = None,
-        auto_transcribe: bool | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",

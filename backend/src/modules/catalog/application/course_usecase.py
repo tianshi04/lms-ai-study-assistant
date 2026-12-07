@@ -13,7 +13,12 @@ from src.modules.catalog.domain import (
 )
 from src.modules.catalog.domain.constants import (
     DEFAULT_RECOMMENDED_COURSES_COUNT,
+    DEFAULT_SPECIALIZATION_PARTNER_NAME,
     MAX_FOUNDATIONAL_COURSES_COUNT,
+    MAX_SPECIALIZATION_LOGO_URL_LENGTH,
+    MAX_SPECIALIZATION_PARTNER_NAME_LENGTH,
+    MAX_SPECIALIZATION_SLUG_LENGTH,
+    MAX_SPECIALIZATION_TITLE_LENGTH,
 )
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
@@ -199,6 +204,33 @@ class CourseUseCase:
             repo = self.repo_factory(session)
             return await repo.get_specialization_for_course(course_id)
 
+    @staticmethod
+    def _validate_specialization_fields(
+        title: str,
+        partner_name: str,
+        partner_logo_url: str,
+        slug: str = "",
+    ) -> None:
+        clean_title = (title or "").strip()
+        if not clean_title:
+            raise ValueError("Tên Chuyên ngành không được để trống.")
+        if len(clean_title) > MAX_SPECIALIZATION_TITLE_LENGTH:
+            raise ValueError(
+                f"Tên Chuyên ngành không được vượt quá {MAX_SPECIALIZATION_TITLE_LENGTH} ký tự."
+            )
+        if len((partner_name or "").strip()) > MAX_SPECIALIZATION_PARTNER_NAME_LENGTH:
+            raise ValueError(
+                f"Tên tổ chức / đối tác không được vượt quá {MAX_SPECIALIZATION_PARTNER_NAME_LENGTH} ký tự."
+            )
+        if len((partner_logo_url or "").strip()) > MAX_SPECIALIZATION_LOGO_URL_LENGTH:
+            raise ValueError(
+                f"Đường dẫn logo đối tác không được vượt quá {MAX_SPECIALIZATION_LOGO_URL_LENGTH} ký tự."
+            )
+        if len((slug or "").strip()) > MAX_SPECIALIZATION_SLUG_LENGTH:
+            raise ValueError(
+                f"Đường dẫn tĩnh (slug) Chuyên ngành không được vượt quá {MAX_SPECIALIZATION_SLUG_LENGTH} ký tự."
+            )
+
     async def create_specialization(
         self,
         title: str,
@@ -210,8 +242,12 @@ class CourseUseCase:
         organization_id: str = "partner_community",
         current_user: CurrentUser | None = None,
     ) -> Specialization:
-        if not title or not title.strip():
-            raise ValueError("Tên Chuyên ngành không được để trống.")
+        self._validate_specialization_fields(
+            title=title,
+            partner_name=partner_name,
+            partner_logo_url=partner_logo_url,
+            slug=slug,
+        )
         course_ids = list(dict.fromkeys(course_ids or []))
         if not course_ids or len(course_ids) < 1:
             raise ValueError("Chuyên ngành phải bao gồm ít nhất 1 khóa học.")
@@ -250,11 +286,16 @@ class CourseUseCase:
                     raise PermissionError(
                         f"Bạn không có quyền quản lý khóa học '{course.title}'."
                     )
+                if course.status != CourseStatus.PUBLISHED:
+                    raise ValueError(
+                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Chuyên ngành."
+                    )
 
             return await repo.create_specialization(
                 title=title.strip(),
                 description=description.strip(),
-                partner_name=partner_name.strip() or "Hệ thống LMS",
+                partner_name=partner_name.strip()
+                or DEFAULT_SPECIALIZATION_PARTNER_NAME,
                 partner_logo_url=partner_logo_url.strip(),
                 course_ids=course_ids,
                 owner_id=owner_id,
@@ -292,15 +333,20 @@ class CourseUseCase:
         owner_id = current_user.id if current_user else ""
         if not owner_id:
             raise PermissionError("Yêu cầu xác thực tài khoản giảng viên.")
-        if not title or not title.strip():
-            raise ValueError("Tên Chuyên ngành không được để trống.")
+        self._validate_specialization_fields(
+            title=title,
+            partner_name=partner_name,
+            partner_logo_url=partner_logo_url,
+        )
         course_ids = list(dict.fromkeys(course_ids or []))
         if not course_ids or len(course_ids) < 1:
             raise ValueError("Chuyên ngành phải bao gồm ít nhất 1 khóa học.")
 
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            existing_spec, _ = await repo.get_specialization(specialization_id)
+            existing_spec, _ = await repo.get_specialization(
+                specialization_id, published_only=False
+            )
             if not existing_spec:
                 raise ValueError("Không tìm thấy Chuyên ngành cần cập nhật.")
             if (
@@ -321,12 +367,17 @@ class CourseUseCase:
                     raise PermissionError(
                         f"Bạn không có quyền quản lý khóa học '{course.title}'."
                     )
+                if course.status != CourseStatus.PUBLISHED:
+                    raise ValueError(
+                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Chuyên ngành."
+                    )
 
             updated = await repo.update_specialization(
                 specialization_id=specialization_id,
                 title=title.strip(),
                 description=description.strip(),
-                partner_name=partner_name.strip(),
+                partner_name=partner_name.strip()
+                or DEFAULT_SPECIALIZATION_PARTNER_NAME,
                 partner_logo_url=partner_logo_url.strip(),
                 course_ids=course_ids,
             )
@@ -344,7 +395,9 @@ class CourseUseCase:
             raise PermissionError("Yêu cầu xác thực tài khoản giảng viên.")
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            existing_spec, _ = await repo.get_specialization(specialization_id)
+            existing_spec, _ = await repo.get_specialization(
+                specialization_id, published_only=False
+            )
             if not existing_spec:
                 return False
             if (

@@ -6,7 +6,6 @@ import { type QuestionBank } from "@/gen/assessment/v1/assessment_pb";
 import { Dialog } from "@/components/ui/Dialog";
 
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { RadioGroup, RadioItem } from "@/components/ui/RadioGroup";
 import { Textarea } from "@/components/ui/Textarea";
@@ -117,7 +116,6 @@ export function LearningItemFormModal({
   // Video fields
   const [videoUrl, setVideoUrl] = useState(initialData?.videoUrl || "");
   const [vttSubtitleUrl, setVttSubtitleUrl] = useState(initialData?.vttSubtitleUrl || "");
-  const [autoTranscribe, setAutoTranscribe] = useState(initialData?.autoTranscribe || false);
   const [inVideoQuizzes, setInVideoQuizzes] = useState<InVideoQuizItem[]>(
     initialData?.inVideoQuizzes || [],
   );
@@ -249,7 +247,6 @@ export function LearningItemFormModal({
       setItemMinutes(initialData.estimatedMinutes || 10);
       setVideoUrl(initialData.videoUrl || "");
       setVttSubtitleUrl(initialData.vttSubtitleUrl || "");
-      setAutoTranscribe(initialData.autoTranscribe || false);
       setInVideoQuizzes(initialData.inVideoQuizzes || []);
       setReadingMarkdown(initialData.readingMarkdown || "");
       setLabLanguage(initialData.language || "python");
@@ -384,7 +381,6 @@ export function LearningItemFormModal({
       estimatedMinutes: itemMinutes,
       videoUrl,
       vttSubtitleUrl,
-      autoTranscribe,
       inVideoQuizzes,
       readingMarkdown,
       starterCode: labStarterCode,
@@ -469,7 +465,56 @@ export function LearningItemFormModal({
                   onValueChange={(val) => setItemType(Number(val) as ItemType)}
                 >
                   <Select.Trigger className="w-full text-xs font-semibold">
-                    <Select.Value />
+                    <Select.Value>
+                      {(() => {
+                        switch (itemType) {
+                          case ItemType.VIDEO:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <VideoIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <span>Bài giảng Video</span>
+                              </span>
+                            );
+                          case ItemType.READING:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <span>Tài liệu Đọc</span>
+                              </span>
+                            );
+                          case ItemType.PRACTICE_QUIZ:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <HelpCircle className="w-3.5 h-3.5 text-warning shrink-0" />
+                                <span>Trắc nghiệm Luyện tập</span>
+                              </span>
+                            );
+                          case ItemType.GRADED_QUIZ:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <Award className="w-3.5 h-3.5 text-destructive shrink-0" />
+                                <span>Trắc nghiệm Tính điểm</span>
+                              </span>
+                            );
+                          case ItemType.AUTO_GRADED_LAB:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <Code className="w-3.5 h-3.5 text-success shrink-0" />
+                                <span>Thực hành Lập trình</span>
+                              </span>
+                            );
+                          case ItemType.PEER_REVIEW:
+                            return (
+                              <span className="inline-flex items-center gap-2">
+                                <Users className="w-3.5 h-3.5 text-accent shrink-0" />
+                                <span>Bài tập tự luận</span>
+                              </span>
+                            );
+                          default:
+                            return "Chọn loại học liệu";
+                        }
+                      })()}
+                    </Select.Value>
                   </Select.Trigger>
                   <Select.Content>
                     <Select.Item value={String(ItemType.VIDEO)}>
@@ -481,7 +526,7 @@ export function LearningItemFormModal({
                     <Select.Item value={String(ItemType.READING)}>
                       <div className="flex items-center gap-2">
                         <FileText className="w-3.5 h-3.5 text-primary" />
-                        <span>Tài liệu Đọc (Reading)</span>
+                        <span>Tài liệu Đọc</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.PRACTICE_QUIZ)}>
@@ -499,7 +544,7 @@ export function LearningItemFormModal({
                     <Select.Item value={String(ItemType.AUTO_GRADED_LAB)}>
                       <div className="flex items-center gap-2">
                         <Code className="w-3.5 h-3.5 text-success" />
-                        <span>Thực hành Lập trình (Lab)</span>
+                        <span>Thực hành Lập trình</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.PEER_REVIEW)}>
@@ -559,20 +604,6 @@ export function LearningItemFormModal({
                     placeholder="https://…"
                     compact={true}
                   />
-
-                  <div className="flex items-center space-x-2 pt-1">
-                    <Checkbox
-                      id="autoTranscribe"
-                      checked={autoTranscribe}
-                      onCheckedChange={(checked) => setAutoTranscribe(Boolean(checked))}
-                    />
-                    <label
-                      htmlFor="autoTranscribe"
-                      className="text-xs font-medium text-foreground cursor-pointer"
-                    >
-                      Tự động tạo phụ đề và bóc băng lời thoại bằng AI (Auto-transcribe)
-                    </label>
-                  </div>
                 </div>
 
                 {/* Right Column: In-Video Quiz Builder */}
@@ -616,7 +647,17 @@ export function LearningItemFormModal({
                       }}
                     >
                       <Select.Trigger className="w-full text-xs font-semibold">
-                        <Select.Value />
+                        <Select.Value>
+                          {labLanguage === "python"
+                            ? "Python 3.12"
+                            : labLanguage === "javascript"
+                              ? "JavaScript (Node.js)"
+                              : labLanguage === "typescript"
+                                ? "TypeScript"
+                                : labLanguage === "cpp"
+                                  ? "C++ (GCC)"
+                                  : labLanguage}
+                        </Select.Value>
                       </Select.Trigger>
                       <Select.Content>
                         <Select.Item value="python">Python 3.12</Select.Item>
@@ -948,7 +989,9 @@ export function LearningItemFormModal({
                             onValueChange={(val) => setRequiredPeerReviews(Number(val) || 3)}
                           >
                             <Select.Trigger className="w-full text-xs font-semibold h-10">
-                              <Select.Value />
+                              <Select.Value>
+                                {`${requiredPeerReviews} bài bạn học${requiredPeerReviews === 3 ? " (Mặc định)" : ""}`}
+                              </Select.Value>
                             </Select.Trigger>
                             <Select.Content>
                               {[1, 2, 3, 4, 5].map((cnt) => (
@@ -971,7 +1014,13 @@ export function LearningItemFormModal({
                             onValueChange={(val) => setColdStartHours(Number(val) || 48)}
                           >
                             <Select.Trigger className="w-full text-xs font-semibold h-10">
-                              <Select.Value />
+                              <Select.Value>
+                                {coldStartHours === 24
+                                  ? "24 giờ (1 ngày)"
+                                  : coldStartHours === 72
+                                    ? "72 giờ (3 ngày)"
+                                    : `${coldStartHours} giờ (2 ngày - Mặc định)`}
+                              </Select.Value>
                             </Select.Trigger>
                             <Select.Content>
                               <Select.Item value="24">24 giờ (1 ngày)</Select.Item>

@@ -229,9 +229,6 @@ class LearningItemModel(Base):
         JSON().with_variant(JSONB, "postgresql"), nullable=False, default=""
     )
     quiz_matrix_id: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    auto_transcribe: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
     essay_grading_mode: Mapped[str] = mapped_column(
         String(32), nullable=False, default="PEER_REVIEW", server_default="PEER_REVIEW"
     )

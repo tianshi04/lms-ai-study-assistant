@@ -57,7 +57,6 @@ message LearningItem {
   string language = 13;
   string rubric_criteria_json = 14;
   string quiz_matrix_id = 15;
-  bool auto_transcribe = 16;
   EssayGradingMode essay_grading_mode = 17;
   int32 required_peer_reviews = 18;
   int32 cold_start_hours = 19;
@@ -351,7 +350,6 @@ message CreateLearningItemRequest {
   string rubric_criteria_json = 12;
   string quiz_matrix_id = 13;
   string vtt_subtitle_url = 14;
-  bool auto_transcribe = 15;
   EssayGradingMode essay_grading_mode = 16;
   int32 required_peer_reviews = 17;
   int32 cold_start_hours = 18;
@@ -379,7 +377,6 @@ message UpdateLearningItemRequest {
   string rubric_criteria_json = 13;
   string quiz_matrix_id = 14;
   string vtt_subtitle_url = 15;
-  bool auto_transcribe = 16;
   EssayGradingMode essay_grading_mode = 17;
   int32 required_peer_reviews = 18;
   int32 cold_start_hours = 19;

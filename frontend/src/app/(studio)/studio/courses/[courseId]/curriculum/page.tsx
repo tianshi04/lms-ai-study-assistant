@@ -83,7 +83,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       estimatedMinutes: item.estimatedMinutes,
       videoUrl: item.videoUrl || "",
       vttSubtitleUrl: item.vttSubtitleUrl || "",
-      autoTranscribe: item.autoTranscribe || false,
       readingMarkdown: item.readingMarkdown || "",
       inVideoQuizzes: item.inVideoQuizzes
         ? item.inVideoQuizzes.map((q) => ({

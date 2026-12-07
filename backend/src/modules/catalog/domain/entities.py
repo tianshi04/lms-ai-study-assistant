@@ -104,7 +104,6 @@ class LearningItem(Entity):
         language: str = "",
         rubric_criteria_json: str = "",
         quiz_matrix_id: str = "",
-        auto_transcribe: bool = False,
         essay_grading_mode: str = "PEER_REVIEW",
         required_peer_reviews: int = 3,
         cold_start_hours: int = 48,
@@ -125,7 +124,6 @@ class LearningItem(Entity):
         self.language = language
         self.rubric_criteria_json = rubric_criteria_json
         self.quiz_matrix_id = quiz_matrix_id
-        self.auto_transcribe = auto_transcribe
         self.essay_grading_mode = essay_grading_mode
         self.required_peer_reviews = required_peer_reviews
         self.cold_start_hours = cold_start_hours
@@ -322,9 +320,11 @@ class Specialization(Entity):
         owner_id: str = "",
         organization_id: str = "partner_community",
         issuer_partner_id: str = "",
+        slug: str = "",
     ) -> None:
         super().__init__(id=id)
         self.title = title
+        self.slug = slug or (id.removeprefix("spec-") if id.startswith("spec-") else id)
         self.description = description
         self.partner_name = partner_name
         self.partner_logo_url = partner_logo_url
