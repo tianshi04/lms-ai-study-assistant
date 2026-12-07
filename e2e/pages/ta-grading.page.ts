@@ -14,15 +14,15 @@ export class TAGradingPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.heading = page.locator('h1:has-text("Quản Lý Chấm Điểm & Kháng Nghị Bài Tập")').first();
+    this.heading = page.locator('h1:has-text("Quản lý chấm điểm & kháng nghị bài tập")').first();
     this.allSubmissionsTab = page.locator('button:has-text("Tất cả bài nộp")');
-    this.pendingTab = page.locator('button:has-text("Chờ trợ giảng chấm")');
+    this.pendingTab = page.locator('button:has-text("Chờ chấm điểm")');
     this.appealedTab = page.locator('button:has-text("Có đơn kháng nghị")');
     this.gradedTab = page.locator('button:has-text("Đã hoàn thành")');
-    this.firstGradeButton = page.locator('button:has-text("Chấm điểm ngay"), button:has-text("Xem & Sửa điểm")').filter({ visible: true }).first();
-    this.gradeModalTitle = page.getByRole('heading', { name: /Chấm Điểm Bài Tập Tự Luận/i }).or(page.locator('text=Chấm Điểm Bài Tập Tự Luận')).first();
-    this.scoreInput = page.locator('input[type="number"]');
-    this.submitGradeButton = page.locator('button:has-text("Lưu & Xác Nhận Điểm Trợ Giảng")');
+    this.firstGradeButton = page.locator('button:has-text("Chấm điểm"), button:has-text("Sửa điểm"), button:has-text("Tiếp tục chấm")').filter({ visible: true }).first();
+    this.gradeModalTitle = page.getByRole('heading', { name: /Đề bài|Nội dung bài làm của học viên/i }).first();
+    this.scoreInput = page.locator('[role="dialog"] textarea, [role="dialog"] [role="slider"]').first();
+    this.submitGradeButton = page.locator('[role="dialog"] button:has-text("Chấm điểm")').last();
   }
 
   async goto() {
