@@ -80,7 +80,9 @@ export function CourseCatalogClient({
     data: infiniteData,
     isPending: loading,
     isFetching,
+    isPlaceholderData,
     isFetchingNextPage,
+    isFetchNextPageError,
     hasNextPage,
     fetchNextPage,
     error: queryError,
@@ -305,7 +307,7 @@ export function CourseCatalogClient({
       {/* Content Section: Course Cards Grid */}
       {loading && courses.length === 0 ? (
         <CourseGridSkeleton />
-      ) : error ? (
+      ) : error && courses.length === 0 ? (
         <div className="bg-error-container text-on-error-container border border-error/20 p-6 rounded-3xl text-center">
           <p className="font-bold">{error}</p>
           <p className="text-xs opacity-80 mt-2">
@@ -351,13 +353,29 @@ export function CourseCatalogClient({
               <CourseCard key={course.id} course={course} />
             ))}
           </div>
-          {hasNextPage ? (
+          {isFetchNextPageError ? (
+            <div className="mt-8 bg-error-container text-on-error-container border border-error/20 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-sm font-semibold">
+                {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
+              </p>
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
+                className="rounded-full px-5 font-bold shrink-0"
+              >
+                {"Thử lại"}
+              </Button>
+            </div>
+          ) : hasNextPage ? (
             <div className="mt-10 flex justify-center">
               <Button
                 type="button"
                 variant="outlined"
                 size="md"
-                disabled={isFetchingNextPage}
+                disabled={isFetchingNextPage || isPlaceholderData}
                 onClick={() => void fetchNextPage()}
                 className="rounded-full px-8 font-bold"
               >

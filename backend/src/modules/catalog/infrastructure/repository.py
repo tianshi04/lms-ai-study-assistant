@@ -424,7 +424,10 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         models = list(res.scalars().all())
         has_more = len(models) > limit
         page_models = models[:limit]
-        next_page_token = str(offset + limit) if has_more else ""
+        next_offset = offset + limit
+        next_page_token = (
+            str(next_offset) if (has_more and next_offset <= MAX_COURSE_OFFSET) else ""
+        )
         courses = [_model_to_domain_course(m) for m in page_models]
         return await self._hydrate_instructor_names(courses), next_page_token
 
