@@ -11,7 +11,10 @@ async def test_list_enrolled_courses():
     catalog_uc = CatalogUseCase()
     learning_uc = LearningUseCase()
 
-    # 1. Create a course to enroll in
+    from src.modules.catalog.domain import CourseStatus
+    from src.shared.auth import CurrentUser
+
+    # 1. Create and publish a course to enroll in
     test_slug = f"learning-test-course-{uuid.uuid4().hex[:8]}"
     course = await catalog_uc.create_course(
         title="Learning Test Course",
@@ -21,6 +24,14 @@ async def test_list_enrolled_courses():
         partner_logo_url="",
     )
     assert course is not None
+    admin_user = CurrentUser(id="admin-learning-test", role="USER_ROLE_ADMIN")
+    course = await catalog_uc.review_course(
+        course_id=course.id,
+        action="APPROVE",
+        rejection_reason="",
+        current_user=admin_user,
+    )
+    assert course.status == CourseStatus.PUBLISHED
 
     # 2. Mark progress to enroll (0% initially, but mark_item_complete adds progress)
     user_id = f"test_learner_01_{uuid.uuid4().hex[:8]}"
