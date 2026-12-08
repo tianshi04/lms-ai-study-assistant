@@ -1,7 +1,7 @@
 """add_timestamps_to_courses
 
 Revision ID: 53d6930868d4
-Revises: b9dabe813634
+Revises: e61221284cc7
 Create Date: 2026-12-09 01:04:53.585202
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "53d6930868d4"
-down_revision: str | Sequence[str] | None = "b9dabe813634"
+down_revision: str | Sequence[str] | None = "e61221284cc7"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
