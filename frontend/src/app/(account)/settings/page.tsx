@@ -26,7 +26,7 @@ function NotificationPreferencesPanel() {
   const { data: prefs, isLoading } = useNotificationPreferencesQuery();
   const updateMutation = useUpdateNotificationPreferencesMutation();
 
-  const [draft, setDraft] = useState<{
+  const [optimistic, setOptimistic] = useState<{
     enableInApp?: boolean;
     enableEmail?: boolean;
     enableAcademicReminders?: boolean;
@@ -44,19 +44,25 @@ function NotificationPreferencesPanel() {
   }
 
   const state = {
-    enableInApp: draft.enableInApp ?? prefs?.enableInApp ?? true,
-    enableEmail: draft.enableEmail ?? prefs?.enableEmail ?? true,
+    enableInApp: optimistic.enableInApp ?? prefs?.enableInApp ?? true,
+    enableEmail: optimistic.enableEmail ?? prefs?.enableEmail ?? true,
     enableAcademicReminders:
-      draft.enableAcademicReminders ?? prefs?.enableAcademicReminders ?? true,
-    enableCommunityReplies: draft.enableCommunityReplies ?? prefs?.enableCommunityReplies ?? true,
-    enableAnnouncements: draft.enableAnnouncements ?? prefs?.enableAnnouncements ?? true,
+      optimistic.enableAcademicReminders ?? prefs?.enableAcademicReminders ?? true,
+    enableCommunityReplies:
+      optimistic.enableCommunityReplies ?? prefs?.enableCommunityReplies ?? true,
+    enableAnnouncements: optimistic.enableAnnouncements ?? prefs?.enableAnnouncements ?? true,
   };
 
-  const handleSave = async () => {
+  const handleToggle = async (key: keyof typeof state, checked: boolean) => {
+    if (updateMutation.isPending) return;
+    const previousValue = state[key];
+    const nextState = { ...state, [key]: checked };
+    setOptimistic((prev) => ({ ...prev, [key]: checked }));
     try {
-      await updateMutation.mutateAsync(create(NotificationPreferencesSchema, state));
-      toast.success("Đã lưu tùy chọn thông báo thành công!");
+      await updateMutation.mutateAsync(create(NotificationPreferencesSchema, nextState));
+      toast.success("Đã lưu tùy chọn thông báo!");
     } catch (err: unknown) {
+      setOptimistic((prev) => ({ ...prev, [key]: previousValue }));
       toast.error(err instanceof Error ? err.message : "Không thể cập nhật tùy chọn thông báo.");
     }
   };
@@ -111,22 +117,11 @@ function NotificationPreferencesPanel() {
             </div>
             <Switch
               checked={state[row.key]}
-              onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, [row.key]: checked }))}
+              onCheckedChange={(checked) => handleToggle(row.key, checked)}
               aria-label={row.label}
             />
           </div>
         ))}
-      </div>
-
-      <div className="flex justify-end pt-2">
-        <Button
-          type="button"
-          variant="filled"
-          disabled={updateMutation.isPending}
-          onClick={handleSave}
-        >
-          {updateMutation.isPending ? "Đang lưu…" : "Lưu tùy chọn thông báo"}
-        </Button>
       </div>
     </Surface>
   );
