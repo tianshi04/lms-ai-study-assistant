@@ -3,9 +3,9 @@
 import { use, useState, Suspense } from "react";
 import { BookOpen, Check, Save, Users } from "lucide-react";
 import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
-import { useCourseDetailQuery } from "@/lib/query_hooks";
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
+import { invalidateCourseCatalogCaches, useCourseDetailQuery } from "@/lib/query_hooks";
 import { CourseCollaboratorsModal } from "@/components/course/CourseCollaboratorsModal";
 import { FoundationalCoursePickerModal } from "@/app/(studio)/studio/courses/components/modals/FoundationalCoursePickerModal";
 import { Surface } from "@/components/ui/Surface";
@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/Toast";
 
 function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () => void }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState(course.title || "");
   const [description, setDescription] = useState(course.description || "");
   const [partnerName, setPartnerName] = useState(course.partnerName || "");
@@ -50,7 +51,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
         financialAidEnabled,
         foundationalCourseIds: foundationalIds,
       });
-      await revalidateCoursesCache(course.id);
+      await invalidateCourseCatalogCaches(queryClient, course.id);
       toast.success("Đã cập nhật cài đặt khóa học thành công!");
       onSaved();
     } catch (err: unknown) {

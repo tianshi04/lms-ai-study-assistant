@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
-import { revalidateCourseCacheAction } from "@/app/actions/cache";
+import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import {
   CatalogService,
   CourseStatus,
@@ -60,10 +61,10 @@ export function useCourseBuilder(courseId: string) {
     title: string;
   } | null>(null);
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const fetchCourseDetail = useCallback(async () => {
     try {
-      revalidateCourseCacheAction(courseId).catch(() => {});
       const client = getRpcClient(CatalogService);
       const res = await client.getCourseDetail({ idOrSlug: courseId });
       if (res.course) {
@@ -82,6 +83,11 @@ export function useCourseBuilder(courseId: string) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId]);
+
+  const refreshAfterMutation = useCallback(async () => {
+    await invalidateCourseCatalogCaches(queryClient, courseId);
+    await fetchCourseDetail();
+  }, [queryClient, courseId, fetchCourseDetail]);
 
   useEffect(() => {
     let ignore = false;
@@ -121,12 +127,12 @@ export function useCourseBuilder(courseId: string) {
     if (!course) return;
     setSubmittingLaunch(true);
     try {
-      revalidateCourseCacheAction(course.id).catch(() => {});
       const client = getRpcClient(CatalogService);
       const res = await client.submitCourseForLaunch({ courseId: course.id });
       if (res.course) {
         setCourse(res.course);
       }
+      await invalidateCourseCatalogCaches(queryClient, course.id);
       toast.success(
         "Đã gửi yêu cầu phê duyệt khóa học thành công! Trạng thái hiện tại: PENDING_REVIEW.",
       );
@@ -149,7 +155,7 @@ export function useCourseBuilder(courseId: string) {
         summary,
       });
       toast.success("Đã thêm Tuần học mới vào khóa học thành công!");
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Thêm Tuần học thất bại.";
@@ -172,7 +178,7 @@ export function useCourseBuilder(courseId: string) {
         summary,
       });
       toast.success("Đã cập nhật thông tin Tuần học thành công!");
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Cập nhật Tuần học thất bại.";
@@ -209,7 +215,7 @@ export function useCourseBuilder(courseId: string) {
         estimatedMinutes,
       });
       toast.success(`Đã thêm Bài học "${title}" thành công!`);
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Thêm Bài học thất bại.";
@@ -232,7 +238,7 @@ export function useCourseBuilder(courseId: string) {
         estimatedMinutes,
       });
       toast.success("Đã cập nhật Bài học thành công!");
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Cập nhật Bài học thất bại.";
@@ -327,7 +333,7 @@ export function useCourseBuilder(courseId: string) {
       }
 
       toast.success(`Đã thêm Học liệu "${payload.title}" vào bài học thành công!`);
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Thêm Học liệu thất bại.";
@@ -414,7 +420,7 @@ export function useCourseBuilder(courseId: string) {
       }
 
       toast.success("Đã cập nhật nội dung Học liệu thành công!");
-      await fetchCourseDetail();
+      await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Cập nhật Học liệu thất bại.";
@@ -450,7 +456,7 @@ export function useCourseBuilder(courseId: string) {
         await client.deleteLearningItem({ id, courseId });
         toast.success(`Đã xóa Học liệu "${title}" thành công!`);
       }
-      await fetchCourseDetail();
+      await refreshAfterMutation();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Xóa thất bại.";
       toast.error(msg);
@@ -477,6 +483,7 @@ export function useCourseBuilder(courseId: string) {
         courseId,
         orderedWeekModuleIds: weeks.map((w) => w.id),
       });
+      await invalidateCourseCatalogCaches(queryClient, courseId);
       toast.success("Đã cập nhật vị trí Tuần học thành công!");
     } catch (err: unknown) {
       console.error("Failed to save week order:", err);
@@ -506,6 +513,7 @@ export function useCourseBuilder(courseId: string) {
         weekModuleId: weekId,
         orderedLessonIds: lessons.map((l) => l.id),
       });
+      await invalidateCourseCatalogCaches(queryClient, courseId);
       toast.success("Đã cập nhật thứ tự Bài học thành công!");
     } catch (err: unknown) {
       console.error("Failed to save lesson order:", err);
@@ -555,6 +563,7 @@ export function useCourseBuilder(courseId: string) {
         lessonId,
         orderedItemIds: targetItems.map((i) => i.id),
       });
+      await invalidateCourseCatalogCaches(queryClient, courseId);
       toast.success("Đã cập nhật thứ tự Học liệu thành công!");
     } catch (err: unknown) {
       console.error("Failed to save item order:", err);
@@ -571,6 +580,7 @@ export function useCourseBuilder(courseId: string) {
     submittingLaunch,
     questionBanks,
     fetchCourseDetail,
+    refreshAfterMutation,
     handleSubmitForLaunch,
     handleCreateWeek,
     handleUpdateWeek,

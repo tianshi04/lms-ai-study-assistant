@@ -1,26 +1,50 @@
 "use server";
 
-import { revalidateTag, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
+import { cookies } from "next/headers";
+import { decodeJwtPayload } from "@/lib/jwt";
+
+async function hasAuthenticatedSession(): Promise<boolean> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("access_token")?.value;
+  if (!token) {
+    return false;
+  }
+  return Boolean(decodeJwtPayload(token));
+}
 
 /**
- * Server action for immediate cache invalidation of course catalog and course details.
- * Can be called from Server Actions upon course creation or update.
+ * Single source of truth for immediate Next.js Cache Components invalidation
+ * of the course catalog, categories, and course detail metadata.
+ *
+ * Uses `updateTag` for Read-Your-Own-Writes semantics: immediately expires
+ * the server cache and flushes the acting tab's Client Router Cache.
  */
 export async function revalidateCoursesCache(courseId?: string) {
-  updateTag("courses");
-  updateTag("categories");
-  if (courseId) {
-    updateTag(`course-${courseId}`);
+  try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
+    updateTag("courses");
+    updateTag("categories");
+    if (courseId) {
+      updateTag(`course-${courseId}`);
+    }
+  } catch (err) {
+    console.warn("Failed to invalidate course cache tags:", err);
   }
 }
 
 /**
- * Background revalidation trigger for courses cache.
+ * Immediate invalidation for category/taxonomy cache tags.
  */
-export async function triggerBackgroundCoursesRevalidate(courseId?: string) {
-  revalidateTag("courses", "default");
-  revalidateTag("categories", "default");
-  if (courseId) {
-    revalidateTag(`course-${courseId}`, "default");
+export async function revalidateCategoriesCache() {
+  try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
+    updateTag("categories");
+  } catch (err) {
+    console.warn("Failed to invalidate category cache tags:", err);
   }
 }

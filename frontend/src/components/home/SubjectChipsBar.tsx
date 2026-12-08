@@ -5,14 +5,15 @@ import { getPublicRpcServerClient } from "@/lib/server_connect_client";
 
 async function getPublicSubjects(): Promise<Category[]> {
   "use cache";
-  cacheLife("hours");
   cacheTag("categories", "catalog", "landing-subjects");
 
   try {
     const client = getPublicRpcServerClient(CatalogService);
     const response = await client.listCategories({ type: "SUBJECT" });
+    cacheLife("hours");
     return response.categories.slice(0, 8);
   } catch {
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     return [];
   }
 }

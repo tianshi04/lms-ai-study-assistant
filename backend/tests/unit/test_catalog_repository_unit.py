@@ -340,3 +340,121 @@ async def test_get_instructor_analytics_best_graded_quiz_max_cooldown_and_course
     assert st.daily_activities[0].study_date == "2026-11-20"
     assert st.daily_activities[0].total_seconds == 1200
     assert st.daily_activities[0].is_streak_qualified is True
+
+
+@pytest.mark.asyncio
+async def test_list_courses_pagination_and_newest_ordering(repo, mock_session):
+    """list_courses paginates via offset page_token + limit+1 lookahead and orders newest first."""
+    from src.modules.catalog.domain.constants import MAX_COURSE_PAGE_SIZE
+
+    executed_stmts = []
+    three_models = [
+        CourseModel(
+            id=f"c{i}",
+            title=f"Course {i}",
+            slug=f"c-{i}",
+            description="Desc",
+            partner_name="Partner",
+            partner_logo_url="",
+            owner_id="user_inst",
+            foundational_course_ids=[],
+        )
+        for i in range(1, 4)
+    ]
+
+    def mock_execute(stmt):
+        executed_stmts.append(stmt)
+        res = MagicMock()
+        stmt_str = str(stmt).lower()
+        if "from users" in stmt_str or "users.full_name" in stmt_str:
+            res.all.return_value = [("user_inst", "Instructor")]
+        else:
+            scalars_mock = MagicMock()
+            scalars_mock.all.return_value = three_models
+            res.scalars.return_value = scalars_mock
+        return res
+
+    mock_session.execute.side_effect = mock_execute
+
+    courses, next_token = await repo.list_courses(
+        page_size=2, page_token="4", search_query="100%_ai"
+    )
+    assert len(courses) == 2
+    assert next_token == "6"
+
+    compiled = str(executed_stmts[0].compile(compile_kwargs={"literal_binds": True}))
+    assert "published_at DESC" in compiled
+    assert "created_at DESC" in compiled
+    assert "OFFSET 4" in compiled
+    assert "LIMIT 3" in compiled
+    assert r"%100\%\_ai%" in compiled
+
+    # Clamp oversized page_size to MAX_COURSE_PAGE_SIZE
+    executed_stmts.clear()
+    _, _ = await repo.list_courses(page_size=999)
+    compiled_clamped = str(
+        executed_stmts[0].compile(compile_kwargs={"literal_binds": True})
+    )
+    assert f"LIMIT {MAX_COURSE_PAGE_SIZE + 1}" in compiled_clamped
+
+    # Unicode superscript digit page_token and negative page_size do not raise 500
+    from src.modules.catalog.domain.constants import (
+        DEFAULT_COURSE_PAGE_SIZE,
+        MAX_COURSE_OFFSET,
+    )
+
+    executed_stmts.clear()
+    _, _ = await repo.list_courses(page_size=-5, page_token="²")
+    compiled_safe = str(
+        executed_stmts[0].compile(compile_kwargs={"literal_binds": True})
+    )
+    assert "OFFSET 0" in compiled_safe
+    assert f"LIMIT {DEFAULT_COURSE_PAGE_SIZE + 1}" in compiled_safe
+
+    # Oversized numeric page_token is clamped to MAX_COURSE_OFFSET
+    executed_stmts.clear()
+    _, _ = await repo.list_courses(page_token="99999999999999999999999999")
+    compiled_max_offset = str(
+        executed_stmts[0].compile(compile_kwargs={"literal_binds": True})
+    )
+    assert f"OFFSET {MAX_COURSE_OFFSET}" in compiled_max_offset
+
+
+@pytest.mark.asyncio
+async def test_update_course_status_stamps_published_at(
+    repo, mock_session, sample_course_model
+):
+    """Transitioning to PUBLISHED stamps published_at once without overwriting it later."""
+    from src.modules.catalog.domain.entities import CourseStatus
+
+    sample_course_model.published_at = None
+    res = MagicMock()
+    res.scalar_one_or_none.return_value = sample_course_model
+    mock_session.execute.return_value = res
+    mock_session.begin_nested = MagicMock()
+    mock_session.begin_nested.return_value.__aenter__ = AsyncMock(return_value=None)
+    mock_session.begin_nested.return_value.__aexit__ = AsyncMock(return_value=False)
+
+    with (
+        patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)),
+        patch(
+            "src.modules.catalog.infrastructure.embedding_service.sync_course_embedding",
+            new=AsyncMock(return_value=None),
+        ),
+    ):
+        await repo.update_course_status("c1", CourseStatus.PUBLISHED)
+
+    assert sample_course_model.status == CourseStatus.PUBLISHED
+    assert sample_course_model.published_at is not None
+    first_published_at = sample_course_model.published_at
+
+    with (
+        patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)),
+        patch(
+            "src.modules.catalog.infrastructure.embedding_service.sync_course_embedding",
+            new=AsyncMock(return_value=None),
+        ),
+    ):
+        await repo.update_course_status("c1", CourseStatus.PUBLISHED)
+
+    assert sample_course_model.published_at == first_published_at

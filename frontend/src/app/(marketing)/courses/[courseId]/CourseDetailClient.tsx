@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  invalidateCourseCatalogCaches,
   useCategoriesQuery,
   useCourseDetailQuery,
   useCourseReviewsQuery,
@@ -222,8 +223,8 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
         commentText: comment,
       });
 
-      // Invalidate queries in real-time
-      queryClient.invalidateQueries({ queryKey: ["courseDetail", course.id] });
+      // Invalidate queries across client, sibling tabs, and Next.js server cache
+      await invalidateCourseCatalogCaches(queryClient, course.id);
       queryClient.invalidateQueries({ queryKey: ["courseReviews", course.id] });
 
       toast.success("Đã gửi đánh giá thành công!", {

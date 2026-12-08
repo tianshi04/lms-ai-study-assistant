@@ -14,8 +14,9 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Progress } from "@/components/ui/Progress";
 import { DropdownMenu } from "@/components/ui/Menu";
 import { IconButton } from "@/components/ui/IconButton";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
+import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import { PageHeader } from "@/components/ui/LayoutPrimitives";
 import { Tabs } from "@/components/ui/Tabs";
 import { SpecializationsTab } from "./components/SpecializationsTab";
@@ -78,6 +79,7 @@ function getStatusBadge(status: CourseStatus) {
 
 export default function InstructorCoursesPage() {
   const { userRole, isInstructorOrAdmin } = useAuth();
+  const queryClient = useQueryClient();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -240,7 +242,7 @@ export default function InstructorCoursesPage() {
 
         if (res.course) {
           toast.success(`Cập nhật khóa học "${res.course.title}" thành công!`);
-          await revalidateCoursesCache(res.course.id);
+          await invalidateCourseCatalogCaches(queryClient, res.course.id);
           setShowModal(false);
           await refreshCourses();
         }
@@ -258,7 +260,7 @@ export default function InstructorCoursesPage() {
 
         if (res.course) {
           toast.success("Tạo khóa học mới thành công!");
-          await revalidateCoursesCache(res.course.id);
+          await invalidateCourseCatalogCaches(queryClient, res.course.id);
           setShowModal(false);
           await refreshCourses();
         }
@@ -290,6 +292,7 @@ export default function InstructorCoursesPage() {
     try {
       const client = getRpcClient(CatalogService);
       await client.deleteCourse({ id: deletingCourseTarget.id });
+      await invalidateCourseCatalogCaches(queryClient, deletingCourseTarget.id);
       toast.success(`Đã xóa thành công khóa học "${deletingCourseTarget.title}".`);
       await refreshCourses();
     } catch (err: unknown) {

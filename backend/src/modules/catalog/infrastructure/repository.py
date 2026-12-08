@@ -48,6 +48,7 @@ from src.modules.catalog.domain import (
 from src.modules.catalog.domain.constants import (
     DEFAULT_ASSESSMENT_MAX_SCORE_HUNDRED,
     DEFAULT_ASSESSMENT_MAX_SCORE_QUIZ,
+    DEFAULT_COURSE_PAGE_SIZE,
     DEFAULT_ESTIMATED_ITEM_MINUTES,
     DEFAULT_RECOMMENDED_COURSES_COUNT,
     DEFAULT_SPECIALIZATION_DISCOUNT_PERCENT,
@@ -55,6 +56,8 @@ from src.modules.catalog.domain.constants import (
     FAST_PACE_MIN_ESTIMATED_RATIO,
     HEATMAP_DAYS,
     HEATMAP_TIME_SLOTS,
+    MAX_COURSE_OFFSET,
+    MAX_COURSE_PAGE_SIZE,
     MAX_FOUNDATIONAL_COURSES_COUNT,
     MAX_SEARCH_QUERY_LENGTH,
     MIN_COMPLETED_ITEMS_FOR_FAST_PACE_CHECK,
@@ -346,7 +349,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
 
     async def list_courses(
         self,
-        page_size: int = 10,
+        page_size: int = DEFAULT_COURSE_PAGE_SIZE,
         page_token: str = "",
         search_query: str = "",
         subject: str = "",
@@ -355,7 +358,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         status_filter: str | CourseStatus = "",
         organization_id: str | None = None,
     ) -> tuple[list[Course], str]:
-        _ = page_token
+        offset = 0
+        if page_token and page_token.isascii() and page_token.isdigit():
+            offset = min(int(page_token), MAX_COURSE_OFFSET)
+        raw_size = page_size if page_size > 0 else DEFAULT_COURSE_PAGE_SIZE
+        limit = min(raw_size, MAX_COURSE_PAGE_SIZE)
         stmt = select(CourseModel).options(
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
@@ -377,10 +384,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
 
         if search_query:
-            pattern = f"%{search_query}%"
+            escaped = escape_like_pattern(search_query.strip())
+            pattern = f"%{escaped}%"
             stmt = stmt.where(
-                CourseModel.title.ilike(pattern)
-                | CourseModel.description.ilike(pattern)
+                CourseModel.title.ilike(pattern, escape="\\")
+                | CourseModel.description.ilike(pattern, escape="\\")
             )
 
         if subject and subject != "UNSPECIFIED":
@@ -394,20 +402,34 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             stmt = stmt.where(CourseModel.status == parsed_status)
 
         if sort_by == "rating":
-            stmt = stmt.order_by(CourseModel.average_rating.desc())
-        elif sort_by == "newest":
-            stmt = stmt.order_by(CourseModel.id.desc())
+            stmt = stmt.order_by(
+                CourseModel.average_rating.desc(), CourseModel.id.asc()
+            )
         elif sort_by == "popular":
-            stmt = stmt.order_by(CourseModel.review_count.desc())
+            stmt = stmt.order_by(CourseModel.review_count.desc(), CourseModel.id.asc())
+        elif sort_by == "title":
+            stmt = stmt.order_by(CourseModel.title.asc(), CourseModel.id.asc())
         else:
-            stmt = stmt.order_by(CourseModel.title.asc())
+            # Both explicit "newest" and default ordering surface recently
+            # published courses first so newly launched courses appear at the top.
+            stmt = stmt.order_by(
+                CourseModel.published_at.desc().nullslast(),
+                CourseModel.created_at.desc(),
+                CourseModel.id.desc(),
+            )
 
-        stmt = stmt.limit(page_size or 10)
+        stmt = stmt.offset(offset).limit(limit + 1)
 
         res = await self.session.execute(stmt)
-        models = res.scalars().all()
-        courses = [_model_to_domain_course(m) for m in models]
-        return await self._hydrate_instructor_names(courses), ""
+        models = list(res.scalars().all())
+        has_more = len(models) > limit
+        page_models = models[:limit]
+        next_offset = offset + limit
+        next_page_token = (
+            str(next_offset) if (has_more and next_offset <= MAX_COURSE_OFFSET) else ""
+        )
+        courses = [_model_to_domain_course(m) for m in page_models]
+        return await self._hydrate_instructor_names(courses), next_page_token
 
     async def list_instructor_courses(
         self,
@@ -1079,6 +1101,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 if not final_partner_logo:
                     final_partner_logo = partner_row.logo_url
 
+        now = datetime.now(UTC)
         model = CourseModel(
             id=course_id,
             title=title,
@@ -1095,6 +1118,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             status=CourseStatus.DRAFT,
             rejection_reason="",
             foundational_course_ids=clean_foundational_ids,
+            created_at=now,
+            updated_at=now,
+            published_at=None,
         )
         self.session.add(model)
 
@@ -1166,6 +1192,8 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 )
             )
 
+        model.updated_at = datetime.now(UTC)
+
         if model.status == CourseStatus.PUBLISHED:
             try:
                 from src.modules.catalog.infrastructure.embedding_service import (
@@ -1190,8 +1218,12 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         model = res.scalar_one_or_none()
         if not model:
             return None
+        now = datetime.now(UTC)
         model.status = status
         model.rejection_reason = rejection_reason
+        model.updated_at = now
+        if status == CourseStatus.PUBLISHED and model.published_at is None:
+            model.published_at = now
 
         if status == CourseStatus.PUBLISHED:
             try:

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import type { InfiniteData } from "@tanstack/react-query";
 import { CourseCard } from "@/components/course/CourseCard";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -11,10 +12,12 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import {
-  useCoursesQuery,
+  useInfiniteCoursesQuery,
   useCategoriesQuery,
   useRecordCourseSearchMutation,
+  type CoursesPageResult,
 } from "@/lib/query_hooks";
+import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Search, RotateCcw, X } from "lucide-react";
 
@@ -22,14 +25,20 @@ import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
 
 interface CourseCatalogClientProps {
   initialCourses?: Course[];
+  initialNextPageToken?: string;
   initialSubjects?: Category[];
   initialLevels?: Category[];
+  initialFetchedAt?: number;
+  serverFetchFailed?: boolean;
 }
 
 export function CourseCatalogClient({
   initialCourses,
+  initialNextPageToken = "",
   initialSubjects,
   initialLevels,
+  initialFetchedAt,
+  serverFetchFailed = false,
 }: CourseCatalogClientProps) {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") || "";
@@ -50,31 +59,83 @@ export function CourseCatalogClient({
   }, [searchQuery]);
 
   const hasActiveFilters = Boolean(debouncedSearch || subject || level || sortBy);
+  const hasServerInitialCatalog = Boolean(
+    !hasActiveFilters && !serverFetchFailed && initialCourses !== undefined,
+  );
+
+  const initialInfiniteData: InfiniteData<CoursesPageResult, string> | undefined =
+    hasServerInitialCatalog
+      ? {
+          pages: [
+            {
+              courses: initialCourses ?? [],
+              nextPageToken: initialNextPageToken,
+            },
+          ],
+          pageParams: [""],
+        }
+      : undefined;
 
   const {
-    data: courses = [],
-    isLoading: loading,
+    data: infiniteData,
+    isPending: loading,
     isFetching,
+    isPlaceholderData,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
     error: queryError,
-  } = useCoursesQuery(
+  } = useInfiniteCoursesQuery(
     {
       searchQuery: debouncedSearch,
       subject,
       level,
       sortBy,
+      pageSize: DEFAULT_COURSE_PAGE_SIZE,
     },
-    !hasActiveFilters && initialCourses && initialCourses.length > 0
-      ? { initialData: initialCourses }
+    initialInfiniteData
+      ? isAuthenticated
+        ? {
+            // Keep previous authenticated results during filter changes; only fall back
+            // to the public B2C server snapshot on initial mount so B2B courses stay intact.
+            placeholderData: (prev) => prev ?? initialInfiniteData,
+          }
+        : {
+            initialData: initialInfiniteData,
+            initialDataUpdatedAt: initialFetchedAt,
+          }
       : undefined,
   );
 
+  const courses = useMemo(() => {
+    const pages = infiniteData?.pages ?? [];
+    const seen = new Set<string>();
+    const deduped: Course[] = [];
+    for (const page of pages) {
+      for (const course of page.courses) {
+        if (!seen.has(course.id)) {
+          seen.add(course.id);
+          deduped.push(course);
+        }
+      }
+    }
+    return deduped;
+  }, [infiniteData]);
+
+  const firstPageCount = infiniteData?.pages[0]?.courses.length ?? 0;
+
   const { data: subjects = [] } = useCategoriesQuery(
     "SUBJECT",
-    initialSubjects && initialSubjects.length > 0 ? { initialData: initialSubjects } : undefined,
+    !serverFetchFailed && initialSubjects && initialSubjects.length > 0
+      ? { initialData: initialSubjects, initialDataUpdatedAt: initialFetchedAt }
+      : undefined,
   );
   const { data: levels = [] } = useCategoriesQuery(
     "LEVEL",
-    initialLevels && initialLevels.length > 0 ? { initialData: initialLevels } : undefined,
+    !serverFetchFailed && initialLevels && initialLevels.length > 0
+      ? { initialData: initialLevels, initialDataUpdatedAt: initialFetchedAt }
+      : undefined,
   );
 
   useEffect(() => {
@@ -83,7 +144,7 @@ export function CourseCatalogClient({
       return;
     }
 
-    const currentKey = `${q}|${subject}|${level}|${sortBy}|${courses.length}`;
+    const currentKey = `${q}|${subject}|${level}|${sortBy}|${firstPageCount}`;
     if (lastRecordedKeyRef.current === currentKey) {
       return;
     }
@@ -98,7 +159,7 @@ export function CourseCatalogClient({
     recordSearch({
       searchQuery: q,
       filtersJson,
-      resultCount: courses.length,
+      resultCount: firstPageCount,
     });
   }, [
     debouncedSearch,
@@ -107,7 +168,7 @@ export function CourseCatalogClient({
     sortBy,
     loading,
     isFetching,
-    courses.length,
+    firstPageCount,
     isAuthenticated,
     recordSearch,
   ]);
@@ -244,9 +305,9 @@ export function CourseCatalogClient({
       </Surface>
 
       {/* Content Section: Course Cards Grid */}
-      {loading || isFetching ? (
+      {loading && courses.length === 0 ? (
         <CourseGridSkeleton />
-      ) : error ? (
+      ) : error && courses.length === 0 ? (
         <div className="bg-error-container text-on-error-container border border-error/20 p-6 rounded-3xl text-center">
           <p className="font-bold">{error}</p>
           <p className="text-xs opacity-80 mt-2">
@@ -284,13 +345,45 @@ export function CourseCatalogClient({
           )}
         </div>
       ) : (
-        <div
-          className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching ? "opacity-60 pointer-events-none" : "opacity-100"}`}
-        >
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
+        <>
+          <div
+            className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100"}`}
+          >
+            {courses.map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
+          </div>
+          {isFetchNextPageError ? (
+            <div className="mt-8 bg-error-container text-on-error-container border border-error/20 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-sm font-semibold">
+                {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
+              </p>
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
+                className="rounded-full px-5 font-bold shrink-0"
+              >
+                {"Thử lại"}
+              </Button>
+            </div>
+          ) : hasNextPage ? (
+            <div className="mt-10 flex justify-center">
+              <Button
+                type="button"
+                variant="outlined"
+                size="md"
+                disabled={isFetchingNextPage || isPlaceholderData}
+                onClick={() => void fetchNextPage()}
+                className="rounded-full px-8 font-bold"
+              >
+                {isFetchingNextPage ? "Đang tải thêm…" : "Xem thêm khóa học"}
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
     </>
   );

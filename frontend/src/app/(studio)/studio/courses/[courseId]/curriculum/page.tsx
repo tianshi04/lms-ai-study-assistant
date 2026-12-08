@@ -122,7 +122,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       });
       toast.success("Đã import dữ liệu SCORM vào khóa học thành công!");
       scorm.setShowScormReviewModal(false);
-      await builder.fetchCourseDetail();
+      await builder.refreshAfterMutation();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Import SCORM thất bại.";
       toast.error(msg);

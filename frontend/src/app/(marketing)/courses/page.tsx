@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { GraduationCap } from "lucide-react";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
+import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { CatalogService, type Course, type Category } from "@/gen/catalog/v1/catalog_pb";
 import { CourseCatalogClient } from "./CourseCatalogClient";
 
@@ -14,24 +15,30 @@ export const metadata: Metadata = {
 
 async function getCachedInitialCatalog() {
   "use cache";
-  cacheLife("hours");
   cacheTag("courses", "categories", "catalog", "courses-initial");
 
   let initialCourses: Course[] = [];
+  let initialNextPageToken = "";
   let initialSubjects: Category[] = [];
   let initialLevels: Category[] = [];
+  let serverFetchFailed = false;
 
   try {
     const client = getPublicRpcServerClient(CatalogService);
     const [coursesRes, subjectsRes, levelsRes] = await Promise.all([
-      client.listCourses({ pageSize: 10 }),
+      client.listCourses({ pageSize: DEFAULT_COURSE_PAGE_SIZE }),
       client.listCategories({ type: "SUBJECT" }),
       client.listCategories({ type: "LEVEL" }),
     ]);
     initialCourses = coursesRes.courses;
+    initialNextPageToken = coursesRes.nextPageToken || "";
     initialSubjects = subjectsRes.categories;
     initialLevels = levelsRes.categories;
+    cacheLife("hours");
   } catch (err: unknown) {
+    serverFetchFailed = true;
+    // Avoid caching transient backend failures for hours (single cacheLife call per invocation)
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     if (process.env.NODE_ENV !== "production") {
       console.warn(
         "Server catalog fetch fallback to client:",
@@ -40,17 +47,34 @@ async function getCachedInitialCatalog() {
     }
   }
 
-  return { initialCourses, initialSubjects, initialLevels };
+  return {
+    initialCourses,
+    initialNextPageToken,
+    initialSubjects,
+    initialLevels,
+    initialFetchedAt: Date.now(),
+    serverFetchFailed,
+  };
 }
 
 async function CourseCatalogWrapper() {
-  const { initialCourses, initialSubjects, initialLevels } = await getCachedInitialCatalog();
+  const {
+    initialCourses,
+    initialNextPageToken,
+    initialSubjects,
+    initialLevels,
+    initialFetchedAt,
+    serverFetchFailed,
+  } = await getCachedInitialCatalog();
 
   return (
     <CourseCatalogClient
       initialCourses={initialCourses}
+      initialNextPageToken={initialNextPageToken}
       initialSubjects={initialSubjects}
       initialLevels={initialLevels}
+      initialFetchedAt={initialFetchedAt}
+      serverFetchFailed={serverFetchFailed}
     />
   );
 }
