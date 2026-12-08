@@ -240,7 +240,7 @@ function CoursePlayerContent() {
   // AI được hỗ trợ cho học viên đã đăng ký ở các bài học không tính điểm (VIDEO, READING, PRACTICE_QUIZ);
   // tắt hoàn toàn ở GRADED_QUIZ (4), AUTO_GRADED_LAB (5) và PEER_REVIEW (6) để đảm bảo liêm chính học thuật.
   const isAiSupported = Boolean(
-    activeItem && !isPreviewMode && ![4, 5, 6].includes(activeItem.type)
+    activeItem && !isPreviewMode && ![4, 5, 6].includes(activeItem.type),
   );
 
   useEffect(() => {

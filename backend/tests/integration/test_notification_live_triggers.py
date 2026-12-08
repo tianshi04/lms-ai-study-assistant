@@ -151,8 +151,11 @@ async def test_live_forum_reply_trigger():
 @pytest.mark.asyncio
 async def test_live_quiz_submission_trigger():
     """Verify that submitting a quiz automatically creates an ASSESSMENT notification for learner."""
+    from src.shared.auth import CurrentUser
+
     learner_id = f"learner_{uuid.uuid4().hex[:6]}"
-    item_id = "item-ml-quiz-1"
+    item_id = f"item-live-quiz-{uuid.uuid4().hex[:6]}"
+    course_id = f"course-live-quiz-{uuid.uuid4().hex[:6]}"
 
     async with async_session_scope() as session:
         identity_repo = IdentityRepository(session)
@@ -168,14 +171,48 @@ async def test_live_quiz_submission_trigger():
         fa_model = FinancialAidModel(
             id=f"fa_{uuid.uuid4().hex[:8]}",
             user_id=learner_id,
-            course_id="course-python-ai",
+            course_id=course_id,
             essay_150_words="Valid essay text...",
             status="APPROVED",
             review_deadline_days_left=15,
         )
         session.add(fa_model)
 
+    admin_user = CurrentUser(id="admin-live-quiz", role="USER_ROLE_ADMIN")
     assessment_uc = AssessmentUseCase()
+    bank = await assessment_uc.create_question_bank(
+        course_id=course_id,
+        title="Live Trigger Bank",
+        category="General",
+        description="Bank for notification trigger integration test",
+        current_user=admin_user,
+    )
+    await assessment_uc.add_question_to_bank(
+        bank_id=bank.id,
+        text="1 + 1 = ?",
+        question_type="SINGLE_CHOICE",
+        difficulty="EASY",
+        explanation="1 + 1 = 2",
+        options_data=[
+            {"text": "2", "is_correct": True},
+            {"text": "3", "is_correct": False},
+        ],
+        current_user=admin_user,
+    )
+    await assessment_uc.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id=bank.id,
+        time_limit_minutes=15,
+        passing_threshold_percent=80.0,
+        easy_count=1,
+        medium_count=0,
+        hard_count=0,
+        shuffle_options=False,
+        max_attempts=3,
+        cooldown_hours=8,
+        current_user=admin_user,
+    )
+
     # Agree honor code and start graded quiz session
     await assessment_uc.submit_honor_code(
         user_id=learner_id, item_id=item_id, is_agreed=True
@@ -188,7 +225,7 @@ async def test_live_quiz_submission_trigger():
     await assessment_uc.submit_graded_quiz(
         user_id=learner_id,
         item_id=item_id,
-        question_answers=[[0], [0], [0], [0], [0]],
+        question_answers=[[0]],
         session_id=sess["session_id"],
     )
 
