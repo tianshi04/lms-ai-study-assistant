@@ -16,19 +16,35 @@ import {
   useCopilotKit,
 } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { Sparkles, ArrowUp } from "lucide-react";
+import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw } from "lucide-react";
 import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
-import { formatTime, getItemTypeName } from "./utils";
+import {
+  PLAYBACK_CONTEXT_BUCKET_SECONDS,
+  READING_CONTEXT_MAX_CHARS,
+  buildTranscriptContextWindow,
+  formatTime,
+  getItemTypeName,
+  truncateAtBoundary,
+} from "./utils";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { getMessageText } from "@/components/ai/utils";
+import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { Divider } from "@/components/ui/Divider";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { SaveNoteCard, TimestampSeekCard } from "./AIChatToolCards";
 import { renderMessageItem } from "./AIChatMessageItem";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { Progress } from "@/components/ui/Progress";
+
+const NEAR_BOTTOM_THRESHOLD_PX = 64;
+
+interface LessonSwitchDivider {
+  beforeIndex: number;
+  itemTitle: string;
+}
 
 export interface LearnPageAIChatbotRef {
   resetChat: () => void;
@@ -68,16 +84,35 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
     ref,
   ) {
     const [inputValue, setInputValue] = useState("");
-    // Whole-second playback time from the external store (only re-renders once per second)
-    const currentTime = usePlaybackTime(Math.floor);
+    // Bucketed playback time (15s steps) avoids re-rendering the chat tree every second
+    // while keeping the sliding-window transcript aligned with the learner's position.
+    const currentTimeBucket = usePlaybackTime(
+      (t) =>
+        Math.floor(Math.max(0, t) / PLAYBACK_CONTEXT_BUCKET_SECONDS) *
+        PLAYBACK_CONTEXT_BUCKET_SECONDS,
+    );
     const [sessionStartIndex, setSessionStartIndex] = useState(0);
+    const [chatError, setChatError] = useState<string | null>(null);
+    const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+    const [lessonDividers, setLessonDividers] = useState<LessonSwitchDivider[]>([]);
+    const [trackedItemId, setTrackedItemId] = useState<string | undefined>(activeItem?.id);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const isNearBottomRef = useRef(true);
+    const wasAbortedRef = useRef(false);
     const {
       scrollRef: messagesContainerRef,
       canScrollUp,
       canScrollDown,
-      handleScroll,
+      handleScroll: handleEdgeFadeScroll,
     } = useScrollEdgeFade<HTMLDivElement>();
+
+    const handleMessagesScroll = useCallback(() => {
+      handleEdgeFadeScroll();
+      const el = messagesContainerRef.current;
+      if (!el) return;
+      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD_PX;
+    }, [handleEdgeFadeScroll, messagesContainerRef]);
 
     const { agent } = useAgent({ agentId: "learnAgent" });
     const { copilotkit } = useCopilotKit();
@@ -129,11 +164,36 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       ];
     }, [activeItem?.type]);
 
+    const runAgentSafely = useCallback(
+      async (promptForRetry: string) => {
+        if (!agent || !copilotkit) return;
+        wasAbortedRef.current = false;
+        setChatError(null);
+        setLastFailedPrompt(null);
+
+        try {
+          await copilotkit.runAgent({ agent });
+        } catch (err) {
+          if (wasAbortedRef.current) return;
+          const msg = err instanceof Error ? err.message : "";
+          const isAuthError = msg.includes("401") || msg.toLowerCase().includes("unauthorized");
+          setLastFailedPrompt(promptForRetry);
+          setChatError(
+            isAuthError
+              ? "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang hoặc đăng nhập lại."
+              : "Không thể kết nối với Trợ lý AI. Vui lòng thử lại.",
+          );
+        }
+      },
+      [agent, copilotkit],
+    );
+
     const sendMessage = useCallback(
       async (text: string) => {
         const trimmed = text.trim();
-        if (!trimmed || !agent || !copilotkit) return;
+        if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
 
+        isNearBottomRef.current = true;
         agent.addMessage({
           id: crypto.randomUUID(),
           role: "user",
@@ -141,22 +201,51 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
         });
         setInputValue("");
 
-        await copilotkit.runAgent({ agent });
+        await runAgentSafely(trimmed);
       },
-      [agent, copilotkit],
+      [agent, copilotkit, runAgentSafely],
     );
+
+    const handleStop = useCallback(() => {
+      if (!agent?.isRunning) return;
+      wasAbortedRef.current = true;
+      agent.abortRun();
+    }, [agent]);
+
+    const handleRetry = useCallback(async () => {
+      if (!lastFailedPrompt || !agent || agent.isRunning) return;
+      isNearBottomRef.current = true;
+      const lastMsg = displayMessages[displayMessages.length - 1];
+      const lastMsgMatches =
+        lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
+
+      if (lastMsgMatches) {
+        await runAgentSafely(lastFailedPrompt);
+      } else {
+        await sendMessage(lastFailedPrompt);
+      }
+    }, [agent, displayMessages, lastFailedPrompt, runAgentSafely, sendMessage]);
 
     const handleNewChat = useCallback(() => {
       if (agent) {
-        if (typeof (agent as any).setMessages === "function") {
-          (agent as any).setMessages([]);
+        if (agent.isRunning) {
+          wasAbortedRef.current = true;
+          agent.abortRun();
         }
-        if (typeof (agent as any).reset === "function") {
-          (agent as any).reset();
+        const agentRec = agent as unknown as Record<string, unknown>;
+        if (typeof agentRec.setMessages === "function") {
+          (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+        }
+        if (typeof agentRec.reset === "function") {
+          (agentRec.reset as () => void)();
         }
       }
       setSessionStartIndex(agent?.messages ? agent.messages.length : 0);
+      setLessonDividers([]);
+      setChatError(null);
+      setLastFailedPrompt(null);
       setInputValue("");
+      isNearBottomRef.current = true;
     }, [agent]);
 
     useImperativeHandle(
@@ -167,9 +256,38 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       [handleNewChat],
     );
 
+    // Record a visual divider when the learner switches to a different learning item mid-chat
+    const displayMessagesLength = displayMessages.length;
+    if (activeItem?.id !== trackedItemId) {
+      const hadPreviousItem = Boolean(trackedItemId);
+      setTrackedItemId(activeItem?.id);
+      if (hadPreviousItem && activeItem?.id && displayMessagesLength > 0) {
+        const nextTitle = activeItem.title || "Bài học mới";
+        setLessonDividers((prev) => {
+          if (prev.length > 0 && prev[prev.length - 1].beforeIndex === displayMessagesLength) {
+            return [
+              ...prev.slice(0, -1),
+              { beforeIndex: displayMessagesLength, itemTitle: nextTitle },
+            ];
+          }
+          return [...prev, { beforeIndex: displayMessagesLength, itemTitle: nextTitle }];
+        });
+      }
+    }
+
+    const dividerByIndex = useMemo(() => {
+      const map = new Map<number, string>();
+      for (const divider of lessonDividers) {
+        map.set(divider.beforeIndex, divider.itemTitle);
+      }
+      return map;
+    }, [lessonDividers]);
+
     useEffect(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [displayMessages, agent?.isRunning]);
+      if (isNearBottomRef.current) {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }
+    }, [displayMessages, agent?.isRunning, lessonDividers]);
 
     // Handle external AI prompt trigger (from VideoPlayer Prompt Chips or external actions)
     useEffect(() => {
@@ -179,25 +297,19 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       }
     }, [externalPrompt, onPromptConsumed, sendMessage]);
 
-    // Compute active transcript segment
+    // Build transcript context: full transcript if within limit, otherwise sliding window around playback time
     const activeTranscriptSegment = useMemo(() => {
-      if (transcriptText) {
-        return transcriptText.slice(0, 3000);
-      }
-      if (activeItem?.interactiveTranscripts && activeItem.interactiveTranscripts.length > 0) {
-        return activeItem.interactiveTranscripts
-          .map((t) => `[${formatTime(t.timestampSeconds)}] ${t.text}`)
-          .join("\n")
-          .slice(0, 3000);
-      }
-      return "";
-    }, [transcriptText, activeItem]);
+      return buildTranscriptContextWindow(
+        activeItem?.interactiveTranscripts,
+        transcriptText,
+        currentTimeBucket,
+      );
+    }, [activeItem?.interactiveTranscripts, transcriptText, currentTimeBucket]);
 
     const activeReadingContent = useMemo(() => {
-      if (readingMarkdown) return readingMarkdown.slice(0, 3000);
-      if (activeItem?.readingMarkdown) return activeItem.readingMarkdown.slice(0, 3000);
-      return "";
-    }, [readingMarkdown, activeItem]);
+      const raw = readingMarkdown || activeItem?.readingMarkdown || "";
+      return truncateAtBoundary(raw, READING_CONTEXT_MAX_CHARS);
+    }, [readingMarkdown, activeItem?.readingMarkdown]);
 
     const learningContext = useMemo(
       () => ({
@@ -211,8 +323,8 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
               estimatedMinutes: activeItem.estimatedMinutes,
             }
           : null,
-        currentTimeSeconds: currentTime,
-        currentTimeFormatted: formatTime(currentTime),
+        currentTimeSeconds: currentTimeBucket,
+        currentTimeFormatted: formatTime(currentTimeBucket),
         transcriptSnippet: activeTranscriptSegment,
         readingSnippet: activeReadingContent,
       }),
@@ -220,7 +332,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
         courseTitle,
         moduleTitle,
         activeItem,
-        currentTime,
+        currentTimeBucket,
         activeTranscriptSegment,
         activeReadingContent,
       ],
@@ -331,7 +443,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
         {/* Messages Area with Dynamic Scroll Edge Fade */}
         <div
           ref={messagesContainerRef}
-          onScroll={handleScroll}
+          onScroll={handleMessagesScroll}
           role="log"
           aria-live="polite"
           aria-label="Nội dung cuộc trò chuyện với Trợ lý AI"
@@ -339,11 +451,31 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
         >
           {displayMessages && displayMessages.length > 0 ? (
             <>
-              {displayMessages.map((msg) => (
-                <div key={msg.id} className="w-full flex flex-col">
-                  {renderMessageItem(msg, courseId, activeItem?.id, onNoteCreated, onSeek)}
+              {displayMessages.map((msg, idx) => {
+                const switchedLessonTitle = dividerByIndex.get(idx);
+                return (
+                  <div key={msg.id} className="w-full flex flex-col">
+                    {switchedLessonTitle && (
+                      <div className="my-2 flex flex-col items-center gap-1">
+                        <Divider variant="middle-inset" />
+                        <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                          Đã chuyển sang bài: {switchedLessonTitle}
+                        </span>
+                      </div>
+                    )}
+                    {renderMessageItem(msg, courseId, activeItem?.id, onNoteCreated, onSeek)}
+                  </div>
+                );
+              })}
+
+              {dividerByIndex.has(displayMessages.length) && (
+                <div className="my-2 flex flex-col items-center gap-1">
+                  <Divider variant="middle-inset" />
+                  <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                    Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
+                  </span>
                 </div>
-              ))}
+              )}
 
               {showThinkingIndicator && (
                 <output
@@ -357,6 +489,30 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
                   />
                   <span>Trợ lý AI đang suy nghĩ…</span>
                 </output>
+              )}
+
+              {chatError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span className="leading-relaxed">{chatError}</span>
+                  </div>
+                  {lastFailedPrompt && (
+                    <Button
+                      type="button"
+                      variant="tonal"
+                      size="xs"
+                      onClick={handleRetry}
+                      leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                      className="shrink-0 h-7 px-2.5 text-[11px]"
+                    >
+                      Thử lại
+                    </Button>
+                  )}
+                </div>
               )}
               <div ref={messagesEndRef} />
             </>
@@ -426,21 +582,35 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
               spellCheck={false}
               className="flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 shadow-none text-xs text-on-surface placeholder:text-on-surface-variant/70 py-1"
             />
-            <IconButton
-              type="submit"
-              variant="filled"
-              size="xs"
-              disabled={!inputValue.trim() || agent?.isRunning}
-              className={`w-8 h-8 rounded-full shrink-0 ${
-                !inputValue.trim() || agent?.isRunning
-                  ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                  : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
-              }`}
-              title="Gửi tin nhắn"
-              aria-label="Gửi tin nhắn"
-            >
-              <ArrowUp className="w-4 h-4" aria-hidden="true" />
-            </IconButton>
+            {agent?.isRunning ? (
+              <IconButton
+                type="button"
+                variant="filled"
+                size="xs"
+                onClick={handleStop}
+                className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-95"
+                title="Dừng phản hồi"
+                aria-label="Dừng phản hồi"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              </IconButton>
+            ) : (
+              <IconButton
+                type="submit"
+                variant="filled"
+                size="xs"
+                disabled={!inputValue.trim()}
+                className={`w-8 h-8 rounded-full shrink-0 ${
+                  !inputValue.trim()
+                    ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
+                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
+                }`}
+                title="Gửi tin nhắn"
+                aria-label="Gửi tin nhắn"
+              >
+                <ArrowUp className="w-4 h-4" aria-hidden="true" />
+              </IconButton>
+            )}
           </div>
 
           <p className="text-xs text-center text-on-surface-variant/70">

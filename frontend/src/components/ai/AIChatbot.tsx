@@ -9,16 +9,50 @@ import {
 } from "@copilotkit/react-core/v2";
 import { useRouter, usePathname } from "next/navigation";
 import { z } from "zod";
-import { Sparkles, X, BotMessageSquare, MessageSquarePlus, ArrowUp } from "lucide-react";
+import {
+  Sparkles,
+  X,
+  BotMessageSquare,
+  MessageSquarePlus,
+  ArrowUp,
+  Square,
+  AlertCircle,
+  RotateCcw,
+} from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
+import {
+  CourseSearchResultCards,
+  isCourseSearchResultPayload,
+  type CourseSearchCardItem,
+  type CourseSearchResultPayload,
+} from "@/components/ai/CourseSearchResultCards";
 import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
+import { getRpcClient } from "@/lib/connect_client";
+import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
 
 import { Progress } from "@/components/ui/Progress";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
+
+const NEAR_BOTTOM_THRESHOLD_PX = 64;
+
+function toCourseSearchCardItem(course: Course): CourseSearchCardItem {
+  return {
+    id: course.id,
+    slug: course.slug,
+    title: course.title,
+    partnerName: course.partnerName,
+    subject: course.subject,
+    level: course.level,
+    averageRating: course.averageRating,
+    reviewCount: course.reviewCount,
+    price: course.price,
+  };
+}
 
 export function AIChatbot() {
   return (
@@ -32,10 +66,31 @@ function AIChatbotPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const wasAbortedRef = useRef(false);
 
   const router = useRouter();
   const pathname = usePathname();
+
+  const handleSafeNavigate = useCallback(
+    (path: string) => {
+      const safePath = sanitizeRedirectPath(path, "");
+      if (!safePath) return;
+      router.push(safePath);
+    },
+    [router],
+  );
+
+  const handleMessagesScroll = useCallback(() => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD_PX;
+  }, []);
 
   const { agent } = useAgent({ agentId: "default" });
   const { copilotkit } = useCopilotKit();
@@ -58,11 +113,36 @@ function AIChatbotPanel() {
     return false;
   }, [agent?.isRunning, displayMessages]);
 
+  const runAgentSafely = useCallback(
+    async (promptForRetry: string) => {
+      if (!agent || !copilotkit) return;
+      wasAbortedRef.current = false;
+      setChatError(null);
+      setLastFailedPrompt(null);
+
+      try {
+        await copilotkit.runAgent({ agent });
+      } catch (err) {
+        if (wasAbortedRef.current) return;
+        const msg = err instanceof Error ? err.message : "";
+        const isAuthError = msg.includes("401") || msg.toLowerCase().includes("unauthorized");
+        setLastFailedPrompt(promptForRetry);
+        setChatError(
+          isAuthError
+            ? "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang hoặc đăng nhập lại."
+            : "Không thể kết nối với Trợ lý AI. Vui lòng thử lại.",
+        );
+      }
+    },
+    [agent, copilotkit],
+  );
+
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || !agent || !copilotkit) return;
+      if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
 
+      isNearBottomRef.current = true;
       agent.addMessage({
         id: crypto.randomUUID(),
         role: "user",
@@ -70,13 +150,37 @@ function AIChatbotPanel() {
       });
       setInputValue("");
 
-      await copilotkit.runAgent({ agent });
+      await runAgentSafely(trimmed);
     },
-    [agent, copilotkit],
+    [agent, copilotkit, runAgentSafely],
   );
+
+  const handleStop = useCallback(() => {
+    if (!agent?.isRunning) return;
+    wasAbortedRef.current = true;
+    agent.abortRun();
+  }, [agent]);
+
+  const handleRetry = useCallback(async () => {
+    if (!lastFailedPrompt || !agent || agent.isRunning) return;
+    isNearBottomRef.current = true;
+    const lastMsg = displayMessages[displayMessages.length - 1];
+    const lastMsgMatches =
+      lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
+
+    if (lastMsgMatches) {
+      await runAgentSafely(lastFailedPrompt);
+    } else {
+      await sendMessage(lastFailedPrompt);
+    }
+  }, [agent, displayMessages, lastFailedPrompt, runAgentSafely, sendMessage]);
 
   const handleNewChat = useCallback(() => {
     if (agent) {
+      if (agent.isRunning) {
+        wasAbortedRef.current = true;
+        agent.abortRun();
+      }
       const agentRec = agent as unknown as Record<string, unknown>;
       if (typeof agentRec.setMessages === "function") {
         (agentRec.setMessages as (msgs: unknown[]) => void)([]);
@@ -86,11 +190,14 @@ function AIChatbotPanel() {
       }
     }
     setSessionStartIndex(agent?.messages ? agent.messages.length : 0);
+    setChatError(null);
+    setLastFailedPrompt(null);
     setInputValue("");
+    isNearBottomRef.current = true;
   }, [agent]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && isNearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [displayMessages, agent?.isRunning, isOpen]);
@@ -157,40 +264,75 @@ function AIChatbotPanel() {
     },
   });
 
-  // Tool 2: Search catalog courses
+  // Tool 2: Search catalog courses (real RPC query + interactive Course Cards)
   useFrontendTool({
     name: "searchCourses",
-    description: "Tìm kiếm khóa học trong danh mục theo từ khóa, kỹ năng hoặc tên khóa học.",
+    description:
+      "Tìm kiếm khóa học thực tế trong danh mục theo từ khóa, kỹ năng hoặc tên khóa học và hiển thị thẻ khóa học gợi ý ngay trong khung chat.",
     parameters: z.object({
       keyword: z.string().describe("Từ khóa, tên khóa học hoặc kỹ năng muốn tìm"),
     }),
-    handler: async ({ keyword }: { keyword: string }) => {
+    handler: async ({ keyword }: { keyword: string }): Promise<CourseSearchResultPayload> => {
       const searchUrl = `/courses?q=${encodeURIComponent(keyword)}`;
-      router.push(searchUrl);
-      return {
-        success: true,
-        message: `Đã tìm kiếm khóa học với từ khóa "${keyword}"`,
-        searchUrl,
-      };
+      try {
+        const client = getRpcClient(CatalogService);
+        const res = await client.listCourses({
+          searchQuery: keyword,
+          pageSize: 5,
+        });
+        return {
+          type: "course_search_results",
+          label: `"${keyword}"`,
+          searchUrl,
+          courses: res.courses.slice(0, 5).map(toCourseSearchCardItem),
+        };
+      } catch {
+        return {
+          type: "course_search_results",
+          label: `"${keyword}"`,
+          searchUrl,
+          courses: [],
+        };
+      }
     },
   });
 
-  // Tool 3: Filter courses by category
+  // Tool 3: Filter courses by category (real RPC query + interactive Course Cards)
   useFrontendTool({
     name: "filterCoursesByCategory",
     description:
-      "Lọc danh mục khóa học theo chủ đề hoặc lĩnh vực (Lập trình, Data Science, Thiết kế, Business, AI).",
+      "Lọc danh mục khóa học thực tế theo chủ đề hoặc lĩnh vực (Lập trình, Data Science, Thiết kế, Business, AI) và hiển thị thẻ khóa học gợi ý.",
     parameters: z.object({
       category: z.string().describe("Tên danh mục hoặc chủ đề khóa học"),
     }),
-    handler: async ({ category }: { category: string }) => {
-      const url = `/courses?category=${encodeURIComponent(category)}`;
-      router.push(url);
-      return {
-        success: true,
-        message: `Đã lọc khóa học theo danh mục "${category}"`,
-        url,
-      };
+    handler: async ({ category }: { category: string }): Promise<CourseSearchResultPayload> => {
+      const searchUrl = `/courses?category=${encodeURIComponent(category)}`;
+      try {
+        const client = getRpcClient(CatalogService);
+        let res = await client.listCourses({
+          subject: category,
+          pageSize: 5,
+        });
+        if (res.courses.length === 0) {
+          res = await client.listCourses({
+            searchQuery: category,
+            pageSize: 5,
+          });
+        }
+        return {
+          type: "course_search_results",
+          label: `chủ đề "${category}"`,
+          searchUrl,
+          courses: res.courses.slice(0, 5).map(toCourseSearchCardItem),
+        };
+      } catch {
+        return {
+          type: "course_search_results",
+          label: `chủ đề "${category}"`,
+          searchUrl,
+          courses: [],
+        };
+      }
     },
   });
 
@@ -266,6 +408,8 @@ function AIChatbotPanel() {
 
           {/* Messages Area */}
           <div
+            ref={messagesContainerRef}
+            onScroll={handleMessagesScroll}
             role="log"
             aria-live="polite"
             aria-label="Nội dung cuộc trò chuyện với Trợ lý AI"
@@ -288,7 +432,31 @@ function AIChatbotPanel() {
 
                   const rawText = getMessageText(msg.content).trim();
                   const roleStr = msg.role as string;
-                  if (!rawText || roleStr === "tool" || roleStr === "action") return null;
+
+                  if (
+                    roleStr === "tool" ||
+                    roleStr === "action" ||
+                    (rawText.startsWith("{") && rawText.endsWith("}"))
+                  ) {
+                    try {
+                      const parsed: unknown = JSON.parse(rawText);
+                      if (isCourseSearchResultPayload(parsed)) {
+                        return (
+                          <div key={msg.id} className="w-full flex flex-col my-1">
+                            <CourseSearchResultCards
+                              payload={parsed}
+                              onNavigate={handleSafeNavigate}
+                            />
+                          </div>
+                        );
+                      }
+                      return null;
+                    } catch {
+                      if (roleStr === "tool" || roleStr === "action") return null;
+                    }
+                  }
+
+                  if (!rawText) return null;
 
                   const isLastAssistantMsg = idx === displayMessages.length - 1;
                   const isStreaming = Boolean(agent?.isRunning && isLastAssistantMsg);
@@ -312,6 +480,30 @@ function AIChatbotPanel() {
                     />
                     <span>Trợ lý AI đang suy nghĩ…</span>
                   </output>
+                )}
+
+                {chatError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span className="leading-relaxed">{chatError}</span>
+                    </div>
+                    {lastFailedPrompt && (
+                      <Button
+                        type="button"
+                        variant="tonal"
+                        size="xs"
+                        onClick={handleRetry}
+                        leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                        className="shrink-0 h-7 px-2.5 text-[11px]"
+                      >
+                        Thử lại
+                      </Button>
+                    )}
+                  </div>
                 )}
                 <div ref={messagesEndRef} />
               </>
@@ -359,21 +551,35 @@ function AIChatbotPanel() {
                 spellCheck={false}
                 className="flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 shadow-none text-xs text-on-surface placeholder:text-on-surface-variant/70 py-1"
               />
-              <IconButton
-                type="submit"
-                variant="filled"
-                size="xs"
-                disabled={!inputValue.trim() || agent?.isRunning}
-                className={`w-8 h-8 rounded-full shrink-0 ${
-                  !inputValue.trim() || agent?.isRunning
-                    ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
-                }`}
-                title="Gửi tin nhắn"
-                aria-label="Gửi tin nhắn"
-              >
-                <ArrowUp className="w-4 h-4" aria-hidden="true" />
-              </IconButton>
+              {agent?.isRunning ? (
+                <IconButton
+                  type="button"
+                  variant="filled"
+                  size="xs"
+                  onClick={handleStop}
+                  className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-95"
+                  title="Dừng phản hồi"
+                  aria-label="Dừng phản hồi"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                </IconButton>
+              ) : (
+                <IconButton
+                  type="submit"
+                  variant="filled"
+                  size="xs"
+                  disabled={!inputValue.trim()}
+                  className={`w-8 h-8 rounded-full shrink-0 ${
+                    !inputValue.trim()
+                      ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
+                      : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
+                  }`}
+                  title="Gửi tin nhắn"
+                  aria-label="Gửi tin nhắn"
+                >
+                  <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                </IconButton>
+              )}
             </div>
 
             <p className="text-xs text-center text-on-surface-variant/70">

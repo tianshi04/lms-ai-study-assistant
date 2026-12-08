@@ -23,11 +23,12 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.1 Runtime Handler Endpoint & Multi-Agent Engine
 - **Vị trí**: `frontend/src/app/copilotkit/[[...slug]]/route.ts`
-- **Công nghệ**: Hono Vercel Adapter (`createCopilotHonoHandler` từ `@copilotkit/runtime/v2`).
+- **Công nghệ**: CopilotKit v2 Runtime Handler (`createCopilotRuntimeHandler` từ `@copilotkit/runtime/v2`).
+- **Xác thực JWT phía máy chủ**: Mọi request tới `/copilotkit` bắt buộc có cookie `access_token` hợp lệ và được xác thực chữ ký thật qua Backend (`IdentityService.GetUserProfile` dùng `INTERNAL_API_URL`) kết hợp cache SHA-256 ngắn hạn (60 giây) trong bộ nhớ để tránh gọi lặp trên các sub-request streaming.
 - **LLM Model**: Cấu hình mặc định `google/gemini-3.5-flash-lite` (đọc qua biến môi trường runtime `COPILOT_MODEL`).
 - **Biến môi trường**: Đọc `GOOGLE_API_KEY` và `COPILOT_MODEL` từ `frontend/.env.local` (hoặc container environment).
 - **Cấu hình Đa Trợ Lý (Multi-Agent Setup)**:
-  1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS, hỗ trợ điều hướng, tìm kiếm khóa học, tra cứu lịch học, thông báo, hỗ trợ tài chính và cài đặt tài khoản.
+  1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS, hỗ trợ điều hướng, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`), tra cứu thông báo, hỗ trợ tài chính và cài đặt tài khoản.
   2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập.
 
 ### 2.2 React Provider & Style
@@ -41,24 +42,25 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ### 2.3 UI Chatbot Components (Giao diện Kép)
 1. **Trợ lý Tổng quan Nền tảng (`AIChatbot.tsx`)**:
-   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount qua `ConsumerAIChatbot.tsx`)
+   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount qua `ConsumerAIChatbot.tsx`, chỉ hiển thị khi đã đăng nhập)
    - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình chỉ trong các không gian khám phá & học tập (`(marketing)` và `(learner)`), tự động ẩn khỏi các không gian vận hành (`(auth)`, `(player)`, `(account)`, `(studio)`, `(org)`, `(admin)`).
    - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath` để chống open-redirect.
+   - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`), nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`
    - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`).
-   - Tự động đọc dữ liệu 5 tầng ngữ cảnh (Video timestamp, Transcript, Reading material, Quiz context, Unit details) để giải thích sâu bài học.
+   - Tự động gom mốc thời gian phát video theo bước 15 giây để tránh re-render mỗi giây, và sử dụng **Sliding Window** cắt phụ đề xoay quanh mốc đang xem khi transcript vượt quá giới hạn ký tự (`buildTranscriptContextWindow`).
+   - Hỗ trợ nút **Dừng phản hồi**, bắt lỗi + nút **Thử lại**, **Smart Auto-scroll**, và tự động chèn dải ngăn cách (*"Đã chuyển sang bài: ..."*) khi học viên chuyển sang bài học khác giữa phiên trò chuyện.
 
 ### 2.4 Frontend Tools (Client-Side Actions)
 Đăng ký thông qua hook `useFrontendTool`:
 1. `navigateTo`: Cho phép trợ lý AI điều hướng người dùng trực tiếp tới các trang trong hệ thống (`/courses`, `/my-learning`, `/billing`, `/forum`, `/settings`, `/notifications`, `/studio`, `/org`, `/admin`).
-2. `searchCourses`: Tìm kiếm khóa học theo từ khóa và điều hướng tới danh mục khóa học (`/courses?q=...`).
-3. `filterCoursesByCategory`: Lọc khóa học theo chủ đề/danh mục (`/courses?category=...`).
-4. `getCurrentLocation`: Trích xuất ngữ cảnh đường dẫn (URL) hiện tại của người dùng.
-5. `seekToTimestamp`: Nhảy trực tiếp tới mốc thời gian cụ thể trong video bài giảng.
-6. `saveNote`: Tự động khởi tạo Ghi chú cá nhân từ nội dung giải thích của AI.
-7. `getCourseContext` / `getLessonContext` / `getUnitContext` / `getQuizContext`: Trích xuất ngữ cảnh chi tiết của bài đọc, bài tập trắc nghiệm hoặc bài học đang xem.
-8. `applyFinancialAid` / `viewCertificates`: Điều hướng nhanh tới trang nộp đơn học bổng hoặc trang chứng chỉ cá nhân.
+2. `searchCourses`: Truy vấn khóa học thật qua `CatalogService.ListCourses` theo từ khóa và hiển thị danh sách thẻ khóa học (`CourseSearchResultCards`) kèm liên kết `/courses?q=...`.
+3. `filterCoursesByCategory`: Lọc khóa học thật theo chủ đề/danh mục qua `CatalogService.ListCourses` (tự fallback sang tìm kiếm từ khóa nếu chưa khớp `subject`) và hiển thị thẻ khóa học.
+4. `recommendVideoTimestamp`: Đề xuất mốc thời gian quan trọng trong video dạng thẻ bấm (`TimestampSeekCard`) để tua nhanh.
+5. `recommendSaveToNotes`: Đề xuất lưu đoạn kiến thức vào Ghi chú cá nhân dạng thẻ bấm (`SaveNoteCard`).
+6. `navigateToNextLesson`: Chuyển sang bài học tiếp theo trong trình học.
+7. `applyFinancialAid` / `viewCertificates`: Điều hướng nhanh tới trang nộp đơn học bổng hoặc trang chứng chỉ cá nhân.
 
 ---
 
