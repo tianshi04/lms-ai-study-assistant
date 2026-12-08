@@ -7,12 +7,12 @@ import { CourseCard } from "@/components/course/CourseCard";
 
 async function getFeaturedCourses(): Promise<Course[]> {
   "use cache";
-  cacheLife("hours");
   cacheTag("courses", "catalog", "landing-featured");
 
   try {
     const client = getPublicRpcServerClient(CatalogService);
     const response = await client.listCourses({ pageSize: 3 });
+    cacheLife("hours");
     return response.courses;
   } catch {
     cacheLife({ stale: 5, revalidate: 5, expire: 10 });

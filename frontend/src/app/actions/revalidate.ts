@@ -1,6 +1,17 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { cookies } from "next/headers";
+import { decodeJwtPayload } from "@/lib/jwt";
+
+async function hasAuthenticatedSession(): Promise<boolean> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("access_token")?.value;
+  if (!token) {
+    return false;
+  }
+  return Boolean(decodeJwtPayload(token));
+}
 
 /**
  * Single source of truth for immediate Next.js Cache Components invalidation
@@ -11,6 +22,9 @@ import { updateTag } from "next/cache";
  */
 export async function revalidateCoursesCache(courseId?: string) {
   try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
     updateTag("courses");
     updateTag("categories");
     if (courseId) {
@@ -26,6 +40,9 @@ export async function revalidateCoursesCache(courseId?: string) {
  */
 export async function revalidateCategoriesCache() {
   try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
     updateTag("categories");
   } catch (err) {
     console.warn("Failed to invalidate category cache tags:", err);

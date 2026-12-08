@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import type { InfiniteData } from "@tanstack/react-query";
 import { CourseCard } from "@/components/course/CourseCard";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -11,15 +12,16 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import {
-  useCoursesPageQuery,
+  useInfiniteCoursesQuery,
   useCategoriesQuery,
   useRecordCourseSearchMutation,
+  type CoursesPageResult,
 } from "@/lib/query_hooks";
-import { getRpcClient } from "@/lib/connect_client";
+import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Search, RotateCcw, X } from "lucide-react";
 
-import { CatalogService, type Course, type Category } from "@/gen/catalog/v1/catalog_pb";
+import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
 
 interface CourseCatalogClientProps {
   initialCourses?: Course[];
@@ -27,6 +29,7 @@ interface CourseCatalogClientProps {
   initialSubjects?: Category[];
   initialLevels?: Category[];
   initialFetchedAt?: number;
+  serverFetchFailed?: boolean;
 }
 
 export function CourseCatalogClient({
@@ -35,6 +38,7 @@ export function CourseCatalogClient({
   initialSubjects,
   initialLevels,
   initialFetchedAt,
+  serverFetchFailed = false,
 }: CourseCatalogClientProps) {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") || "";
@@ -55,92 +59,79 @@ export function CourseCatalogClient({
   }, [searchQuery]);
 
   const hasActiveFilters = Boolean(debouncedSearch || subject || level || sortBy);
-  const hasServerInitialCourses = Boolean(
-    !hasActiveFilters && initialCourses && initialCourses.length > 0,
+  const hasServerInitialCatalog = Boolean(
+    !hasActiveFilters && !serverFetchFailed && initialCourses !== undefined,
   );
-  const initialPagePayload = hasServerInitialCourses
-    ? { courses: initialCourses as Course[], nextPageToken: initialNextPageToken }
-    : undefined;
+
+  const initialInfiniteData: InfiniteData<CoursesPageResult, string> | undefined =
+    hasServerInitialCatalog
+      ? {
+          pages: [
+            {
+              courses: initialCourses ?? [],
+              nextPageToken: initialNextPageToken,
+            },
+          ],
+          pageParams: [""],
+        }
+      : undefined;
 
   const {
-    data: firstPage,
+    data: infiniteData,
     isPending: loading,
     isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
     error: queryError,
-  } = useCoursesPageQuery(
+  } = useInfiniteCoursesQuery(
     {
       searchQuery: debouncedSearch,
       subject,
       level,
       sortBy,
-      pageSize: 24,
+      pageSize: DEFAULT_COURSE_PAGE_SIZE,
     },
-    initialPagePayload
+    initialInfiniteData
       ? isAuthenticated
-        ? { placeholderData: initialPagePayload }
+        ? {
+            // Keep previous authenticated results during filter changes; only fall back
+            // to the public B2C server snapshot on initial mount so B2B courses stay intact.
+            placeholderData: (prev) => prev ?? initialInfiniteData,
+          }
         : {
-            initialData: initialPagePayload,
+            initialData: initialInfiniteData,
             initialDataUpdatedAt: initialFetchedAt,
           }
       : undefined,
   );
 
-  const [extraPages, setExtraPages] = useState<{
-    filterKey: string;
-    courses: Course[];
-    nextPageToken: string;
-  }>({ filterKey: "", courses: [], nextPageToken: "" });
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  const activeFilterKey = `${debouncedSearch}|${subject}|${level}|${sortBy}|${isAuthenticated ? "auth" : "pub"}`;
-  const matchingExtra = extraPages.filterKey === activeFilterKey ? extraPages : null;
-
-  const baseCourses = firstPage?.courses ?? [];
-  const courses = matchingExtra
-    ? [
-        ...baseCourses,
-        ...matchingExtra.courses.filter((ec) => !baseCourses.some((bc) => bc.id === ec.id)),
-      ]
-    : baseCourses;
-  const nextPageToken = matchingExtra
-    ? matchingExtra.nextPageToken
-    : (firstPage?.nextPageToken ?? "");
-
-  const handleLoadMore = async () => {
-    if (!nextPageToken || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const client = getRpcClient(CatalogService);
-      const res = await client.listCourses({
-        searchQuery: debouncedSearch,
-        subject,
-        level,
-        sortBy,
-        pageSize: 24,
-        pageToken: nextPageToken,
-      });
-      setExtraPages((prev) => {
-        const existing = prev.filterKey === activeFilterKey ? prev.courses : [];
-        return {
-          filterKey: activeFilterKey,
-          courses: [...existing, ...res.courses],
-          nextPageToken: res.nextPageToken || "",
-        };
-      });
-    } finally {
-      setLoadingMore(false);
+  const courses = useMemo(() => {
+    const pages = infiniteData?.pages ?? [];
+    const seen = new Set<string>();
+    const deduped: Course[] = [];
+    for (const page of pages) {
+      for (const course of page.courses) {
+        if (!seen.has(course.id)) {
+          seen.add(course.id);
+          deduped.push(course);
+        }
+      }
     }
-  };
+    return deduped;
+  }, [infiniteData]);
+
+  const firstPageCount = infiniteData?.pages[0]?.courses.length ?? 0;
 
   const { data: subjects = [] } = useCategoriesQuery(
     "SUBJECT",
-    initialSubjects && initialSubjects.length > 0
+    !serverFetchFailed && initialSubjects && initialSubjects.length > 0
       ? { initialData: initialSubjects, initialDataUpdatedAt: initialFetchedAt }
       : undefined,
   );
   const { data: levels = [] } = useCategoriesQuery(
     "LEVEL",
-    initialLevels && initialLevels.length > 0
+    !serverFetchFailed && initialLevels && initialLevels.length > 0
       ? { initialData: initialLevels, initialDataUpdatedAt: initialFetchedAt }
       : undefined,
   );
@@ -151,7 +142,7 @@ export function CourseCatalogClient({
       return;
     }
 
-    const currentKey = `${q}|${subject}|${level}|${sortBy}|${courses.length}`;
+    const currentKey = `${q}|${subject}|${level}|${sortBy}|${firstPageCount}`;
     if (lastRecordedKeyRef.current === currentKey) {
       return;
     }
@@ -166,7 +157,7 @@ export function CourseCatalogClient({
     recordSearch({
       searchQuery: q,
       filtersJson,
-      resultCount: courses.length,
+      resultCount: firstPageCount,
     });
   }, [
     debouncedSearch,
@@ -175,7 +166,7 @@ export function CourseCatalogClient({
     sortBy,
     loading,
     isFetching,
-    courses.length,
+    firstPageCount,
     isAuthenticated,
     recordSearch,
   ]);
@@ -354,23 +345,23 @@ export function CourseCatalogClient({
       ) : (
         <>
           <div
-            className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching ? "opacity-60 pointer-events-none" : "opacity-100"}`}
+            className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100"}`}
           >
             {courses.map((course) => (
               <CourseCard key={course.id} course={course} />
             ))}
           </div>
-          {nextPageToken ? (
+          {hasNextPage ? (
             <div className="mt-10 flex justify-center">
               <Button
                 type="button"
                 variant="outlined"
                 size="md"
-                disabled={loadingMore}
-                onClick={handleLoadMore}
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
                 className="rounded-full px-8 font-bold"
               >
-                {loadingMore ? "Đang tải thêm…" : "Xem thêm khóa học"}
+                {isFetchingNextPage ? "Đang tải thêm…" : "Xem thêm khóa học"}
               </Button>
             </div>
           ) : null}

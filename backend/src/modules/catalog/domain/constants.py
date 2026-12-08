@@ -13,6 +13,7 @@ ERR_MSG_SELF_UPVOTE: str = (
 # Course Catalog listing pagination defaults
 DEFAULT_COURSE_PAGE_SIZE: int = 24
 MAX_COURSE_PAGE_SIZE: int = 50
+MAX_COURSE_OFFSET: int = 10_000
 
 # Course Recommendation defaults
 DEFAULT_RECOMMENDED_COURSES_COUNT: int = 6

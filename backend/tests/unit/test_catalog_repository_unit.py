@@ -397,6 +397,28 @@ async def test_list_courses_pagination_and_newest_ordering(repo, mock_session):
     )
     assert f"LIMIT {MAX_COURSE_PAGE_SIZE + 1}" in compiled_clamped
 
+    # Unicode superscript digit page_token and negative page_size do not raise 500
+    from src.modules.catalog.domain.constants import (
+        DEFAULT_COURSE_PAGE_SIZE,
+        MAX_COURSE_OFFSET,
+    )
+
+    executed_stmts.clear()
+    _, _ = await repo.list_courses(page_size=-5, page_token="²")
+    compiled_safe = str(
+        executed_stmts[0].compile(compile_kwargs={"literal_binds": True})
+    )
+    assert "OFFSET 0" in compiled_safe
+    assert f"LIMIT {DEFAULT_COURSE_PAGE_SIZE + 1}" in compiled_safe
+
+    # Oversized numeric page_token is clamped to MAX_COURSE_OFFSET
+    executed_stmts.clear()
+    _, _ = await repo.list_courses(page_token="99999999999999999999999999")
+    compiled_max_offset = str(
+        executed_stmts[0].compile(compile_kwargs={"literal_binds": True})
+    )
+    assert f"OFFSET {MAX_COURSE_OFFSET}" in compiled_max_offset
+
 
 @pytest.mark.asyncio
 async def test_update_course_status_stamps_published_at(

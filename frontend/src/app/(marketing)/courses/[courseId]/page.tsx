@@ -10,7 +10,6 @@ import { CourseDetailClient } from "./CourseDetailClient";
  */
 async function getCourseMetadata(courseId: string): Promise<Metadata> {
   "use cache";
-  cacheLife("hours");
   cacheTag("courses", `course-${courseId}`);
   try {
     const client = getPublicRpcServerClient(CatalogService);
@@ -22,6 +21,7 @@ async function getCourseMetadata(courseId: string): Promise<Metadata> {
         description: "Khóa học chất lượng cao trên LMS AI Study Assistant",
       };
     }
+    cacheLife("hours");
     return {
       title: res.course.title,
       description: res.course.description

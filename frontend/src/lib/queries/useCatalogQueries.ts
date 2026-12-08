@@ -1,10 +1,13 @@
 import {
   useQuery,
+  useInfiniteQuery,
   useQueries,
   useMutation,
   useQueryClient,
   keepPreviousData,
+  type InfiniteData,
   type QueryClient,
+  type UseInfiniteQueryOptions,
   type UseQueryOptions,
   type UseMutationOptions,
 } from "@tanstack/react-query";
@@ -12,6 +15,7 @@ import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { revalidateCategoriesCache, revalidateCoursesCache } from "@/app/actions/revalidate";
 import { broadcastCatalogInvalidation } from "@/lib/catalog_cache_sync";
+import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import {
   CatalogService,
   CourseReviewAction,
@@ -198,31 +202,32 @@ const COURSE_CATALOG_INVALIDATION_KEYS = [
 
 /**
  * Unified 3-layer catalog cache invalidation helper:
- * 1. Current tab TanStack Query cache (prefix invalidation covers UUID + slug keys)
- * 2. Sibling tabs on the same browser via BroadcastChannel
- * 3. Next.js Server Cache Components & Router Cache via `updateTag`
+ * 1. Next.js Server Cache Components & Router Cache via `updateTag` (awaited first so
+ *    subsequent navigations or sibling-tab refetches never read stale SSR cache)
+ * 2. Current tab TanStack Query cache (prefix invalidation covers UUID + slug keys)
+ * 3. Sibling tabs on the same browser via BroadcastChannel
  */
 export async function invalidateCourseCatalogCaches(
   queryClient: QueryClient,
   courseId?: string,
 ): Promise<void> {
-  for (const key of COURSE_CATALOG_INVALIDATION_KEYS) {
-    void queryClient.invalidateQueries({ queryKey: [key] });
-  }
-  broadcastCatalogInvalidation(COURSE_CATALOG_INVALIDATION_KEYS);
   await revalidateCoursesCache(courseId);
+  await Promise.all(
+    COURSE_CATALOG_INVALIDATION_KEYS.map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
+  broadcastCatalogInvalidation(COURSE_CATALOG_INVALIDATION_KEYS);
 }
 
 /**
- * Unified category/taxonomy cache invalidation helper (Client + Sibling Tabs + Next.js Server).
+ * Unified category/taxonomy cache invalidation helper (Next.js Server + Client + Sibling Tabs).
  */
 export async function invalidateCategoryCaches(queryClient: QueryClient): Promise<void> {
   const keys = ["categories", "adminCatalogStats"];
-  for (const key of keys) {
-    void queryClient.invalidateQueries({ queryKey: [key] });
-  }
-  broadcastCatalogInvalidation(keys);
   await revalidateCategoriesCache();
+  await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  broadcastCatalogInvalidation(keys);
 }
 
 export function useReviewCourseMutation(
@@ -303,35 +308,54 @@ export function useCourseReviewsQuery(
 }
 
 /**
- * Custom TanStack Query hook for fetching a paginated course catalog page.
+ * Custom TanStack Query infinite hook for paginated course catalog browsing.
  * Scopes the queryKey by auth identity so public B2C server data never pollutes
- * an authenticated B2B organization member's cache entry.
+ * an authenticated B2B organization member's cache entry, and automatically
+ * invalidates all loaded pages together on catalog mutations.
  */
-export function useCoursesPageQuery(
-  filters?: CourseFilters,
-  options?: Partial<UseQueryOptions<CoursesPageResult, Error>>,
+export function useInfiniteCoursesQuery(
+  filters?: Omit<CourseFilters, "pageToken">,
+  options?: Partial<
+    UseInfiniteQueryOptions<
+      CoursesPageResult,
+      Error,
+      InfiniteData<CoursesPageResult, string>,
+      readonly unknown[],
+      string
+    >
+  >,
 ) {
   const { isAuthenticated, userId } = useAuth();
   const authScope = isAuthenticated ? userId || "authenticated" : "public";
-  const normalizedFilters: CourseFilters = {
+  const normalizedFilters = {
     searchQuery: filters?.searchQuery || "",
     subject: filters?.subject || "",
     level: filters?.level || "",
     sortBy: filters?.sortBy || "",
-    pageSize: filters?.pageSize || 24,
-    pageToken: filters?.pageToken || "",
+    pageSize: filters?.pageSize || DEFAULT_COURSE_PAGE_SIZE,
   };
 
-  return useQuery<CoursesPageResult, Error>({
-    queryKey: ["courses", authScope, "page", normalizedFilters],
-    queryFn: async () => {
+  return useInfiniteQuery<
+    CoursesPageResult,
+    Error,
+    InfiniteData<CoursesPageResult, string>,
+    readonly unknown[],
+    string
+  >({
+    queryKey: ["courses", authScope, "infinite", normalizedFilters],
+    initialPageParam: "",
+    queryFn: async ({ pageParam }) => {
       const client = getRpcClient(CatalogService);
-      const res = await client.listCourses(normalizedFilters);
+      const res = await client.listCourses({
+        ...normalizedFilters,
+        pageToken: pageParam,
+      });
       return {
         courses: res.courses,
         nextPageToken: res.nextPageToken || "",
       };
     },
+    getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
     placeholderData: keepPreviousData,
     ...options,
   });
@@ -351,7 +375,7 @@ export function useCoursesQuery(
     subject: filters?.subject || "",
     level: filters?.level || "",
     sortBy: filters?.sortBy || "",
-    pageSize: filters?.pageSize || 24,
+    pageSize: filters?.pageSize || DEFAULT_COURSE_PAGE_SIZE,
   };
 
   return useQuery<Course[], Error>({

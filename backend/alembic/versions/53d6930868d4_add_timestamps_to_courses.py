@@ -43,6 +43,10 @@ def upgrade() -> None:
     op.add_column(
         "courses", sa.Column("published_at", sa.DateTime(timezone=True), nullable=True)
     )
+    op.execute(
+        "UPDATE courses SET published_at = created_at "
+        "WHERE status = 'PUBLISHED' AND published_at IS NULL"
+    )
     op.create_index(
         op.f("ix_courses_published_at"), "courses", ["published_at"], unique=False
     )

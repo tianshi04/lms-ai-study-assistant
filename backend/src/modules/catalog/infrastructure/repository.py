@@ -56,6 +56,7 @@ from src.modules.catalog.domain.constants import (
     FAST_PACE_MIN_ESTIMATED_RATIO,
     HEATMAP_DAYS,
     HEATMAP_TIME_SLOTS,
+    MAX_COURSE_OFFSET,
     MAX_COURSE_PAGE_SIZE,
     MAX_FOUNDATIONAL_COURSES_COUNT,
     MAX_SEARCH_QUERY_LENGTH,
@@ -357,11 +358,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         status_filter: str | CourseStatus = "",
         organization_id: str | None = None,
     ) -> tuple[list[Course], str]:
-        offset = int(page_token) if page_token and page_token.isdigit() else 0
-        limit = max(
-            1,
-            min(page_size or DEFAULT_COURSE_PAGE_SIZE, MAX_COURSE_PAGE_SIZE),
-        )
+        offset = 0
+        if page_token and page_token.isascii() and page_token.isdigit():
+            offset = min(int(page_token), MAX_COURSE_OFFSET)
+        raw_size = page_size if page_size > 0 else DEFAULT_COURSE_PAGE_SIZE
+        limit = min(raw_size, MAX_COURSE_PAGE_SIZE)
         stmt = select(CourseModel).options(
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
@@ -1187,6 +1188,8 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     foundational_ids=foundational_course_ids,
                 )
             )
+
+        model.updated_at = datetime.now(UTC)
 
         if model.status == CourseStatus.PUBLISHED:
             try:
