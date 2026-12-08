@@ -1,169 +1,179 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  PlayCircle,
-  CircleDollarSign,
-  GraduationCap,
-  Sparkles,
-  ShieldCheck,
-  Zap,
-} from "lucide-react";
-import { ParticleBackground } from "@/components/home/ParticleBackground";
+import { ArrowRight, GraduationCap, Building2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
+import { HeroCourseSearchForm } from "@/components/home/HeroCourseSearchForm";
+import { SubjectChipsBar } from "@/components/home/SubjectChipsBar";
+import { LearningWorkspacePreview } from "@/components/home/LearningWorkspacePreview";
+import { FeaturedCoursesSection } from "@/components/home/FeaturedCoursesSection";
+import { EnrollmentComparisonSection } from "@/components/home/EnrollmentComparisonSection";
 
 export function PublicLanding() {
   return (
-    <div className="flex-1 flex flex-col justify-between w-full relative bg-surface text-on-surface animate-in fade-in duration-m3-medium-2 ease-m3-emphasized overflow-hidden">
-      {/* Dynamic Interactive Particle Canvas Background */}
-      <ParticleBackground />
-
-      {/* High-Tech Geometric Grid Matrix (Subtle Tech Texture away from Navbar) */}
-      <svg
-        className="absolute inset-0 w-full h-full stroke-outline-variant/20 [mask-image:radial-gradient(ellipse_60%_50%_at_80%_50%,black_30%,transparent_100%)] pointer-events-none"
-        aria-hidden="true"
-      >
-        <defs>
-          <pattern id="tech-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" strokeWidth="0" fill="url(#tech-grid)" />
-      </svg>
-
-      {/* Hero Banner with CTA */}
-      <main className="flex-1 relative z-20 max-w-7xl mx-auto px-6 pt-12 pb-16 text-center md:text-left grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div className="lg:col-span-7 space-y-6">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-primary-container border border-primary/20 text-on-primary-container text-xs font-bold uppercase tracking-wider shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            <span>Next-Gen LMS AI Platform</span>
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight text-on-surface leading-[1.1] text-balance">
-            Nền tảng Học tập <br />
-            <span className="text-primary">Thông minh & Chuẩn Quốc tế</span>
+    <main className="flex-1 w-full bg-surface text-on-surface">
+      {/* 1. Focused Hero: Value prop + working search + direct CTAs + live subject chips */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-14 sm:pb-12">
+        <div className="max-w-3xl space-y-5">
+          <h1 className="text-[clamp(2rem,1.4rem+2.2vw,3.25rem)] font-extrabold tracking-[-0.025em] text-on-surface leading-[1.12] text-balance">
+            Học trực tuyến có lộ trình, thực hành rõ ràng và chứng chỉ xác minh
           </h1>
 
-          <p className="text-lg text-on-surface-variant max-w-2xl leading-relaxed">
-            Trải nghiệm trình phát bài học hiện đại với phụ đề tương tác, bài tập ngắt ngang video
-            và chứng chỉ xác thực công khai.
+          <p className="text-base sm:text-lg text-on-surface-variant max-w-[62ch] leading-[1.65] text-pretty">
+            Theo học từng tuần qua video kèm phụ đề tương tác, bài đọc, bài tập chấm điểm và trợ lý
+            AI giải đáp theo bài giảng. Bạn có thể học thử miễn phí trước khi đăng ký nhận chứng
+            chỉ.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
-            <Link
-              href="/courses"
-              className="px-8 py-3.5 rounded-full bg-primary hover:bg-primary-hover text-on-primary font-bold shadow-xs hover:shadow-md transition-colors text-sm flex items-center space-x-2"
-            >
-              <span>Khám phá Danh mục Khóa học</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+          <HeroCourseSearchForm />
 
-            <Link
-              href="/auth/register"
-              className="px-8 py-3.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-bold hover:bg-surface-container-highest transition-colors text-sm"
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button
+              variant="tonal"
+              size="md"
+              render={<Link href="/courses" />}
+              trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              className="min-h-11 h-auto py-2.5 px-5"
             >
-              Đăng ký Học thử Miễn phí
-            </Link>
+              Xem danh mục khóa học
+            </Button>
+
+            <Button
+              variant="outlined"
+              size="md"
+              render={<Link href="/auth/register" />}
+              className="min-h-11 h-auto py-2.5 px-5"
+            >
+              Tạo tài khoản miễn phí
+            </Button>
+
+            <Button
+              variant="text"
+              size="md"
+              render={<Link href="/verify" />}
+              className="min-h-11 h-auto py-2.5 px-4"
+            >
+              Tra cứu chứng chỉ
+            </Button>
           </div>
 
-          {/* Trust Metrics Bar */}
-          <div className="pt-6 border-t border-outline-variant/60 grid grid-cols-3 gap-4 max-w-lg">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-full bg-primary-container/80 flex items-center justify-center text-primary shrink-0">
-                <BookOpen className="w-4 h-4" aria-hidden="true" />
+          {/* Live Subject Filter Chips from CatalogService (omitted cleanly when empty) */}
+          <Suspense fallback={null}>
+            <SubjectChipsBar />
+          </Suspense>
+        </div>
+      </section>
+
+      {/* 2. Product-Led Interactive Showcase (4 real platform views) */}
+      <section
+        aria-label="Xem trước không gian học tập"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-18"
+      >
+        <LearningWorkspacePreview />
+      </section>
+
+      {/* 3. Live Featured Courses from Catalog */}
+      <Suspense
+        fallback={
+          <section className="border-t border-outline-variant">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+              <CourseGridSkeleton />
+            </div>
+          </section>
+        }
+      >
+        <FeaturedCoursesSection />
+      </Suspense>
+
+      {/* 4. Enrollment Modes Comparison Table (Audit vs Paid vs Financial Aid vs Enterprise) */}
+      <EnrollmentComparisonSection />
+
+      {/* 5. For Instructors & Partner Organizations + Quiet Closing CTA */}
+      <section aria-labelledby="ecosystem-heading" className="border-t border-outline-variant">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-12">
+          <h2 id="ecosystem-heading" className="sr-only">
+            Dành cho giảng viên và đối tác đào tạo
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                <GraduationCap className="w-4 h-4" aria-hidden="true" />
+                <span>Dành cho Giảng viên</span>
               </div>
-              <div className="text-left">
-                <p className="text-sm font-black text-on-surface">100+</p>
-                <p className="text-[11px] text-on-surface-variant font-medium">Khóa học uy tín</p>
+              <h3 className="text-xl font-bold text-on-surface">
+                Xây dựng khóa học và giảng dạy trực tuyến
+              </h3>
+              <p className="text-sm text-on-surface-variant leading-relaxed max-w-[54ch]">
+                Tạo cấu trúc tuần học, tải video kèm phụ đề, thiết lập ngân hàng câu hỏi, bộ tiêu
+                chí chấm bài (Rubric) và theo dõi tiến độ lớp học trong không gian làm việc riêng.
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/become-an-instructor"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
+                >
+                  <span>Đăng ký trở thành Giảng viên</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
 
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-full bg-tertiary-container/80 flex items-center justify-center text-tertiary shrink-0">
-                <Zap className="w-4 h-4" aria-hidden="true" />
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                <Building2 className="w-4 h-4" aria-hidden="true" />
+                <span>Dành cho Đối tác &amp; Tổ chức</span>
               </div>
-              <div className="text-left">
-                <p className="text-sm font-black text-on-surface">AI 24/7</p>
-                <p className="text-[11px] text-on-surface-variant font-medium">Trợ lý học tập</p>
+              <h3 className="text-xl font-bold text-on-surface">
+                Phát hành chương trình và quản lý suất học
+              </h3>
+              <p className="text-sm text-on-surface-variant leading-relaxed max-w-[54ch]">
+                Trường đại học, viện nghiên cứu và doanh nghiệp có thể phát hành khóa học mang
+                thương hiệu đối tác, cấp phát suất học cho thành viên và ký số chứng chỉ OpenBadges.
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/partners"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
+                >
+                  <span>Xem danh sách đối tác đào tạo</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-full bg-secondary-container/80 flex items-center justify-center text-on-secondary-container shrink-0">
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <div className="text-left">
-                <p className="text-sm font-black text-on-surface">Công khai</p>
-                <p className="text-[11px] text-on-surface-variant font-medium">
-                  Xác minh chứng chỉ
-                </p>
-              </div>
+          <div className="pt-10 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="space-y-1">
+              <p className="text-lg font-bold text-on-surface">
+                Bắt đầu từ một khóa học phù hợp với mục tiêu của bạn
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                Bạn có thể xem đề cương công khai ngay mà chưa cần đăng nhập.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Button
+                variant="filled"
+                size="md"
+                render={<Link href="/courses" />}
+                trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                className="min-h-11 h-auto py-2.5 px-6"
+              >
+                Khám phá khóa học
+              </Button>
+              <Button
+                variant="outlined"
+                size="md"
+                render={<Link href="/verify" />}
+                className="min-h-11 h-auto py-2.5 px-5"
+              >
+                Tra cứu chứng chỉ
+              </Button>
             </div>
           </div>
         </div>
-
-        {/* Feature Overview Grid */}
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Link
-            href="/courses"
-            className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant hover:border-primary/50 hover:bg-surface-container transition-colors duration-m3-medium-2 ease-m3-emphasized text-left group shadow-xs hover:shadow-md"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center font-bold mb-3">
-              <BookOpen className="w-5.5 h-5.5" aria-hidden="true" />
-            </div>
-            <h3 className="font-bold text-on-surface mb-1 group-hover:text-primary transition-colors">
-              Catalog Khóa học
-            </h3>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Khám phá danh sách khóa học phong phú & chất lượng
-            </p>
-          </Link>
-
-          <Link
-            href="/learn/course-python-ai"
-            className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant hover:border-primary/50 hover:bg-surface-container transition-colors duration-m3-medium-2 ease-m3-emphasized text-left group shadow-xs hover:shadow-md"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center font-bold mb-3">
-              <PlayCircle className="w-5.5 h-5.5" aria-hidden="true" />
-            </div>
-            <h3 className="font-bold text-on-surface mb-1 group-hover:text-primary transition-colors">
-              Trình phát Bài học
-            </h3>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Player video phụ đề cuộn & In-Video Quiz
-            </p>
-          </Link>
-
-          <Link
-            href="/billing?tab=financial-aid&courseId=course-python-ai"
-            className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant hover:border-primary/50 hover:bg-surface-container transition-colors duration-m3-medium-2 ease-m3-emphasized text-left group shadow-xs hover:shadow-md"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold mb-3">
-              <CircleDollarSign className="w-5.5 h-5.5" aria-hidden="true" />
-            </div>
-            <h3 className="font-bold text-on-surface mb-1 group-hover:text-primary transition-colors">
-              Hỗ trợ Tài chính
-            </h3>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Đơn xin học bổng 150 từ với đếm từ realtime
-            </p>
-          </Link>
-
-          <Link
-            href="/verify/CERT-DEMO12345"
-            className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant hover:border-primary/50 hover:bg-surface-container transition-colors duration-m3-medium-2 ease-m3-emphasized text-left group shadow-xs hover:shadow-md"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center font-bold mb-3">
-              <GraduationCap className="w-5.5 h-5.5" aria-hidden="true" />
-            </div>
-            <h3 className="font-bold text-on-surface mb-1 group-hover:text-primary transition-colors">
-              Xác minh Chứng chỉ
-            </h3>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Cổng tra cứu & xác thực chứng chỉ công khai
-            </p>
-          </Link>
-        </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }
