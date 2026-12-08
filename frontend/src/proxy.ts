@@ -65,6 +65,43 @@ export async function proxy(request: NextRequest) {
   const roleStr = payload ? normalizeUserRole(payload.role) : null;
   const isSystemAdmin = roleStr === "USER_ROLE_ADMIN" || roleStr === "USER_ROLE_SUPER_ADMIN";
 
+  const applyAuthCookies = (res: NextResponse) => {
+    if (newlyRefreshedAccessToken) {
+      const isProd = process.env.NODE_ENV === "production";
+      res.cookies.set("access_token", newlyRefreshedAccessToken, {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: "lax",
+        path: "/",
+        maxAge: ACCESS_TOKEN_MAX_AGE,
+      });
+      if (newlyRefreshedRefreshToken) {
+        res.cookies.set("refresh_token", newlyRefreshedRefreshToken, {
+          httpOnly: true,
+          secure: isProd,
+          sameSite: "lax",
+          path: "/",
+          maxAge: REFRESH_TOKEN_MAX_AGE,
+        });
+      }
+    } else if (refreshFailed && !token) {
+      // Clean up stale cookies on public routes if refresh failed
+      res.cookies.delete("access_token");
+      res.cookies.delete("refresh_token");
+    }
+    return res;
+  };
+
+  // 0. Redirect authenticated users visiting the public landing page "/" to their workspace home
+  if (pathname === "/" && payload) {
+    const homeDestination = isSystemAdmin
+      ? "/admin"
+      : roleStr === "USER_ROLE_INSTRUCTOR"
+        ? "/studio"
+        : "/my-learning";
+    return applyAuthCookies(NextResponse.redirect(new URL(homeDestination, request.url)));
+  }
+
   const requestHeaders = new Headers(request.headers);
   if (token && !requestHeaders.has("authorization")) {
     requestHeaders.set("authorization", `Bearer ${token}`);
@@ -99,7 +136,7 @@ export async function proxy(request: NextRequest) {
       return redirectToLogin();
     }
     if (!isSystemAdmin) {
-      return NextResponse.redirect(new URL("/courses", request.url));
+      return applyAuthCookies(NextResponse.redirect(new URL("/courses", request.url)));
     }
   }
 
@@ -109,32 +146,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Attach updated cookies if token was refreshed
-  if (newlyRefreshedAccessToken) {
-    const isProd = process.env.NODE_ENV === "production";
-    response.cookies.set("access_token", newlyRefreshedAccessToken, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      path: "/",
-      maxAge: ACCESS_TOKEN_MAX_AGE,
-    });
-    if (newlyRefreshedRefreshToken) {
-      response.cookies.set("refresh_token", newlyRefreshedRefreshToken, {
-        httpOnly: true,
-        secure: isProd,
-        sameSite: "lax",
-        path: "/",
-        maxAge: REFRESH_TOKEN_MAX_AGE,
-      });
-    }
-  } else if (refreshFailed && !token) {
-    // Clean up stale cookies on public routes if refresh failed
-    response.cookies.delete("access_token");
-    response.cookies.delete("refresh_token");
-  }
-
-  return response;
+  return applyAuthCookies(response);
 }
 
 export const config = {
