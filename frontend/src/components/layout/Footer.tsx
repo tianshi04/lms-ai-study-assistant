@@ -12,8 +12,12 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 export function Footer() {
+  const { isAuthenticated } = useAuth();
+  const brandHref = isAuthenticated ? "/my-learning" : "/";
+
   // Read the current year on the client only: `new Date()` is an unstable value that
   // Next.js (cacheComponents) rejects during prerendering.
   const [currentYear, setCurrentYear] = useState<number | null>(null);
@@ -28,7 +32,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand Column */}
           <div className="space-y-3 md:col-span-1">
-            <BrandLogo size="md" />
+            <BrandLogo size="md" href={brandHref} />
             <p className="text-xs text-muted-foreground leading-relaxed">
               Nền tảng học tập trực tuyến thông minh tích hợp AI Coach và chứng chỉ số hóa chuẩn hóa
               OpenBadges.
@@ -43,11 +47,20 @@ export function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <Link
-                  href="/"
+                  href={brandHref}
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Trang giới thiệu</span>
+                  {isAuthenticated ? (
+                    <>
+                      <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Việc học của tôi</span>
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Trang giới thiệu</span>
+                    </>
+                  )}
                 </Link>
               </li>
               <li>

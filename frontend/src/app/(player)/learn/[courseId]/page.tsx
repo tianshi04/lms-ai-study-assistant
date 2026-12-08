@@ -1031,7 +1031,10 @@ function CoursePlayerContent() {
               <Menu className="w-5 h-5" aria-hidden="true" />
             </Button>
           )}
-          <BrandLogo size="sm" />
+          <BrandLogo
+            size="sm"
+            href={isPreviewMode ? `/studio/courses/${resolvedCourseId}` : "/my-learning"}
+          />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4">

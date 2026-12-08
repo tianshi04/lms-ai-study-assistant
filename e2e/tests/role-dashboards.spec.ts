@@ -2,9 +2,26 @@ import { test, expect } from '@playwright/test';
 import { TAGradingPage } from '../pages';
 
 // ─── Shared: Public Landing @ / ───────────────────────────────────────────────
-test.describe('Public Landing @ /', () => {
-  test('should render public landing cleanly without forced role redirect', async ({ page }) => {
+test.describe('Public Landing @ / (Guest)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('guest: should render public landing at / without redirect', async ({ page }) => {
     await page.goto('/');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page).not.toHaveTitle(/Error|500/);
+  });
+});
+
+test.describe('Root Redirect @ / (Authenticated)', () => {
+  test('authenticated user: / should redirect to role workspace home', async ({ page }, testInfo) => {
+    await page.goto('/');
+    if (testInfo.project.name.includes('admin')) {
+      await expect(page).toHaveURL(/\/admin/);
+    } else if (testInfo.project.name.includes('instructor')) {
+      await expect(page).toHaveURL(/\/studio/);
+    } else {
+      await expect(page).toHaveURL(/\/my-learning/);
+    }
     await expect(page).not.toHaveTitle(/Error|500/);
   });
 });
