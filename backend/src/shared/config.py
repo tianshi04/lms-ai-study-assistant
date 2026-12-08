@@ -168,6 +168,46 @@ class Settings(BaseSettings):
         default="", description="Google OAuth 2.0 Client Secret (Server-side only)"
     )
 
+    # 8. Transactional Email System (SMTP / Resend)
+    EMAIL_PROVIDER: str = Field(
+        default="disabled",
+        description="Email transport provider: disabled | smtp | resend",
+    )
+    EMAIL_FROM_ADDRESS: str = Field(
+        default="no-reply@lmsaiplatform.click",
+        description="Sender email address (e.g. no-reply@yourdomain.com)",
+    )
+    EMAIL_FROM_NAME: str = Field(
+        default="LMS AI Platform",
+        description="Sender display name shown in recipient inbox",
+    )
+    EMAIL_REPLY_TO: str = Field(
+        default="contact@lmsaiplatform.click",
+        description="Optional Reply-To email address",
+    )
+    SMTP_HOST: str = Field(default="localhost", description="SMTP server host")
+    SMTP_PORT: int = Field(default=1025, description="SMTP server port")
+    SMTP_USERNAME: str = Field(default="", description="SMTP authentication username")
+    SMTP_PASSWORD: str = Field(default="", description="SMTP authentication password")
+    SMTP_USE_TLS: bool = Field(
+        default=False, description="Use implicit TLS connection (typically port 465)"
+    )
+    SMTP_STARTTLS: bool = Field(
+        default=False,
+        description="Upgrade connection with STARTTLS (typically port 587)",
+    )
+    SMTP_TIMEOUT_SECONDS: float = Field(
+        default=15.0, description="SMTP network timeout in seconds"
+    )
+    RESEND_API_KEY: str = Field(
+        default="",
+        description="Optional Resend HTTP API key when EMAIL_PROVIDER=resend",
+    )
+    RESEND_API_URL: str = Field(
+        default="https://api.resend.com/emails",
+        description="Resend HTTP emails endpoint",
+    )
+
     @property
     def async_database_url(self) -> str:
         """Ensure database connection URL uses asyncpg driver format."""

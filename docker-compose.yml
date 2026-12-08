@@ -127,6 +127,17 @@ services:
       - ZO_ROOT_USER_PASSWORD=${ZO_ROOT_USER_PASSWORD:-OpenObserve@Password123!}
       - OPENOBSERVE_ORG=${OPENOBSERVE_ORG:-default}
       - OPENOBSERVE_STREAM=${OPENOBSERVE_STREAM:-default}
+      - EMAIL_PROVIDER=${EMAIL_PROVIDER:-disabled}
+      - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS:-no-reply@lms-ai.edu.vn}
+      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-LMS AI Platform}
+      - EMAIL_REPLY_TO=${EMAIL_REPLY_TO:-}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-false}
+      - SMTP_STARTTLS=${SMTP_STARTTLS:-true}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
     expose:
       - "8000"
     healthcheck:

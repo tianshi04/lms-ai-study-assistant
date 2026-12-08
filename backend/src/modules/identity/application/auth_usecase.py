@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import logging
 import os
+import re
+import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -15,19 +17,27 @@ from uuid6 import uuid7
 
 from src.modules.identity.domain import (
     DEFAULT_PBKDF2_ITERATIONS,
+    EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
+    EMAIL_OTP_TTL_SECONDS,
     PASSWORD_MIN_LENGTH,
+    TEMP_TOKEN_SINGLE_USE_TTL_SECONDS,
+    EmailOtpRequestedDomainEvent,
     EnterpriseSeatAssignedDomainEvent,
+    IOtpStore,
     User,
     UserRegisteredDomainEvent,
     UserRole,
 )
 from src.modules.identity.infrastructure import repository as repo_module
+from src.modules.identity.infrastructure.otp_store import RedisOtpStore
 from src.modules.partner.domain import IPartnerRepository
 from src.shared import auth
 from src.shared.infrastructure import database, rate_limiter
 from src.shared.infrastructure.event_bus import EventBus
 
 logger = logging.getLogger(__name__)
+
+_EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 GOOGLE_CALLBACK_PATH = "/auth/google/callback"
@@ -193,12 +203,23 @@ def validate_password(password: str) -> str | None:
     return None
 
 
+def _normalize_otp_purpose(purpose: str) -> str:
+    p = str(purpose or "").strip().upper()
+    if "REGISTER" in p or p == "1":
+        return "REGISTER"
+    if "RESET" in p or "PASSWORD" in p or p == "2":
+        return "RESET_PASSWORD"
+    raise ValueError("Mục đích xác thực OTP không hợp lệ.")
+
+
 class AuthUseCase:
     def __init__(
         self,
         partner_repo_factory: Callable[[Any], IPartnerRepository] | None = None,
+        otp_store: IOtpStore | None = None,
     ) -> None:
         self._partner_repo_factory = partner_repo_factory
+        self._otp_store: IOtpStore = otp_store or RedisOtpStore()
 
     async def _try_auto_assign_partner_seat(
         self, session: Any, user: User
@@ -326,7 +347,14 @@ class AuthUseCase:
             user_role = UserRole.LEARNER
             try:
                 if role_str:
-                    user_role = UserRole(role_str)
+                    parsed_role = UserRole(role_str)
+                    if parsed_role == UserRole.ADMIN:
+                        logger.warning(
+                            "Blocked privilege escalation to ADMIN during register for %s",
+                            email,
+                        )
+                    else:
+                        user_role = parsed_role
             except ValueError:
                 user_role = UserRole.LEARNER
 
@@ -348,18 +376,18 @@ class AuthUseCase:
                 "Successfully registered new user %s with email %s", new_id, email
             )
 
-            # Trigger domain event
-            await EventBus.publish(
-                UserRegisteredDomainEvent(
-                    user_id=new_id,
-                    email=email,
-                    full_name=full_name,
-                )
+        # Trigger domain event AFTER DB transaction commit
+        await EventBus.publish(
+            UserRegisteredDomainEvent(
+                user_id=new_id,
+                email=email,
+                full_name=full_name,
             )
-            if seat_event is not None:
-                await EventBus.publish(seat_event)
+        )
+        if seat_event is not None:
+            await EventBus.publish(seat_event)
 
-            return saved_user, ""
+        return saved_user, ""
 
     async def google_register_verify(
         self, authorization_code: str, nonce: str = "", redirect_uri: str = ""
@@ -424,10 +452,32 @@ class AuthUseCase:
         if val_err:
             return None, "", "", val_err
 
-        try:
-            role = UserRole(role_str)
-        except ValueError:
-            role = UserRole.LEARNER
+        jti = str(payload.get("jti", "") or "")
+        if jti:
+            consumed = await self._otp_store.consume_temp_token_jti(
+                jti, TEMP_TOKEN_SINGLE_USE_TTL_SECONDS
+            )
+            if not consumed:
+                return (
+                    None,
+                    "",
+                    "",
+                    "Phiên xác thực Google đã được sử dụng. Vui lòng thử lại từ bước 1.",
+                )
+
+        if role_str and role_str not in (
+            UserRole.LEARNER.value,
+            "LEARNER",
+            "learner",
+            "USER_ROLE_UNSPECIFIED",
+            "0",
+        ):
+            logger.warning(
+                "Ignored non-learner role '%s' during Google self-registration for %s",
+                role_str,
+                email,
+            )
+        role = UserRole.LEARNER
 
         final_name = (
             full_name or payload.get("full_name") or email.split("@")[0]
@@ -445,6 +495,7 @@ class AuthUseCase:
             google_id=google_id,
         )
 
+        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             existing = await repo.get_by_email(email)
@@ -454,25 +505,203 @@ class AuthUseCase:
             seat_event = await self._try_auto_assign_partner_seat(session, new_user)
             saved_user = await repo.save(new_user)
 
-            await EventBus.publish(
-                UserRegisteredDomainEvent(
-                    user_id=user_id,
-                    email=email,
-                    full_name=final_name,
-                )
+        await EventBus.publish(
+            UserRegisteredDomainEvent(
+                user_id=user_id,
+                email=email,
+                full_name=final_name,
             )
-            if seat_event is not None:
-                await EventBus.publish(seat_event)
+        )
+        if seat_event is not None:
+            await EventBus.publish(seat_event)
 
-            access_token = auth.create_access_token(
-                user_id=saved_user.id,
-                email=saved_user.email,
-                full_name=saved_user.full_name,
-                role=str(saved_user.role),
-                avatar_url=saved_user.avatar_url,
+        access_token = auth.create_access_token(
+            user_id=saved_user.id,
+            email=saved_user.email,
+            full_name=saved_user.full_name,
+            role=str(saved_user.role),
+            avatar_url=saved_user.avatar_url,
+        )
+        refresh_token = auth.create_refresh_token(saved_user.id)
+        return saved_user, access_token, refresh_token, ""
+
+    async def send_email_otp(
+        self, email: str, purpose: str
+    ) -> tuple[bool, str, int, int]:
+        """Generate and queue a single-use 6-digit OTP stored in Redis (fail-closed)."""
+        clean_email = (email or "").strip().lower()
+        if not clean_email or not _EMAIL_REGEX.match(clean_email):
+            raise ValueError("Địa chỉ email không hợp lệ.")
+
+        norm_purpose = _normalize_otp_purpose(purpose)
+        allowed, retry_after, quota_msg = await self._otp_store.check_send_allowed(
+            clean_email, norm_purpose
+        )
+        if not allowed:
+            return False, quota_msg, 0, retry_after
+
+        async with database.async_session_scope() as session:
+            repo = repo_module.IdentityRepository(session)
+            existing = await repo.get_by_email(clean_email)
+
+        if norm_purpose == "REGISTER" and existing is not None:
+            raise ValueError(
+                "Email này đã được đăng ký trên hệ thống. Vui lòng chuyển sang Đăng nhập!"
             )
-            refresh_token = auth.create_refresh_token(saved_user.id)
-            return saved_user, access_token, refresh_token, ""
+
+        if norm_purpose == "RESET_PASSWORD" and existing is None:
+            # Anti-enumeration: respond identically without dispatching email
+            return (
+                True,
+                "Nếu email tồn tại trong hệ thống, mã xác thực OTP đã được gửi tới hộp thư của bạn.",
+                EMAIL_OTP_TTL_SECONDS,
+                EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
+            )
+
+        otp_code = f"{secrets.randbelow(1_000_000):06d}"
+        await self._otp_store.save_otp(
+            clean_email, norm_purpose, otp_code, EMAIL_OTP_TTL_SECONDS
+        )
+        await EventBus.publish(
+            EmailOtpRequestedDomainEvent(
+                email=clean_email,
+                otp_code=otp_code,
+                purpose=norm_purpose,
+                expires_minutes=max(1, EMAIL_OTP_TTL_SECONDS // 60),
+            )
+        )
+        return (
+            True,
+            "Đã gửi mã xác thực OTP tới hộp thư của bạn.",
+            EMAIL_OTP_TTL_SECONDS,
+            EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
+        )
+
+    async def verify_email_otp(
+        self, email: str, otp_code: str, purpose: str
+    ) -> tuple[str, str, str, str]:
+        """Verify 6-digit OTP and issue isolated short-lived temp_token."""
+        clean_email = (email or "").strip().lower()
+        clean_code = (otp_code or "").strip()
+        if not clean_email or not _EMAIL_REGEX.match(clean_email):
+            return "", "", "", "Địa chỉ email không hợp lệ."
+        if not clean_code or len(clean_code) != 6 or not clean_code.isdigit():
+            return "", "", "", "Mã OTP phải gồm đúng 6 chữ số."
+
+        norm_purpose = _normalize_otp_purpose(purpose)
+        ok, err_msg = await self._otp_store.verify_and_consume_otp(
+            clean_email, norm_purpose, clean_code
+        )
+        if not ok:
+            return "", "", "", err_msg
+
+        if norm_purpose == "REGISTER":
+            temp_token = auth.create_email_register_temp_token(clean_email)
+            return temp_token, clean_email, "", ""
+
+        async with database.async_session_scope() as session:
+            repo = repo_module.IdentityRepository(session)
+            user = await repo.get_by_email(clean_email)
+
+        if not user:
+            return "", "", "", "Không tìm thấy tài khoản tương ứng."
+
+        temp_token = auth.create_password_reset_temp_token(
+            email=clean_email,
+            full_name=user.full_name,
+        )
+        return temp_token, clean_email, user.full_name, ""
+
+    async def complete_email_registration(
+        self, temp_token: str, password: str, full_name: str, role_str: str
+    ) -> tuple[User | None, str, str, str]:
+        """Complete registration after Email OTP verification (google_id stays NULL)."""
+        payload = auth.decode_token(temp_token)
+        if not payload or payload.get("type") != "email_temp_registration":
+            return (
+                None,
+                "",
+                "",
+                "Phiên xác thực Email đã hết hạn. Vui lòng xác thực OTP lại từ bước 1.",
+            )
+
+        email = str(payload.get("email", "") or "").strip().lower()
+        if not email:
+            return None, "", "", "Thông tin xác thực Email không hợp lệ."
+
+        val_err = validate_password(password)
+        if val_err:
+            return None, "", "", val_err
+
+        jti = str(payload.get("jti", "") or "")
+        if jti:
+            consumed = await self._otp_store.consume_temp_token_jti(
+                jti, TEMP_TOKEN_SINGLE_USE_TTL_SECONDS
+            )
+            if not consumed:
+                return (
+                    None,
+                    "",
+                    "",
+                    "Phiên xác thực Email đã được sử dụng. Vui lòng thử lại từ bước 1.",
+                )
+
+        if role_str and role_str not in (
+            UserRole.LEARNER.value,
+            "LEARNER",
+            "learner",
+            "USER_ROLE_UNSPECIFIED",
+            "0",
+        ):
+            logger.warning(
+                "Ignored non-learner role '%s' during Google self-registration for %s",
+                role_str,
+                email,
+            )
+        role = UserRole.LEARNER
+
+        final_name = (full_name or email.split("@")[0]).strip()
+        user_id = f"user_{uuid7().hex}"
+        password_hash = hash_password(password)
+
+        new_user = User(
+            id=user_id,
+            email=email,
+            full_name=final_name,
+            role=role,
+            avatar_url=f"https://api.dicebear.com/7.x/avataaars/svg?seed={email}",
+            password_hash=password_hash,
+            google_id=None,
+        )
+
+        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
+        async with database.async_session_scope() as session:
+            repo = repo_module.IdentityRepository(session)
+            existing = await repo.get_by_email(email)
+            if existing:
+                return None, "", "", "Tài khoản với email này đã tồn tại."
+            seat_event = await self._try_auto_assign_partner_seat(session, new_user)
+            saved_user = await repo.save(new_user)
+
+        await EventBus.publish(
+            UserRegisteredDomainEvent(
+                user_id=user_id,
+                email=email,
+                full_name=final_name,
+            )
+        )
+        if seat_event is not None:
+            await EventBus.publish(seat_event)
+
+        access_token = auth.create_access_token(
+            user_id=saved_user.id,
+            email=saved_user.email,
+            full_name=saved_user.full_name,
+            role=str(saved_user.role),
+            avatar_url=saved_user.avatar_url,
+        )
+        refresh_token = auth.create_refresh_token(saved_user.id)
+        return saved_user, access_token, refresh_token, ""
 
     async def google_login(
         self, authorization_code: str, nonce: str = "", redirect_uri: str = ""
@@ -500,6 +729,8 @@ class AuthUseCase:
                 "Không thể đăng nhập: Địa chỉ email chưa được Google xác minh.",
             )
 
+        just_registered = False
+        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             user = await repo.get_by_google_id(google_id)
@@ -519,16 +750,7 @@ class AuthUseCase:
                 )
                 seat_event = await self._try_auto_assign_partner_seat(session, user)
                 user = await repo.save(user)
-
-                await EventBus.publish(
-                    UserRegisteredDomainEvent(
-                        user_id=user.id,
-                        email=email,
-                        full_name=full_name,
-                    )
-                )
-                if seat_event is not None:
-                    await EventBus.publish(seat_event)
+                just_registered = True
             else:
                 updated = False
                 if not user.google_id:
@@ -540,15 +762,26 @@ class AuthUseCase:
                 if updated:
                     user = await repo.save(user)
 
-            access_token = auth.create_access_token(
-                user_id=user.id,
-                email=user.email,
-                full_name=user.full_name,
-                role=str(user.role),
-                avatar_url=user.avatar_url,
+        if just_registered:
+            await EventBus.publish(
+                UserRegisteredDomainEvent(
+                    user_id=user.id,
+                    email=email,
+                    full_name=full_name,
+                )
             )
-            refresh_token = auth.create_refresh_token(user.id)
-            return user, access_token, refresh_token, ""
+            if seat_event is not None:
+                await EventBus.publish(seat_event)
+
+        access_token = auth.create_access_token(
+            user_id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            role=str(user.role),
+            avatar_url=user.avatar_url,
+        )
+        refresh_token = auth.create_refresh_token(user.id)
+        return user, access_token, refresh_token, ""
 
     async def google_reset_password_verify(
         self, authorization_code: str, nonce: str = "", redirect_uri: str = ""
@@ -589,7 +822,7 @@ class AuthUseCase:
                     "Tài khoản chưa được đăng ký trong hệ thống. Vui lòng tạo tài khoản mới!",
                 )
 
-            temp_token = auth.create_google_temp_token(
+            temp_token = auth.create_password_reset_temp_token(
                 email=email,
                 google_id=google_id,
                 full_name=full_name or user.full_name,
@@ -602,7 +835,7 @@ class AuthUseCase:
     ) -> tuple[User | None, str, str, str]:
         """Returns (user, access_token, refresh_token, error_message)."""
         payload = auth.decode_token(temp_token)
-        if not payload:
+        if not payload or payload.get("type") != "password_reset_temp":
             return (
                 None,
                 "",
@@ -610,12 +843,26 @@ class AuthUseCase:
                 "Mã xác thực quá hạn hoặc không hợp lệ. Vui lòng bấm Quên mật khẩu lại!",
             )
 
-        email = payload.get("email", "").strip().lower()
+        email = str(payload.get("email", "") or "").strip().lower()
         if not email:
             return None, "", "", "Thông tin xác thực không hợp lệ."
 
-        if not new_password or len(new_password) < 6:
-            return None, "", "", "Mật khẩu mới phải chứa ít nhất 6 ký tự."
+        val_err = validate_password(new_password)
+        if val_err:
+            return None, "", "", val_err
+
+        jti = str(payload.get("jti", "") or "")
+        if jti:
+            consumed = await self._otp_store.consume_temp_token_jti(
+                jti, TEMP_TOKEN_SINGLE_USE_TTL_SECONDS
+            )
+            if not consumed:
+                return (
+                    None,
+                    "",
+                    "",
+                    "Mã xác thực đã được sử dụng. Vui lòng yêu cầu đặt lại mật khẩu lại!",
+                )
 
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
@@ -624,18 +871,18 @@ class AuthUseCase:
                 return None, "", "", "Không tìm thấy tài khoản để đặt lại mật khẩu."
 
             user.password_hash = hash_password(new_password)
-            google_id = payload.get("sub")
+            google_id = str(payload.get("google_id", "") or "").strip()
             if google_id and not user.google_id:
                 user.google_id = google_id
 
             saved_user = await repo.save(user)
 
-            access_token = auth.create_access_token(
-                user_id=saved_user.id,
-                email=saved_user.email,
-                full_name=saved_user.full_name,
-                role=str(saved_user.role),
-                avatar_url=saved_user.avatar_url,
-            )
-            refresh_token = auth.create_refresh_token(saved_user.id)
-            return saved_user, access_token, refresh_token, ""
+        access_token = auth.create_access_token(
+            user_id=saved_user.id,
+            email=saved_user.email,
+            full_name=saved_user.full_name,
+            role=str(saved_user.role),
+            avatar_url=saved_user.avatar_url,
+        )
+        refresh_token = auth.create_refresh_token(saved_user.id)
+        return saved_user, access_token, refresh_token, ""

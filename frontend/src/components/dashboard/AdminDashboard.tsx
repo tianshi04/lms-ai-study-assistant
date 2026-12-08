@@ -7,6 +7,7 @@ import {
   CircleDollarSign,
   Clock,
   List,
+  Mail,
   Megaphone,
   type LucideIcon,
 } from "lucide-react";
@@ -122,7 +123,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
 
       <main className="relative max-w-7xl mx-auto px-6 py-8 space-y-8">
         {/* Quick Admin Operations Navigation Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           <QuickAction
             href="/admin/reviews/instructors"
             icon={CheckCircle2}
@@ -173,6 +174,13 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             title="Thông Báo Hệ Thống"
             description="Gửi thông báo tới toàn bộ người dùng"
             count={announcementsQuery.data?.total}
+          />
+          <QuickAction
+            href="/admin/emails"
+            icon={Mail}
+            iconClassName="bg-primary/10 text-primary"
+            title="Hệ Thống Email"
+            description="Hàng đợi Outbox, SMTP & gửi thông báo"
           />
         </div>
 

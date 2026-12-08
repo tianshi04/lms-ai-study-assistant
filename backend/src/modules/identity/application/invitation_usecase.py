@@ -250,25 +250,26 @@ class InvitationUseCase:
 
             saved = await inv_repo.save(inv)
 
-            if invitee_id:
-                await EventBus.publish(
-                    InvitationSentDomainEvent(
-                        invitation_id=saved.id,
-                        email=invitee_email_clean,
-                        organization_id=target_id,
-                        role=role_id,
-                        invited_by=current_user.id if current_user else "",
-                        invitee_id=invitee_id,
-                        target_name=target_name,
-                        inviter_name=inviter_name,
-                        raw_token=raw_token,
-                        actor_avatar_url=getattr(current_user, "avatar_url", "") or "",
-                    )
-                )
-
             res_dict = self._invitation_to_dict(saved)
             res_dict["token"] = raw_token
-            return res_dict
+
+        await EventBus.publish(
+            InvitationSentDomainEvent(
+                invitation_id=saved.id,
+                email=invitee_email_clean,
+                organization_id=target_id,
+                role=role_id,
+                invited_by=current_user.id if current_user else "",
+                invitee_id=invitee_id or "",
+                target_name=target_name,
+                inviter_name=inviter_name,
+                raw_token=raw_token,
+                actor_avatar_url=getattr(current_user, "avatar_url", "") or "",
+                invitation_type=type_enum.value,
+            )
+        )
+
+        return res_dict
 
     async def list_sent_invitations(
         self,
@@ -495,3 +496,77 @@ class InvitationUseCase:
             inv.status = InvitationStatus.CANCELLED
             await inv_repo.save(inv)
             return True
+
+    async def resend_invitation(
+        self,
+        invitation_id: str,
+        current_user: CurrentUser | None = None,
+    ) -> tuple[dict, bool, str]:
+        if not current_user:
+            raise PermissionError("Yêu cầu đăng nhập để gửi lại lời mời.")
+        clean_id = (invitation_id or "").strip()
+        if not clean_id:
+            raise ValueError("Thiếu mã lời mời.")
+
+        async with database.async_session_scope() as session:
+            inv_repo = repo_module.InvitationRepository(session)
+            inv = await inv_repo.get_by_id(clean_id)
+            if not inv:
+                raise LookupError("Không tìm thấy lời mời.")
+
+            inv_type_str = (
+                inv.type.value if hasattr(inv.type, "value") else str(inv.type)
+            )
+            has_permission = inv.inviter_id == current_user.id or current_user.is_admin
+            if not has_permission and "ORGANIZATION" in inv_type_str:
+                try:
+                    await self._verify_org_admin_permission(
+                        session, current_user, inv.target_id
+                    )
+                    has_permission = True
+                except PermissionError:
+                    has_permission = False
+            if not has_permission:
+                raise PermissionError("Bạn không có quyền gửi lại lời mời này.")
+
+            if inv.status not in {
+                InvitationStatus.PENDING,
+                InvitationStatus.EXPIRED,
+            }:
+                raise ValueError(
+                    "Chỉ có thể gửi lại lời mời đang ở trạng thái chờ hoặc đã hết hạn."
+                )
+
+            raw_token = f"inv_tok_{uuid7().hex}"
+            inv.token_hash = hash_invitation_token(raw_token)
+            inv.status = InvitationStatus.PENDING
+            now_dt = datetime.now(UTC)
+            inv.expires_at = (
+                now_dt + timedelta(days=DEFAULT_INVITATION_EXPIRATION_DAYS)
+            ).isoformat()
+
+            saved = await inv_repo.save(inv)
+            res_dict = self._invitation_to_dict(saved)
+            res_dict["token"] = raw_token
+
+        await EventBus.publish(
+            InvitationSentDomainEvent(
+                invitation_id=saved.id,
+                email=saved.invitee_email,
+                organization_id=saved.target_id,
+                role=saved.role_id,
+                invited_by=current_user.id,
+                invitee_id=saved.invitee_id or "",
+                target_name=saved.target_name,
+                inviter_name=saved.inviter_name or current_user.full_name,
+                raw_token=raw_token,
+                actor_avatar_url=getattr(current_user, "avatar_url", "") or "",
+                invitation_type=inv_type_str,
+            )
+        )
+
+        return (
+            res_dict,
+            True,
+            f"Đã gửi lại email lời mời tới {saved.invitee_email}!",
+        )

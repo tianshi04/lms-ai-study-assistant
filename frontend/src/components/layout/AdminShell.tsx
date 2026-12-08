@@ -13,6 +13,7 @@ import {
   KeyRound,
   LayoutDashboard,
   List,
+  Mail,
   Megaphone,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -84,6 +85,12 @@ function AdminSidebarBody() {
             label="Thông báo Hệ thống"
             icon={Megaphone}
             active={isActive("/admin/announcements")}
+          />
+          <Sidebar.Item
+            href="/admin/emails"
+            label="Hệ thống Email"
+            icon={Mail}
+            active={isActive("/admin/emails")}
           />
         </Sidebar.Group>
 

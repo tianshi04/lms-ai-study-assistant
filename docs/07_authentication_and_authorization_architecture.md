@@ -83,9 +83,9 @@ class CurrentUserContext:
 
 ---
 
-## 6. Kiến Trúc Xác Thực Đăng Ký & Đăng Nhập Lai (Google OAuth2 + Password Fallback)
+## 6. Kiến Trúc Xác Thực Đa Kênh (Email OTP + Google OAuth2 + Mật khẩu)
 
-Hệ thống triển khai cơ chế xác thực kép linh hoạt và an toàn cao, kết hợp giữa **Đăng ký Email/Mật khẩu truyền thống (RPC `Register`)**, **Google OAuth2** và **Mật khẩu dự phòng độc lập**:
+Hệ thống triển khai cơ chế xác thực 3 kênh linh hoạt và an toàn cao: **Đăng ký & Đặt lại mật khẩu qua Email OTP (Redis Fail-Closed)**, **Google OAuth2**, và **Đăng nhập Email/Mật khẩu truyền thống**:
 
 ```mermaid
 sequenceDiagram
@@ -93,37 +93,48 @@ sequenceDiagram
     actor User
     participant FE as Frontend (Next.js)
     participant BE as Backend (FastAPI)
-    participant GG as Google OAuth (accounts.google.com)
+    participant RD as Redis (IOtpStore)
+    participant OB as Email Outbox Worker
+    participant GG as Google OAuth
 
-    Note over User, GG: LUỒNG GOOGLE (login / register / reset dùng chung 1 callback, phân biệt bằng "intent")
+    Note over User, OB: LUỒNG 1: ĐĂNG KÝ / QUÊN MẬT KHẨU QUA EMAIL OTP
+    User->>FE: Nhập Email & chọn Gửi mã xác thực OTP
+    FE->>BE: SendEmailOtp(email, REGISTER | RESET_PASSWORD)
+    BE->>RD: Kiểm tra cooldown 60s & rate-limit 3 lần/15p (fail-closed)
+    BE->>RD: Lưu HMAC-SHA256 digest OTP (TTL 10p, tối đa 5 lần thử)
+    BE->>OB: Phát EmailOtpRequestedDomainEvent -> enqueue vào email_outbox
+    BE-->>FE: Trả thông báo trung lập (anti-enumeration cho RESET_PASSWORD)
+    User->>FE: Nhập OTP 6 chữ số (/auth/register hoặc /auth/forgot-password)
+    FE->>BE: VerifyEmailOtp(email, otp_code, purpose)
+    BE->>RD: Kiểm tra & xóa OTP đơn kỳ ngay khi khớp
+    BE-->>FE: Cấp JWT tạm thời (email_temp_registration / password_reset_temp) có jti riêng
+    User->>FE: Nhập mật khẩu mới
+    FE->>BE: CompleteEmailRegistration | CompleteResetPassword(temp_token, password)
+    BE->>RD: Tiêu thụ đơn kỳ jti (SET NX) & lưu DB (giữ google_id = NULL với Email OTP)
+    BE-->>FE: JWT Access/Refresh Token
+
+    Note over User, GG: LUỒNG 2: GOOGLE OAUTH2 (login / register / reset dùng chung 1 callback)
     User->>FE: Bấm nút Google (intent = login | register | reset)
     FE->>FE: Sinh state + nonce, lưu vào sessionStorage (TTL 10 phút, dùng 1 lần)
     FE->>GG: Redirect tới /o/oauth2/v2/auth (state, nonce, redirect_uri)
     GG-->>User: Xác thực tài khoản Gmail & đồng ý cấp quyền
     GG-->>FE: Redirect về /auth/google/callback?code&state
-    FE->>FE: Xoá code khỏi URL, kiểm tra state (fail-closed), đọc intent
     FE->>BE: GoogleLogin | GoogleRegisterVerify | GoogleResetPasswordVerify(code, nonce, redirect_uri)
-    BE->>BE: Kiểm tra redirect_uri thuộc allow-list, đổi code lấy ID token
-    BE->>BE: Xác minh chữ ký/aud/exp, nonce khớp, email_verified = true
-    BE-->>FE: Đăng nhập: JWT cookie | Đăng ký / Đặt lại MK: temp_token (TTL 15 phút)
-    FE-->>User: Bước 2: tạo mật khẩu dự phòng / đặt mật khẩu mới
-    FE->>BE: CompleteGoogleRegistration(temp_token, password, full_name) | CompleteResetPassword(temp_token, new_password)
-    BE->>BE: validate_password, hash PBKDF2 & lưu User
-    BE-->>FE: JWT Access/Refresh Token (có avatar_url)
+    BE-->>FE: JWT cookie hoặc temp_token (có jti đơn kỳ)
 ```
 
-### A. Lý Do Kỹ Thuật & Nghiệp Vụ Của Luồng Đăng Ký
-1. **Linh hoạt 2 Chế độ Đăng ký (Dual Registration Flexibility)**:
-   - Hỗ trợ đăng ký nhanh 1-click qua Google OAuth2 hoặc Đăng ký bằng Email & Mật khẩu chuẩn (RPC `Register`) cho người dùng tùy chọn.
-2. **Xác minh Email chính chủ & Chống Bot/Spam (Anti-Spam Email Guarantee)**:
-   - Đăng ký qua Google OAuth2 giúp xác minh 100% email là thật và thuộc về người dùng chính chủ mà không tốn chi phí gửi OTP. Backend từ chối mọi ID token có `email_verified != true`.
-3. **Cơ chế Dự phòng Sự cố (Disaster Recovery & High Availability)**:
-   - Việc tạo Mật khẩu phụ ngay lúc đăng ký Google đảm bảo tài khoản đăng ký thủ công luôn có `password_hash`.
-   - Trong trường hợp dịch vụ Google bị sự cố (Google Outage) hoặc người dùng không lưu session Google, người dùng **vẫn đăng nhập bình thường bằng Email & Mật khẩu** mà không bị gián đoạn học tập.
-   - Tài khoản được JIT-provision lần đầu qua `GoogleLogin` có `password_hash` rỗng (chưa thể đăng nhập bằng mật khẩu) cho tới khi người dùng đặt mật khẩu qua luồng "Quên mật khẩu".
-4. **Đồng bộ Ảnh Đại diện Chính chủ (Google Avatar Synchronization)**:
-   - Tự động trích xuất ảnh đại diện chính chủ từ Google (`picture` claim), lưu trữ vào PostgreSQL và nạp vào JWT Token payload (`avatar_url`).
-   - Tự động đồng bộ hiển thị mượt mà trên Header Navbar (`UserMenu`), Dropdown Menu, và Trang quản lý hồ sơ cá nhân.
+### A. Lý Do Kỹ Thuật & Ràng Buộc Bảo Mật (OTP & Google Security Invariants)
+1. **Cách ly tuyệt đối Token Tạm (Strict Token-Type Isolation & Single-Use `jti`)**:
+   - Token từ Email OTP đăng ký mang `type = "email_temp_registration"` và `google_id = None`; Google đăng ký mang `"google_temp_registration"`; đặt lại mật khẩu mang `"password_reset_temp"`.
+   - Mọi `temp_token` đều gắn `jti` duy nhất được tiêu thụ nguyên tử trong Redis (`SET ... NX EX`), ngăn chặn replay token lần thứ 2.
+2. **Bảo mật Email OTP Fail-Closed (`RedisOtpStore`)**:
+   - Mã OTP 6 số chỉ lưu dưới dạng HMAC-SHA256 digest (không lưu plaintext), giới hạn gửi lại sau 60 giây, tối đa 3 lần gửi trong 15 phút và tự hủy OTP sau 5 lần nhập sai liên tiếp.
+   - Nếu Redis gặp sự cố, `RedisOtpStore` **từ chối phục vụ (fail-closed)** thay vì cho qua.
+   - Luồng `RESET_PASSWORD` áp dụng **anti-enumeration** (trả phản hồi đồng nhất ngay cả khi email chưa tồn tại).
+3. **Đa tầng Giới hạn Tần suất (Edge `otp_zone` & `auth_zone`)**:
+   - Caddy chặn biên riêng cho `SendEmailOtp` và `VerifyEmailOtp` ở ngưỡng `otp_zone` (5 requests / phút / IP) bên cạnh `auth_zone` (20 req/phút/IP).
+4. **Cơ chế Dự phòng Sự cố & Đồng bộ Ảnh Đại diện (`UserMenu`)**:
+   - Mọi tài khoản qua Google Register hoặc Email OTP đều có `password_hash` PBKDF2-SHA256 độc lập để đăng nhập bình thường kể cả khi Google OAuth gián đoạn; ảnh đại diện Google (`picture` claim) hoặc DiceBear được lưu PostgreSQL và đồng bộ qua JWT `avatar_url`.
 
 ### A.1. Các Ràng Buộc Bảo Mật Của Luồng Google (Security Invariants)
 | Ràng buộc | Lý do |
