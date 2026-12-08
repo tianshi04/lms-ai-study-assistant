@@ -19,13 +19,14 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Textarea } from "@/components/ui/Textarea";
 import { Progress } from "@/components/ui/Progress";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
+import { useReviewCourseMutation } from "@/lib/query_hooks";
 import { Eye, XCircle } from "lucide-react";
 
 const emptySubscribe = () => () => {};
 
 export default function CourseReviewerPortalPage() {
   const { userRole, isInstructorOrAdmin: isReviewer } = useAuth();
+  const reviewCourseMutation = useReviewCourseMutation();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -91,13 +92,11 @@ export default function CourseReviewerPortalPage() {
   const handleApprove = async (courseId: string, title: string) => {
     try {
       setSubmitting(true);
-      const client = getRpcClient(CatalogService);
-      await client.reviewCourse({
+      await reviewCourseMutation.mutateAsync({
         courseId,
         action: CourseReviewAction.APPROVE,
       });
       toast.success(`Đã phê duyệt và xuất bản khóa học "${title}" thành công!`);
-      await revalidateCoursesCache(courseId);
       await fetchCourses(activeTab);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Phê duyệt khóa học thất bại.";
@@ -114,14 +113,12 @@ export default function CourseReviewerPortalPage() {
     }
     try {
       setSubmitting(true);
-      const client = getRpcClient(CatalogService);
-      await client.reviewCourse({
+      await reviewCourseMutation.mutateAsync({
         courseId: rejectingCourseId,
         action: CourseReviewAction.REJECT,
         rejectionReason: rejectionReason.trim(),
       });
       toast.success("Đã từ chối và phản hồi yêu cầu hoàn thiện lại khóa học.");
-      await revalidateCoursesCache(rejectingCourseId);
       setRejectingCourseId(null);
       setRejectionReason("");
       await fetchCourses(activeTab);

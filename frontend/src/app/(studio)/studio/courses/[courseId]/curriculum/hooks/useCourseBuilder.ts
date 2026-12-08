@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
-import { revalidateCourseCacheAction } from "@/app/actions/cache";
+import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import {
   CatalogService,
   CourseStatus,
@@ -60,10 +61,11 @@ export function useCourseBuilder(courseId: string) {
     title: string;
   } | null>(null);
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const fetchCourseDetail = useCallback(async () => {
     try {
-      revalidateCourseCacheAction(courseId).catch(() => {});
+      await invalidateCourseCatalogCaches(queryClient, courseId);
       const client = getRpcClient(CatalogService);
       const res = await client.getCourseDetail({ idOrSlug: courseId });
       if (res.course) {
@@ -121,12 +123,12 @@ export function useCourseBuilder(courseId: string) {
     if (!course) return;
     setSubmittingLaunch(true);
     try {
-      revalidateCourseCacheAction(course.id).catch(() => {});
       const client = getRpcClient(CatalogService);
       const res = await client.submitCourseForLaunch({ courseId: course.id });
       if (res.course) {
         setCourse(res.course);
       }
+      await invalidateCourseCatalogCaches(queryClient, course.id);
       toast.success(
         "Đã gửi yêu cầu phê duyệt khóa học thành công! Trạng thái hiện tại: PENDING_REVIEW.",
       );

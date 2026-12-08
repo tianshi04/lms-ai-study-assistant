@@ -4,11 +4,14 @@ import {
   useMutation,
   useQueryClient,
   keepPreviousData,
+  type QueryClient,
   type UseQueryOptions,
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { revalidateCategoriesCache, revalidateCoursesCache } from "@/app/actions/revalidate";
+import { broadcastCatalogInvalidation } from "@/lib/catalog_cache_sync";
 import {
   CatalogService,
   CourseReviewAction,
@@ -183,6 +186,45 @@ export interface ReviewCourseInput {
   rejectionReason?: string;
 }
 
+const COURSE_CATALOG_INVALIDATION_KEYS = [
+  "courses",
+  "courseDetail",
+  "instructorCourses",
+  "adminCatalogStats",
+  "adminCourseMetrics",
+  "organizationCatalogStats",
+  "organizationCourseMetrics",
+];
+
+/**
+ * Unified 3-layer catalog cache invalidation helper:
+ * 1. Current tab TanStack Query cache (prefix invalidation covers UUID + slug keys)
+ * 2. Sibling tabs on the same browser via BroadcastChannel
+ * 3. Next.js Server Cache Components & Router Cache via `updateTag`
+ */
+export async function invalidateCourseCatalogCaches(
+  queryClient: QueryClient,
+  courseId?: string,
+): Promise<void> {
+  for (const key of COURSE_CATALOG_INVALIDATION_KEYS) {
+    void queryClient.invalidateQueries({ queryKey: [key] });
+  }
+  broadcastCatalogInvalidation(COURSE_CATALOG_INVALIDATION_KEYS);
+  await revalidateCoursesCache(courseId);
+}
+
+/**
+ * Unified category/taxonomy cache invalidation helper (Client + Sibling Tabs + Next.js Server).
+ */
+export async function invalidateCategoryCaches(queryClient: QueryClient): Promise<void> {
+  const keys = ["categories", "adminCatalogStats"];
+  for (const key of keys) {
+    void queryClient.invalidateQueries({ queryKey: [key] });
+  }
+  broadcastCatalogInvalidation(keys);
+  await revalidateCategoriesCache();
+}
+
 export function useReviewCourseMutation(
   options?: Partial<UseMutationOptions<Course | undefined, Error, ReviewCourseInput>>,
 ) {
@@ -198,14 +240,8 @@ export function useReviewCourseMutation(
       return res.course;
     },
     ...options,
-    onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
-      queryClient.invalidateQueries({ queryKey: ["organizationCourseMetrics"] });
-      queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
-      queryClient.invalidateQueries({ queryKey: ["adminCourseMetrics"] });
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
-      queryClient.invalidateQueries({ queryKey: ["instructorCourses"] });
-      queryClient.invalidateQueries({ queryKey: ["courseDetail", variables.courseId] });
+    onSuccess: async (data, variables, context) => {
+      await invalidateCourseCatalogCaches(queryClient, variables.courseId);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -217,6 +253,12 @@ export interface CourseFilters {
   level?: string;
   sortBy?: string;
   pageSize?: number;
+  pageToken?: string;
+}
+
+export interface CoursesPageResult {
+  courses: Course[];
+  nextPageToken: string;
 }
 
 /**
@@ -261,22 +303,59 @@ export function useCourseReviewsQuery(
 }
 
 /**
- * Custom TanStack Query hook for fetching the course catalog.
+ * Custom TanStack Query hook for fetching a paginated course catalog page.
+ * Scopes the queryKey by auth identity so public B2C server data never pollutes
+ * an authenticated B2B organization member's cache entry.
  */
-export function useCoursesQuery(
+export function useCoursesPageQuery(
   filters?: CourseFilters,
-  options?: Partial<UseQueryOptions<Course[], Error>>,
+  options?: Partial<UseQueryOptions<CoursesPageResult, Error>>,
 ) {
+  const { isAuthenticated, userId } = useAuth();
+  const authScope = isAuthenticated ? userId || "authenticated" : "public";
   const normalizedFilters: CourseFilters = {
     searchQuery: filters?.searchQuery || "",
     subject: filters?.subject || "",
     level: filters?.level || "",
     sortBy: filters?.sortBy || "",
-    pageSize: filters?.pageSize || 10,
+    pageSize: filters?.pageSize || 24,
+    pageToken: filters?.pageToken || "",
+  };
+
+  return useQuery<CoursesPageResult, Error>({
+    queryKey: ["courses", authScope, "page", normalizedFilters],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.listCourses(normalizedFilters);
+      return {
+        courses: res.courses,
+        nextPageToken: res.nextPageToken || "",
+      };
+    },
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}
+
+/**
+ * Custom TanStack Query hook for fetching the course catalog list.
+ */
+export function useCoursesQuery(
+  filters?: CourseFilters,
+  options?: Partial<UseQueryOptions<Course[], Error>>,
+) {
+  const { isAuthenticated, userId } = useAuth();
+  const authScope = isAuthenticated ? userId || "authenticated" : "public";
+  const normalizedFilters: CourseFilters = {
+    searchQuery: filters?.searchQuery || "",
+    subject: filters?.subject || "",
+    level: filters?.level || "",
+    sortBy: filters?.sortBy || "",
+    pageSize: filters?.pageSize || 24,
   };
 
   return useQuery<Course[], Error>({
-    queryKey: ["courses", normalizedFilters],
+    queryKey: ["courses", authScope, normalizedFilters],
     queryFn: async () => {
       const client = getRpcClient(CatalogService);
       const res = await client.listCourses(normalizedFilters);
@@ -318,9 +397,8 @@ export function useCreateCategoryMutation(
       return res.category;
     },
     ...options,
-    onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+    onSuccess: async (data, variables, context) => {
+      await invalidateCategoryCaches(queryClient);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -337,9 +415,8 @@ export function useDeleteCategoryMutation(
       return res.success;
     },
     ...options,
-    onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
-      queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+    onSuccess: async (data, variables, context) => {
+      await invalidateCategoryCaches(queryClient);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -390,9 +467,9 @@ export function useAddCourseCollaboratorMutation(
       return res.collaborator;
     },
     ...options,
-    onSuccess: (data, variables, context) => {
+    onSuccess: async (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["courseCollaborators", variables.courseId] });
-      queryClient.invalidateQueries({ queryKey: ["courseDetail", variables.courseId] });
+      await invalidateCourseCatalogCaches(queryClient, variables.courseId);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -412,10 +489,10 @@ export function useRemoveCourseCollaboratorMutation(
       return res.success;
     },
     ...options,
-    onSuccess: (data, variables, context) => {
+    onSuccess: async (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["courseCollaborators", variables.courseId] });
-      queryClient.invalidateQueries({ queryKey: ["courseDetail", variables.courseId] });
       queryClient.invalidateQueries({ queryKey: ["courseAuditLogs", variables.courseId] });
+      await invalidateCourseCatalogCaches(queryClient, variables.courseId);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });

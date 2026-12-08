@@ -1,26 +1,33 @@
 "use server";
 
-import { revalidateTag, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 
 /**
- * Server action for immediate cache invalidation of course catalog and course details.
- * Can be called from Server Actions upon course creation or update.
+ * Single source of truth for immediate Next.js Cache Components invalidation
+ * of the course catalog, categories, and course detail metadata.
+ *
+ * Uses `updateTag` for Read-Your-Own-Writes semantics: immediately expires
+ * the server cache and flushes the acting tab's Client Router Cache.
  */
 export async function revalidateCoursesCache(courseId?: string) {
-  updateTag("courses");
-  updateTag("categories");
-  if (courseId) {
-    updateTag(`course-${courseId}`);
+  try {
+    updateTag("courses");
+    updateTag("categories");
+    if (courseId) {
+      updateTag(`course-${courseId}`);
+    }
+  } catch (err) {
+    console.warn("Failed to invalidate course cache tags:", err);
   }
 }
 
 /**
- * Background revalidation trigger for courses cache.
+ * Immediate invalidation for category/taxonomy cache tags.
  */
-export async function triggerBackgroundCoursesRevalidate(courseId?: string) {
-  revalidateTag("courses", "default");
-  revalidateTag("categories", "default");
-  if (courseId) {
-    revalidateTag(`course-${courseId}`, "default");
+export async function revalidateCategoriesCache() {
+  try {
+    updateTag("categories");
+  } catch (err) {
+    console.warn("Failed to invalidate category cache tags:", err);
   }
 }

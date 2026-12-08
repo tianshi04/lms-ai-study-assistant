@@ -209,10 +209,8 @@ async def test_list_courses_sort_by_newest(
         page_size=50,
     )
     assert len(courses) == 3
-    ids = [c.id for c in courses]
-    assert ids == sorted(ids, reverse=True)
-    assert {c.slug for c in courses} == {
-        setup_test_courses.c1.slug,
-        setup_test_courses.c2.slug,
+    assert [c.slug for c in courses] == [
         setup_test_courses.c3.slug,
-    }
+        setup_test_courses.c2.slug,
+        setup_test_courses.c1.slug,
+    ]

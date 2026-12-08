@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { logoutAction } from "@/app/auth/actions";
 import { normalizeUserRole } from "@/lib/jwt";
 
@@ -59,6 +60,7 @@ export function AuthProvider({
   initialAuth?: UserAuth;
 }) {
   const [auth, setAuthState] = useState<UserAuth>(initialAuth);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (initialAuth.userId || initialAuth.userRole) {
@@ -73,9 +75,18 @@ export function AuthProvider({
     initialAuth.userAvatar,
   ]);
 
-  const setAuth = useCallback((newAuth: UserAuth) => {
-    setAuthState(newAuth);
-  }, []);
+  const setAuth = useCallback(
+    (newAuth: UserAuth) => {
+      setAuthState((prev) => {
+        if (prev.userId !== newAuth.userId) {
+          void queryClient.invalidateQueries({ queryKey: ["courses"] });
+          void queryClient.invalidateQueries({ queryKey: ["courseDetail"] });
+        }
+        return newAuth;
+      });
+    },
+    [queryClient],
+  );
 
   const logout = useCallback(async () => {
     await logoutAction();

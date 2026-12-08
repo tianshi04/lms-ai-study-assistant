@@ -15,6 +15,7 @@ async function getFeaturedCourses(): Promise<Course[]> {
     const response = await client.listCourses({ pageSize: 3 });
     return response.courses;
   } catch {
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     return [];
   }
 }

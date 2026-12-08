@@ -9,8 +9,9 @@ import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { FoundationalCoursePickerModal } from "../components/modals/FoundationalCoursePickerModal";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
 import { PartnerService, type Partner } from "@/gen/partner/v1/partner_pb";
+import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui/Toast";
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
+import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import { Building2, Check, BookOpen, Trash2, Globe, Rocket } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -27,6 +28,7 @@ const emptySubscribe = () => () => {};
 export default function NewCoursePage() {
   const router = useRouter();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const _isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -154,7 +156,7 @@ export default function NewCoursePage() {
       });
 
       toast.success("Khởi tạo khóa học mới thành công!");
-      await revalidateCoursesCache(res.course?.id);
+      await invalidateCourseCatalogCaches(queryClient, res.course?.id);
       if (res.course?.id) {
         router.push(`/studio/courses/${res.course.id}`);
       } else {

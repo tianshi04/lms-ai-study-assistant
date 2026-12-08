@@ -10,6 +10,10 @@ ERR_MSG_SELF_UPVOTE: str = (
     "Bạn không thể tự đánh giá nhận xét của chính mình là hữu ích."
 )
 
+# Course Catalog listing pagination defaults
+DEFAULT_COURSE_PAGE_SIZE: int = 24
+MAX_COURSE_PAGE_SIZE: int = 50
+
 # Course Recommendation defaults
 DEFAULT_RECOMMENDED_COURSES_COUNT: int = 6
 MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.55

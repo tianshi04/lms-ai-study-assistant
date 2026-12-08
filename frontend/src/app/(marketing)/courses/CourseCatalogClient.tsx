@@ -11,25 +11,30 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import {
-  useCoursesQuery,
+  useCoursesPageQuery,
   useCategoriesQuery,
   useRecordCourseSearchMutation,
 } from "@/lib/query_hooks";
+import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Search, RotateCcw, X } from "lucide-react";
 
-import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
+import { CatalogService, type Course, type Category } from "@/gen/catalog/v1/catalog_pb";
 
 interface CourseCatalogClientProps {
   initialCourses?: Course[];
+  initialNextPageToken?: string;
   initialSubjects?: Category[];
   initialLevels?: Category[];
+  initialFetchedAt?: number;
 }
 
 export function CourseCatalogClient({
   initialCourses,
+  initialNextPageToken = "",
   initialSubjects,
   initialLevels,
+  initialFetchedAt,
 }: CourseCatalogClientProps) {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") || "";
@@ -50,31 +55,94 @@ export function CourseCatalogClient({
   }, [searchQuery]);
 
   const hasActiveFilters = Boolean(debouncedSearch || subject || level || sortBy);
+  const hasServerInitialCourses = Boolean(
+    !hasActiveFilters && initialCourses && initialCourses.length > 0,
+  );
+  const initialPagePayload = hasServerInitialCourses
+    ? { courses: initialCourses as Course[], nextPageToken: initialNextPageToken }
+    : undefined;
 
   const {
-    data: courses = [],
-    isLoading: loading,
+    data: firstPage,
+    isPending: loading,
     isFetching,
     error: queryError,
-  } = useCoursesQuery(
+  } = useCoursesPageQuery(
     {
       searchQuery: debouncedSearch,
       subject,
       level,
       sortBy,
+      pageSize: 24,
     },
-    !hasActiveFilters && initialCourses && initialCourses.length > 0
-      ? { initialData: initialCourses }
+    initialPagePayload
+      ? isAuthenticated
+        ? { placeholderData: initialPagePayload }
+        : {
+            initialData: initialPagePayload,
+            initialDataUpdatedAt: initialFetchedAt,
+          }
       : undefined,
   );
 
+  const [extraPages, setExtraPages] = useState<{
+    filterKey: string;
+    courses: Course[];
+    nextPageToken: string;
+  }>({ filterKey: "", courses: [], nextPageToken: "" });
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const activeFilterKey = `${debouncedSearch}|${subject}|${level}|${sortBy}|${isAuthenticated ? "auth" : "pub"}`;
+  const matchingExtra = extraPages.filterKey === activeFilterKey ? extraPages : null;
+
+  const baseCourses = firstPage?.courses ?? [];
+  const courses = matchingExtra
+    ? [
+        ...baseCourses,
+        ...matchingExtra.courses.filter((ec) => !baseCourses.some((bc) => bc.id === ec.id)),
+      ]
+    : baseCourses;
+  const nextPageToken = matchingExtra
+    ? matchingExtra.nextPageToken
+    : (firstPage?.nextPageToken ?? "");
+
+  const handleLoadMore = async () => {
+    if (!nextPageToken || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const client = getRpcClient(CatalogService);
+      const res = await client.listCourses({
+        searchQuery: debouncedSearch,
+        subject,
+        level,
+        sortBy,
+        pageSize: 24,
+        pageToken: nextPageToken,
+      });
+      setExtraPages((prev) => {
+        const existing = prev.filterKey === activeFilterKey ? prev.courses : [];
+        return {
+          filterKey: activeFilterKey,
+          courses: [...existing, ...res.courses],
+          nextPageToken: res.nextPageToken || "",
+        };
+      });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const { data: subjects = [] } = useCategoriesQuery(
     "SUBJECT",
-    initialSubjects && initialSubjects.length > 0 ? { initialData: initialSubjects } : undefined,
+    initialSubjects && initialSubjects.length > 0
+      ? { initialData: initialSubjects, initialDataUpdatedAt: initialFetchedAt }
+      : undefined,
   );
   const { data: levels = [] } = useCategoriesQuery(
     "LEVEL",
-    initialLevels && initialLevels.length > 0 ? { initialData: initialLevels } : undefined,
+    initialLevels && initialLevels.length > 0
+      ? { initialData: initialLevels, initialDataUpdatedAt: initialFetchedAt }
+      : undefined,
   );
 
   useEffect(() => {
@@ -244,7 +312,7 @@ export function CourseCatalogClient({
       </Surface>
 
       {/* Content Section: Course Cards Grid */}
-      {loading || isFetching ? (
+      {loading && courses.length === 0 ? (
         <CourseGridSkeleton />
       ) : error ? (
         <div className="bg-error-container text-on-error-container border border-error/20 p-6 rounded-3xl text-center">
@@ -284,13 +352,29 @@ export function CourseCatalogClient({
           )}
         </div>
       ) : (
-        <div
-          className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching ? "opacity-60 pointer-events-none" : "opacity-100"}`}
-        >
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
+        <>
+          <div
+            className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-m3-short-4 ease-m3-emphasized ${isFetching ? "opacity-60 pointer-events-none" : "opacity-100"}`}
+          >
+            {courses.map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
+          </div>
+          {nextPageToken ? (
+            <div className="mt-10 flex justify-center">
+              <Button
+                type="button"
+                variant="outlined"
+                size="md"
+                disabled={loadingMore}
+                onClick={handleLoadMore}
+                className="rounded-full px-8 font-bold"
+              >
+                {loadingMore ? "Đang tải thêm…" : "Xem thêm khóa học"}
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
     </>
   );

@@ -18,20 +18,24 @@ async function getCachedInitialCatalog() {
   cacheTag("courses", "categories", "catalog", "courses-initial");
 
   let initialCourses: Course[] = [];
+  let initialNextPageToken = "";
   let initialSubjects: Category[] = [];
   let initialLevels: Category[] = [];
 
   try {
     const client = getPublicRpcServerClient(CatalogService);
     const [coursesRes, subjectsRes, levelsRes] = await Promise.all([
-      client.listCourses({ pageSize: 10 }),
+      client.listCourses({ pageSize: 24 }),
       client.listCategories({ type: "SUBJECT" }),
       client.listCategories({ type: "LEVEL" }),
     ]);
     initialCourses = coursesRes.courses;
+    initialNextPageToken = coursesRes.nextPageToken || "";
     initialSubjects = subjectsRes.categories;
     initialLevels = levelsRes.categories;
   } catch (err: unknown) {
+    // Avoid caching transient backend failures for hours
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     if (process.env.NODE_ENV !== "production") {
       console.warn(
         "Server catalog fetch fallback to client:",
@@ -40,17 +44,26 @@ async function getCachedInitialCatalog() {
     }
   }
 
-  return { initialCourses, initialSubjects, initialLevels };
+  return {
+    initialCourses,
+    initialNextPageToken,
+    initialSubjects,
+    initialLevels,
+    initialFetchedAt: Date.now(),
+  };
 }
 
 async function CourseCatalogWrapper() {
-  const { initialCourses, initialSubjects, initialLevels } = await getCachedInitialCatalog();
+  const { initialCourses, initialNextPageToken, initialSubjects, initialLevels, initialFetchedAt } =
+    await getCachedInitialCatalog();
 
   return (
     <CourseCatalogClient
       initialCourses={initialCourses}
+      initialNextPageToken={initialNextPageToken}
       initialSubjects={initialSubjects}
       initialLevels={initialLevels}
+      initialFetchedAt={initialFetchedAt}
     />
   );
 }

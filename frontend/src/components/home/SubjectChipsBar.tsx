@@ -13,6 +13,7 @@ async function getPublicSubjects(): Promise<Category[]> {
     const response = await client.listCategories({ type: "SUBJECT" });
     return response.categories.slice(0, 8);
   } catch {
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     return [];
   }
 }

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import { Check, Eye, XCircle } from "lucide-react";
 
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
 import { AdminDataTable } from "@/components/dashboard/admin/AdminDataTable";
 import { AdminPagination } from "@/components/dashboard/admin/AdminPagination";
 import { EmptyState } from "@/components/dashboard/admin/AdminSection";
@@ -145,7 +144,6 @@ export function OrgCoursesQualityTab({
         courseId: course.courseId,
         action: CourseReviewAction.APPROVE,
       });
-      await revalidateCoursesCache();
       toast.success(`Đã phê duyệt xuất bản khóa học "${course.title}".`);
     } catch (err) {
       toast.error(mapConnectError(err, "Không thể phê duyệt khóa học."));
@@ -163,7 +161,6 @@ export function OrgCoursesQualityTab({
         action: CourseReviewAction.REJECT,
         rejectionReason: rejectionReason.trim(),
       });
-      await revalidateCoursesCache();
       toast.success(`Đã từ chối khóa học "${rejectingCourse.title}".`);
       setRejectingCourse(null);
       setRejectionReason("");

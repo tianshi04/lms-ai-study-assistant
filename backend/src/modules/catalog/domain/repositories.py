@@ -1,7 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-from src.modules.catalog.domain.constants import DEFAULT_RECOMMENDED_COURSES_COUNT
+from src.modules.catalog.domain.constants import (
+    DEFAULT_COURSE_PAGE_SIZE,
+    DEFAULT_RECOMMENDED_COURSES_COUNT,
+)
 from src.modules.catalog.domain.entities import (
     AdminCatalogStats,
     AdminCatalogTrendPoint,
@@ -27,7 +30,7 @@ class ICatalogRepository(ABC):
     @abstractmethod
     async def list_courses(
         self,
-        page_size: int = 10,
+        page_size: int = DEFAULT_COURSE_PAGE_SIZE,
         page_token: str = "",
         search_query: str = "",
         subject: str = "",
