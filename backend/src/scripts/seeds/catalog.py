@@ -87,9 +87,7 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
     sample_url = "https://www.youtube.com/watch?v=aircAruvnKk"
     sample_url_2 = "https://www.youtube.com/watch?v=IHZwWFHWa-w"
     sample_url_3 = "https://www.youtube.com/watch?v=rfscVS0vtbw"
-    deeplearning_logo = (
-        "https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg"
-    )
+    deeplearning_logo = "/images/partners/deeplearning-ai.svg"
     meta_logo = "https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg"
 
     # Course 1: Supervised Machine Learning

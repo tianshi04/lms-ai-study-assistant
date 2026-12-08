@@ -32,7 +32,7 @@ import {
 export function InvitationsPanel({ slug }: { slug: string }) {
   const { userRole, isSuperAdmin } = useAuth();
   const toast = useToast();
-  const { data: myOrgs = [] } = useMyOrganizationsQuery();
+  const { data: myOrgs = [], isLoading: myOrgsLoading } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
   const roleUpper = (currentOrg?.roleInOrg || "").toUpperCase();
@@ -68,6 +68,15 @@ export function InvitationsPanel({ slug }: { slug: string }) {
       toast.error(err.message || "Không thể gửi lại Email lời mời.");
     },
   });
+
+  if (!isOwnerOrAdmin && myOrgsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[30vh] text-muted-foreground gap-2">
+        <Progress.Circular size="sm" />
+        <span className="text-sm">Đang kiểm tra quyền truy cập tổ chức…</span>
+      </div>
+    );
+  }
 
   if (!isOwnerOrAdmin) {
     return (

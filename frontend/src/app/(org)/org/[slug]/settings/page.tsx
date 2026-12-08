@@ -16,7 +16,7 @@ import { OrgHeaderNav } from "../components/OrgHeaderNav";
 function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const { userRole, isSuperAdmin } = useAuth();
-  const { data: myOrgs = [] } = useMyOrganizationsQuery();
+  const { data: myOrgs = [], isLoading: myOrgsLoading } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
   const roleUpper = (currentOrg?.roleInOrg || "").toUpperCase();
@@ -38,6 +38,15 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
 
   const orgName =
     partner?.name || currentOrg?.name || (isCommunityOrg ? "Coursera Project Network" : slug);
+
+  if (!isOwnerOrAdmin && myOrgsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh] text-muted-foreground gap-2">
+        <Progress.Circular size="sm" />
+        <span className="text-sm">Đang kiểm tra quyền truy cập tổ chức…</span>
+      </div>
+    );
+  }
 
   if (!isOwnerOrAdmin) {
     return (
