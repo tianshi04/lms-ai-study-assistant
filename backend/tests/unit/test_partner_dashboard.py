@@ -226,12 +226,38 @@ async def test_auth_register_auto_assigns_enterprise_seat_for_allowed_domain():
             "src.modules.identity.application.auth_usecase.EventBus.publish",
             new_callable=AsyncMock,
         ) as mock_publish,
+        patch(
+            "src.modules.identity.application.auth_usecase.auth.decode_token",
+            return_value={
+                "type": "email_temp_registration",
+                "email": "student@cs.stanford.edu",
+                "jti": "jti_stanford_1",
+            },
+        ),
     ):
-        auth_uc = AuthUseCase(partner_repo_factory=lambda _s: mock_partner_repo)
-        user, err_msg = await auth_uc.register(
-            email="student@cs.stanford.edu",
+        mock_otp_store = AsyncMock()
+        mock_otp_store.consume_temp_token_jti.return_value = True
+        auth_uc = AuthUseCase(
+            partner_repo_factory=lambda _s: mock_partner_repo,
+            otp_store=mock_otp_store,
+        )
+        # Unverified direct Register MUST NOT auto-assign enterprise seats
+        unverified_user, reg_err = await auth_uc.register(
+            email="unverified@cs.stanford.edu",
             password="Password1",
+            full_name="Unverified User",
+            role_str="USER_ROLE_LEARNER",
+        )
+        assert reg_err == ""
+        assert unverified_user is not None
+        assert unverified_user.enterprise_seat_key is None
+        mock_license_repo.increment_enterprise_seat.assert_not_awaited()
+
+        # Verified OTP registration MUST auto-assign enterprise seat
+        user, _access, _refresh, err_msg = await auth_uc.complete_email_registration(
+            temp_token="valid_temp_token",
             full_name="Stanford Student",
+            password="Password1",
             role_str="USER_ROLE_LEARNER",
         )
 
@@ -243,7 +269,7 @@ async def test_auth_register_auto_assigns_enterprise_seat_for_allowed_domain():
     mock_license_repo.increment_enterprise_seat.assert_awaited_once_with(
         "ENT-STANFORD-2026"
     )
-    assert mock_publish.await_count == 2
+    assert mock_publish.await_count == 3
 
 
 @pytest.mark.asyncio

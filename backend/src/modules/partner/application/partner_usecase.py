@@ -2,14 +2,17 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 from uuid6 import uuid7
 
 from src.modules.identity.domain import IOrganizationRepository, Organization
-from src.modules.partner.domain import IPartnerRepository, Partner
+from src.modules.partner.domain import (
+    PUBLIC_EMAIL_DOMAINS,
+    IPartnerRepository,
+    Partner,
+)
 from src.modules.partner.infrastructure.repository import SQLAlchemyPartnerRepository
 from src.shared.auth import CurrentUser
+from src.shared.crypto import generate_ec_key_pair, sign_with_partner_private_key
 from src.shared.infrastructure.database import async_session_scope
 from src.shared.permissions import (
     OrgPermission,
@@ -17,15 +20,8 @@ from src.shared.permissions import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _generate_ec_public_key_pem() -> str:
-    priv = ec.generate_private_key(ec.SECP256R1())
-    pub = priv.public_key()
-    return pub.public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    ).decode("utf-8")
+_generate_ec_key_pair = generate_ec_key_pair
+__all__ = ["PartnerUseCase", "generate_ec_key_pair", "sign_with_partner_private_key"]
 
 
 class PartnerUseCase:
@@ -49,6 +45,47 @@ class PartnerUseCase:
             raise PermissionError(
                 "Yêu cầu quyền Quản trị viên (Admin) để thực hiện thao tác này"
             )
+
+    async def _validate_and_normalize_allowed_domains(
+        self,
+        repo: IPartnerRepository,
+        allowed_domains: list[str],
+        exclude_partner_id: str = "",
+    ) -> list[str]:
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for raw in allowed_domains:
+            domain = (raw or "").strip().lstrip("@").lower()
+            if not domain:
+                continue
+            if " " in domain or "@" in domain or "." not in domain:
+                raise ValueError(f"Tên miền email '{raw}' không hợp lệ.")
+            if domain in PUBLIC_EMAIL_DOMAINS:
+                raise ValueError(
+                    f"Không được phép sử dụng tên miền công cộng '{domain}' cho tự động cấp suất học doanh nghiệp."
+                )
+            if domain not in seen:
+                seen.add(domain)
+                normalized.append(domain)
+
+        if normalized:
+            existing_partners = await repo.list_all()
+            for other in existing_partners:
+                if exclude_partner_id and other.id == exclude_partner_id:
+                    continue
+                other_domains = {
+                    (d or "").strip().lstrip("@").lower()
+                    for d in (other.allowed_domains or [])
+                    if d and d.strip()
+                }
+                conflict = seen.intersection(other_domains)
+                if conflict:
+                    conflict_str = ", ".join(sorted(conflict))
+                    raise ValueError(
+                        f"Tên miền '{conflict_str}' đã được đăng ký bởi đối tác '{other.name}'."
+                    )
+
+        return normalized
 
     async def create_partner(
         self,
@@ -75,14 +112,13 @@ class PartnerUseCase:
             if existing_slug:
                 raise ValueError(f"Slug '{slug}' đã tồn tại trong hệ thống")
 
+            encrypted_private_key_pem = ""
             if not public_key_pem:
-                public_key_pem = _generate_ec_public_key_pem()
+                public_key_pem, encrypted_private_key_pem = _generate_ec_key_pair()
 
-            normalized_domains = [
-                d.strip().lstrip("@").lower()
-                for d in (allowed_domains or [])
-                if d and d.strip()
-            ]
+            normalized_domains = await self._validate_and_normalize_allowed_domains(
+                repo, allowed_domains or []
+            )
 
             partner = Partner(
                 id=partner_id,
@@ -97,6 +133,7 @@ class PartnerUseCase:
                 signer_name=signer_name,
                 signer_title=signer_title,
                 public_key_pem=public_key_pem,
+                encrypted_private_key_pem=encrypted_private_key_pem,
             )
             saved = await repo.create(partner)
 
@@ -167,6 +204,21 @@ class PartnerUseCase:
                 if existing_slug and existing_slug.id != partner.id:
                     raise ValueError(f"Slug '{slug}' đã tồn tại trong hệ thống")
 
+            if (
+                public_key_pem is not None
+                and public_key_pem.strip()
+                and public_key_pem.strip() != (partner.public_key_pem or "").strip()
+            ):
+                raise ValueError(
+                    "Không thể ghi đè trực tiếp khóa công khai (public_key_pem). Vui lòng sử dụng chức năng Xoay cặp khóa (RotatePartnerKeyPair)."
+                )
+
+            validated_domains: list[str] | None = None
+            if allowed_domains is not None:
+                validated_domains = await self._validate_and_normalize_allowed_domains(
+                    repo, allowed_domains, exclude_partner_id=partner.id
+                )
+
             partner.update_details(
                 name=name,
                 slug=slug,
@@ -174,11 +226,10 @@ class PartnerUseCase:
                 logo_url=logo_url,
                 banner_url=banner_url,
                 website_url=website_url,
-                allowed_domains=allowed_domains,
+                allowed_domains=validated_domains,
                 signature_image_url=signature_image_url,
                 signer_name=signer_name,
                 signer_title=signer_title,
-                public_key_pem=public_key_pem,
             )
             updated = await repo.update(partner)
 
@@ -236,7 +287,7 @@ class PartnerUseCase:
         if not current_user or not current_user.id:
             raise PermissionError("Vui lòng đăng nhập để thực hiện thao tác này")
 
-        new_pem = _generate_ec_public_key_pem()
+        new_pem, new_encrypted_priv_pem = _generate_ec_key_pair()
 
         async with async_session_scope() as session:
             repo = self._get_repo(session)
@@ -291,7 +342,9 @@ class PartnerUseCase:
                 required_permission=OrgPermission.MANAGE_MEMBERS,
             )
 
-            target_partner.rotate_public_key(new_pem)
+            target_partner.rotate_public_key(
+                new_pem, new_encrypted_private_key_pem=new_encrypted_priv_pem
+            )
             await repo.update(target_partner)
             logger.info(
                 "Rotated key pair for partner: %s (%s)",

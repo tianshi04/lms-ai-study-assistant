@@ -98,6 +98,10 @@ class ICertificateRepository(ABC):
     ) -> tuple[str, str, str]:
         pass
 
+    async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
+        _ = course_id
+        return ""
+
     @abstractmethod
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:
         pass

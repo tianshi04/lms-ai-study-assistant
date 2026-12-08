@@ -1076,9 +1076,20 @@ class QuizUseCase(BaseAssessmentUseCase):
                 description=description,
             )
 
-    async def list_question_banks(self, course_id: str) -> list[QuestionBank]:
+    async def list_question_banks(
+        self, course_id: str, current_user: CurrentUser | None = None
+    ) -> list[QuestionBank]:
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            if current_user is not None:
+                await self._verify_course_staff(
+                    session,
+                    repo,
+                    current_user,
+                    course_id=course_id,
+                    required_permission=CoursePermission.MANAGE_CURRICULUM,
+                    action_name="xem ngân hàng câu hỏi",
+                )
             return await repo.list_question_banks(course_id=course_id)
 
     async def add_question_to_bank(
@@ -1148,9 +1159,20 @@ class QuizUseCase(BaseAssessmentUseCase):
                 cooldown_hours=cooldown_hours,
             )
 
-    async def get_quiz_matrix(self, item_id: str) -> QuizMatrix | None:
+    async def get_quiz_matrix(
+        self, item_id: str, current_user: CurrentUser | None = None
+    ) -> QuizMatrix | None:
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            if current_user is not None:
+                await self._verify_course_staff(
+                    session,
+                    repo,
+                    current_user,
+                    item_id=item_id,
+                    required_permission=CoursePermission.MANAGE_CURRICULUM,
+                    action_name="xem ma trận đề thi",
+                )
             return await repo.get_quiz_matrix(item_id=item_id)
 
     async def delete_question(

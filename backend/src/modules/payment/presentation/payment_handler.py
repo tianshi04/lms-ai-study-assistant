@@ -21,6 +21,11 @@ class PaymentHandler(PaymentService):
         ctx: RequestContext[pb.PurchaseCourseRequest, pb.PurchaseCourseResponse],
     ) -> pb.PurchaseCourseResponse:
         current_user = require_current_user()
+        if not current_user.is_admin:
+            raise ConnectError(
+                Code.PERMISSION_DENIED,
+                "Thanh toán trực tiếp không được phép. Vui lòng sử dụng cổng thanh toán VNPay.",
+            )
         (
             success,
             msg,
@@ -59,6 +64,11 @@ class PaymentHandler(PaymentService):
         ],
     ) -> pb.SubscribeCourseraPlusResponse:
         current_user = require_current_user()
+        if not current_user.is_admin:
+            raise ConnectError(
+                Code.PERMISSION_DENIED,
+                "Đăng ký trực tiếp không được phép. Vui lòng sử dụng cổng thanh toán VNPay.",
+            )
         domain_plan = (
             PlanType.YEARLY
             if request.plan_type == pb.PlanType.YEARLY

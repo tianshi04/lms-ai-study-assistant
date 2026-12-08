@@ -1,3 +1,4 @@
+import json
 import logging
 from typing import Any
 
@@ -111,7 +112,43 @@ def _parse_pb_essay_grading_mode(mode: pb.EssayGradingMode) -> str:
     return "PEER_REVIEW"
 
 
-def _to_pb_learning_item(item: LearningItem) -> pb.LearningItem:
+def _sanitize_test_cases_json_for_learner(raw_json: str) -> str:
+    """Keeps public sample test cases visible for learners while stripping hidden test case payloads and assertion_code."""
+    if not raw_json or not raw_json.strip():
+        return ""
+    try:
+        parsed = json.loads(raw_json)
+        if isinstance(parsed, str):
+            parsed = json.loads(parsed)
+        if not isinstance(parsed, list):
+            return ""
+        sanitized: list[dict[str, Any]] = []
+        for tc in parsed:
+            if not isinstance(tc, dict):
+                continue
+            if tc.get("is_hidden"):
+                sanitized.append({"is_hidden": True})
+            else:
+                entry: dict[str, Any] = {
+                    "input": tc.get("input", ""),
+                    "is_hidden": False,
+                }
+                if "expected_output" in tc:
+                    entry["expected_output"] = tc["expected_output"]
+                elif "expected" in tc:
+                    entry["expected_output"] = tc["expected"]
+                if "description" in tc:
+                    entry["description"] = tc["description"]
+                sanitized.append(entry)
+        return json.dumps(sanitized, ensure_ascii=False)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _to_pb_learning_item(
+    item: LearningItem, *, include_sensitive_answers: bool = False
+) -> pb.LearningItem:
+    raw_test_cases = getattr(item, "test_cases_json", "") or ""
     return pb.LearningItem(
         id=item.id or "",
         title=item.title or "",
@@ -126,7 +163,9 @@ def _to_pb_learning_item(item: LearningItem) -> pb.LearningItem:
         reading_markdown=item.reading_markdown or "",
         order_index=getattr(item, "order_index", 0) or 0,
         starter_code=getattr(item, "starter_code", "") or "",
-        test_cases_json=getattr(item, "test_cases_json", "") or "",
+        test_cases_json=raw_test_cases
+        if include_sensitive_answers
+        else _sanitize_test_cases_json_for_learner(raw_test_cases),
         language=getattr(item, "language", "") or "",
         rubric_criteria_json=getattr(item, "rubric_criteria_json", "") or "",
         quiz_matrix_id=getattr(item, "quiz_matrix_id", "") or "",
@@ -139,23 +178,35 @@ def _to_pb_learning_item(item: LearningItem) -> pb.LearningItem:
     )
 
 
-def _to_pb_lesson(lesson: Lesson) -> pb.Lesson:
+def _to_pb_lesson(
+    lesson: Lesson, *, include_sensitive_answers: bool = False
+) -> pb.Lesson:
     return pb.Lesson(
         id=lesson.id or "",
         title=lesson.title or "",
         estimated_minutes=lesson.estimated_minutes or 0,
-        items=[_to_pb_learning_item(i) for i in lesson.items or []],
+        items=[
+            _to_pb_learning_item(i, include_sensitive_answers=include_sensitive_answers)
+            for i in lesson.items or []
+        ],
         order_index=getattr(lesson, "order_index", 0) or 0,
     )
 
 
-def _to_pb_week_module(week: WeekModule) -> pb.WeekModule:
+def _to_pb_week_module(
+    week: WeekModule, *, include_sensitive_answers: bool = False
+) -> pb.WeekModule:
     return pb.WeekModule(
         id=week.id or "",
         week_number=week.week_number or 0,
         title=week.title or "",
         summary=week.summary or "",
-        lessons=[_to_pb_lesson(lesson_item) for lesson_item in week.lessons or []],
+        lessons=[
+            _to_pb_lesson(
+                lesson_item, include_sensitive_answers=include_sensitive_answers
+            )
+            for lesson_item in week.lessons or []
+        ],
     )
 
 
@@ -173,7 +224,9 @@ def _to_pb_course_status(status_enum: Any) -> pb.CourseStatus:
     return mapping.get(status_str, pb.CourseStatus.DRAFT)
 
 
-def _to_pb_course(course: Course) -> pb.Course:
+def _to_pb_course(
+    course: Course, *, include_sensitive_answers: bool = False
+) -> pb.Course:
     return pb.Course(
         id=course.id or "",
         title=course.title or "",
@@ -182,7 +235,10 @@ def _to_pb_course(course: Course) -> pb.Course:
         partner_name=course.partner_name or "",
         partner_logo_url=course.partner_logo_url or "",
         instructor_names=course.instructor_names or [],
-        week_modules=[_to_pb_week_module(wm) for wm in course.week_modules or []],
+        week_modules=[
+            _to_pb_week_module(wm, include_sensitive_answers=include_sensitive_answers)
+            for wm in course.week_modules or []
+        ],
         average_rating=float(course.average_rating or 0.0),
         review_count=int(course.review_count or 0),
         subject=course.subject or "",
@@ -313,7 +369,7 @@ class CatalogHandler(CatalogService):
             status_filter=status_filter_val,
         )
         return pb.ListInstructorCoursesResponse(
-            courses=[_to_pb_course(c) for c in courses],
+            courses=[_to_pb_course(c, include_sensitive_answers=True) for c in courses],
             next_page_token=next_token,
         )
 
@@ -363,6 +419,60 @@ class CatalogHandler(CatalogService):
         if not course:
             raise ConnectError(Code.NOT_FOUND, f"Course {request.id_or_slug} not found")
 
+        current_user = get_current_user()
+        is_staff = bool(
+            current_user
+            and (
+                current_user.is_admin
+                or (course.owner_id and current_user.id == course.owner_id)
+                or (
+                    course.co_instructor_ids
+                    and current_user.id in course.co_instructor_ids
+                )
+                or (course.ta_ids and current_user.id in course.ta_ids)
+            )
+        )
+        if not is_staff and current_user and current_user.id:
+            target_org_ids = {
+                oid
+                for oid in (
+                    getattr(course, "organization_id", "") or "",
+                    getattr(course, "issuer_partner_id", "") or "",
+                )
+                if oid and oid != "partner_community"
+            }
+            if target_org_ids:
+                from src.shared.infrastructure.database import async_session_scope
+                from src.shared.permissions import (
+                    OrgPermission,
+                    enforce_strict_organization_permission,
+                )
+
+                for org_id in target_org_ids:
+                    try:
+                        async with async_session_scope() as org_session:
+                            await enforce_strict_organization_permission(
+                                org_session,
+                                current_user,
+                                org_id,
+                                required_permission=OrgPermission.MANAGE_COURSES,
+                            )
+                        is_staff = True
+                        break
+                    except (PermissionError, ValueError):
+                        continue
+                    except Exception:  # noqa: BLE001
+                        break
+
+        course_status = getattr(course, "status", CourseStatus.PUBLISHED)
+        status_str = (
+            course_status.value
+            if hasattr(course_status, "value")
+            else str(course_status or "")
+        ).upper()
+        if status_str and status_str != "PUBLISHED" and not is_staff:
+            raise ConnectError(Code.NOT_FOUND, f"Course {request.id_or_slug} not found")
+
         try:
             foundational_list, recs = await self.use_case.get_course_recommendations(
                 course.id, target_count=DEFAULT_RECOMMENDED_COURSES_COUNT
@@ -396,7 +506,7 @@ class CatalogHandler(CatalogService):
         ]
 
         return pb.GetCourseDetailResponse(
-            course=_to_pb_course(course),
+            course=_to_pb_course(course, include_sensitive_answers=is_staff),
             foundational_courses=pb_foundational,
             recommended_courses=pb_recs,
             specialization=pb_spec,
@@ -695,7 +805,9 @@ class CatalogHandler(CatalogService):
                 essay_max_attempts=request.essay_max_attempts or 3,
                 current_user=user,
             )
-            return pb.CreateLearningItemResponse(item=_to_pb_learning_item(item))
+            return pb.CreateLearningItemResponse(
+                item=_to_pb_learning_item(item, include_sensitive_answers=True)
+            )
         except ConnectError:
             raise
         except PermissionError as e:
@@ -941,7 +1053,9 @@ class CatalogHandler(CatalogService):
             raise ConnectError(
                 Code.NOT_FOUND, f"Vật liệu học tập {request.id} không tồn tại."
             )
-        return pb.UpdateLearningItemResponse(item=_to_pb_learning_item(item))
+        return pb.UpdateLearningItemResponse(
+            item=_to_pb_learning_item(item, include_sensitive_answers=True)
+        )
 
     async def delete_learning_item(
         self,
@@ -1304,9 +1418,15 @@ class CatalogHandler(CatalogService):
         # Since _map_course_to_pb is already helper inside catalog_handler, let's check if it exists!
         # Yes, catalog_handler.py usually has a mapper. Let's see if we have mapper methods.
         # Let's inspect.
-        pb_course = _to_pb_course(course_preview) if course_preview else None
+        pb_course = (
+            _to_pb_course(course_preview, include_sensitive_answers=True)
+            if course_preview
+            else None
+        )
         pb_item = (
-            _to_pb_learning_item(single_item_preview) if single_item_preview else None
+            _to_pb_learning_item(single_item_preview, include_sensitive_answers=True)
+            if single_item_preview
+            else None
         )
 
         return pb.ParseScormPackageResponse(
@@ -1328,8 +1448,16 @@ class CatalogHandler(CatalogService):
             course_id=request.course_id,
             current_user=user,
         )
-        pb_course = _to_pb_course(course_res) if course_res else None
-        pb_item = _to_pb_learning_item(item_res) if item_res else None
+        pb_course = (
+            _to_pb_course(course_res, include_sensitive_answers=True)
+            if course_res
+            else None
+        )
+        pb_item = (
+            _to_pb_learning_item(item_res, include_sensitive_answers=True)
+            if item_res
+            else None
+        )
 
         return pb.ImportCourseFromScormResponse(
             course=pb_course,

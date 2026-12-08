@@ -5,7 +5,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
+from src.modules.catalog.domain import CourseStatus
+from src.modules.catalog.infrastructure.repository import (
+    SQLAlchemyCatalogRepository as _RealSQLAlchemyCatalogRepository,
+)
 from src.modules.payment.application import PaymentUseCase
 from src.modules.payment.domain import (
     CoursePurchase,
@@ -30,6 +33,25 @@ def mock_vnpay_config():
         patch.object(settings, "VNPAY_HASH_SECRET", "TEST_HASH_SECRET"),
     ):
         yield
+
+
+class _PublishedCatalogRepo(_RealSQLAlchemyCatalogRepository):
+    """Stub catalog repository returning a published paid course for payment unit tests."""
+
+    def __init__(self, _session: object = None):
+        pass
+
+    async def get_course_detail(self, course_id: str, **_kwargs: object):
+        course = MagicMock()
+        course.id = course_id
+        course.title = f"Published Course {course_id}"
+        course.price = 1190000.0
+        course.currency = "VND"
+        course.status = CourseStatus.PUBLISHED
+        return course
+
+
+SQLAlchemyCatalogRepository = _PublishedCatalogRepo
 
 
 class InMemoryPaymentRepository(IPaymentRepository):

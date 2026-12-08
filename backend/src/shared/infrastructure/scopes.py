@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import Select
+from sqlalchemy import Select, or_, select
 
 from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
 from src.shared.auth import CurrentUserContext
@@ -15,8 +15,9 @@ def apply_organization_scope[*Ts](
 
     Rules:
     1. Super Admin: Returns all records across all orgs.
-    2. User with active_org_id: Returns records matching active_org_id OR platform internal org.
-    3. General/Public query (or unauthenticated user): Returns courses from platform internal org.
+    2. Authenticated user: Returns records from platform internal org (B2C public)
+       OR any organization where the user is an ACTIVE member (B2B private).
+    3. Unauthenticated / public query: Returns records from platform internal org only.
     """
     if ctx and ctx.is_admin:
         return stmt
@@ -24,5 +25,19 @@ def apply_organization_scope[*Ts](
     org_id_col = getattr(model_cls, "organization_id", None)
     if org_id_col is None:
         return stmt
+
+    if ctx and ctx.id:
+        from src.modules.identity.infrastructure.models import OrganizationMemberModel
+
+        user_org_ids_sq = select(OrganizationMemberModel.organization_id).where(
+            OrganizationMemberModel.user_id == ctx.id,
+            OrganizationMemberModel.status == "ACTIVE",
+        )
+        return stmt.where(
+            or_(
+                org_id_col == INTERNAL_SYSTEM_ORG_ID,
+                org_id_col.in_(user_org_ids_sq),
+            )
+        )
 
     return stmt.where(org_id_col == INTERNAL_SYSTEM_ORG_ID)

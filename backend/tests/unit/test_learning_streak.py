@@ -5,6 +5,7 @@ import pytest
 
 from src.modules.catalog.domain import (
     Course,
+    CourseStatus,
     ItemType,
     LearningItem,
     Lesson,
@@ -95,6 +96,7 @@ def sample_course():
         id="course-1",
         title="Test Course",
         slug="test-course",
+        status=CourseStatus.PUBLISHED,
         week_modules=[module],
     )
 

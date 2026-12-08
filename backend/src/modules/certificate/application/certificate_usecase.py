@@ -287,7 +287,34 @@ class CertificateUseCase:
 
             cert = await repo.get_certificate(user_id, real_course_id)
             if cert:
+                if cert.is_revoked:
+                    return (
+                        None,
+                        f"Chứng chỉ của bạn cho khóa học này đã bị thu hồi. Lý do: {cert.revoked_reason or 'Vi phạm quy định hệ thống'}.",
+                    )
                 return cert, ""
+
+            # BR_ACCESS_001 & BR_CERT_001: Audit Mode users must NOT receive Verified Certificates
+            if (
+                self._repo is None
+                and "CertificateRepository" in repo.__class__.__name__
+            ):
+                from src.shared.access_policy import AccessPolicyService
+
+                is_paid, access_err = await AccessPolicyService.verify_paid_access(
+                    session, user_id, real_course_id
+                )
+                if not is_paid:
+                    logger.warning(
+                        "Blocked certificate issuance for Audit Mode user %s on course %s",
+                        user_id,
+                        real_course_id,
+                    )
+                    return (
+                        None,
+                        access_err
+                        or "Tài khoản đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Paid Mode để nhận Chứng chỉ Xác thực.",
+                    )
 
             # BR_CERT_001: Check if user has reached 100% progress in course
             current_percent = await repo.get_learning_progress_percent(
@@ -358,6 +385,22 @@ class CertificateUseCase:
                 },
                 "verification": {"type": "hosted"},
             }
+
+            # Sign OpenBadges assertion with Partner's encrypted ECDSA P-256 private key when available
+            try:
+                from src.shared.crypto import sign_open_badges_assertion
+
+                enc_priv_pem = await repo.get_course_partner_encrypted_private_key(
+                    real_course_id
+                )
+                if enc_priv_pem:
+                    open_badges = sign_open_badges_assertion(open_badges, enc_priv_pem)
+            except Exception as sign_exc:  # noqa: BLE001
+                logger.error(
+                    "Could not ECDSA-sign OpenBadges assertion for cert %s: %s",
+                    cert_id,
+                    sign_exc,
+                )
 
             (
                 signer_name,

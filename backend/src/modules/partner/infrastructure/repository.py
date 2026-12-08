@@ -23,6 +23,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
             signer_name=model.signer_name,
             signer_title=model.signer_title,
             public_key_pem=model.public_key_pem,
+            encrypted_private_key_pem=model.encrypted_private_key_pem,
             created_at=model.created_at,
             updated_at=model.updated_at,
             historical_public_keys=list(model.historical_public_keys or []),
@@ -42,6 +43,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
             signer_name=partner.signer_name,
             signer_title=partner.signer_title,
             public_key_pem=partner.public_key_pem,
+            encrypted_private_key_pem=partner.encrypted_private_key_pem,
             created_at=partner.created_at,
             updated_at=partner.updated_at,
             historical_public_keys=partner.historical_public_keys,
@@ -68,6 +70,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
         model.signer_name = partner.signer_name
         model.signer_title = partner.signer_title
         model.public_key_pem = partner.public_key_pem
+        model.encrypted_private_key_pem = partner.encrypted_private_key_pem
         model.updated_at = partner.updated_at
         model.historical_public_keys = partner.historical_public_keys
         await self.session.flush()

@@ -6,10 +6,11 @@ from typing import Any
 
 from uuid6 import uuid7
 
-from src.modules.assessment.domain import LabSubmission
+from src.modules.assessment.domain import LabSubmission, LabSubmittedDomainEvent
 from src.shared.access_policy import require_paid_access
 from src.shared.auth import CurrentUser
 from src.shared.infrastructure.database import async_session_scope
+from src.shared.infrastructure.event_bus import EventBus
 
 from .base_usecase import BaseAssessmentUseCase
 
@@ -77,7 +78,12 @@ class CodingLabUseCase(BaseAssessmentUseCase):
             # Ensure each test case has an assertion_code
             if "assertion_code" not in tc:
                 input_args = tc.get("input", "")
-                expected_val = tc.get("expected_output") or tc.get("expected", "None")
+                if "expected_output" in tc and tc["expected_output"] is not None:
+                    expected_val = tc["expected_output"]
+                elif "expected" in tc and tc["expected"] is not None:
+                    expected_val = tc["expected"]
+                else:
+                    expected_val = "None"
 
                 if isinstance(expected_val, str):
                     try:
@@ -113,10 +119,23 @@ class CodingLabUseCase(BaseAssessmentUseCase):
             created_at=now_iso,
         )
 
+        course_id_for_event = ""
         if not preview:
             async with async_session_scope() as session:
                 repo = await self._get_repo(session)
                 await repo.save_lab_submission(submission)
+                course_id_for_event = await repo.get_course_id_by_item_id(item_id) or ""
+
+            await EventBus.publish(
+                LabSubmittedDomainEvent(
+                    user_id=user_id,
+                    course_id=course_id_for_event,
+                    item_id=item_id,
+                    passed=result.passed,
+                    test_cases_passed=result.passed_test_cases,
+                    total_test_cases=result.total_test_cases,
+                )
+            )
 
         logger.info(
             "User %s submitted lab %s with score %s (Passed: %s)",

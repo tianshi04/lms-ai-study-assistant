@@ -29,6 +29,9 @@ class PartnerModel(Base):
     signer_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     signer_title: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     public_key_pem: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    encrypted_private_key_pem: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[str] = mapped_column(String(64), nullable=False)
     historical_public_keys: Mapped[list[str]] = mapped_column(

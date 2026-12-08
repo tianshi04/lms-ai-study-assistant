@@ -367,6 +367,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .selectinload(LearningItemModel.in_video_quizzes),
         )
 
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         if organization_id:
             stmt = stmt.where(
                 or_(
@@ -374,8 +375,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     CourseModel.issuer_partner_id == organization_id,
                 )
             )
-        else:
-            stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
 
         if search_query:
             pattern = f"%{search_query}%"
@@ -537,6 +536,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 ),
             )
         )
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         if course_id:
             stmt = stmt.where(
                 (CourseModel.id == course_id) | (CourseModel.slug == course_id)

@@ -333,6 +333,7 @@ class AuthUseCase:
     async def register(
         self, email: str, password: str, full_name: str, role_str: str
     ) -> tuple[User | None, str]:
+        email = (email or "").strip().lower()
         val_err = validate_password(password)
         if val_err:
             return None, val_err
@@ -345,18 +346,17 @@ class AuthUseCase:
                 return None, "Email đăng ký đã tồn tại trên hệ thống."
 
             user_role = UserRole.LEARNER
-            try:
-                if role_str:
+            if role_str:
+                try:
                     parsed_role = UserRole(role_str)
-                    if parsed_role == UserRole.ADMIN:
+                    if parsed_role != UserRole.LEARNER:
                         logger.warning(
-                            "Blocked privilege escalation to ADMIN during register for %s",
+                            "Blocked privilege escalation to %s during public register for %s",
+                            parsed_role.value,
                             email,
                         )
-                    else:
-                        user_role = parsed_role
-            except ValueError:
-                user_role = UserRole.LEARNER
+                except ValueError:
+                    pass
 
             new_id = f"user_{uuid7().hex}"
             hashed_pw = hash_password(password)
@@ -370,7 +370,8 @@ class AuthUseCase:
                 password_hash=hashed_pw,
             )
 
-            seat_event = await self._try_auto_assign_partner_seat(session, user)
+            # Do NOT auto-assign partner enterprise seats on unverified public Register;
+            # only verified email flows (OTP / Google OAuth) may claim domain seats.
             saved_user = await repo.save(user)
             logger.info(
                 "Successfully registered new user %s with email %s", new_id, email
@@ -384,8 +385,6 @@ class AuthUseCase:
                 full_name=full_name,
             )
         )
-        if seat_event is not None:
-            await EventBus.publish(seat_event)
 
         return saved_user, ""
 
@@ -404,6 +403,15 @@ class AuthUseCase:
 
         if not email or not google_id:
             return "", "", "", "", False, "Không thể xác thực thông tin từ Google"
+        if claims.get("email_verified") is not True:
+            return (
+                "",
+                "",
+                "",
+                "",
+                False,
+                "Tài khoản Google chưa xác minh địa chỉ email.",
+            )
 
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
@@ -473,7 +481,7 @@ class AuthUseCase:
             "0",
         ):
             logger.warning(
-                "Ignored non-learner role '%s' during Google self-registration for %s",
+                "Ignored non-learner role '%s' during Email OTP self-registration for %s",
                 role_str,
                 email,
             )
@@ -654,7 +662,7 @@ class AuthUseCase:
             "0",
         ):
             logger.warning(
-                "Ignored non-learner role '%s' during Google self-registration for %s",
+                "Ignored non-learner role '%s' during Email OTP self-registration for %s",
                 role_str,
                 email,
             )

@@ -18,6 +18,7 @@ class Partner(Entity):
     signer_name: str = ""
     signer_title: str = ""
     public_key_pem: str = ""
+    encrypted_private_key_pem: str = ""
     created_at: str = ""
     updated_at: str = ""
     historical_public_keys: list[str] = field(default_factory=list)
@@ -84,8 +85,13 @@ class Partner(Entity):
 
         self.updated_at = datetime.now(UTC).isoformat()
 
-    def rotate_public_key(self, new_public_key_pem: str, rotated_at: str = "") -> None:
-        """Rotates the active OpenBadges/EdDSA/ECDSA public key and archives the previous key."""
+    def rotate_public_key(
+        self,
+        new_public_key_pem: str,
+        rotated_at: str = "",
+        new_encrypted_private_key_pem: str = "",
+    ) -> None:
+        """Rotates the active OpenBadges/EdDSA/ECDSA key pair and archives the previous public key."""
         cleaned_pem = (new_public_key_pem or "").strip()
         if not cleaned_pem or "BEGIN PUBLIC KEY" not in cleaned_pem:
             raise ValueError("Khóa công khai (Public Key PEM) không hợp lệ")
@@ -100,6 +106,8 @@ class Partner(Entity):
             archived_keys.append(current_pem)
 
         self.public_key_pem = new_public_key_pem
+        if new_encrypted_private_key_pem:
+            self.encrypted_private_key_pem = new_encrypted_private_key_pem
         self.historical_public_keys = archived_keys
         self.updated_at = rotated_at or datetime.now(UTC).isoformat()
 

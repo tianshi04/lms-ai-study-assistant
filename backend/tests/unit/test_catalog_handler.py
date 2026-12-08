@@ -5,6 +5,7 @@ from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
 from src.gen.catalog.v1 import catalog_pb as pb
+from src.modules.catalog.domain import CourseStatus
 from src.modules.catalog.presentation.catalog_handler import CatalogHandler
 from src.shared.auth import CurrentUser
 
@@ -189,6 +190,7 @@ async def test_handler_get_course_detail_with_recommendations():
         id="c-detail",
         title="Detail Course",
         slug="detail-course",
+        status=CourseStatus.PUBLISHED,
         description="Detail desc",
         partner_name="Test Partner",
         partner_logo_url="",
@@ -241,6 +243,7 @@ async def test_handler_get_course_detail_fallback_on_recommendation_error():
         id="c-fallback",
         title="Fallback Course",
         slug="fallback-course",
+        status=CourseStatus.PUBLISHED,
         description="Desc",
         partner_name="Test",
         partner_logo_url="",
@@ -276,6 +279,7 @@ async def test_handler_get_course_detail_with_specialization():
         id="c-econ-1",
         title="Microeconomics",
         slug="microeconomics",
+        status=CourseStatus.PUBLISHED,
         price=790000.0,
     )
     mock_course_2 = Course(
@@ -408,6 +412,7 @@ async def test_handler_get_course_detail_fallback_on_specialization_error():
         id="c-resilient",
         title="Resilient Course",
         slug="resilient-course",
+        status=CourseStatus.PUBLISHED,
         price=500000.0,
     )
     usecase_mock.get_course_detail.return_value = mock_course

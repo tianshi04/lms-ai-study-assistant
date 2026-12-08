@@ -99,6 +99,17 @@ class LearningUseCase:
         course = await self._resolve_course_for_guard(session, repo, course_id)
         if is_course_staff(course, user_id, current_user):
             raise PermissionError(COURSE_STAFF_PREVIEW_ONLY_MESSAGE)
+
+        course_status = getattr(course, "status", None)
+        status_str = (
+            course_status.value
+            if hasattr(course_status, "value")
+            else str(course_status or "")
+        ).upper()
+        if status_str and status_str != "PUBLISHED":
+            raise PermissionError(
+                "Khóa học chưa được xuất bản nên không thể ghi nhận tiến độ học tập."
+            )
         return course
 
     async def get_progress(
@@ -206,6 +217,17 @@ class LearningUseCase:
 
         if is_course_staff(course, user_id, current_user):
             raise PermissionError(COURSE_STAFF_PREVIEW_ONLY_MESSAGE)
+
+        course_status = getattr(course, "status", None)
+        status_str = (
+            course_status.value
+            if hasattr(course_status, "value")
+            else str(course_status or "")
+        ).upper()
+        if status_str and status_str != "PUBLISHED":
+            raise PermissionError(
+                "Khóa học chưa được xuất bản nên không thể ghi nhận tiến độ học tập."
+            )
 
         valid_item_ids: set[str] = set()
         week_item_ids: dict[int, set[str]] = {}
@@ -360,6 +382,17 @@ class LearningUseCase:
 
         if is_course_staff(course, user_id, current_user):
             raise PermissionError(COURSE_STAFF_PREVIEW_ONLY_MESSAGE)
+
+        course_status = getattr(course, "status", None)
+        status_str = (
+            course_status.value
+            if hasattr(course_status, "value")
+            else str(course_status or "")
+        ).upper()
+        if status_str and status_str != "PUBLISHED":
+            raise PermissionError(
+                "Khóa học chưa được xuất bản nên không thể ghi nhận tiến độ học tập."
+            )
 
         valid_item_ids = {
             item.id

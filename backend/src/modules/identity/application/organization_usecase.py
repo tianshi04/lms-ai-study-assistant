@@ -3,7 +3,6 @@ from typing import Any
 
 from src.modules.identity.domain import OrganizationIdentityStats
 from src.modules.identity.infrastructure import repository as repo_module
-from src.shared import permissions
 from src.shared.auth import (
     CurrentUser,
 )
@@ -42,7 +41,7 @@ class OrganizationUseCase:
         user: CurrentUser | None,
         organization_id: str,
     ) -> None:
-        await permissions.enforce_organization_permission(
+        await enforce_strict_organization_permission(
             session,
             user,
             organization_id,
@@ -71,10 +70,21 @@ class OrganizationUseCase:
                 raise ValueError(f"Không tìm thấy người dùng với email '{email}'")
 
             target_role = (
-                role_id.strip()
+                role_id.strip().upper()
                 if role_id and role_id.strip()
                 else OrgRole.INSTRUCTOR.value
             )
+            valid_org_roles = [r.value for r in OrgRole]
+            if target_role not in valid_org_roles:
+                raise ValueError(
+                    f"Vai trò '{role_id}' không hợp lệ. Chỉ chấp nhận: {', '.join(valid_org_roles)}."
+                )
+            if target_role == OrgRole.OWNER.value and not (
+                current_user and current_user.is_admin
+            ):
+                raise PermissionError(
+                    "Chỉ Quản trị viên hệ thống mới có quyền gán trực tiếp vai trò Chủ sở hữu Tổ chức (OWNER)."
+                )
 
             member = await org_repo.add_member(
                 user_id=target_user.id,

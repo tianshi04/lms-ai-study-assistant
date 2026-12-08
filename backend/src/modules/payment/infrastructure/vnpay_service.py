@@ -43,6 +43,50 @@ class VNPayService:
         return result or "Thanh toan don hang"
 
     @classmethod
+    def validate_return_url(cls, return_url: str) -> str:
+        """Validates client-provided return_url against allowed frontend origins and path to prevent Open Redirect."""
+        default_return_url = settings.VNPAY_RETURN_URL
+        cleaned = (return_url or "").strip()
+        if not cleaned:
+            return default_return_url
+
+        parsed = urllib.parse.urlparse(cleaned)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("Return URL không hợp lệ.")
+
+        origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+        default_parsed = urllib.parse.urlparse(default_return_url or "")
+        default_origin = (
+            f"{default_parsed.scheme.lower()}://{default_parsed.netloc.lower()}"
+            if default_parsed.scheme and default_parsed.netloc
+            else ""
+        )
+
+        if not (
+            settings.is_allowed_origin(origin)
+            or (default_origin and origin == default_origin)
+        ):
+            logger.warning(
+                "[VNPAY] Blocked Open Redirect attempt with return_url=%s",
+                cleaned,
+            )
+            raise ValueError("Return URL không thuộc tên miền được phép của hệ thống.")
+
+        if (
+            parsed.path.rstrip("/") != "/payment/vnpay-return"
+            or parsed.query
+            or parsed.fragment
+        ):
+            logger.warning(
+                "[VNPAY] Blocked unexpected return_url path/query: %s",
+                cleaned,
+            )
+            raise ValueError(
+                "Đường dẫn Return URL không hợp lệ (chỉ chấp nhận /payment/vnpay-return)."
+            )
+        return cleaned
+
+    @classmethod
     def generate_payment_url(
         cls,
         vnp_txn_ref: str,
@@ -64,7 +108,7 @@ class VNPayService:
                 "VNPAY_HASH_SECRET chưa được cấu hình hoặc bị trống trong file .env."
             )
         payment_endpoint = settings.VNPAY_PAYMENT_URL
-        actual_return_url = return_url or settings.VNPAY_RETURN_URL
+        actual_return_url = cls.validate_return_url(return_url)
 
         # Sanitize order_info to avoid HMAC signature mismatches / Code 70 errors on VNPay
         safe_order_info = cls.sanitize_order_info(order_info)
@@ -176,7 +220,7 @@ class VNPayService:
         hash_data = "&".join(hash_parts)
         calculated_hash = cls.calculate_hmac_sha512(secret_key, hash_data)
 
-        if received_hash.lower() == calculated_hash.lower():
+        if hmac.compare_digest(received_hash.lower(), calculated_hash.lower()):
             return True, "Chữ ký hợp lệ."
 
         logger.warning(
@@ -185,6 +229,39 @@ class VNPayService:
             received_hash,
         )
         return False, "Chữ ký mã hóa (vnp_SecureHash) không khớp."
+
+    @classmethod
+    def verify_query_dr_response_signature(cls, data: dict[str, Any]) -> bool:
+        """Verifies VNPay QueryDR JSON response vnp_SecureHash (fail-closed on successful responses)."""
+        received_hash = str(data.get("vnp_SecureHash") or "").strip()
+        resp_code = str(data.get("vnp_ResponseCode") or "").strip()
+        txn_status = str(data.get("vnp_TransactionStatus") or "").strip()
+        if not received_hash:
+            return not (resp_code == "00" or txn_status == "00")
+        secret_key = settings.VNPAY_HASH_SECRET
+        if not secret_key or not secret_key.strip():
+            return False
+
+        fields = [
+            "vnp_ResponseId",
+            "vnp_Command",
+            "vnp_ResponseCode",
+            "vnp_Message",
+            "vnp_TmnCode",
+            "vnp_TxnRef",
+            "vnp_Amount",
+            "vnp_BankCode",
+            "vnp_PayDate",
+            "vnp_TransactionNo",
+            "vnp_TransactionType",
+            "vnp_TransactionStatus",
+            "vnp_OrderInfo",
+            "vnp_PromotionCode",
+            "vnp_PromotionAmount",
+        ]
+        hash_data = "|".join(str(data.get(k, "") or "") for k in fields)
+        calculated_hash = cls.calculate_hmac_sha512(secret_key, hash_data)
+        return hmac.compare_digest(received_hash.lower(), calculated_hash.lower())
 
     @classmethod
     async def query_dr_transaction(
@@ -244,7 +321,17 @@ class VNPayService:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 res = await client.post(api_url, json=payload)
                 if res.status_code == 200:
-                    return res.json()
+                    res_data = res.json()
+                    if not cls.verify_query_dr_response_signature(res_data):
+                        logger.warning(
+                            "[VNPAY QueryDR] Invalid vnp_SecureHash in response for TxnRef %s",
+                            vnp_txn_ref,
+                        )
+                        return {
+                            "vnp_ResponseCode": "97",
+                            "vnp_Message": "Chữ ký phản hồi QueryDR không hợp lệ.",
+                        }
+                    return res_data
                 logger.error(
                     "[VNPAY QueryDR] API returned status code %s: %s",
                     res.status_code,

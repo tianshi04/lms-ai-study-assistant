@@ -445,7 +445,9 @@ class AssessmentHandler(AssessmentService):
         except ValueError as e:
             raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
 
-        banks = await self.use_case.list_question_banks(course_id=course.id)
+        banks = await self.use_case.list_question_banks(
+            course_id=course.id, current_user=user
+        )
         pb_banks = []
         for b in banks:
             pb_questions = []
@@ -647,7 +649,7 @@ class AssessmentHandler(AssessmentService):
         except ValueError as e:
             raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
 
-        matrix = await self.use_case.get_quiz_matrix(item_id=item_id)
+        matrix = await self.use_case.get_quiz_matrix(item_id=item_id, current_user=user)
         if not matrix:
             raise ConnectError(
                 Code.NOT_FOUND, f"Quiz Matrix for item {item_id} not found"

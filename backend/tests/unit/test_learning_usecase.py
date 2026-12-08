@@ -4,6 +4,7 @@ import pytest
 
 from src.modules.catalog.domain import (
     Course,
+    CourseStatus,
     ItemType,
     LearningItem,
     Lesson,
@@ -130,7 +131,11 @@ async def test_mark_item_complete(mock_repo, mock_session_scope):
     lesson = Lesson(id="l1", title="lesson 1", items=[item])
     week = WeekModule(id="w1", week_number=1, title="week 1", lessons=[lesson])
     mock_course = Course(
-        id="c1", title="course 1", slug="course-1", week_modules=[week]
+        id="c1",
+        title="course 1",
+        slug="course-1",
+        status=CourseStatus.PUBLISHED,
+        week_modules=[week],
     )
     mock_catalog_repo.get_course_detail = AsyncMock(return_value=mock_course)
 
@@ -259,7 +264,11 @@ async def test_mark_item_complete_rpc_blocks_peer_review_bypass(
     week = WeekModule(id="w1", week_number=1, title="week 1", lessons=[lesson])
     mock_catalog_repo.get_course_detail = AsyncMock(
         return_value=Course(
-            id="c1", title="course 1", slug="course-1", week_modules=[week]
+            id="c1",
+            title="course 1",
+            slug="course-1",
+            status=CourseStatus.PUBLISHED,
+            week_modules=[week],
         )
     )
 
@@ -306,7 +315,11 @@ async def test_mark_item_complete_verifies_graded_item_eligibility(
     week = WeekModule(id="w1", week_number=1, title="week 1", lessons=[lesson])
     mock_catalog_repo.get_course_detail = AsyncMock(
         return_value=Course(
-            id="c1", title="course 1", slug="course-1", week_modules=[week]
+            id="c1",
+            title="course 1",
+            slug="course-1",
+            status=CourseStatus.PUBLISHED,
+            week_modules=[week],
         )
     )
 

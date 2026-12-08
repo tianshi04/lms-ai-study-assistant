@@ -296,6 +296,11 @@ class PaymentUseCase:
         if not target_id:
             return False, "Thiếu thông tin sản phẩm cần thanh toán.", "", "", ""
 
+        try:
+            validated_return_url = VNPayService.validate_return_url(return_url)
+        except ValueError as exc:
+            return False, str(exc), "", "", ""
+
         async with async_session_scope() as session:
             repo = self.repository or PaymentRepository(session)
 
@@ -308,10 +313,30 @@ class PaymentUseCase:
                     return False, "Bạn đã mua và sở hữu khóa học này.", "", "", ""
                 catalog_repo = self._require_catalog_repo(session)
                 course = await catalog_repo.get_course_detail(target_id)
-                raw_course_price = (
-                    getattr(course, "price", DEFAULT_SINGLE_COURSE_PRICE_VND)
-                    if course
-                    else DEFAULT_SINGLE_COURSE_PRICE_VND
+                if not course:
+                    return (
+                        False,
+                        "Không tìm thấy khóa học cần thanh toán.",
+                        "",
+                        "",
+                        "",
+                    )
+                course_status = getattr(course, "status", None)
+                status_str = (
+                    course_status.value
+                    if hasattr(course_status, "value")
+                    else str(course_status or "")
+                ).upper()
+                if status_str and status_str != "PUBLISHED":
+                    return (
+                        False,
+                        "Khóa học chưa được xuất bản nên không thể thanh toán.",
+                        "",
+                        "",
+                        "",
+                    )
+                raw_course_price = getattr(
+                    course, "price", DEFAULT_SINGLE_COURSE_PRICE_VND
                 )
                 amount: float = (
                     float(raw_course_price)
@@ -319,9 +344,7 @@ class PaymentUseCase:
                     and raw_course_price > 0
                     else float(DEFAULT_SINGLE_COURSE_PRICE_VND)
                 )
-                course_title = (
-                    getattr(course, "title", target_id) if course else target_id
-                )
+                course_title = getattr(course, "title", target_id) or target_id
                 order_info = f"Thanh toan khoa hoc {course_title[:30]}"
 
             elif target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
@@ -348,7 +371,7 @@ class PaymentUseCase:
                     amount=existing_order.amount,
                     order_info=order_info,
                     ip_addr=client_ip,
-                    return_url=return_url,
+                    return_url=validated_return_url,
                     created_at=existing_order.created_at,
                 )
                 logger.info(
@@ -389,7 +412,7 @@ class PaymentUseCase:
                 amount=amount,
                 order_info=order_info,
                 ip_addr=client_ip,
-                return_url=return_url,
+                return_url=validated_return_url,
             )
 
             logger.info(
@@ -517,6 +540,25 @@ class PaymentUseCase:
                     None,
                 )
 
+            # Idempotency guard: never allow replayed error/cancel callbacks to overwrite a COMPLETED order
+            if order.status == PaymentOrderStatus.COMPLETED:
+                logger.info(
+                    "[VNPAY] Order %s (TxnRef: %s) already COMPLETED; ignoring subsequent callback code %s",
+                    order.id,
+                    vnp_txn_ref,
+                    vnp_response_code,
+                )
+                return (
+                    True,
+                    "Đơn hàng đã được thanh toán thành công trước đó.",
+                    order.id,
+                    order.target_type,
+                    order.target_id,
+                    order.plan_type,
+                    None,
+                    None,
+                )
+
             # Check Amount Tampering
             vnp_amount_raw = query_params.get("vnp_Amount", "0")
             try:
@@ -559,7 +601,9 @@ class PaymentUseCase:
             )
             await repo.save_transaction(tx)
 
-            if vnp_response_code == "00":
+            if vnp_response_code == "00" and query_params.get(
+                "vnp_TransactionStatus", "00"
+            ) in ("", "00"):
                 should_emit_completed = order.status != PaymentOrderStatus.COMPLETED
                 if should_emit_completed:
                     order.mark_completed(
@@ -701,7 +745,9 @@ class PaymentUseCase:
 
             should_emit_ipn = False
             ipn_item_title = ""
-            if vnp_response_code == "00":
+            if vnp_response_code == "00" and query_params.get(
+                "vnp_TransactionStatus", "00"
+            ) in ("", "00"):
                 should_emit_ipn = True
                 order.mark_completed(
                     transaction_id=vnp_transaction_no, paid_at=vnp_pay_date
@@ -858,6 +904,7 @@ class PaymentUseCase:
         dict[str, str],
         UserSubscription | None,
     ]:
+        reconciled_events: list[PaymentCompletedDomainEvent] = []
         async with async_session_scope() as session:
             repo = self.repository or PaymentRepository(session)
             orders = await repo.list_user_orders(user_id)
@@ -882,30 +929,98 @@ class PaymentUseCase:
                         age_minutes = 999.0
 
                     if age_minutes >= 0:
+                        locked_order = await repo.get_order_by_txn_ref_for_update(
+                            o.vnp_txn_ref
+                        )
+                        if (
+                            not locked_order
+                            or locked_order.status != PaymentOrderStatus.PENDING
+                        ):
+                            continue
+
                         reconciled_any = True
                         try:
                             res = await VNPayService.query_dr_transaction(
-                                vnp_txn_ref=o.vnp_txn_ref,
-                                order_created_at_iso=o.created_at,
+                                vnp_txn_ref=locked_order.vnp_txn_ref,
+                                order_created_at_iso=locked_order.created_at,
                             )
-                            resp_code = res.get("vnp_ResponseCode", "")
-                            txn_status = res.get("vnp_TransactionStatus", "")
+                            resp_code = str(res.get("vnp_ResponseCode", "") or "")
+                            txn_status = str(res.get("vnp_TransactionStatus", "") or "")
 
-                            if txn_status == "00":
-                                o.mark_completed(transaction_id=o.vnp_txn_ref)
+                            if resp_code == "00" and txn_status == "00":
+                                vnp_amount_raw = res.get("vnp_Amount")
+                                if vnp_amount_raw is not None:
+                                    try:
+                                        dr_amount = float(vnp_amount_raw) / 100.0
+                                    except (ValueError, TypeError):
+                                        dr_amount = -1.0
+                                    if abs(dr_amount - locked_order.amount) > 0.01:
+                                        logger.warning(
+                                            "[LAZY RECONCILE] Amount mismatch for order %s: DR=%s, expected=%s",
+                                            locked_order.id,
+                                            dr_amount,
+                                            locked_order.amount,
+                                        )
+                                        locked_order.mark_failed(
+                                            error_message="Số tiền QueryDR không khớp với đơn hàng."
+                                        )
+                                        await repo.update_order_status(
+                                            locked_order.id, PaymentOrderStatus.FAILED
+                                        )
+                                        continue
+
+                                txn_no = str(
+                                    res.get("vnp_TransactionNo")
+                                    or locked_order.vnp_txn_ref
+                                )
+                                locked_order.mark_completed(transaction_id=txn_no)
                                 await repo.update_order_status(
-                                    o.id, PaymentOrderStatus.COMPLETED
+                                    locked_order.id, PaymentOrderStatus.COMPLETED
+                                )
+                                await repo.save_transaction(
+                                    PaymentTransaction(
+                                        id=str(uuid7()),
+                                        order_id=locked_order.id,
+                                        vnp_transaction_no=txn_no,
+                                        vnp_response_code=resp_code,
+                                        vnp_bank_code=str(
+                                            res.get("vnp_BankCode", "") or ""
+                                        ),
+                                        vnp_pay_date=str(
+                                            res.get("vnp_PayDate", "") or ""
+                                        ),
+                                        raw_payload=json.dumps(res, ensure_ascii=False),
+                                        created_at=datetime.now(UTC).isoformat(),
+                                    )
                                 )
                                 await self.fulfill_access(
                                     repo,
-                                    o.user_id,
-                                    o.target_type,
-                                    o.target_id,
-                                    o.amount,
+                                    locked_order.user_id,
+                                    locked_order.target_type,
+                                    locked_order.target_id,
+                                    locked_order.amount,
+                                )
+                                item_title = await self._resolve_item_title(
+                                    session,
+                                    locked_order.target_type,
+                                    locked_order.target_id,
+                                    locked_order.plan_type,
+                                )
+                                reconciled_events.append(
+                                    PaymentCompletedDomainEvent(
+                                        order_id=locked_order.id,
+                                        user_id=locked_order.user_id,
+                                        target_type=locked_order.target_type.value,
+                                        target_id=locked_order.target_id,
+                                        item_title=item_title,
+                                        amount=locked_order.amount,
+                                        currency=locked_order.currency,
+                                        transaction_ref=txn_no,
+                                    )
                                 )
                                 logger.info(
                                     "[LAZY RECONCILE] Auto-fulfilled order %s for user %s",
-                                    o.id,
+                                    locked_order.id,
                                     user_id,
                                 )
                             elif txn_status in ("24", "11", "02") or resp_code in (
@@ -913,49 +1028,51 @@ class PaymentUseCase:
                                 "11",
                                 "02",
                             ):
-                                o.mark_cancelled()
+                                locked_order.mark_cancelled()
                                 await repo.update_order_status(
-                                    o.id, PaymentOrderStatus.CANCELLED
+                                    locked_order.id, PaymentOrderStatus.CANCELLED
                                 )
                                 logger.info(
                                     "[LAZY RECONCILE] Order %s marked CANCELLED for user %s",
-                                    o.id,
+                                    locked_order.id,
                                     user_id,
                                 )
                             elif txn_status in (
                                 "01",
                                 "07",
                                 "09",
+                                "97",
                                 "99",
                             ) or resp_code in (
                                 "01",
                                 "07",
                                 "09",
+                                "97",
                                 "99",
                             ):
                                 if age_minutes >= 15.0:
-                                    o.mark_failed(
+                                    locked_order.mark_failed(
                                         error_message=f"DR txn_status: {txn_status}, resp_code: {resp_code}"
                                     )
                                     await repo.update_order_status(
-                                        o.id, PaymentOrderStatus.FAILED
+                                        locked_order.id, PaymentOrderStatus.FAILED
                                     )
                             else:
                                 if age_minutes >= 15.0:
-                                    o.mark_expired()
+                                    locked_order.mark_expired()
                                     await repo.update_order_status(
-                                        o.id, PaymentOrderStatus.EXPIRED
+                                        locked_order.id, PaymentOrderStatus.EXPIRED
                                     )
                         except Exception as ex:  # noqa: BLE001
                             logger.warning(
                                 "[LAZY RECONCILE] Error reconciling order %s: %s",
-                                o.id,
+                                locked_order.id,
                                 ex,
                             )
                             if age_minutes >= 15.0:
-                                o.mark_expired()
+                                locked_order.mark_expired()
                                 await repo.update_order_status(
-                                    o.id, PaymentOrderStatus.EXPIRED
+                                    locked_order.id, PaymentOrderStatus.EXPIRED
                                 )
 
             if reconciled_any:
@@ -973,7 +1090,10 @@ class PaymentUseCase:
             if active_sub and not active_sub.is_currently_active():
                 active_sub = None
 
-            return purchases, orders, titles_map, active_sub
+        for ev in reconciled_events:
+            await EventBus.publish(ev)
+
+        return purchases, orders, titles_map, active_sub
 
     async def get_admin_payment_stats(
         self, current_user: CurrentUser

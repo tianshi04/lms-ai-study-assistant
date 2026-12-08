@@ -459,7 +459,7 @@ class CertificateRepository(ICertificateRepository):
             fromlist=["SQLAlchemyCatalogRepository"],
         ).SQLAlchemyCatalogRepository
         catalog_repo = catalog_repo_factory(self._session)
-        spec = await catalog_repo.get_specialization(specialization_id)
+        spec, _spec_courses = await catalog_repo.get_specialization(specialization_id)
         if not spec:
             return None, None, None, []
         return (
@@ -515,6 +515,18 @@ class CertificateRepository(ICertificateRepository):
         )
 
         return signer_name, signer_title, signature_image_url
+
+    async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
+        from src.modules.catalog.infrastructure.models import CourseModel
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        stmt = (
+            select(PartnerModel.encrypted_private_key_pem)
+            .join(CourseModel, CourseModel.issuer_partner_id == PartnerModel.id)
+            .where(CourseModel.id == course_id)
+        )
+        res = await self._session.execute(stmt)
+        return str(res.scalar_one_or_none() or "")
 
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:
         catalog_repo_factory = __import__(

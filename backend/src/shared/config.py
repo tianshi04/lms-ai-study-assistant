@@ -208,6 +208,20 @@ class Settings(BaseSettings):
         description="Resend HTTP emails endpoint",
     )
 
+    # 9. Partner ECDSA Key Encryption & Coding Lab Sandbox
+    PARTNER_KEY_ENCRYPTION_SECRET: str = Field(
+        default="",
+        description="Optional secret key to encrypt Partner ECDSA private keys at rest (falls back to JWT_SECRET if empty)",
+    )
+    SANDBOX_USE_DOCKER: bool = Field(
+        default=False,
+        description="Run coding lab submissions inside isolated Docker containers when True",
+    )
+    SANDBOX_DOCKER_IMAGE: str = Field(
+        default="python:3.13-slim",
+        description="Docker image used when SANDBOX_USE_DOCKER is enabled",
+    )
+
     @property
     def async_database_url(self) -> str:
         """Ensure database connection URL uses asyncpg driver format."""

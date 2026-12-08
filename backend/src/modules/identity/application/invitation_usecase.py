@@ -61,7 +61,7 @@ class InvitationUseCase:
         user: CurrentUser | None,
         organization_id: str,
     ) -> None:
-        await permissions.enforce_organization_permission(
+        await permissions.enforce_strict_organization_permission(
             session,
             user,
             organization_id,
@@ -131,6 +131,7 @@ class InvitationUseCase:
                     raise PermissionError(
                         "Không thể gửi lời mời trực tiếp cho vai trò Chủ sở hữu Tổ chức (OWNER)."
                     )
+                role_id = clean_role
                 type_enum = InvitationType.ORGANIZATION_MEMBER
                 target_org_id = await self._resolve_target_org_id(
                     org_repo, current_user, target_id
@@ -143,10 +144,12 @@ class InvitationUseCase:
                     target_name = org.name if org else "Tổ chức"
                 target_id = target_org_id
             elif "COURSE" in type_str or "CO_INSTRUCTOR" in type_str or type_str == "2":
-                if role_id in ["COURSE_OWNER", "OWNER"]:
+                clean_course_role = (role_id or "CO_INSTRUCTOR").upper().strip()
+                if clean_course_role in {"COURSE_OWNER", "OWNER"}:
                     raise PermissionError(
                         "Không thể gửi lời mời cho vai trò Chủ sở hữu Khóa học."
                     )
+                role_id = clean_course_role
                 type_enum = InvitationType.COURSE_CO_INSTRUCTOR
                 if not target_id:
                     raise ValueError("Thiếu ID khóa học (target_id).")
@@ -203,7 +206,9 @@ class InvitationUseCase:
                         else "Suất học Doanh nghiệp"
                     )
             else:
-                type_enum = InvitationType.ORGANIZATION_MEMBER
+                raise ValueError(
+                    "Loại lời mời không hợp lệ. Vui lòng chọn ORGANIZATION_MEMBER, COURSE_CO_INSTRUCTOR hoặc ENTERPRISE_SEAT."
+                )
 
             invitee_user = await user_repo.get_by_email(invitee_email_clean)
             invitee_id = invitee_user.id if invitee_user else None

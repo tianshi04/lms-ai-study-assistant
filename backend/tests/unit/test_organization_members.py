@@ -38,7 +38,7 @@ async def test_add_organization_member_success():
                     "email": "testmember@example.com",
                     "full_name": "Test Member",
                     "avatar_url": "",
-                    "role_id": "role_org_instructor",
+                    "role_id": "INSTRUCTOR",
                     "role_name": "Giảng viên Org",
                     "status": "ACTIVE",
                     "joined_at": "2026-08-03",
@@ -48,18 +48,18 @@ async def test_add_organization_member_success():
     ):
         result = await use_case.add_organization_member(
             email="testmember@example.com",
-            role_id="role_org_instructor",
+            role_id="INSTRUCTOR",
             organization_id="org_default",
             current_user=admin_user,
         )
 
         assert result["user_id"] == "user_123"
         assert result["email"] == "testmember@example.com"
-        assert result["role_id"] == "role_org_instructor"
+        assert result["role_id"] == "INSTRUCTOR"
         mock_add_member.assert_called_once_with(
             user_id="user_123",
             org_id="org_default",
-            role_id="role_org_instructor",
+            role_id="INSTRUCTOR",
             status="ACTIVE",
         )
 

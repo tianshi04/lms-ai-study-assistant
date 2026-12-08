@@ -12,10 +12,11 @@ Hệ thống loại bỏ hoàn toàn các bảng cơ sở dữ liệu động l�
    * Mỗi ConnectRPC method trong `.proto` khai báo option `(auth.v1.policy)` (`AUTH_POLICY_PUBLIC`, `AUTH_POLICY_AUTHENTICATED`).
    * `AuthInterceptor` & `AuthPolicyRegistry` giải mã JWT token và nạp `CurrentUserContext` vào `contextvars`.
 2. **Layer 2 (Database Query / SQL Scope Pushdown)**:
-   * Đẩy điều kiện lọc tổ chức xuống tầng SQL query via `apply_organization_scope()` trong `backend/src/shared/infrastructure/scopes.py`.
+   * Đẩy điều kiện lọc tổ chức xuống tầng SQL query via `apply_organization_scope()` trong `backend/src/shared/infrastructure/scopes.py`: Super Admin thấy toàn bộ; người dùng đã đăng nhập thấy dữ liệu thuộc tổ chức nền tảng công khai (`partner_community`) **HOẶC** các tổ chức mà họ là thành viên `ACTIVE` (subquery `organization_members`); khách vãng lai chỉ thấy `partner_community`.
 3. **Layer 3 (Domain Ownership & Centralized ReBAC Matrix)**:
    * Mã hóa cứng bảng vai trò và quyền trong code (`backend/src/shared/permissions.py`).
-   * Thẩm định quyền qua các Guard functions `enforce_organization_permission` và `enforce_course_ownership`.
+   * Thẩm định quyền qua các Guard functions `enforce_organization_permission`, `enforce_strict_organization_permission` (bắt buộc cho quản trị tổ chức & lời mời — không bypass `partner_community` hay `org_id` rỗng) và `enforce_course_ownership`.
+   * **ABAC Paid Access (`AccessPolicyService.verify_paid_access`)**: Chỉ `USER_ROLE_ADMIN` được bypass toàn sàn; Giảng viên/Trợ giảng chỉ được bypass miễn phí khi là staff (`owner_id`, `co_instructor_ids`, `ta_ids`) của **đúng khóa học đó**.
 
 ---
 
@@ -171,7 +172,9 @@ sequenceDiagram
 | Đối Tượng Nghiệp Vụ | Cơ Chế Thẩm Định | Chi Tiết Quy Tắc |
 | :--- | :--- | :--- |
 | **Chỉnh sửa / Quản lý Khóa học** | `enforce_course_ownership(course, user)` | Admin hệ thống HOẶC (`OWNER`, `CO_INSTRUCTOR`, `TA`). Khóa học ở trạng thái `PENDING_REVIEW` sẽ ở chế độ Chỉ đọc đối với Giảng viên. |
-| **Quản lý Thành viên Tổ chức** | `enforce_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Đòi hỏi vai trò `OWNER` của Tổ chức (hoặc Super Admin). |
+| **Đăng ký Công khai (`Register`)** | Ép cứng `UserRole.LEARNER` | Mọi yêu cầu truyền vai trò khác (`INSTRUCTOR`, `ADMIN`) đều bị bỏ qua và ép về `LEARNER`. Không tự động gán Enterprise Seat qua `allowed_domains` khi email chưa xác minh OTP/OAuth2. |
+| **Quản lý Thành viên Tổ chức** | `enforce_strict_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Đòi hỏi vai trò `OWNER` của Tổ chức (hoặc Super Admin); không bypass với `partner_community`. Chỉ chấp nhận `OrgRole` hợp lệ; chỉ Super Admin mới được gán trực tiếp `OWNER`. |
+| **Cấu hình `Partner.allowed_domains`** | `_validate_and_normalize_allowed_domains()` | Chặn các tên miền email công cộng (`PUBLIC_EMAIL_DOMAINS` như `gmail.com`, `outlook.com`, ...) và cấm trùng lặp tên miền giữa các Đối tác. |
 | **Tạo Khóa học cho Tổ chức** | `enforce_organization_permission(session, user, org_id, OrgPermission.CREATE_COURSE)` | Đòi hỏi vai trò `OWNER`, `INSTRUCTOR`, hoặc `TA` của Tổ chức. |
 | **Phê duyệt / Từ chối Khóa học** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
 | **Quản lý Enterprise Seats** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
@@ -179,7 +182,7 @@ sequenceDiagram
 | **Duyệt Hỗ trợ Tài chính** | `_is_admin(user)` HOẶC `owner_id` / `co_instructor_ids` của khóa học | Super Admin duyệt toàn sàn tại `/admin/reviews/billing?tab=financial-aid`; Giảng viên sở hữu duyệt đơn thuộc khóa mình tại `/studio/billing?tab=financial-aid`. |
 | **Thu hồi Chứng chỉ** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`) tại `/admin/certificates`. |
 | **Kiểm duyệt Diễn đàn** | `_can_moderate(user)` | Quản trị viên hệ thống HOẶC Giảng viên / Trợ giảng phụ trách khóa học. |
-| **Gửi Lời mời Thành viên Tổ chức** | `_verify_org_admin_permission(session, user, org_id)` | Owner của Tổ chức (Nghiêm cấm mời vai trò `ORG_OWNER`). |
+| **Gửi Lời mời Thành viên Tổ chức** | `enforce_strict_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Owner của Tổ chức hoặc Super Admin (Nghiêm cấm mời vai trò `ORG_OWNER` và từ chối `InvitationType.UNSPECIFIED`). |
 | **Gửi Lời mời Giảng viên Khóa học** | `SQLAlchemyCatalogRepository.get_course_detail(target_id)` | Owner/Co-Instructor của Khóa học hoặc Admin (Nghiêm cấm mời vai trò `COURSE_OWNER`). |
 | **Gửi Lời mời Suất học Enterprise** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
 | **Phản hồi Lời mời (Respond)** | Match `invitee_email == current_user.email` | Người dùng được mời có email khớp chính xác với tài khoản đang đăng nhập. |

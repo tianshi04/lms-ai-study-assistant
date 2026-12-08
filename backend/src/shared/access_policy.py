@@ -29,8 +29,30 @@ class AccessPolicyService:
         if not user_entity:
             return False, "Tài khoản không tồn tại hoặc đã bị xóa."
 
-        if user_entity.role in (UserRole.INSTRUCTOR, UserRole.ADMIN):
+        if user_entity.role == UserRole.ADMIN:
             return True, ""
+
+        # Course-scoped staff override: only instructors/co-instructors/TAs of THIS course bypass paid access.
+        if course_id:
+            from sqlalchemy import exists, or_, select
+
+            from src.modules.catalog.infrastructure.models import (
+                CourseCollaboratorModel,
+                CourseModel,
+            )
+
+            collab_exists = exists(
+                select(CourseCollaboratorModel.id).where(
+                    CourseCollaboratorModel.course_id == CourseModel.id,
+                    CourseCollaboratorModel.user_id == user_id,
+                )
+            )
+            staff_stmt = select(CourseModel.id).where(
+                or_(CourseModel.id == course_id, CourseModel.slug == course_id),
+                or_(CourseModel.owner_id == user_id, collab_exists),
+            )
+            if (await session.execute(staff_stmt)).scalar_one_or_none() is not None:
+                return True, ""
 
         # 2. Enterprise Seat Key attribute & Scope Filtering (BR_ACCESS_002)
         if user_entity.enterprise_seat_key and user_entity.enterprise_seat_key.strip():
