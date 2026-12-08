@@ -397,10 +397,19 @@ class InMemoryAssessmentRepository(AssessmentRepositoryInterface):
                     rep.resolution_notes = resolution_notes
 
     async def save_grade_appeal(self, appeal: GradeAppeal) -> None:
-        self.grade_appeals[appeal.submission_id] = appeal
+        self.grade_appeals[f"{appeal.submission_id}:{appeal.attempt_number}"] = appeal
 
-    async def get_grade_appeal(self, submission_id: str) -> GradeAppeal | None:
-        return self.grade_appeals.get(submission_id)
+    async def get_grade_appeal(
+        self, submission_id: str, attempt_number: int | None = None
+    ) -> GradeAppeal | None:
+        if attempt_number is not None:
+            return self.grade_appeals.get(f"{submission_id}:{attempt_number}")
+        matches = [
+            a for a in self.grade_appeals.values() if a.submission_id == submission_id
+        ]
+        if not matches:
+            return None
+        return max(matches, key=lambda a: (a.attempt_number, a.created_at or ""))
 
     async def create_question_bank(
         self, course_id: str, title: str, category: str, description: str
@@ -1002,11 +1011,11 @@ async def test_peer_review_and_outlier_detection():
     ]
     await usecase.submit_peer_review_grade(author_item_3["review_id"], "rev-3", c3)
 
-    ok_appeal, status = await usecase.submit_grade_appeal(
-        "author-1", sub_id, "Scores are inconsistent"
-    )
-    assert ok_appeal is True
-    assert status == "PENDING"
+    # Because rev-2 (20%) is an outlier, valid consensus is 2 < 3 -> held in PENDING_STAFF_REVIEW
+    held_sub = await repo.get_peer_submission(sub_id)
+    assert held_sub is not None
+    assert held_sub.status == "PENDING_STAFF_REVIEW"
+    assert held_sub.final_score is None
 
 
 @pytest.mark.asyncio
@@ -1283,16 +1292,8 @@ async def test_quiz_submission_empty_question_pool(monkeypatch: pytest.MonkeyPat
         mock_empty_questions.__get__(usecase, AssessmentUseCase),
     )
 
-    sess = await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
-    res = await usecase.submit_graded_quiz(
-        user_id,
-        item_id,
-        question_answers=[],
-        session_id=sess["session_id"],
-    )
-    assert res["score_percent"] == 0.0
-    assert res["passed"] is False
-    assert any("rỗng" in exp or "empty" in exp for exp in res["answer_explanations"])
+    with pytest.raises(ValueError, match="chưa được cấu hình ngân hàng câu hỏi"):
+        await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
 
 
 @pytest.mark.asyncio
@@ -2765,7 +2766,9 @@ async def test_get_quiz_overview_and_draft_save_resume_lifecycle():
         )
 
     # 7. Expired session with 0 answered questions is discarded without penalty on overview
-    await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    # Clear existing active session before starting a fresh empty session (force_new is blocked for active graded quizzes)
+    await repo.delete_quiz_active_session(user_id, item_id)
+    await usecase.start_graded_quiz_session(user_id, item_id)
     active_empty = await repo.get_quiz_active_session(user_id, item_id)
     assert active_empty is not None
     active_empty.expires_at = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
@@ -3060,7 +3063,7 @@ async def test_essay_empty_pool_waiver_and_anti_laziness():
     assert status_waived["review_duty_status"] == "WAIVED_EMPTY_POOL"
     assert status_waived["is_graded"] is True
     assert status_waived["final_score"] == 90.0
-    assert status_waived["grade_source"] == "TA"
+    assert status_waived["grade_source"] == "INSTRUCTOR"
     assert status_waived["staff_feedback"] == "Chấm sớm"
     assert status_waived["can_appeal"] is True
     assert any(e.user_id == "solo-stu" for e in received_events)
@@ -3132,7 +3135,7 @@ async def test_essay_empty_pool_waiver_and_anti_laziness():
     assert status_lazy_done["review_duty_status"] == "COMPLETED"
     assert status_lazy_done["is_graded"] is True
     assert status_lazy_done["final_score"] == 85.0
-    assert status_lazy_done["grade_source"] == "TA"
+    assert status_lazy_done["grade_source"] == "INSTRUCTOR"
     assert status_lazy_done["staff_feedback"] == "GV đã chấm, hãy chấm nốt bài bạn học"
     assert status_lazy_done["can_appeal"] is True
     assert any(e.user_id == "lazy-stu" for e in received_events)

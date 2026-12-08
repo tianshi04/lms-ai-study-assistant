@@ -667,10 +667,19 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             )
             .exists()
         )
+        has_pending_report_subquery = (
+            select(PeerReviewReportModel.id)
+            .where(
+                PeerReviewReportModel.submission_id == PeerAssignmentSubmissionModel.id,
+                PeerReviewReportModel.status.in_(PENDING_APPEAL_STATUSES),
+            )
+            .exists()
+        )
         stmt = select(func.count(PeerAssignmentSubmissionModel.id)).where(
             PeerAssignmentSubmissionModel.item_id == item_id,
             PeerAssignmentSubmissionModel.user_id != reviewer_user_id,
             ~has_pending_appeal_subquery,
+            ~has_pending_report_subquery,
             ~already_reviewed_current_attempt,
         )
         res = await self.session.execute(stmt)
@@ -696,6 +705,14 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             .where(
                 GradeAppealModel.submission_id == PeerAssignmentSubmissionModel.id,
                 GradeAppealModel.status.in_(PENDING_APPEAL_STATUSES),
+            )
+            .exists()
+        )
+        has_pending_report_subquery = (
+            select(PeerReviewReportModel.id)
+            .where(
+                PeerReviewReportModel.submission_id == PeerAssignmentSubmissionModel.id,
+                PeerReviewReportModel.status.in_(PENDING_APPEAL_STATUSES),
             )
             .exists()
         )
@@ -733,6 +750,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 PeerAssignmentSubmissionModel.item_id == item_id,
                 PeerAssignmentSubmissionModel.user_id != reviewer_user_id,
                 ~has_pending_appeal_subquery,
+                ~has_pending_report_subquery,
                 ~already_reviewed_current_attempt,
                 or_(
                     PeerAssignmentSubmissionModel.locked_by_user_id.is_(None),
@@ -1224,6 +1242,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 id=appeal.id,
                 user_id=appeal.user_id,
                 submission_id=appeal.submission_id,
+                attempt_number=appeal.attempt_number,
                 appeal_reason=appeal.appeal_reason,
                 status=appeal.status,
                 created_at=appeal.created_at or "",
@@ -1234,10 +1253,18 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             self.session.add(model)
         await self.session.flush()
 
-    async def get_grade_appeal(self, submission_id: str) -> GradeAppeal | None:
+    async def get_grade_appeal(
+        self, submission_id: str, attempt_number: int | None = None
+    ) -> GradeAppeal | None:
         stmt = select(GradeAppealModel).where(
             GradeAppealModel.submission_id == submission_id
         )
+        if attempt_number is not None:
+            stmt = stmt.where(GradeAppealModel.attempt_number == attempt_number)
+        stmt = stmt.order_by(
+            GradeAppealModel.attempt_number.desc(),
+            GradeAppealModel.created_at.desc(),
+        ).limit(1)
         res = await self.session.execute(stmt)
         model = res.scalar_one_or_none()
         if not model:
@@ -1252,6 +1279,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             reviewer_id=model.reviewer_id,
             final_score=model.final_score,
             rejection_reason=model.rejection_reason,
+            attempt_number=model.attempt_number,
         )
 
     async def create_question_bank(
@@ -1797,8 +1825,9 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             GradeAppealModel.submission_id.in_(sub_ids)
         )
         app_res = await self.session.execute(appeal_stmt)
-        appeals_map: dict[str, GradeAppealModel] = {
-            app.submission_id: app for app in app_res.scalars().all()
+        appeals_map: dict[tuple[str, int], GradeAppealModel] = {
+            (app.submission_id, app.attempt_number): app
+            for app in app_res.scalars().all()
         }
 
         report_stmt = select(PeerReviewReportModel).where(
@@ -1859,8 +1888,9 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                             or sub.locked_by_user_id
                         )
 
-            # Check appeals & pending peer review reports
-            appeal = appeals_map.get(sub.id)
+            # Check appeals & pending peer review reports for the submission's current attempt
+            current_attempt = getattr(sub, "attempt_number", 1) or 1
+            appeal = appeals_map.get((sub.id, current_attempt))
             pending_reports = reports_map.get(sub.id, [])
             has_unresolved_appeal = bool(appeal and appeal.status != "RESOLVED")
             is_appeal = has_unresolved_appeal or bool(pending_reports)
@@ -1872,7 +1902,6 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 appeal_reason = ""
 
             # Check reviews for the submission's current attempt
-            current_attempt = getattr(sub, "attempt_number", 1) or 1
             reviews = [
                 r
                 for r in reviews_map.get(sub.id, [])
@@ -1895,9 +1924,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 status_str = "CLAIMED"
             elif is_appeal:
                 status_str = "APPEALED"
-            elif sub.status == "PUBLISHED" or (
-                sub.final_score is not None and sub.status != "SUBMITTED"
-            ):
+            elif sub.status == PEER_SUBMISSION_STATUS_PUBLISHED:
                 status_str = "GRADED"
             else:
                 status_str = "PENDING"

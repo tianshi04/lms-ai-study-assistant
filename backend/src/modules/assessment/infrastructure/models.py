@@ -263,13 +263,19 @@ class GradeAppealModel(Base):
     __tablename__ = "grade_appeals"
     __table_args__ = (
         UniqueConstraint(
-            "user_id", "submission_id", name="uq_grade_appeal_user_submission"
+            "user_id",
+            "submission_id",
+            "attempt_number",
+            name="uq_grade_appeal_user_submission_attempt",
         ),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     submission_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    attempt_number: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     appeal_reason: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING")
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)

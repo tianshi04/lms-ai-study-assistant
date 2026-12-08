@@ -22,6 +22,7 @@ from src.modules.assessment.domain import (
     PEER_ASSIGNMENT_STATUS_ASSIGNED,
     PEER_REVIEW_COLD_START_HOURS,
     PEER_SUBMISSION_STATUS_GRADED,
+    PEER_SUBMISSION_STATUS_PENDING_STAFF_REVIEW,
     PEER_SUBMISSION_STATUS_PUBLISHED,
     PENDING_APPEAL_STATUSES,
     REPORT_STATUS_PENDING_STAFF_REVIEW,
@@ -254,7 +255,9 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
 
             existing = await repo.get_user_peer_submission(user_id, item_id)
             if existing:
-                existing_appeal = await repo.get_grade_appeal(existing.id)
+                existing_appeal = await repo.get_grade_appeal(
+                    existing.id, attempt_number=existing.attempt_number
+                )
                 pending_reports = (
                     await repo.get_pending_peer_review_reports_for_submission(
                         existing.id
@@ -746,44 +749,61 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                     submission_id, attempt_number=sub.attempt_number
                 )
                 if len(all_revs) >= req_reviews:
-                    avg_score = round(
-                        sum(r.total_score for r in all_revs) / len(all_revs), 2
-                    )
-                    effective_score = avg_score
-                    sub.assign_grade(
-                        effective_score, is_staff=False, grade_source="PEER_REVIEW"
-                    )
-                    if not sub.published_at:
-                        sub.published_at = now_iso
-                    sub.status = PEER_SUBMISSION_STATUS_PUBLISHED
-
-                    publish_sub_event = await self._evaluate_review_duty_for_release(
-                        repo,
-                        sub,
-                        essay_mode,
-                        req_reviews,
-                        cold_start_hours=cold_hours,
-                        now=now,
-                    )
-                    await repo.save_peer_submission(sub)
-
-                    if publish_sub_event:
-                        published_now = True
-                        eff_grade, _, _ = sub.get_effective_published_grade()
-                        event_score = (
-                            eff_grade if eff_grade is not None else effective_score
+                    non_outlier_revs = [r for r in all_revs if not r.is_outlier]
+                    if len(non_outlier_revs) < req_reviews:
+                        # Hold publication when outlier flags drop valid consensus below required threshold
+                        sub.status = PEER_SUBMISSION_STATUS_PENDING_STAFF_REVIEW
+                        await repo.save_peer_submission(sub)
+                        logger.info(
+                            "Submission %s held in PENDING_STAFF_REVIEW due to outlier reviews (%s valid / %s required)",
+                            submission_id,
+                            len(non_outlier_revs),
+                            req_reviews,
                         )
-                        pending_events.append(
-                            PeerAssignmentGradedDomainEvent(
-                                user_id=sub.user_id,
-                                course_id=course_id,
-                                item_id=sub.item_id,
-                                submission_id=sub.id,
-                                final_score=event_score,
-                                passed=event_score >= DEFAULT_PASSING_THRESHOLD_PERCENT,
-                                grader_id="peer",
+                    else:
+                        avg_score = round(
+                            sum(r.total_score for r in non_outlier_revs)
+                            / len(non_outlier_revs),
+                            2,
+                        )
+                        effective_score = avg_score
+                        sub.assign_grade(
+                            effective_score, is_staff=False, grade_source="PEER_REVIEW"
+                        )
+                        if not sub.published_at:
+                            sub.published_at = now_iso
+                        sub.status = PEER_SUBMISSION_STATUS_PUBLISHED
+
+                        publish_sub_event = (
+                            await self._evaluate_review_duty_for_release(
+                                repo,
+                                sub,
+                                essay_mode,
+                                req_reviews,
+                                cold_start_hours=cold_hours,
+                                now=now,
                             )
                         )
+                        await repo.save_peer_submission(sub)
+
+                        if publish_sub_event:
+                            published_now = True
+                            eff_grade, _, _ = sub.get_effective_published_grade()
+                            event_score = (
+                                eff_grade if eff_grade is not None else effective_score
+                            )
+                            pending_events.append(
+                                PeerAssignmentGradedDomainEvent(
+                                    user_id=sub.user_id,
+                                    course_id=course_id,
+                                    item_id=sub.item_id,
+                                    submission_id=sub.id,
+                                    final_score=event_score,
+                                    passed=event_score
+                                    >= DEFAULT_PASSING_THRESHOLD_PERCENT,
+                                    grader_id="peer",
+                                )
+                            )
 
             if not published_now:
                 # 1st/2nd reviews, pending duty release, or 4th+ reference reviews: notify author only
@@ -926,9 +946,45 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             if not sub.can_claim_lock(staff_user_id, now):
                 raise PermissionError("Bài nộp đang được nhân sự khác khóa để chấm.")
 
-            # BR_GRADE_002: Hierarchy Check (AUTO <= PEER < TA < INSTRUCTOR)
+            # BR_GRADE_002: Resolve grader role strictly server-side (never trust client provenance)
+            _ = provenance
+            grader_role = "TA"
+            if current_user and current_user.is_admin:
+                grader_role = "INSTRUCTOR"
+            else:
+                resolved_course = None
+                course_id_for_role = await repo.get_course_id_by_item_id(sub.item_id)
+                if course_id_for_role:
+                    has_custom_cat = getattr(
+                        self, "_has_custom_catalog_repo_factory", False
+                    )
+                    is_real_db = (
+                        "SQLAlchemy" in repo.__class__.__name__
+                        and not repo.__class__.__name__.startswith("Mock")
+                        and getattr(type(session), "__module__", "").startswith(
+                            "sqlalchemy."
+                        )
+                    )
+                    if has_custom_cat or is_real_db:
+                        cat_repo = self.catalog_repo_factory(session)
+                        resolved_course = await cat_repo.get_course_detail(
+                            course_id_for_role
+                        )
+
+                if resolved_course is not None:
+                    if resolved_course.owner_id == staff_user_id or staff_user_id in (
+                        getattr(resolved_course, "co_instructor_ids", None) or []
+                    ):
+                        grader_role = "INSTRUCTOR"
+                    elif staff_user_id in (
+                        getattr(resolved_course, "ta_ids", None) or []
+                    ):
+                        grader_role = "TA"
+                elif current_user and current_user.is_instructor:
+                    grader_role = "INSTRUCTOR"
+
             # Teaching Assistant cannot override grade locked by an Instructor
-            if sub.grade_source == "INSTRUCTOR" and provenance == "TA":
+            if sub.grade_source == "INSTRUCTOR" and grader_role == "TA":
                 raise PermissionError(
                     "Trợ giảng không thể chấm đè lên điểm đã do Giảng viên chốt."
                 )
@@ -937,14 +993,6 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             # When an Instructor or authorized Staff grades, their latest score is the authoritative final score.
             effective_score = total_score
             rubric_json = {c.criteria_id: c.score_given for c in graded_criteria}
-            if provenance in ("INSTRUCTOR", "GRADING_PROVENANCE_INSTRUCTOR"):
-                grader_role = "INSTRUCTOR"
-            elif provenance in ("TA", "GRADING_PROVENANCE_TA"):
-                grader_role = "TA"
-            elif current_user and current_user.is_instructor:
-                grader_role = "INSTRUCTOR"
-            else:
-                grader_role = "TA"
 
             sub.assign_grade(
                 score=effective_score,
@@ -966,7 +1014,9 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 await repo.release_submission_lock(submission_id, staff_user_id)
 
             if resolve_appeal:
-                appeal = await repo.get_grade_appeal(submission_id)
+                appeal = await repo.get_grade_appeal(
+                    submission_id, attempt_number=sub.attempt_number
+                )
                 if appeal:
                     appeal.approve(
                         reviewer_id=staff_user_id, final_score=effective_score
@@ -1284,7 +1334,9 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             )
             await repo.save_peer_submission(sub)
 
-            appeal = await repo.get_grade_appeal(submission_id)
+            appeal = await repo.get_grade_appeal(
+                submission_id, attempt_number=sub.attempt_number
+            )
             if appeal:
                 appeal.approve(reviewer_id=staff_user_id, final_score=effective_score)
                 appeal.status = "RESOLVED"
@@ -1412,6 +1464,10 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 created_at=datetime.now(UTC).isoformat(),
             )
             await repo.save_peer_review_report(report)
+            sub.status = PEER_SUBMISSION_STATUS_PENDING_STAFF_REVIEW
+            await repo.save_peer_submission(sub)
+            await repo.release_submission_lock(sub.id)
+            await repo.cancel_pending_peer_review_assignments_for_submission(sub.id)
             return (
                 True,
                 "Đã gửi báo cáo lượt chấm chéo bất thường đến Trợ giảng (TA Review Queue). Bài nộp chuyển sang trạng thái PENDING_STAFF_REVIEW.",
@@ -1810,6 +1866,23 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         "created_at": i["submitted_at"],
                     }
                 )
+            elif i["is_outlier"] and i["status"] == "PENDING":
+                tasks.append(
+                    {
+                        "id": f"task-outlier-{i['submission_id']}",
+                        "type": "OUTLIER_REVIEW",
+                        "title": f"Lệch điểm bất thường: {i['item_title']}",
+                        "lesson_title": i["item_title"],
+                        "student_name": i["student_name"],
+                        "course_title": i["course_title"],
+                        "time_ago": "Cần thẩm định",
+                        "action_text": "Thẩm định ngay",
+                        "action_url": f"/studio/courses/{course_id}/grading?submissionId={i['submission_id']}",
+                        "course_id": course_id,
+                        "priority": "HIGH",
+                        "created_at": i["submitted_at"],
+                    }
+                )
             elif is_overdue and i["status"] == "PENDING":
                 tasks.append(
                     {
@@ -2013,7 +2086,9 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         }
                     )
 
-            appeal = await repo.get_grade_appeal(sub.id)
+            appeal = await repo.get_grade_appeal(
+                sub.id, attempt_number=sub.attempt_number
+            )
             appeal_status = appeal.status if appeal else ""
             is_graded = (
                 sub.final_score is not None

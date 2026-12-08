@@ -16,6 +16,7 @@ from src.modules.assessment.domain.constants import (
     MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN,
     PEER_ASSIGNMENT_STATUS_ASSIGNED,
     PEER_ASSIGNMENT_STATUS_COMPLETED,
+    PEER_SUBMISSION_STATUS_PENDING_STAFF_REVIEW,
     PEER_SUBMISSION_STATUS_PUBLISHED,
     PEER_SUBMISSION_STATUS_SUBMITTED,
     QUIZ_COOLDOWN_HOURS,
@@ -159,12 +160,23 @@ class QuizCooldown(Entity):
                 pass
         return True, "", 0
 
+    def effective_failed_attempts(self, now: datetime) -> int:
+        """Returns 0 once a previous cooldown window has expired; otherwise failed_attempts_count."""
+        if self.cooldown_until is not None and not self.is_in_cooldown(now):
+            return 0
+        return self.failed_attempts_count
+
     def record_failure(
         self,
         now: datetime,
         cooldown_hours: int = QUIZ_COOLDOWN_HOURS,
         max_attempts: int = MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN,
     ) -> None:
+        # Reset attempt counter once a previous cooldown window has expired
+        if self.cooldown_until is not None and not self.is_in_cooldown(now):
+            self.failed_attempts_count = 0
+            self.cooldown_until = None
+
         self.failed_attempts_count += 1
         self.last_attempt_at = now.isoformat()
         if self.failed_attempts_count >= max_attempts and not self.is_in_cooldown(now):
@@ -413,6 +425,11 @@ class PeerAssignmentSubmission(Entity):
                 "Bài nộp của bạn đang được Giảng viên/Trợ giảng hoặc bạn học khóa để chấm điểm. "
                 "Vui lòng đợi phiên chấm hoàn tất trước khi nộp lại."
             )
+        if self.status == PEER_SUBMISSION_STATUS_PENDING_STAFF_REVIEW:
+            raise ValueError(
+                "Bài nộp đang chờ Giảng viên/Trợ giảng thẩm định điểm. "
+                "Vui lòng đợi kết quả thẩm định trước khi nộp lại."
+            )
 
         if (
             self.status == PEER_SUBMISSION_STATUS_PUBLISHED
@@ -641,6 +658,7 @@ class GradeAppeal(Entity):
         reviewer_id: str | None = None,
         final_score: float | None = None,
         rejection_reason: str | None = None,
+        attempt_number: int = 1,
     ) -> None:
         super().__init__(id=id)
         self.user_id = user_id
@@ -651,6 +669,7 @@ class GradeAppeal(Entity):
         self.reviewer_id = reviewer_id
         self.final_score = final_score
         self.rejection_reason = rejection_reason
+        self.attempt_number = attempt_number
 
     def approve(self, reviewer_id: str = "", final_score: float = 0.0) -> None:
         self.status = "APPROVED"

@@ -237,8 +237,11 @@ function CoursePlayerContent() {
     }
   };
 
-  // AI được hỗ trợ cho học viên đã đăng ký ở các bài học, NGOẠI TRỪ Bài kiểm tra tính điểm (type === 4)
-  const isAiSupported = Boolean(activeItem && !isPreviewMode && activeItem.type !== 4);
+  // AI được hỗ trợ cho học viên đã đăng ký ở các bài học không tính điểm (VIDEO, READING, PRACTICE_QUIZ);
+  // tắt hoàn toàn ở GRADED_QUIZ (4), AUTO_GRADED_LAB (5) và PEER_REVIEW (6) để đảm bảo liêm chính học thuật.
+  const isAiSupported = Boolean(
+    activeItem && !isPreviewMode && ![4, 5, 6].includes(activeItem.type)
+  );
 
   useEffect(() => {
     if (!isAiSupported && activeTab === "ai_assistant") {
@@ -1083,8 +1086,8 @@ function CoursePlayerContent() {
                 ? "Trợ lý AI Học tập (Socratic)"
                 : isPreviewMode
                   ? "Trợ lý AI chưa hỗ trợ ở chế độ xem trước"
-                  : activeItem?.type === 4
-                    ? "Trợ lý AI tạm khóa trong bài kiểm tra tính điểm"
+                  : [4, 5, 6].includes(activeItem?.type ?? -1)
+                    ? "Trợ lý AI tạm khóa trong bài đánh giá tính điểm"
                     : "Trợ lý AI chưa hỗ trợ ở trang này"
             }
           >
@@ -1233,6 +1236,7 @@ function CoursePlayerContent() {
                 isPreviewMode={isPreviewMode}
                 isPaidAccess={isPaidAccess}
                 onSelectAiPrompt={(promptText) => {
+                  if (!isAiSupported) return;
                   setActiveTab("ai_assistant");
                   setIsPanelOpen(true);
                   setExternalAiPrompt(promptText);

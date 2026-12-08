@@ -63,11 +63,13 @@ class GradeAppealUseCase(BaseAssessmentUseCase):
                     "Chỉ có thể gửi khiếu nại sau khi bài nộp đã được công bố điểm chính thức."
                 )
 
-            # BR_PEER_007: Check if already appealed (max 1 appeal per submission)
-            existing_appeal = await repo.get_grade_appeal(submission_id)
+            # BR_PEER_007: Check if already appealed for the current attempt (max 1 appeal per attempt)
+            existing_appeal = await repo.get_grade_appeal(
+                submission_id, attempt_number=sub.attempt_number
+            )
             if existing_appeal:
                 raise ValueError(
-                    "Bài nộp này đã có đơn khiếu nại trước đó (Mỗi bài chỉ được khiếu nại tối đa 1 lần)."
+                    "Lần nộp này đã có đơn khiếu nại trước đó (Mỗi lần nộp chỉ được khiếu nại tối đa 1 lần)."
                 )
 
             # BR_PEER_007: Check appeal window (7 days strictly from published_at)
@@ -95,6 +97,7 @@ class GradeAppealUseCase(BaseAssessmentUseCase):
                 appeal_reason=appeal_reason.strip(),
                 status="PENDING",
                 created_at=now_iso,
+                attempt_number=sub.attempt_number,
             )
             await repo.save_grade_appeal(appeal)
 

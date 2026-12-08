@@ -280,7 +280,9 @@ class AssessmentRepositoryInterface(ABC):
         pass
 
     @abstractmethod
-    async def get_grade_appeal(self, submission_id: str) -> GradeAppeal | None:
+    async def get_grade_appeal(
+        self, submission_id: str, attempt_number: int | None = None
+    ) -> GradeAppeal | None:
         pass
 
     @abstractmethod

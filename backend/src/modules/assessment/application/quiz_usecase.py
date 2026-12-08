@@ -7,7 +7,6 @@ from typing import Any
 from uuid6 import uuid7
 
 from src.modules.assessment.domain import (
-    DEFAULT_FALLBACK_QUESTION_LIMIT,
     DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_PREVIEW_SESSION_SEED,
     DEFAULT_QUIZ_EASY_COUNT,
@@ -123,10 +122,6 @@ class QuizUseCase(BaseAssessmentUseCase):
         bank_questions = (
             await repo.get_questions_by_bank(matrix.bank_id) if matrix else []
         )
-        if not bank_questions:
-            bank_questions = await repo.get_any_questions(
-                limit=DEFAULT_FALLBACK_QUESTION_LIMIT
-            )
 
         if not bank_questions:
             return []
@@ -286,7 +281,7 @@ class QuizUseCase(BaseAssessmentUseCase):
             return None, UNLIMITED_ATTEMPTS_SENTINEL, 0
 
         cooldown = await repo.get_quiz_cooldown(user_id, item_id)
-        failed_count = cooldown.failed_attempts_count if cooldown else 0
+        failed_count = cooldown.effective_failed_attempts(now) if cooldown else 0
         attempts_left = (
             max(0, max_attempts - failed_count) if not has_passed else max_attempts
         )
@@ -511,7 +506,7 @@ class QuizUseCase(BaseAssessmentUseCase):
                         cooldown_sec = 0
         elif is_graded:
             cooldown = await repo.get_quiz_cooldown(user_id, item_id)
-            failed_count = cooldown.failed_attempts_count if cooldown else 0
+            failed_count = cooldown.effective_failed_attempts(now) if cooldown else 0
             attempts_left = (
                 max(0, max_attempts - failed_count) if not passed else max_attempts
             )
@@ -780,7 +775,8 @@ class QuizUseCase(BaseAssessmentUseCase):
                 cooldown_hours=cooldown_hours,
             )
 
-            if existing and not force_new and existing.session_id:
+            # Prevent Graded Quiz question re-rolling: always resume active unexpired graded session
+            if existing and (is_graded or not force_new) and existing.session_id:
                 return {
                     "session_id": existing.session_id,
                     "start_time_iso": existing.started_at,
@@ -818,6 +814,10 @@ class QuizUseCase(BaseAssessmentUseCase):
             questions = await self.generate_quiz_session_questions(
                 repo, item_id, seed=seed_val
             )
+            if not questions:
+                raise ValueError(
+                    "Bài kiểm tra chưa được cấu hình ngân hàng câu hỏi. Vui lòng liên hệ Giảng viên."
+                )
             session_id = f"qsess-{uuid7().hex}"
             empty_draft = [[] for _ in questions]
 
@@ -1255,7 +1255,9 @@ class QuizUseCase(BaseAssessmentUseCase):
 
             if is_graded:
                 cooldown = await repo.get_quiz_cooldown(user_id, item_id)
-                failed_count = cooldown.failed_attempts_count if cooldown else 0
+                failed_count = (
+                    cooldown.effective_failed_attempts(now) if cooldown else 0
+                )
                 attempts_left = (
                     max(0, max_attempts - failed_count)
                     if not has_passed
