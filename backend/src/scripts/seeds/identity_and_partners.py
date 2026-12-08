@@ -37,7 +37,7 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
         name="DeepLearning.AI",
         slug="deeplearning-ai",
         description="Empowering people to build an AI-powered future through world-class education.",
-        logo_url="https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg",
+        logo_url="/images/partners/deeplearning-ai.svg",
         banner_url="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
         website_url="https://www.deeplearning.ai",
         allowed_domains=["deeplearning.ai"],

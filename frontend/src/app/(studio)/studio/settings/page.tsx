@@ -238,7 +238,7 @@ export default function InstructorProfilePage() {
                       alt="Mẫu chữ ký"
                       width={140}
                       height={56}
-                      className="h-14 object-contain"
+                      className="h-14 object-contain dark:invert dark:brightness-90"
                       onError={() => setSignatureImgError(true)}
                       unoptimized
                     />

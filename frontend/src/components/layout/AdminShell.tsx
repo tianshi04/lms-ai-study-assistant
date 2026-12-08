@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   Award,
+  BookOpen,
   Building2,
   CheckCircle2,
   CircleDollarSign,
@@ -132,6 +133,12 @@ function AdminSidebarBody() {
 
         <Sidebar.Group>
           <Sidebar.GroupLabel>Quản trị &amp; B2B</Sidebar.GroupLabel>
+          <Sidebar.Item
+            href="/admin/courses"
+            label="Quản lý Khóa học"
+            icon={BookOpen}
+            active={isActive("/admin/courses")}
+          />
           <Sidebar.Item
             href="/admin/taxonomy"
             label="Danh mục & Cấp độ"

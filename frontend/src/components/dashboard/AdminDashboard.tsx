@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import {
+  ArrowRight,
+  BookOpen,
+  Briefcase,
   Building2,
   CheckCircle2,
+  CircleAlert,
   CircleDollarSign,
   Clock,
   List,
@@ -12,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import { useAdminAssessmentAlertsQuery } from "@/lib/queries/useAssessmentQueries";
@@ -22,10 +27,18 @@ import { useAdminLearningStatsQuery } from "@/lib/queries/useLearningQueries";
 import { useSystemAnnouncementsQuery } from "@/lib/queries/useNotificationQueries";
 import { usePartnersQuery } from "@/lib/queries/usePartnerQueries";
 import { useAdminPaymentStatsQuery } from "@/lib/queries/usePaymentQueries";
-import { AdminCourseQualityTable } from "./admin/AdminCourseQualityTable";
 import { AdminOverviewCards } from "./admin/AdminOverviewCards";
-import { AdminQualityAlerts } from "./admin/AdminQualityAlerts";
 import { formatNumber } from "./admin/formatters";
+
+function formatCornerBadgeCount(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
+interface PendingShortcut {
+  href: string;
+  label: string;
+  count: number;
+}
 
 interface QuickActionProps {
   href: string;
@@ -86,7 +99,7 @@ function QuickAction({
   );
 }
 
-export function AdminDashboard({ userName: _userName }: { userName: string }) {
+export function AdminDashboard({ userName }: { userName: string }) {
   const { isAuthenticated, isSuperAdmin } = useAuth();
   const identityQuery = useAdminIdentityStatsQuery();
   const catalogQuery = useAdminCatalogStatsQuery();
@@ -116,12 +129,118 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
     }
   };
 
+  const pendingInstructorApplications = identityQuery.data?.pendingInstructorApplications ?? 0;
+  const pendingReviewCourses = catalogQuery.data?.pendingReviewCourses ?? 0;
+  const pendingFinancialAids = certificateQuery.data?.pendingFinancialAids ?? 0;
+  const qualityAlertTotal =
+    (assessmentQuery.data?.totalCount ?? 0) + (catalogQuery.data?.lowReviewTotal ?? 0);
+
+  const totalActionablePending =
+    pendingInstructorApplications + pendingReviewCourses + pendingFinancialAids + qualityAlertTotal;
+
+  const pendingShortcuts: PendingShortcut[] = [
+    {
+      href: "/admin/reviews/instructors",
+      label: "Đơn Giảng viên",
+      count: pendingInstructorApplications,
+    },
+    {
+      href: "/admin/reviews/courses",
+      label: "Khóa học chờ duyệt",
+      count: pendingReviewCourses,
+    },
+    {
+      href: "/admin/reviews/financial-aid",
+      label: "Hỗ trợ tài chính",
+      count: pendingFinancialAids,
+    },
+    {
+      href: "/admin/reviews/alerts",
+      label: "Cảnh báo chất lượng",
+      count: qualityAlertTotal,
+    },
+  ].filter((item) => item.count > 0);
+
+  const displayName = userName.replace(/\s*\([^)]*\)/g, "").trim() || "Quản trị viên";
+
   return (
     <div className="relative w-full flex-1 bg-background min-h-screen">
       {/* Decorative background glow */}
-      <div className="absolute top-0 left-0 w-full h-[50vh] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-0 w-full h-[40vh] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
 
-      <main className="relative max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Standalone Executive Overview Header Banner */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-primary text-primary-foreground rounded-3xl p-6 sm:p-8 shadow-lg">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-primary-foreground/10 text-primary-foreground border border-primary-foreground/20">
+              <span className="w-2 h-2 rounded-full bg-primary-foreground" aria-hidden="true" />
+              Bảng Điều Khiển Quản Trị Hệ Thống
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
+              Xin chào, <span className="opacity-95">{displayName}</span>
+            </h1>
+            <p className="text-sm opacity-85 max-w-2xl">
+              Theo dõi chỉ số KPI toàn sàn, xu hướng ghi danh theo lĩnh vực, doanh thu, mức hài lòng
+              (CSAT) và tình hình cấp chứng chỉ theo thời gian thực.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/admin/courses"
+              className="relative inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-primary-foreground text-primary hover:bg-primary-foreground/95 font-bold text-sm shadow-md transition-colors"
+            >
+              <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Quản lý Chất lượng Khóa học</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {totalActionablePending > 0 && (
+                <Badge
+                  variant="error"
+                  size="large"
+                  aria-label={`${totalActionablePending} mục đang chờ xử lý`}
+                  className="absolute -top-2 -right-2 shadow-sm ring-2 ring-primary font-mono font-bold"
+                >
+                  {formatCornerBadgeCount(totalActionablePending)}
+                </Badge>
+              )}
+            </Link>
+          </div>
+        </header>
+
+        {/* Compact Actionable Pending Strip */}
+        {pendingShortcuts.length > 0 && (
+          <Surface
+            variant="low"
+            shape="2xl"
+            className="px-4 py-3 border border-error/25 bg-error/5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+              <CircleAlert className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
+              <span>
+                Đang có{" "}
+                <strong className="font-mono text-error">
+                  {formatNumber(totalActionablePending)}
+                </strong>{" "}
+                hạng mục chờ quản trị viên xử lý:
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {pendingShortcuts.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border hover:border-error/40 text-xs font-semibold text-foreground transition-colors"
+                >
+                  <span>{item.label}</span>
+                  <Badge variant="error" size="large" className="font-mono font-bold">
+                    {formatCornerBadgeCount(item.count)}
+                  </Badge>
+                </Link>
+              ))}
+            </div>
+          </Surface>
+        )}
+
         {/* Quick Admin Operations Navigation Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           <QuickAction
@@ -150,6 +269,14 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
             description="Xét duyệt đơn xin học bổng của học viên"
             count={certificateQuery.data?.pendingFinancialAids}
             isPendingQueue
+          />
+          <QuickAction
+            href="/admin/courses"
+            icon={BookOpen}
+            iconClassName="bg-primary/10 text-primary"
+            title="Quản Lý Khóa Học"
+            description="Bảng chất lượng, tỷ lệ hoàn thành & CSAT"
+            count={catalogQuery.data?.publishedCourses}
           />
           <QuickAction
             href="/admin/taxonomy"
@@ -208,18 +335,7 @@ export function AdminDashboard({ userName: _userName }: { userName: string }) {
           learningStats={learningQuery.data}
           paymentStats={paymentQuery.data}
           certificateStats={certificateQuery.data}
-        />
-
-        <AdminCourseQualityTable />
-
-        <AdminQualityAlerts
-          assessmentAlerts={assessmentQuery.data?.alerts ?? []}
-          assessmentTotal={assessmentQuery.data?.totalCount}
-          lowReviews={catalogQuery.data?.lowReviews ?? []}
-          lowReviewTotal={catalogQuery.data?.lowReviewTotal}
-          certificateTotal={certificateQuery.data?.certificatesIssued}
-          isAssessmentLoading={assessmentQuery.isLoading}
-          isReviewsLoading={catalogQuery.isLoading}
+          defaultMetric="learning"
         />
       </main>
     </div>

@@ -130,6 +130,7 @@ test.describe('Admin Dashboard @ /admin', () => {
     await page.goto('/admin');
     await expect(page.locator('a[href="/admin/reviews/instructors"]').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('a[href="/admin/reviews/courses"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/admin/courses"]').first()).toBeVisible();
     await expect(page.locator('a[href="/admin/taxonomy"]').first()).toBeVisible();
   });
 });

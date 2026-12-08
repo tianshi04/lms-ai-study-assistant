@@ -36,6 +36,36 @@ const TAB_TO_PARAM: Record<Tab, string> = {
   CERTIFICATES: "certificates",
 };
 
+function CertificatePartnerIcon({
+  logoUrl,
+  partnerName,
+}: {
+  logoUrl?: string;
+  partnerName: string;
+}) {
+  const [imgError, setImgError] = useState(false);
+
+  if (logoUrl && !imgError) {
+    return (
+      <Image
+        src={logoUrl}
+        alt={partnerName}
+        width={28}
+        height={28}
+        unoptimized
+        onError={() => setImgError(true)}
+        className="w-7 h-7 object-contain rounded dark:brightness-200 dark:contrast-200"
+      />
+    );
+  }
+
+  return (
+    <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
+      {partnerName.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
 function TabSkeletonGrid() {
   return (
     <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -361,21 +391,11 @@ export function MyLearningClient() {
                   <div className="p-6 rounded-t-3xl">
                     {/* Header Badge & Partner */}
                     <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-2">
-                        {cert.partnerLogoUrl ? (
-                          <Image
-                            src={cert.partnerLogoUrl}
-                            alt={cert.partnerName}
-                            width={28}
-                            height={28}
-                            unoptimized
-                            className="w-7 h-7 object-contain rounded"
-                          />
-                        ) : (
-                          <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
-                            {cert.partnerName.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CertificatePartnerIcon
+                          logoUrl={cert.partnerLogoUrl}
+                          partnerName={cert.partnerName}
+                        />
                         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-0 truncate">
                           {cert.partnerName}
                         </span>
