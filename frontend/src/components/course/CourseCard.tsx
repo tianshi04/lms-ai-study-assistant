@@ -28,7 +28,7 @@ export function CourseCard({ course, progress }: CourseCardProps) {
         {/* Title & Description */}
         <Link
           href={`/courses/${course.id}`}
-          prefetch={true}
+          prefetch="prefetch"
           className="block focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
         >
           <h3 className="text-xl font-bold text-on-surface group-hover:text-primary transition-colors mb-3 min-w-0 line-clamp-2">
