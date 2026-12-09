@@ -203,7 +203,7 @@ function useTrendSeries(metric: AdminTrendMetric, days: DayRange): NormalizedTre
       });
       return {
         title: "Xu hướng Doanh thu",
-        subtitle: `Doanh thu mua khóa học & Coursera Plus hoàn tất trong ${days} ngày gần nhất (UTC)`,
+        subtitle: `Doanh thu mua khóa học & LMS AI Plus hoàn tất trong ${days} ngày gần nhất (UTC)`,
         primaryLabel: "Doanh thu (VNĐ)",
         primaryColorClass: "text-success",
         points,

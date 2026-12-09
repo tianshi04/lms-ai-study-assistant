@@ -310,11 +310,12 @@ export function useRetryAdminEmailMutation(
       const client = getRpcClient(NotificationService);
       return client.retryAdminEmail({ emailId });
     },
-    onSuccess: () => {
+    ...options,
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
       queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
+      options?.onSuccess?.(data, variables, onMutateResult, context);
     },
-    ...options,
   });
 }
 
@@ -330,10 +331,10 @@ export function useSendAdminTestEmailMutation(
       return client.sendAdminTestEmail({ recipientEmail });
     },
     ...options,
-    onSuccess: (data, variables, context) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
       queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
-      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+      options?.onSuccess?.(data, variables, onMutateResult, context);
     },
   });
 }
@@ -368,10 +369,10 @@ export function useComposeAdminEmailMutation(
       });
     },
     ...options,
-    onSuccess: (data, variables, context) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
       queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
-      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+      options?.onSuccess?.(data, variables, onMutateResult, context);
     },
   });
 }

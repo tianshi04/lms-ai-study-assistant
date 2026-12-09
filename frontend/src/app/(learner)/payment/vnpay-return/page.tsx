@@ -160,7 +160,7 @@ function VNPayReturnContent() {
                   {targetType === "COURSE"
                     ? "Mua lẻ Khóa học"
                     : targetType === "SYSTEM_SUBSCRIPTION"
-                      ? "Gói Coursera Plus"
+                      ? "Gói LMS AI Plus"
                       : "Đơn hàng LMS"}
                 </span>
               </div>

@@ -290,7 +290,7 @@ export function AdminOverviewCards({
             paymentStats
               ? [
                   `${formatNumber(paymentStats.coursePurchaseCount)} lượt mua khóa học lẻ`,
-                  `${formatNumber(paymentStats.activeSubscriptions)} gói Coursera Plus đang hiệu lực`,
+                  `${formatNumber(paymentStats.activeSubscriptions)} gói LMS AI Plus đang hiệu lực`,
                 ]
               : undefined
           }

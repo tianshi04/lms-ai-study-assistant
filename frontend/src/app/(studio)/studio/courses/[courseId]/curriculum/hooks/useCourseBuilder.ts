@@ -78,8 +78,7 @@ export function useCourseBuilder(courseId: string) {
       setQuestionBanks(banksRes.banks || []);
     } catch (err: unknown) {
       console.error("Failed to load course details:", err);
-      const errMsg = err instanceof Error ? err.message : "Khóa học không tồn tại.";
-      toast.error(errMsg);
+      toast.error(mapConnectError(err, "Khóa học không tồn tại."));
     } finally {
       setLoading(false);
     }
@@ -109,8 +108,7 @@ export function useCourseBuilder(courseId: string) {
       } catch (err: unknown) {
         if (!ignore) {
           console.error("Failed to load course details:", err);
-          const errMsg = err instanceof Error ? err.message : "Khóa học không tồn tại.";
-          toast.error(errMsg);
+          toast.error(mapConnectError(err, "Khóa học không tồn tại."));
         }
       } finally {
         if (!ignore) {
@@ -159,8 +157,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thêm Tuần học thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Thêm Tuần học thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -182,8 +179,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Cập nhật Tuần học thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Cập nhật Tuần học thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -219,8 +215,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thêm Bài học thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Thêm Bài học thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -242,8 +237,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Cập nhật Bài học thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Cập nhật Bài học thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -337,8 +331,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thêm Học liệu thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Thêm Học liệu thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -433,8 +426,7 @@ export function useCourseBuilder(courseId: string) {
       await refreshAfterMutation();
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Cập nhật Học liệu thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Cập nhật Học liệu thất bại."));
       return false;
     } finally {
       setSaving(false);
@@ -468,8 +460,7 @@ export function useCourseBuilder(courseId: string) {
       }
       await refreshAfterMutation();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Xóa thất bại.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Xóa thất bại."));
     } finally {
       setConfirmDeleteTarget(null);
     }

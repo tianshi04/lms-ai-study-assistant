@@ -335,7 +335,7 @@ export default function AdminPartnersPage() {
       setDeletingPartnerId(null);
       toast.success("Xóa đối tác thành công!");
     } catch (err: unknown) {
-      toast.error((err as Error).message || "Không thể xoá đối tác");
+      toast.error(mapConnectError(err, "Không thể xóa đối tác."));
     }
   };
 

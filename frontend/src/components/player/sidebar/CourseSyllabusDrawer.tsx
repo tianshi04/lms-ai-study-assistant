@@ -202,7 +202,7 @@ export function CourseSyllabusDrawer({
                                       );
                                     } else if (!isPaidAccess && weekIndex > 0) {
                                       onSetLockNotice(
-                                        "Tài khoản của bạn đang ở chế độ Audit (Miễn phí). Vui lòng đăng ký Coursera Plus hoặc mua khóa học để mở khóa từ Tuần 2 trở đi.",
+                                        "Tài khoản của bạn đang ở chế độ Audit (Miễn phí). Vui lòng đăng ký LMS AI Plus hoặc mua khóa học để mở khóa từ Tuần 2 trở đi.",
                                       );
                                     } else {
                                       onSetLockNotice(
