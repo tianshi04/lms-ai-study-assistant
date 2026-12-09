@@ -21,3 +21,15 @@ class StudentReminderSentDomainEvent(DomainEvent):
     student_ids: list[str] = field(default_factory=list)
     title: str = ""
     content: str = ""
+
+
+@dataclass
+class LearningItemRevisionReviewedDomainEvent(DomainEvent):
+    revision_id: str = ""
+    course_id: str = ""
+    course_title: str = ""
+    item_id: str = ""
+    item_title: str = ""
+    instructor_id: str = ""
+    approved: bool = False
+    rejection_reason: str = ""

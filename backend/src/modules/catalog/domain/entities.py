@@ -26,6 +26,14 @@ class CourseStatus(str, Enum):
     REJECTED = "REJECTED"
 
 
+class LearningItemRevisionStatus(str, Enum):
+    UNSPECIFIED = "UNSPECIFIED"
+    PENDING_REVIEW = "PENDING_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"
+
+
 class CourseRole(str, Enum):
     PRIMARY_INSTRUCTOR = "PRIMARY_INSTRUCTOR"
     CO_INSTRUCTOR = "CO_INSTRUCTOR"
@@ -484,6 +492,7 @@ class AdminCatalogStats(ValueObject):
     rating_distribution: tuple[int, ...] = (0, 0, 0, 0, 0)
     low_reviews: tuple[AdminLowReviewAlert, ...] = ()
     low_review_total: int = 0
+    pending_item_revisions: int = 0
 
 
 @dataclass(frozen=True)
@@ -584,3 +593,90 @@ class OrganizationCatalogStats(ValueObject):
     rejected_courses: int = 0
     total_reviews: int = 0
     average_rating: float = 0.0
+    pending_item_revisions: int = 0
+
+
+class LearningItemRevision(Entity):
+    """Pending or historical content revision for a LearningItem in a PUBLISHED course."""
+
+    def __init__(
+        self,
+        id: str,
+        course_id: str,
+        lesson_id: str,
+        item_id: str,
+        organization_id: str = "",
+        item_type: ItemType = ItemType.UNSPECIFIED,
+        status: LearningItemRevisionStatus = LearningItemRevisionStatus.PENDING_REVIEW,
+        proposed_title: str = "",
+        proposed_estimated_minutes: int = 10,
+        proposed_video_url: str = "",
+        proposed_vtt_subtitle_url: str = "",
+        proposed_reading_markdown: str = "",
+        proposed_starter_code: str = "",
+        proposed_in_video_quizzes: list[InVideoQuiz] | None = None,
+        current_item: LearningItem | None = None,
+        course_title: str = "",
+        lesson_title: str = "",
+        submitted_by: str = "",
+        submitted_by_name: str = "",
+        submitted_at: str = "",
+        reviewed_by: str = "",
+        reviewed_at: str = "",
+        rejection_reason: str = "",
+    ) -> None:
+        super().__init__(id)
+        self.course_id = course_id
+        self.lesson_id = lesson_id
+        self.item_id = item_id
+        self.organization_id = organization_id
+        self.item_type = item_type
+        self.status = status
+        self.proposed_title = proposed_title
+        self.proposed_estimated_minutes = proposed_estimated_minutes
+        self.proposed_video_url = proposed_video_url
+        self.proposed_vtt_subtitle_url = proposed_vtt_subtitle_url
+        self.proposed_reading_markdown = proposed_reading_markdown
+        self.proposed_starter_code = proposed_starter_code
+        self.proposed_in_video_quizzes = proposed_in_video_quizzes or []
+        self.current_item = current_item
+        self.course_title = course_title
+        self.lesson_title = lesson_title
+        self.submitted_by = submitted_by
+        self.submitted_by_name = submitted_by_name
+        self.submitted_at = submitted_at
+        self.reviewed_by = reviewed_by
+        self.reviewed_at = reviewed_at
+        self.rejection_reason = rejection_reason
+
+    def approve(self, reviewer_id: str, reviewed_at: str) -> None:
+        if self.status != LearningItemRevisionStatus.PENDING_REVIEW:
+            raise ValueError("Chỉ có thể phê duyệt đề xuất đang chờ kiểm duyệt.")
+        self.status = LearningItemRevisionStatus.APPROVED
+        self.reviewed_by = reviewer_id
+        self.reviewed_at = reviewed_at
+        self.rejection_reason = ""
+
+    def reject(self, reviewer_id: str, reason: str, reviewed_at: str) -> None:
+        if self.status != LearningItemRevisionStatus.PENDING_REVIEW:
+            raise ValueError("Chỉ có thể từ chối đề xuất đang chờ kiểm duyệt.")
+        clean_reason = (reason or "").strip()
+        if not clean_reason:
+            raise ValueError("Lý do từ chối không được để trống.")
+        self.status = LearningItemRevisionStatus.REJECTED
+        self.reviewed_by = reviewer_id
+        self.reviewed_at = reviewed_at
+        self.rejection_reason = clean_reason
+
+    def cancel(self) -> None:
+        if self.status != LearningItemRevisionStatus.PENDING_REVIEW:
+            raise ValueError("Chỉ có thể hủy đề xuất đang chờ kiểm duyệt.")
+        self.status = LearningItemRevisionStatus.CANCELLED
+
+
+@dataclass(frozen=True)
+class LearningItemRevisionsPage(ValueObject):
+    revisions: tuple[LearningItemRevision, ...] = ()
+    total_count: int = 0
+    page: int = 1
+    page_size: int = ADMIN_PAGE_SIZE_DEFAULT

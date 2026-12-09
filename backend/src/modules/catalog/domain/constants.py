@@ -104,6 +104,30 @@ SECONDS_PER_MINUTE: int = 60
 DEFAULT_ASSESSMENT_MAX_SCORE_QUIZ: float = 10.0
 DEFAULT_ASSESSMENT_MAX_SCORE_HUNDRED: float = 100.0
 
+# Published Course Lock & LearningItem Revision Constants
+PUBLISHED_LOCKED_GRADING_FIELDS: tuple[str, ...] = (
+    "type",
+    "quiz_matrix_id",
+    "language",
+    "test_cases_json",
+    "rubric_criteria_json",
+    "essay_grading_mode",
+    "required_peer_reviews",
+    "cold_start_hours",
+    "essay_max_attempts",
+)
+PUBLISHED_EDITABLE_CONTENT_FIELDS: tuple[str, ...] = (
+    "title",
+    "estimated_minutes",
+    "video_url",
+    "vtt_subtitle_url",
+    "reading_markdown",
+    "starter_code",
+    "in_video_quizzes",
+)
+DEFAULT_REVISION_PAGE_SIZE: int = 20
+MAX_REVISION_PAGE_SIZE: int = 100
+
 # Document Import to Markdown (DOCX & Digital PDF)
 ALLOWED_DOC_IMPORT_EXTENSIONS: frozenset[str] = frozenset({".docx", ".pdf"})
 MAX_DOC_IMPORT_BYTES: int = 10 * 1024 * 1024  # 10 MB

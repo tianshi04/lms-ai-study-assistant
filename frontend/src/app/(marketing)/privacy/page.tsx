@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
               Chính sách Bảo mật Thông tin
             </h1>
             <p className="text-muted-foreground text-base sm:text-lg leading-relaxed">
-              Chúng tôi cam kết bảo vệ dữ liệu cá nhân của bạn theo chuẩn quốc tế GDPR và Nghị định
+              Chúng tôi cam kết bảo vệ dữ liệu cá nhân của bạn theo tiêu chuẩn GDPR và Nghị định
               13/2023/NĐ-CP của Chính phủ Việt Nam. Hãy đọc kỹ cách thức chúng tôi thu thập, bảo mật
               và sử dụng dữ liệu của bạn.
             </p>
@@ -318,7 +318,7 @@ export default function PrivacyPolicyPage() {
                 </h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Chứng chỉ thành tích sau khi hoàn thành khóa học tuân thủ tiêu chuẩn quốc tế{" "}
+                Chứng chỉ thành tích sau khi hoàn thành khóa học tuân thủ tiêu chuẩn{" "}
                 <strong className="font-bold text-foreground">OpenBadges 2.0</strong>. Dữ liệu chứng
                 chỉ được mã hóa mật mã học (cryptographic hash) công khai tại đường dẫn tra cứu{" "}
                 <code className="bg-muted px-1.5 py-0.5 rounded text-xs">/verify/[certId]</code>.

@@ -1146,6 +1146,13 @@ class QuizUseCase(BaseAssessmentUseCase):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="cấu hình ma trận đề thi",
             )
+            _, course = await self._resolve_course_for_item(session, repo, item_id)
+            if course is not None and (
+                str(getattr(course, "status", "")).upper().endswith("PUBLISHED")
+            ):
+                raise PermissionError(
+                    "Không thể thay đổi ma trận đề thi khi khóa học đã được xuất bản (PUBLISHED)."
+                )
             return await repo.configure_quiz_matrix(
                 item_id=item_id,
                 bank_id=bank_id,

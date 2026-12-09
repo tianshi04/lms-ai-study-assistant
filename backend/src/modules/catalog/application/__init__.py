@@ -4,6 +4,7 @@ from .collaborator_usecase import CourseCollaboratorUseCase
 from .course_review_usecase import CourseReviewUseCase
 from .course_usecase import CourseUseCase
 from .curriculum_usecase import CurriculumUseCase
+from .item_revision_usecase import ItemRevisionUseCase
 from .scorm_usecase import ScormUseCase
 
 __all__ = [
@@ -13,5 +14,6 @@ __all__ = [
     "CourseReviewUseCase",
     "CourseUseCase",
     "CurriculumUseCase",
+    "ItemRevisionUseCase",
     "ScormUseCase",
 ]

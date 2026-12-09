@@ -1,17 +1,25 @@
 "use client";
 
-import { use, useState, Suspense } from "react";
+import { use, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
   CatalogService,
+  CourseStatus,
   ItemType,
+  LearningItemRevisionStatus,
   type WeekModule,
   type Lesson,
   type LearningItem,
+  type LearningItemRevision,
 } from "@/gen/catalog/v1/catalog_pb";
+import {
+  useCancelItemRevisionMutation,
+  useCourseItemRevisionsQuery,
+} from "@/lib/queries/useCatalogQueries";
 import { AssessmentService } from "@/gen/assessment/v1/assessment_pb";
 import { getRpcClient } from "@/lib/connect_client";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { Progress } from "@/components/ui/Progress";
@@ -36,11 +44,35 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const courseId = resolvedParams.courseId;
 
   const { isInstructorOrAdmin } = useAuth();
+  const queryClient = useQueryClient();
   const toast = useToast();
 
   // Custom Hooks
   const builder = useCourseBuilder(courseId);
   const scorm = useScormActions(courseId);
+  const isPublished = builder.course?.status === CourseStatus.PUBLISHED;
+  const { data: courseRevisions = [], refetch: refetchRevisions } = useCourseItemRevisionsQuery(
+    courseId,
+    isPublished,
+  );
+  const cancelRevisionMutation = useCancelItemRevisionMutation();
+  const revisionsByItemId = useMemo(() => {
+    const map: Record<string, LearningItemRevision> = {};
+    for (const rev of courseRevisions) {
+      map[rev.itemId] = rev;
+    }
+    return map;
+  }, [courseRevisions]);
+
+  const handleCancelRevision = async (revisionId: string) => {
+    try {
+      await cancelRevisionMutation.mutateAsync({ revisionId, courseId });
+      toast.info("Đã hủy đề xuất cập nhật học liệu.");
+      await refetchRevisions();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Hủy đề xuất thất bại.");
+    }
+  };
 
   // Modals Visibility & Active Form States
   const [showWeekModal, setShowWeekModal] = useState(false);
@@ -56,7 +88,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
 
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({
-    isInstructorOrAdmin,
+    isInstructorOrAdmin: isInstructorOrAdmin && !isPublished,
     onReorderWeeks: builder.handleReorderWeeks,
     onReorderLessons: builder.handleReorderLessons,
     onReorderItems: builder.handleReorderItems,
@@ -75,17 +107,28 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       }
     }
 
+    const parentLesson = builder.course?.weekModules
+      ?.flatMap((w) => w.lessons || [])
+      .find((l) => l.items?.some((it) => it.id === item.id));
+    const pendingRev =
+      isPublished &&
+      revisionsByItemId[item.id]?.status === LearningItemRevisionStatus.PENDING_REVIEW
+        ? revisionsByItemId[item.id]
+        : null;
+
+    const quizzesSource = pendingRev ? pendingRev.proposedInVideoQuizzes : item.inVideoQuizzes;
+
     setEditingItem({
       id: item.id,
-      lessonId: "",
-      title: item.title,
+      lessonId: parentLesson?.id || "",
+      title: pendingRev ? pendingRev.proposedTitle : item.title,
       type: item.type,
-      estimatedMinutes: item.estimatedMinutes,
-      videoUrl: item.videoUrl || "",
-      vttSubtitleUrl: item.vttSubtitleUrl || "",
-      readingMarkdown: item.readingMarkdown || "",
-      inVideoQuizzes: item.inVideoQuizzes
-        ? item.inVideoQuizzes.map((q) => ({
+      estimatedMinutes: pendingRev ? pendingRev.proposedEstimatedMinutes : item.estimatedMinutes,
+      videoUrl: pendingRev ? pendingRev.proposedVideoUrl : item.videoUrl || "",
+      vttSubtitleUrl: pendingRev ? pendingRev.proposedVttSubtitleUrl : item.vttSubtitleUrl || "",
+      readingMarkdown: pendingRev ? pendingRev.proposedReadingMarkdown : item.readingMarkdown || "",
+      inVideoQuizzes: quizzesSource
+        ? quizzesSource.map((q) => ({
             timestampSeconds: q.timestampSeconds,
             question: q.question,
             options: q.options ? Array.from(q.options) : [],
@@ -93,7 +136,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
             explanation: q.explanation || "",
           }))
         : [],
-      starterCode: item.starterCode || "",
+      starterCode: pendingRev ? pendingRev.proposedStarterCode : item.starterCode || "",
       testCasesJson: item.testCasesJson || "",
       language: item.language || "",
       rubricCriteriaJson: item.rubricCriteriaJson || "",
@@ -188,6 +231,9 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
           course={builder.course}
           courseId={courseId}
           isInstructorOrAdmin={isInstructorOrAdmin}
+          isPublished={isPublished}
+          revisionsByItemId={revisionsByItemId}
+          onCancelRevision={handleCancelRevision}
           activeDraggingWeekId={dragEngine.activeDraggingWeekId}
           activeDraggingLessonId={dragEngine.activeDraggingLessonId}
           activeDraggingItemId={dragEngine.activeDraggingItemId}
@@ -276,10 +322,25 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
           courseId={courseId}
           isOpen={Boolean(editingItem)}
           onClose={() => setEditingItem(null)}
-          onSubmit={(payload) => builder.handleUpdateItem({ ...payload, id: editingItem.id })}
+          onSubmit={async (payload) => {
+            const ok = await builder.handleUpdateItem({
+              ...payload,
+              id: editingItem.id,
+              lessonId: editingItem.lessonId || payload.lessonId,
+            });
+            if (ok && isPublished) {
+              await refetchRevisions();
+              queryClient.invalidateQueries({ queryKey: ["pendingItemRevisions"] });
+              queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+              queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
+            }
+            return ok;
+          }}
           questionBanks={builder.questionBanks}
           initialData={editingItem}
           isEdit
+          isPublished={isPublished}
+          pendingRevision={revisionsByItemId[editingItem.id] ?? null}
           saving={builder.saving}
         />
       )}

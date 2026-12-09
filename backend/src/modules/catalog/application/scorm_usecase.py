@@ -381,7 +381,11 @@ class ScormUseCase:
                 async with async_session_scope() as session:
                     repo = self.repo_factory(session)
                     await self._verify_ownership(
-                        repo, course_id, current_user, "import SCORM"
+                        repo,
+                        course_id,
+                        current_user,
+                        "import SCORM",
+                        disallow_published_mutation=True,
                     )
 
                     existing = await repo.get_course_detail(course_id)

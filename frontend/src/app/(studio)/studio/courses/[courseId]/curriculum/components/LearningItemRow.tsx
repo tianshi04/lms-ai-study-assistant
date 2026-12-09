@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Pencil, Trash2 } from "lucide-react";
-import { ItemType, type LearningItem } from "@/gen/catalog/v1/catalog_pb";
+import { Clock, Eye, Pencil, Trash2, XCircle } from "lucide-react";
+import {
+  ItemType,
+  LearningItemRevisionStatus,
+  type LearningItem,
+  type LearningItemRevision,
+} from "@/gen/catalog/v1/catalog_pb";
+import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 
 interface LearningItemRowProps {
@@ -11,6 +17,9 @@ interface LearningItemRowProps {
   lessonId: string;
   index: number;
   isInstructorOrAdmin: boolean;
+  isPublished?: boolean;
+  revision?: LearningItemRevision;
+  onCancelRevision?: (revisionId: string) => void;
   activeDraggingItemId: string | null;
   onPointerDown: (
     e: React.PointerEvent<HTMLDivElement>,
@@ -30,6 +39,9 @@ export function LearningItemRow({
   lessonId,
   index,
   isInstructorOrAdmin,
+  isPublished = false,
+  revision,
+  onCancelRevision,
   activeDraggingItemId,
   onPointerDown,
   onPointerMove,
@@ -47,8 +59,8 @@ export function LearningItemRow({
           : "border-border hover:border-input"
       } text-xs shadow-2xs transition-shadow`}
     >
-      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
-        {isInstructorOrAdmin && (
+      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1 flex-wrap">
+        {isInstructorOrAdmin && !isPublished && (
           <div
             onPointerDown={(e) => onPointerDown(e, lessonId, item.id, index)}
             onPointerMove={onPointerMove}
@@ -84,6 +96,26 @@ export function LearningItemRow({
           </span>
         )}
         <span className="font-semibold text-foreground min-w-0 break-words">{item.title}</span>
+        {revision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
+          <span className="inline-flex items-center gap-1">
+            <Badge variant="warning" size="sm">
+              <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+              {"Chờ duyệt cập nhật"}
+            </Badge>
+            {onCancelRevision && (
+              <IconButton
+                variant="standard"
+                size="xs"
+                onClick={() => onCancelRevision(revision.id)}
+                className="text-muted-foreground hover:text-destructive"
+                title={"Hủy đề xuất cập nhật này"}
+                aria-label={"Hủy đề xuất cập nhật này"}
+              >
+                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              </IconButton>
+            )}
+          </span>
+        )}
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
@@ -108,21 +140,23 @@ export function LearningItemRow({
               size="xs"
               onClick={() => onEdit(item)}
               className="text-muted-foreground hover:text-primary hover:bg-muted"
-              title={"Sửa nội dung học liệu"}
-              aria-label={"Sửa nội dung học liệu"}
+              title={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
+              aria-label={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
             >
               <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
             </IconButton>
-            <IconButton
-              variant="standard"
-              size="xs"
-              onClick={() => onDelete(item.id, item.title)}
-              className="text-destructive hover:bg-destructive/10"
-              title={"Xóa học liệu"}
-              aria-label={"Xóa học liệu"}
-            >
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            </IconButton>
+            {!isPublished && (
+              <IconButton
+                variant="standard"
+                size="xs"
+                onClick={() => onDelete(item.id, item.title)}
+                className="text-destructive hover:bg-destructive/10"
+                title={"Xóa học liệu"}
+                aria-label={"Xóa học liệu"}
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </IconButton>
+            )}
           </>
         )}
       </div>

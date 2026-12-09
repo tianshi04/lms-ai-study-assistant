@@ -1,7 +1,11 @@
 "use client";
 
 import { FileText, Pencil, Trash2, Plus } from "lucide-react";
-import { type Lesson, type LearningItem } from "@/gen/catalog/v1/catalog_pb";
+import {
+  type Lesson,
+  type LearningItem,
+  type LearningItemRevision,
+} from "@/gen/catalog/v1/catalog_pb";
 import { LearningItemRow } from "./LearningItemRow";
 import { Button } from "@/components/ui/Button";
 
@@ -11,6 +15,9 @@ interface LessonCardProps {
   weekId: string;
   index: number;
   isInstructorOrAdmin: boolean;
+  isPublished?: boolean;
+  revisionsByItemId?: Record<string, LearningItemRevision>;
+  onCancelRevision?: (revisionId: string) => void;
   activeDraggingLessonId: string | null;
   activeDraggingItemId: string | null;
   onLessonPointerDown: (
@@ -42,6 +49,9 @@ export function LessonCard({
   weekId,
   index,
   isInstructorOrAdmin,
+  isPublished = false,
+  revisionsByItemId,
+  onCancelRevision,
   activeDraggingLessonId,
   activeDraggingItemId,
   onLessonPointerDown,
@@ -68,7 +78,7 @@ export function LessonCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          {isInstructorOrAdmin && (
+          {isInstructorOrAdmin && !isPublished && (
             <div
               onPointerDown={(e) => onLessonPointerDown(e, weekId, lesson.id, index)}
               onPointerMove={onLessonPointerMove}
@@ -89,7 +99,7 @@ export function LessonCard({
           </span>
         </div>
 
-        {isInstructorOrAdmin && (
+        {isInstructorOrAdmin && !isPublished && (
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               type="button"
@@ -141,6 +151,9 @@ export function LessonCard({
               lessonId={lesson.id}
               index={iIdx}
               isInstructorOrAdmin={isInstructorOrAdmin}
+              isPublished={isPublished}
+              revision={revisionsByItemId?.[item.id]}
+              onCancelRevision={onCancelRevision}
               activeDraggingItemId={activeDraggingItemId}
               onPointerDown={onItemPointerDown}
               onPointerMove={onItemPointerMove}

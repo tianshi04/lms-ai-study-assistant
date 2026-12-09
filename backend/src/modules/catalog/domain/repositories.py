@@ -18,6 +18,9 @@ from src.modules.catalog.domain.entities import (
     InstructorAnalytics,
     InstructorStudentDossier,
     ItemType,
+    LearningItem,
+    LearningItemRevision,
+    LearningItemRevisionsPage,
     Lesson,
     OrganizationCatalogStats,
     Specialization,
@@ -478,3 +481,51 @@ class ICatalogRepository(ABC):
         status: CourseStatus | None = None,
     ) -> list[AdminCourseSummaryRow]:
         """List summary rows for courses belonging to or issued by an Organization/Partner."""
+
+    @abstractmethod
+    async def get_learning_item_by_id(
+        self, item_id: str, course_id: str
+    ) -> LearningItem | None:
+        """Return a single LearningItem belonging to course_id, or None."""
+
+    @abstractmethod
+    async def upsert_pending_item_revision(
+        self,
+        course_id: str,
+        lesson_id: str,
+        item_id: str,
+        organization_id: str,
+        proposed_payload: dict[str, Any],
+        previous_snapshot: dict[str, Any],
+        submitted_by: str,
+    ) -> LearningItemRevision:
+        """Create or update the single active PENDING_REVIEW revision for item_id."""
+
+    @abstractmethod
+    async def get_item_revision_by_id(
+        self, revision_id: str
+    ) -> LearningItemRevision | None:
+        """Fetch a LearningItemRevision by ID including current live item context."""
+
+    @abstractmethod
+    async def list_course_item_revisions(
+        self, course_id: str
+    ) -> list[LearningItemRevision]:
+        """List the latest revision per item for a course (for Studio display)."""
+
+    @abstractmethod
+    async def list_pending_item_revisions(
+        self,
+        organization_id: str = "",
+        page: int = 1,
+        page_size: int = 20,
+    ) -> LearningItemRevisionsPage:
+        """List PENDING_REVIEW item revisions for Admin/Org review queue."""
+
+    @abstractmethod
+    async def update_item_revision_status(
+        self,
+        revision: LearningItemRevision,
+        apply_to_live: bool = False,
+    ) -> LearningItemRevision:
+        """Persist revision status transition; optionally apply proposed payload to live item atomically."""

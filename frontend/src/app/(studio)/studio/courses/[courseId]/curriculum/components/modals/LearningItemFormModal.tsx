@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EssayGradingMode, ItemType } from "@/gen/catalog/v1/catalog_pb";
+import {
+  EssayGradingMode,
+  ItemType,
+  LearningItemRevisionStatus,
+  type LearningItemRevision,
+} from "@/gen/catalog/v1/catalog_pb";
 import { type QuestionBank } from "@/gen/assessment/v1/assessment_pb";
 import { Dialog } from "@/components/ui/Dialog";
 
@@ -29,6 +34,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Lock,
 } from "lucide-react";
 
 /** Decode double-encoded JSON strings (e.g. '"[...]"' → '[...]') */
@@ -96,6 +102,8 @@ interface LearningItemFormModalProps {
   questionBanks: QuestionBank[];
   initialData?: Partial<LearningItemPayload>;
   isEdit?: boolean;
+  isPublished?: boolean;
+  pendingRevision?: LearningItemRevision | null;
   saving: boolean;
 }
 
@@ -107,8 +115,11 @@ export function LearningItemFormModal({
   questionBanks,
   initialData,
   isEdit = false,
+  isPublished = false,
+  pendingRevision = null,
   saving,
 }: LearningItemFormModalProps) {
+  const isGradingLocked = isEdit && isPublished;
   const [itemTitle, setItemTitle] = useState(initialData?.title || "");
   const [itemType, setItemType] = useState<ItemType>(initialData?.type || ItemType.VIDEO);
   const [itemMinutes, setItemMinutes] = useState(initialData?.estimatedMinutes || 10);
@@ -302,9 +313,9 @@ export function LearningItemFormModal({
     setLabError("");
     setPeerError("");
 
-    // ── Lab validation & auto-hidden ──
+    // ── Lab validation & auto-hidden (skip when grading is locked on PUBLISHED) ──
     let finalTestCasesJson = labTestCasesJson;
-    if (itemType === ItemType.AUTO_GRADED_LAB) {
+    if (itemType === ItemType.AUTO_GRADED_LAB && !isGradingLocked) {
       try {
         let testCases = JSON.parse(labTestCasesJson);
         if (!Array.isArray(testCases)) {
@@ -334,8 +345,8 @@ export function LearningItemFormModal({
       }
     }
 
-    // ── Bài tập tự luận validation ──
-    if (itemType === ItemType.PEER_REVIEW) {
+    // ── Bài tập tự luận validation (skip when grading is locked on PUBLISHED) ──
+    if (itemType === ItemType.PEER_REVIEW && !isGradingLocked) {
       const resubStr = String(essayResubmissions).trim();
       if (resubStr === "") {
         setPeerError("Số lượt nộp lại không được để trống (nhập 0 nếu không cho nộp lại).");
@@ -437,6 +448,27 @@ export function LearningItemFormModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="space-y-4 py-3 overflow-y-auto pr-1 flex-1">
+            {isGradingLocked && (
+              <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 text-xs space-y-1">
+                <div className="font-bold text-foreground flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-warning shrink-0" aria-hidden="true" />
+                  <span>
+                    {"Khóa học đã xuất bản — Đề xuất sửa nội dung sẽ cần Quản trị viên phê duyệt"}
+                  </span>
+                </div>
+                <p className="text-muted-foreground leading-relaxed">
+                  {
+                    "Loại học liệu và cấu hình chấm điểm (ma trận đề thi, ngôn ngữ/test cases, rubric, chế độ chấm) đã được khóa cứng. Bạn có thể sửa tiêu đề, thời lượng, video/phụ đề, câu hỏi trong video, bài đọc Markdown và code mẫu."
+                  }
+                </p>
+                {pendingRevision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
+                  <p className="text-warning font-semibold pt-0.5">
+                    {"Đang tải dữ liệu từ bản đề xuất đang chờ duyệt của bạn."}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Common fields */}
             <div>
               <label
@@ -462,7 +494,10 @@ export function LearningItemFormModal({
                 </label>
                 <Select
                   value={String(itemType)}
-                  onValueChange={(val) => setItemType(Number(val) as ItemType)}
+                  disabled={isGradingLocked}
+                  onValueChange={(val) => {
+                    if (!isGradingLocked) setItemType(Number(val) as ItemType);
+                  }}
                 >
                   <Select.Trigger className="w-full text-xs font-semibold">
                     <Select.Value>
@@ -642,8 +677,9 @@ export function LearningItemFormModal({
                     </label>
                     <Select
                       value={labLanguage}
+                      disabled={isGradingLocked}
                       onValueChange={(val) => {
-                        setLabLanguage((val as string) || "python");
+                        if (!isGradingLocked) setLabLanguage((val as string) || "python");
                       }}
                     >
                       <Select.Trigger className="w-full text-xs font-semibold">
@@ -711,12 +747,13 @@ export function LearningItemFormModal({
                     <Textarea
                       id="labTestCasesJson"
                       rows={8}
+                      disabled={isGradingLocked}
                       value={labTestCasesJson}
                       onChange={(e) => {
                         setLabTestCasesJson(e.target.value);
                         setLabError("");
                       }}
-                      className="w-full font-mono text-xs shadow-2xs"
+                      className="w-full font-mono text-xs shadow-2xs disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -725,7 +762,13 @@ export function LearningItemFormModal({
 
             {/* Quiz Matrix Configuration */}
             {(itemType === ItemType.PRACTICE_QUIZ || itemType === ItemType.GRADED_QUIZ) && (
-              <div className="space-y-4 pt-1">
+              <fieldset
+                disabled={isGradingLocked}
+                className={cn(
+                  "space-y-4 pt-1 border-0 p-0 m-0",
+                  isGradingLocked && "opacity-60 pointer-events-none select-none",
+                )}
+              >
                 <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/60">
                   <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-1">
                     <HelpCircle className="w-4 h-4 text-primary" /> Ma trận đề thi ngẫu nhiên
@@ -892,12 +935,18 @@ export function LearningItemFormModal({
                     </div>
                   </div>
                 )}
-              </div>
+              </fieldset>
             )}
 
             {/* Essay / Peer review specific fields */}
             {itemType === ItemType.PEER_REVIEW && (
-              <div className="space-y-4 pt-1">
+              <fieldset
+                disabled={isGradingLocked}
+                className={cn(
+                  "space-y-4 pt-1 border-0 p-0 m-0",
+                  isGradingLocked && "opacity-60 pointer-events-none select-none",
+                )}
+              >
                 {peerError && (
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -1169,7 +1218,7 @@ export function LearningItemFormModal({
                     ))}
                   </div>
                 </div>
-              </div>
+              </fieldset>
             )}
           </div>
 
@@ -1191,7 +1240,11 @@ export function LearningItemFormModal({
               disabled={saving}
               className="rounded-xl text-xs font-bold shadow-md"
             >
-              {isEdit ? "Cập nhật Học liệu" : "Xác nhận tạo Học liệu"}
+              {isGradingLocked
+                ? "Gửi duyệt cập nhật"
+                : isEdit
+                  ? "Cập nhật Học liệu"
+                  : "Xác nhận tạo Học liệu"}
             </Button>
           </Dialog.Footer>
         </form>

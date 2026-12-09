@@ -1,7 +1,12 @@
 "use client";
 
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { type WeekModule, type Lesson, type LearningItem } from "@/gen/catalog/v1/catalog_pb";
+import {
+  type WeekModule,
+  type Lesson,
+  type LearningItem,
+  type LearningItemRevision,
+} from "@/gen/catalog/v1/catalog_pb";
 import { LessonCard } from "./LessonCard";
 import { Button } from "@/components/ui/Button";
 
@@ -10,6 +15,9 @@ interface WeekModuleCardProps {
   courseId: string;
   index: number;
   isInstructorOrAdmin: boolean;
+  isPublished?: boolean;
+  revisionsByItemId?: Record<string, LearningItemRevision>;
+  onCancelRevision?: (revisionId: string) => void;
   activeDraggingWeekId: string | null;
   activeDraggingLessonId: string | null;
   activeDraggingItemId: string | null;
@@ -47,6 +55,9 @@ export function WeekModuleCard({
   courseId,
   index,
   isInstructorOrAdmin,
+  isPublished = false,
+  revisionsByItemId,
+  onCancelRevision,
   activeDraggingWeekId,
   activeDraggingLessonId,
   activeDraggingItemId,
@@ -82,7 +93,7 @@ export function WeekModuleCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            {isInstructorOrAdmin && (
+            {isInstructorOrAdmin && !isPublished && (
               <div
                 onPointerDown={(e) => onWeekPointerDown(e, week.id, index)}
                 onPointerMove={onWeekPointerMove}
@@ -104,7 +115,7 @@ export function WeekModuleCard({
           {week.summary && <p className="text-xs text-muted-foreground">{week.summary}</p>}
         </div>
 
-        {isInstructorOrAdmin && (
+        {isInstructorOrAdmin && !isPublished && (
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -159,6 +170,9 @@ export function WeekModuleCard({
               weekId={week.id}
               index={lIdx}
               isInstructorOrAdmin={isInstructorOrAdmin}
+              isPublished={isPublished}
+              revisionsByItemId={revisionsByItemId}
+              onCancelRevision={onCancelRevision}
               activeDraggingLessonId={activeDraggingLessonId}
               activeDraggingItemId={activeDraggingItemId}
               onLessonPointerDown={onLessonPointerDown}

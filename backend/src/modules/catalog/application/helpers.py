@@ -38,11 +38,7 @@ async def verify_catalog_course_ownership(
         action_name=action_name,
         allow_read_only_pending=allow_read_only_pending,
     )
-    if (
-        disallow_published_mutation
-        and course.status == CourseStatus.PUBLISHED
-        and not getattr(user, "is_admin", False)
-    ):
+    if disallow_published_mutation and course.status == CourseStatus.PUBLISHED:
         raise PermissionError(
             f"Không thể {action_name} này vì khóa học đã được xuất bản (PUBLISHED)."
         )

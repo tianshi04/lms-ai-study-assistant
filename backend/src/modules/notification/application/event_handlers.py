@@ -12,6 +12,7 @@ from src.modules.assessment.domain import (
 )
 from src.modules.catalog.domain import (
     CourseAnnouncementCreatedDomainEvent,
+    LearningItemRevisionReviewedDomainEvent,
     StudentReminderSentDomainEvent,
 )
 from src.modules.certificate.domain import (
@@ -721,6 +722,41 @@ async def handle_forum_reply_created(event: ForumReplyCreatedDomainEvent) -> Non
     )
 
 
+async def handle_learning_item_revision_reviewed(
+    event: LearningItemRevisionReviewedDomainEvent,
+) -> None:
+    """Notify instructor when their pending learning item update is approved or rejected."""
+    if not event.instructor_id:
+        return
+    try:
+        uc = NotificationUseCase()
+        if event.approved:
+            title = "Cập nhật học liệu đã được phê duyệt"
+            message = (
+                f"Đề xuất chỉnh sửa học liệu '{event.item_title}' trong khóa học "
+                f"'{event.course_title}' đã được phê duyệt và áp dụng trực tiếp."
+            )
+        else:
+            title = "Đề xuất cập nhật học liệu bị từ chối"
+            message = (
+                f"Đề xuất chỉnh sửa học liệu '{event.item_title}' trong khóa học "
+                f"'{event.course_title}' chưa được duyệt. Lý do: {event.rejection_reason}"
+            )
+        await uc.send_notification(
+            recipient_id=event.instructor_id,
+            title=title,
+            content=message,
+            category=NotificationCategory.SYSTEM,
+            action_url=f"/studio/courses/{event.course_id}/curriculum",
+        )
+    except Exception:
+        logger.exception(
+            "[NOTIFICATION] Failed to notify instructor %s for item revision %s",
+            event.instructor_id,
+            event.revision_id,
+        )
+
+
 def register_notification_event_handlers() -> None:
     """Register all notification domain event handlers into EventBus."""
     EventBus.subscribe(EmailOtpRequestedDomainEvent, handle_email_otp_requested)
@@ -745,4 +781,8 @@ def register_notification_event_handlers() -> None:
         EnterpriseSeatAssignedDomainEvent, handle_enterprise_seat_assigned
     )
     EventBus.subscribe(ForumReplyCreatedDomainEvent, handle_forum_reply_created)
+    EventBus.subscribe(
+        LearningItemRevisionReviewedDomainEvent,
+        handle_learning_item_revision_reviewed,
+    )
     logger.info("[NOTIFICATION] Registered all domain event handlers with EventBus.")
