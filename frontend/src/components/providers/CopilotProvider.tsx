@@ -1,6 +1,6 @@
 "use client";
 
-import { CopilotKit } from "@copilotkit/react-core/v2";
+import { CopilotKit, type CopilotKitProps } from "@copilotkit/react-core/v2";
 import "@copilotkit/react-core/v2/styles.css";
 import { ReactNode } from "react";
 
@@ -10,9 +10,20 @@ import { ReactNode } from "react";
  * the /copilotkit runtime rejects guests with 401, and CopilotKit requires a
  * defined `runtimeUrl` (it throws in production when it is missing).
  */
-export function CopilotProvider({ children }: { children: ReactNode }) {
+export function CopilotProvider({
+  children,
+  openGenerativeUI,
+}: {
+  children: ReactNode;
+  openGenerativeUI?: CopilotKitProps["openGenerativeUI"];
+}) {
   return (
-    <CopilotKit runtimeUrl="/copilotkit" useSingleEndpoint={false} enableInspector={false}>
+    <CopilotKit
+      runtimeUrl="/copilotkit"
+      useSingleEndpoint={false}
+      enableInspector={false}
+      openGenerativeUI={openGenerativeUI}
+    >
       {children}
     </CopilotKit>
   );

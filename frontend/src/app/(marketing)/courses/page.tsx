@@ -132,7 +132,7 @@ export default function CoursesPage({
       <div className="mb-10 text-center md:text-left max-w-5xl">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-container border border-primary/20 text-on-primary-container text-xs font-bold uppercase tracking-wider mb-4 shadow-xs">
           <GraduationCap className="w-4 h-4 text-primary" aria-hidden="true" />
-          {"Coursera-Style Specializations & Courses"}
+          {"LMS AI Specializations & Courses"}
         </div>
         <h1 className="text-4xl md:text-5xl font-black tracking-tight text-on-surface mb-4 text-balance">
           {"Khám phá Khóa học & Lộ trình Học tập"}

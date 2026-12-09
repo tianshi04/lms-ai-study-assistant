@@ -298,7 +298,7 @@ async def test_handle_instructor_application_reviewed(mock_uc_cls):
         recipient_id="user_inst",
         category=NotificationCategory.SYSTEM,
         title="Đơn đăng ký Giảng viên đã được phê duyệt",
-        content="Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network.",
+        content="Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào LMS AI Platform.",
         action_url="/studio/courses",
     )
 

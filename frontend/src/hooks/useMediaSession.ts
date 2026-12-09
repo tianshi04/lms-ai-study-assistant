@@ -20,7 +20,7 @@ export interface MediaSessionOptions {
  */
 export function useMediaSession({
   title,
-  artist = "Coursera AI LMS",
+  artist = "LMS AI Platform",
   album = "Khóa học trực tuyến",
   artworkUrl,
   onPlay,

@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     turbopackLazyDynamicImports: true,
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

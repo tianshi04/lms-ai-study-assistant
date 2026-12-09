@@ -266,7 +266,7 @@ class PaymentUseCase:
             )
 
             logger.info(
-                "User %s successfully subscribed to Coursera Plus (%s) until %s",
+                "User %s successfully subscribed to LMS AI Plus (%s) until %s",
                 user_id,
                 plan_type.value,
                 expires_dt.isoformat(),
@@ -286,7 +286,7 @@ class PaymentUseCase:
         )
         return (
             True,
-            f"Kích hoạt thành công gói Coursera Plus ({plan_type.value})!",
+            f"Kích hoạt thành công gói LMS AI Plus ({plan_type.value})!",
             saved,
         )
 
@@ -362,7 +362,7 @@ class PaymentUseCase:
                     if plan_type == PlanType.YEARLY
                     else DEFAULT_SYSTEM_SUBSCRIPTION_MONTHLY_PRICE_VND
                 )
-                order_info = f"Thanh toan Coursera Plus {plan_type.value}"
+                order_info = f"Thanh toan LMS AI Plus {plan_type.value}"
             elif target_type == PaymentTargetType.SPECIALIZATION:
                 catalog_repo = self._require_catalog_repo(session)
                 spec, spec_courses = await catalog_repo.get_specialization(

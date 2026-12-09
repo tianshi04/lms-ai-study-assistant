@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ToolCallStatus, useFrontendTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import {
@@ -9,8 +10,16 @@ import {
   type CourseSearchCardItem,
   type CourseSearchResultPayload,
 } from "@/components/ai/CourseSearchResultCards";
+import {
+  MyLearningOverviewCard,
+  MyLearningOverviewLoadingCard,
+  isMyLearningOverviewPayload,
+  type MyLearningOverviewPayload,
+} from "@/components/ai/MyLearningOverviewCard";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService, type Category, type Course } from "@/gen/catalog/v1/catalog_pb";
+import { LearningService } from "@/gen/learning/v1/learning_pb";
+import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
 
 const CATEGORY_CACHE_TTL_MS = 5 * 60_000;
 let cachedCategories: {
@@ -121,6 +130,19 @@ function parseCourseSearchResult(raw: unknown): CourseSearchResultPayload | null
   return null;
 }
 
+function parseMyLearningOverview(raw: unknown): MyLearningOverviewPayload | null {
+  if (isMyLearningOverviewPayload(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isMyLearningOverviewPayload(parsed)) return parsed;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 const findCoursesParameters = z.object({
   query: z.string().optional().describe("Từ khóa, tên khóa học hoặc kỹ năng muốn tìm"),
   category: z
@@ -157,10 +179,18 @@ function buildSearchLabel(args: Partial<FindCoursesInput> | undefined): string {
 
 /**
  * Registers LMS-specific Domain Tools bound to ConnectRPC backend services:
- * - `findCourses`: queries `CatalogService.ListCourses` with combined filters
- *   (`query`, `category`, `level`, `sortBy`) and renders `CourseSearchResultCards`.
+ * 1. `findCourses`: queries `CatalogService.ListCourses` with combined filters
+ *    (`query`, `category`, `level`, `sortBy`) and renders `CourseSearchResultCards`.
+ * 2. `getMyLearningOverview`: queries `LearningService.ListMyEnrolledCourses` and
+ *    `CertificateService.ListMyCertificates` and renders `MyLearningOverviewCard`
+ *    with direct resume (`/learn/[courseId]`) and certificate verify links.
  */
 export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const onNavigateRef = useRef(onNavigate);
+  useEffect(() => {
+    onNavigateRef.current = onNavigate;
+  }, [onNavigate]);
+
   useFrontendTool(
     {
       name: "findCourses",
@@ -249,9 +279,114 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
         }
         const payload = parseCourseSearchResult(result);
         if (!payload) return null;
-        return <CourseSearchResultCards payload={payload} onNavigate={onNavigate} />;
+        return (
+          <CourseSearchResultCards
+            payload={payload}
+            onNavigate={(path) => onNavigateRef.current(path)}
+          />
+        );
       },
     },
-    [onNavigate],
+    [],
+  );
+
+  useFrontendTool(
+    {
+      name: "getMyLearningOverview",
+      description:
+        "Tra cứu các khóa học đang học, khóa đã hoàn thành, tiến độ phần trăm và chứng chỉ cá nhân của người dùng hiện tại, kèm thẻ bấm Tiếp tục học trực tiếp vào trình phát bài học.",
+      parameters: z.object({
+        filter: z
+          .enum(["all", "in-progress", "completed", "certificates"])
+          .optional()
+          .describe(
+            "Bộ lọc hiển thị: 'all' (tổng quan tất cả), 'in-progress' (đang học), 'completed' (đã hoàn thành), 'certificates' (chứng chỉ)",
+          ),
+      }),
+      handler: async ({
+        filter = "all",
+      }: {
+        filter?: "all" | "in-progress" | "completed" | "certificates";
+      }): Promise<MyLearningOverviewPayload> => {
+        try {
+          const learningClient = getRpcClient(LearningService);
+          const certClient = getRpcClient(CertificateService);
+          const [coursesRes, certsRes] = await Promise.all([
+            learningClient.listMyEnrolledCourses({}),
+            certClient.listMyCertificates({}),
+          ]);
+
+          const allCourses = coursesRes.courses ?? [];
+          const allCerts = certsRes.certificates ?? [];
+
+          const inProgress = allCourses.filter(
+            (c) => c.progressPercent < 100 && c.status !== "COMPLETED",
+          );
+          const completed = allCourses.filter(
+            (c) => c.progressPercent >= 100 || c.status === "COMPLETED",
+          );
+
+          const selectedCourses =
+            filter === "certificates"
+              ? []
+              : filter === "in-progress"
+                ? inProgress
+                : filter === "completed"
+                  ? completed
+                  : [...inProgress, ...completed];
+
+          const selectedCerts =
+            filter === "certificates" || filter === "all" ? allCerts.slice(0, 3) : [];
+
+          return {
+            type: "my_learning_overview",
+            filter,
+            totalInProgress: inProgress.length,
+            totalCompleted: completed.length,
+            totalCertificates: allCerts.length,
+            courses: selectedCourses.slice(0, 4).map((c) => ({
+              courseId: c.courseId,
+              courseTitle: c.courseTitle,
+              partnerName: c.partnerName,
+              progressPercent: c.progressPercent,
+              status: c.status,
+              resumeUrl: c.lastAccessedItemId
+                ? `/learn/${encodeURIComponent(c.courseId)}?itemId=${encodeURIComponent(c.lastAccessedItemId)}`
+                : `/learn/${encodeURIComponent(c.courseId)}`,
+            })),
+            certificates: selectedCerts.map((cert) => ({
+              certificateId: cert.certificateId,
+              title: cert.courseTitle || "Chứng chỉ hoàn thành",
+              partnerName: cert.partnerName,
+              verifyUrl: `/verify/${encodeURIComponent(cert.certificateId)}`,
+            })),
+          };
+        } catch {
+          return {
+            type: "my_learning_overview",
+            filter,
+            totalInProgress: 0,
+            totalCompleted: 0,
+            totalCertificates: 0,
+            courses: [],
+            certificates: [],
+          };
+        }
+      },
+      render: ({ status, result }) => {
+        if (status === ToolCallStatus.InProgress || status === ToolCallStatus.Executing) {
+          return <MyLearningOverviewLoadingCard />;
+        }
+        const payload = parseMyLearningOverview(result);
+        if (!payload) return null;
+        return (
+          <MyLearningOverviewCard
+            payload={payload}
+            onNavigate={(path) => onNavigateRef.current(path)}
+          />
+        );
+      },
+    },
+    [],
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, SlidersHorizontal, X } from "lucide-react";
+import { Check, CheckCircle2, SlidersHorizontal, X } from "lucide-react";
 import { ToolCallStatus } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Surface } from "@/components/ui/Surface";
@@ -201,24 +201,59 @@ export function AskUserCard({
       {groups.map((group) => {
         const picked = selections[group.id] ?? [];
         const isMulti = Boolean(group.multiSelect);
+        const useRowLayout = group.options.some((opt) => opt.length > 32);
         return (
           <div key={group.id} className="space-y-1.5">
             <p className="text-xs font-semibold text-on-surface-variant">{group.label}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {group.options.map((option) => (
-                <Chip
-                  key={option}
-                  type="button"
-                  variant="filter"
-                  selected={picked.includes(option)}
-                  disabled={isSubmitting}
-                  onClick={() => toggleOption(group.id, option, isMulti)}
-                  className="h-7 px-2.5 text-xs"
-                >
-                  {option}
-                </Chip>
-              ))}
-            </div>
+            {useRowLayout ? (
+              <div className="flex flex-col gap-1.5">
+                {group.options.map((option) => {
+                  const isSelected = picked.includes(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={isSelected}
+                      disabled={isSubmitting}
+                      onClick={() => toggleOption(group.id, option, isMulti)}
+                      className={`w-full min-h-9 py-2 px-2.5 rounded-xl border text-left text-xs leading-snug transition-colors flex items-start gap-2 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        isSelected
+                          ? "bg-secondary-container border-primary/35 text-on-secondary-container font-medium"
+                          : "bg-surface-container-lowest border-outline-variant/40 text-on-surface hover:bg-surface-container"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                          isSelected
+                            ? "bg-primary border-primary text-primary-foreground"
+                            : "border-outline-variant bg-transparent"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                      </span>
+                      <span className="flex-1 whitespace-normal break-words">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {group.options.map((option) => (
+                  <Chip
+                    key={option}
+                    type="button"
+                    variant="filter"
+                    selected={picked.includes(option)}
+                    disabled={isSubmitting}
+                    onClick={() => toggleOption(group.id, option, isMulti)}
+                    className="h-7 px-2.5 text-xs"
+                  >
+                    {option}
+                  </Chip>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}

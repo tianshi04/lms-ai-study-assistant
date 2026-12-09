@@ -88,6 +88,7 @@ async def seed_identity_and_partners(
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )
+    platform_logo = partner_logo_url(INTERNAL_SYSTEM_ORG_SLUG, use_s3=use_s3)
     existing_platform = await session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
     if existing_platform is None:
         partner_platform = PartnerModel(
@@ -95,7 +96,7 @@ async def seed_identity_and_partners(
             name=INTERNAL_SYSTEM_ORG_NAME,
             slug=INTERNAL_SYSTEM_ORG_SLUG,
             description="Tổ chức phát hành chứng chỉ chính thức của nền tảng LMS AI Platform dành cho các khóa học và chương trình chuyên ngành mở.",
-            logo_url=partner_logo_url("coursera-project-network", use_s3=use_s3),
+            logo_url=platform_logo,
             banner_url="https://images.unsplash.com/photo-1522202176988-66273c2fd55f",
             website_url="https://lmsaiplatform.click",
             allowed_domains=[],
@@ -107,6 +108,23 @@ async def seed_identity_and_partners(
             updated_at="2026-07-20T00:00:00Z",
         )
         session.add(partner_platform)
+    else:
+        if existing_platform.name == "Coursera Project Network":
+            existing_platform.name = INTERNAL_SYSTEM_ORG_NAME
+        if existing_platform.slug == "coursera-project-network":
+            existing_platform.slug = INTERNAL_SYSTEM_ORG_SLUG
+        if (
+            not existing_platform.logo_url
+            or "coursera-project-network" in existing_platform.logo_url
+        ):
+            existing_platform.logo_url = platform_logo
+        if (
+            not existing_platform.signature_image_url
+            or "coursera-project-network" in existing_platform.signature_image_url
+        ):
+            existing_platform.signature_image_url = signature_url(
+                "default", use_s3=use_s3
+            )
 
     for partner in (
         partner_stanford,
@@ -139,7 +157,7 @@ async def seed_identity_and_partners(
             id=INTERNAL_SYSTEM_ORG_ID,
             name=INTERNAL_SYSTEM_ORG_NAME,
             slug=INTERNAL_SYSTEM_ORG_SLUG,
-            avatar_url=partner_logo_url("coursera-project-network", use_s3=use_s3),
+            avatar_url=platform_logo,
         ),
         OrganizationModel(
             id="partner-stanford",

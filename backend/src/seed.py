@@ -93,7 +93,7 @@ async def seed_database(reset: bool = False, full: bool = False) -> None:
 def parse_args() -> argparse.Namespace:
     """Parse command line arguments for CLI execution."""
     parser = argparse.ArgumentParser(
-        description="Database Seeding Script for Coursera LMS"
+        description="Database Seeding Script for LMS AI Platform"
     )
     parser.add_argument(
         "--reset",

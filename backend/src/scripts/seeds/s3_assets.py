@@ -19,6 +19,8 @@ _LOCAL_ASSET_PREFIX = "/images"
 
 def _normalize_slug(slug: str) -> str:
     clean = (slug or "").strip().lower()
+    if clean in ("coursera-project-network", "lms-ai-platform"):
+        return "lms-ai-platform"
     if clean == "neu-business-school":
         return "neu"
     if clean.startswith("tech-uni-"):
@@ -35,6 +37,8 @@ def partner_logo_url(slug: str, *, use_s3: bool = True) -> str:
 
 def signature_url(slug: str, *, use_s3: bool = True) -> str:
     clean_slug = _normalize_slug(slug)
+    if clean_slug == "lms-ai-platform":
+        clean_slug = "default"
     if use_s3:
         return f"{_S3_ASSET_PREFIX}/public/signatures/{clean_slug}-signature.png"
     return f"{_LOCAL_ASSET_PREFIX}/signatures/{clean_slug}-signature.png"

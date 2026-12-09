@@ -107,15 +107,13 @@ export function LearnSidebarWorkspace({
               courseTitle={course?.title || "Khóa học"}
               moduleTitle={activeModule?.title || "Module bài học"}
               activeItem={activeItem}
+              isVideoItem={isVideoItem}
+              hasNextLesson={Boolean(nextItem)}
               readingMarkdown={activeItem?.readingMarkdown}
               externalPrompt={externalAiPrompt}
               onPromptConsumed={onExternalPromptConsumed}
               onSeek={onSeekVideo}
-              onNextLesson={() => {
-                if (nextItem) {
-                  onNextLesson();
-                }
-              }}
+              onNextLesson={nextItem ? onNextLesson : undefined}
               onNoteCreated={onNoteCreated}
             />
           </div>

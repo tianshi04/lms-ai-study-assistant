@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { setActivePageContext } from "@/lib/ai_page_context_store";
 import {
   invalidateCourseCatalogCaches,
   useCategoriesQuery,
@@ -163,6 +164,45 @@ export function CourseDetailClient({
   }, [myCertificates, course?.id, specialization?.id]);
   const hasCert = !!matchingCert;
   const certId = matchingCert?.certificateId || "";
+
+  useEffect(() => {
+    if (!course) {
+      setActivePageContext(null);
+      return;
+    }
+    setActivePageContext({
+      pageType: "course_detail",
+      courseId: course.id,
+      slug: course.slug,
+      title: course.title,
+      partnerName: course.partnerName,
+      instructorNames: course.instructorNames ?? [],
+      subject: subjectMap.get(course.subject) ?? course.subject,
+      level: levelMap.get(course.level) ?? course.level,
+      price: course.price,
+      financialAidEnabled: course.financialAidEnabled,
+      averageRating: course.averageRating,
+      reviewCount: course.reviewCount,
+      moduleCount: course.weekModules?.length ?? 0,
+      specializationTitle: specialization?.title ?? null,
+      isEnrolled: Boolean(enrolledCourse),
+      progressPercent,
+      hasPaidAccess: isPaidAccess,
+      hasCertificate: hasCert,
+    });
+    return () => {
+      setActivePageContext(null);
+    };
+  }, [
+    course,
+    subjectMap,
+    levelMap,
+    specialization?.title,
+    enrolledCourse,
+    progressPercent,
+    isPaidAccess,
+    hasCert,
+  ]);
 
   // Review Modal States
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);

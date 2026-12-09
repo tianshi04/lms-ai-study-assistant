@@ -17,6 +17,35 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+function OrgLogoAvatar({ avatarUrl, name }: { avatarUrl?: string; name?: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showLogo = Boolean(avatarUrl && failedUrl !== avatarUrl);
+
+  return (
+    <div
+      className={
+        showLogo
+          ? "w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 border border-border overflow-hidden"
+          : "w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-lg"
+      }
+    >
+      {showLogo && avatarUrl ? (
+        <Image
+          src={avatarUrl}
+          alt={name || "Org"}
+          width={48}
+          height={48}
+          unoptimized
+          onError={() => setFailedUrl(avatarUrl)}
+          className="w-full h-full object-contain"
+        />
+      ) : (
+        name?.charAt(0).toUpperCase() || "O"
+      )}
+    </div>
+  );
+}
+
 function MyOrganizationsContent() {
   const [isInvitationsOpen, setIsInvitationsOpen] = useState(false);
 
@@ -142,19 +171,7 @@ function MyOrganizationsContent() {
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center space-x-3.5 min-w-0">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-lg">
-                          {org.avatarUrl ? (
-                            <Image
-                              src={org.avatarUrl}
-                              alt={org.name || "Org"}
-                              width={48}
-                              height={48}
-                              className="w-full h-full object-cover rounded-2xl"
-                            />
-                          ) : (
-                            org.name?.charAt(0).toUpperCase() || "O"
-                          )}
-                        </div>
+                        <OrgLogoAvatar avatarUrl={org.avatarUrl} name={org.name} />
                         <div className="min-w-0 space-y-0.5">
                           <h3 className="font-bold text-foreground text-base truncate group-hover:text-primary transition-colors">
                             {org.name}
