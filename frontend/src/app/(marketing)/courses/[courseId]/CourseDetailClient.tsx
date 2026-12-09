@@ -950,7 +950,7 @@ export function CourseDetailClient({
                   </span>
                 </div>
 
-                <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
+                <div className="relative pl-7 space-y-6 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
                   {specialization.courses.map((specCourse, idx) => {
                     const isCurrent = specCourse.id === course.id;
                     const courseOrder = idx + 1;
@@ -959,7 +959,7 @@ export function CourseDetailClient({
                       <div key={specCourse.id} className="relative group">
                         {/* Dot indicator on timeline */}
                         <div
-                          className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${
+                          className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${
                             hasEarnedCourseCert
                               ? "bg-success border-success text-success-foreground"
                               : isCurrent
@@ -1066,7 +1066,7 @@ export function CourseDetailClient({
                     return (
                       <div className="relative group">
                         <div
-                          className={`absolute -left-6 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold shadow ${
+                          className={`absolute -left-7 top-3 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold shadow ${
                             earnedSpecCert
                               ? "bg-success border-success text-success-foreground"
                               : "bg-warning border-warning text-warning-foreground"

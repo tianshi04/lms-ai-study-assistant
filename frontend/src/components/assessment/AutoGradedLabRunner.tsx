@@ -529,7 +529,7 @@ export function AutoGradedLabRunner({
                         <div className="space-y-1 pl-3">
                           {tc.input && (
                             <div className="flex gap-2 text-xs">
-                              <span className="text-muted-foreground/70 font-mono min-w-[55px]">
+                              <span className="text-muted-foreground/70 font-mono min-w-[68px] shrink-0">
                                 Input:
                               </span>
                               <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">
@@ -538,7 +538,7 @@ export function AutoGradedLabRunner({
                             </div>
                           )}
                           <div className="flex gap-2 text-xs">
-                            <span className="text-muted-foreground/70 font-mono min-w-[55px]">
+                            <span className="text-muted-foreground/70 font-mono min-w-[68px] shrink-0">
                               Expected:
                             </span>
                             <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">

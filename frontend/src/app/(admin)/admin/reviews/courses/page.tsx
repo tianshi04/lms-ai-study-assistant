@@ -202,7 +202,7 @@ export default function CourseReviewerPortalPage() {
             >
               <span>{"Cập nhật học liệu"}</span>
               {pendingRevisionsCount > 0 && (
-                <Badge variant="warning" size="sm">
+                <Badge variant="warning" size="counter">
                   {pendingRevisionsCount}
                 </Badge>
               )}

@@ -250,13 +250,13 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
             )}
           </div>
 
-          <div className="relative pl-6 space-y-5 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
+          <div className="relative pl-7 space-y-5 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
             {courses.map((specCourse, idx) => {
               const earnedCert = earnedCourseCertMap.get(specCourse.id);
               return (
                 <div key={specCourse.id} className="relative group">
                   <div
-                    className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
+                    className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
                       earnedCert
                         ? "bg-success border-success text-success-foreground"
                         : "bg-card border-border text-muted-foreground"
@@ -337,7 +337,7 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
             {/* Capstone / Specialization Certificate Milestone */}
             <div className="relative">
               <div
-                className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center ${
                   earnedSpecCert
                     ? "bg-success border-success text-success-foreground"
                     : "bg-warning border-warning text-warning-foreground"

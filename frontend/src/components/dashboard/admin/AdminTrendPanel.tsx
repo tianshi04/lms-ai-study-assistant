@@ -16,7 +16,7 @@ type DayRange = (typeof DAY_RANGES)[number];
 
 const SVG_WIDTH = 720;
 const SVG_HEIGHT = 232;
-const PADDING = { top: 20, right: 18, bottom: 32, left: 60 } as const;
+const PADDING = { top: 20, right: 24, bottom: 32, left: 68 } as const;
 const PLOT_WIDTH = SVG_WIDTH - PADDING.left - PADDING.right;
 const PLOT_HEIGHT = SVG_HEIGHT - PADDING.top - PADDING.bottom;
 

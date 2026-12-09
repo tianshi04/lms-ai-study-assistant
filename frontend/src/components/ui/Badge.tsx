@@ -35,19 +35,19 @@ export const badgeVariants = cva(
         variant: "success",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-['']",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "warning",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-['']",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "destructive",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-['']",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
     ],
     defaultVariants: {

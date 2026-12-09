@@ -142,7 +142,7 @@ export function InstructorCourseComparisonTab({
 
               {/* Vòng tròn SVG Radial Donut */}
               <div className="my-3 flex items-center justify-center">
-                <div className="relative w-24 h-24 flex items-center justify-center">
+                <div className="relative w-28 h-28 flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
                     <circle
                       cx="40"
@@ -176,7 +176,7 @@ export function InstructorCourseComparisonTab({
                     <span className="text-base font-black font-mono text-foreground leading-none">
                       {course.compRate}%
                     </span>
-                    <span className="text-xs text-muted-foreground uppercase tracking-tight mt-0.5">
+                    <span className="text-xs text-muted-foreground tracking-tight mt-0.5">
                       Hoàn thành
                     </span>
                   </div>

@@ -76,7 +76,7 @@ function QuickAction({
         <h3 className="font-bold text-xs text-foreground group-hover:text-primary transition-colors truncate">
           {title}
         </h3>
-        <p className="text-xs leading-3.5 text-muted-foreground line-clamp-2 min-h-7">
+        <p className="text-xs leading-4 text-muted-foreground line-clamp-2 min-h-8">
           {description}
         </p>
       </div>
