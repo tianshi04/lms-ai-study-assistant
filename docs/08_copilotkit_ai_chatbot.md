@@ -33,7 +33,7 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
     - `OpenAIAdapter` (`openai` / `openai-compatible`, mặc định `gpt-6-luna` cho `general`, `gpt-6.2-sol` cho `learn`): đọc `OPENAI_API_KEY` và `OPENAI_BASE_URL` (tự chuyển sang `.chat()` / `/v1/chat/completions` khi dùng custom gateway).
   - **Biến môi trường**: `COPILOT_PROVIDER` (`claude` | `gemini` | `openai`, mặc định `claude`), `COPILOT_MODEL` (ghi đè chung), `COPILOT_GENERAL_MODEL` / `COPILOT_LEARN_MODEL` (ghi đè riêng từng agent, hỗ trợ cả tên model trần lẫn prefix `claude/...`, `gemini/...`, `openai/...`).
 - **Cấu hình Đa Trợ Lý (Multi-Agent Setup)**:
-  1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS, hỗ trợ điều hướng, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`), tra cứu thông báo, hỗ trợ tài chính và cài đặt tài khoản.
+  1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS với bản đồ tuyến đường đầy đủ theo vai trò (Khám phá, Học viên, Studio, Tổ chức B2B, Admin) và tri thức nghiệp vụ cốt lõi (4 chế độ học, Hỗ trợ tài chính, quy chế Quiz/Lab/Peer Review, Honor Code, Reset deadlines, Chứng chỉ xác minh & đăng ký Giảng viên). Hỗ trợ điều hướng có kiểm tra quyền hạn, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`).
   2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập.
 
 ### 2.2 React Provider & Style
@@ -49,7 +49,8 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 1. **Trợ lý Tổng quan Nền tảng (`AIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount qua `ConsumerAIChatbot.tsx`, chỉ hiển thị khi đã đăng nhập)
    - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình chỉ trong các không gian khám phá & học tập (`(marketing)` và `(learner)`), tự động ẩn khỏi các không gian vận hành (`(auth)`, `(player)`, `(account)`, `(studio)`, `(org)`, `(admin)`).
-   - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath` để chống open-redirect.
+   - Đẩy ngữ cảnh động gọn nhẹ qua `useAgentContext` gồm `currentPath`, `role` chuẩn hóa (không gửi PII như `userName`), cờ quyền không gian làm việc (`workspaces.studio`, `workspaces.org`, `workspaces.admin` — đồng bộ logic với `WorkspaceSwitcher`) và `primaryOrgPath`.
+   - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath`, chặn các route nội bộ/nhạy cảm (`/api`, `/auth`, `/rpc`, `/copilotkit`, `/assessments`, `/payment`, `/invitations`) và kiểm tra quyền không gian làm việc (`/admin`, `/studio`, `/org`) ngay phía client trước khi chuyển trang.
    - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`), nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`

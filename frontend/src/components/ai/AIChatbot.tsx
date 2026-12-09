@@ -34,6 +34,13 @@ import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
+import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
+import { useAuth } from "@/components/providers/AuthProvider";
+import {
+  useInstructorCoursesQuery,
+  useMyInvitationsQuery,
+  useMyOrganizationsQuery,
+} from "@/lib/query_hooks";
 
 import { Progress } from "@/components/ui/Progress";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
@@ -75,6 +82,47 @@ function AIChatbotPanel() {
 
   const router = useRouter();
   const pathname = usePathname();
+  const { isAuthenticated, userRole, isInstructorOrAdmin, isSuperAdmin } = useAuth();
+
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({ enabled: isAuthenticated });
+  const { data: pendingInvites = [] } = useMyInvitationsQuery(InvitationStatus.PENDING, {
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+  const { data: teachingCourses = [] } = useInstructorCoursesQuery(20, {
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const realOrgs = useMemo(
+    () =>
+      myOrgs.filter((org) => org.id !== "partner_community" && org.slug !== "partner_community"),
+    [myOrgs],
+  );
+
+  const primaryOwnedOrg = useMemo(
+    () =>
+      realOrgs.find((org) => {
+        const r = (org.roleInOrg || "").toUpperCase();
+        return r.includes("OWNER") || r.includes("ADMIN");
+      }) ?? realOrgs[0],
+    [realOrgs],
+  );
+
+  const isOrgTA = useMemo(
+    () => myOrgs.some((org) => (org.roleInOrg || "").toUpperCase() === "TA"),
+    [myOrgs],
+  );
+
+  const canAccessStudio = isInstructorOrAdmin || isOrgTA || teachingCourses.length > 0;
+  const canAccessOrg = isSuperAdmin || realOrgs.length > 0 || pendingInvites.length > 0;
+  const canAccessAdmin = isSuperAdmin;
+  const primaryOrgPath = primaryOwnedOrg?.slug
+    ? `/org/${primaryOwnedOrg.slug}`
+    : canAccessOrg
+      ? "/org"
+      : null;
 
   const handleSafeNavigate = useCallback(
     (path: string) => {
@@ -202,52 +250,54 @@ function AIChatbotPanel() {
     }
   }, [displayMessages, agent?.isRunning, isOpen]);
 
-  // Push current page path & platform structure into Agent Context
+  // Push compact dynamic navigation & workspace access context into Agent Context
   const platformContext = useMemo(
     () => ({
       currentPath: pathname,
-      availableSections: [
-        { path: "/courses", title: "Khám phá & Danh mục khóa học" },
-        { path: "/my-learning", title: "Khóa học của tôi" },
-        { path: "/my-learning?tab=certificates", title: "Chứng chỉ học tập cá nhân" },
-        { path: "/billing?tab=orders", title: "Lịch sử mua hàng & Gói Plus" },
-        { path: "/billing?tab=financial-aid", title: "Đơn xin Hỗ trợ tài chính & Học bổng" },
-        { path: "/forum", title: "Diễn đàn cộng đồng học tập" },
-        { path: "/notifications", title: "Thông báo cá nhân" },
-        { path: "/settings", title: "Cài đặt tài khoản & Hồ sơ" },
-        { path: "/become-an-instructor", title: "Đăng ký làm Giảng viên" },
-        { path: "/partners", title: "Trang Đối tác doanh nghiệp" },
-      ],
+      role: (userRole || "USER_ROLE_LEARNER").replace(/^USER_ROLE_/, ""),
+      workspaces: {
+        studio: canAccessStudio,
+        org: canAccessOrg,
+        admin: canAccessAdmin,
+      },
+      primaryOrgPath,
     }),
-    [pathname],
+    [pathname, userRole, canAccessStudio, canAccessOrg, canAccessAdmin, primaryOrgPath],
   );
 
   useAgentContext({
-    description: "Ngữ cảnh đường dẫn hiện tại và cấu trúc các trang chức năng trên nền tảng LMS",
+    description:
+      "Ngữ cảnh động gồm đường dẫn hiện tại, vai trò và quyền truy cập không gian làm việc của người dùng",
     value: platformContext,
   });
 
   // Tool 1: Navigation assistant
   useFrontendTool({
     name: "navigateTo",
-    description: "Chuyển hướng người dùng đến một trang cụ thể trên hệ thống LMS.",
+    description:
+      "Chuyển hướng người dùng đến một trang hợp lệ đúng quyền hạn trên hệ thống LMS (không tự đoán ID động [courseId]/[slug]/[certId]).",
     parameters: z.object({
       path: z
         .string()
         .describe(
-          "Đường dẫn tương đối (ví dụ: '/courses', '/my-learning', '/billing', '/forum', '/notifications', '/settings', '/partners', '/become-an-instructor', '/studio', '/org', '/admin')",
+          "Đường dẫn tương đối hợp lệ trong bản đồ trang (ví dụ: '/', '/courses', '/my-learning', '/my-learning?tab=certificates', '/billing?tab=orders', '/billing?tab=financial-aid', '/billing?tab=redeem', '/forum', '/notifications', '/settings', '/verify', '/partners', '/become-an-instructor', hoặc '/studio', '/org', '/admin' khi người dùng có quyền tương ứng)",
         ),
     }),
     handler: async ({ path }: { path: string }) => {
       const safePath = sanitizeRedirectPath(path, "");
+      const pathOnly = safePath.split(/[?#]/)[0];
+      const matchesPrefix = (prefix: string) =>
+        pathOnly === prefix || pathOnly.startsWith(`${prefix}/`);
+
       if (
         !safePath ||
-        safePath === "/api" ||
-        safePath.startsWith("/api/") ||
-        safePath === "/auth" ||
-        safePath.startsWith("/auth/") ||
-        safePath.startsWith("/rpc/") ||
-        safePath.startsWith("/copilotkit")
+        matchesPrefix("/api") ||
+        matchesPrefix("/auth") ||
+        matchesPrefix("/rpc") ||
+        matchesPrefix("/copilotkit") ||
+        matchesPrefix("/assessments") ||
+        matchesPrefix("/payment") ||
+        matchesPrefix("/invitations")
       ) {
         return {
           success: false,
@@ -255,6 +305,33 @@ function AIChatbotPanel() {
           path,
         };
       }
+
+      if (matchesPrefix("/admin") && !canAccessAdmin) {
+        return {
+          success: false,
+          message:
+            "Bạn không có quyền truy cập Trung tâm Điều hành Hệ thống (chỉ dành cho Quản trị viên).",
+          path: safePath,
+        };
+      }
+
+      if (matchesPrefix("/studio") && !canAccessStudio) {
+        return {
+          success: false,
+          message:
+            "Tài khoản chưa có quyền truy cập LMS Studio. Bạn có thể nộp đơn đăng ký Giảng viên tại /become-an-instructor.",
+          path: safePath,
+        };
+      }
+
+      if (matchesPrefix("/org") && !canAccessOrg) {
+        return {
+          success: false,
+          message: "Bạn chưa thuộc tổ chức B2B nào và chưa có lời mời tham gia tổ chức.",
+          path: safePath,
+        };
+      }
+
       router.push(safePath);
       return {
         success: true,
@@ -301,7 +378,7 @@ function AIChatbotPanel() {
   useFrontendTool({
     name: "filterCoursesByCategory",
     description:
-      "Lọc danh mục khóa học thực tế theo chủ đề hoặc lĩnh vực (Lập trình, Data Science, Thiết kế, Business, AI) và hiển thị thẻ khóa học gợi ý.",
+      "Lọc danh mục khóa học thực tế theo chủ đề hoặc lĩnh vực (ví dụ: Khoa học Máy tính, Khoa học Dữ liệu, Trí tuệ Nhân tạo & Machine Learning, Kinh doanh & Kinh tế, Công nghệ Thông tin) và hiển thị thẻ khóa học gợi ý.",
     parameters: z.object({
       category: z.string().describe("Tên danh mục hoặc chủ đề khóa học"),
     }),
