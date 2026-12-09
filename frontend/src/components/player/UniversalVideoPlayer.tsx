@@ -127,7 +127,7 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       onPlay,
       onPause,
       title = "Video bài giảng",
-      artist = "Coursera AI LMS",
+      artist = "LMS AI Platform",
       album = "Khóa học trực tuyến",
       artworkUrl,
       onNextLesson,

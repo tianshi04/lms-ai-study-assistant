@@ -352,7 +352,7 @@ async def seed_commerce_and_community(
             id="noti-demo-01",
             recipient_id="user_learner_demo",
             category="SYSTEM",
-            title="Chào mừng bạn đến với Nền tảng Học tập Coursera AI!",
+            title="Chào mừng bạn đến với Nền tảng Học tập LMS AI Platform!",
             content="Tài khoản của bạn đã được kích hoạt thành công với giấy phép Doanh nghiệp đối tác.",
             action_url="/my-learning",
             actor_avatar_url=partner_logo_url("deeplearning-ai", use_s3=use_s3),
