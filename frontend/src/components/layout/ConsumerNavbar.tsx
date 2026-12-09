@@ -3,11 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
-import { LearningService } from "@/gen/learning/v1/learning_pb";
-import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
-import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ThemeToggle } from "@/components/providers/ThemeToggle";
 import { NotificationBell } from "@/components/notification/NotificationBell";
@@ -36,29 +32,7 @@ const AUTHENTICATED_NAV_ITEMS = [
 export function ConsumerNavbar() {
   const { userName, isAuthenticated } = useAuth();
   const pathname = usePathname();
-  const queryClient = useQueryClient();
   const [mobileOpenPath, setMobileOpenPath] = React.useState<string | null>(null);
-
-  const prefetchMyLearningData = () => {
-    if (!isAuthenticated) return;
-    void queryClient.prefetchQuery({
-      queryKey: ["myEnrolledCourses"],
-      queryFn: async () => {
-        const client = getRpcClient(LearningService);
-        const res = await client.listMyEnrolledCourses({});
-        return res.courses || [];
-      },
-    });
-    void queryClient.prefetchQuery({
-      queryKey: ["myCertificates"],
-      queryFn: async () => {
-        const client = getRpcClient(CertificateService);
-        const res = await client.listMyCertificates({});
-        return res.certificates || [];
-      },
-      staleTime: 5 * 60 * 1000,
-    });
-  };
   const mobileMenuOpen = mobileOpenPath === pathname;
   const setMobileMenuOpen = (next: boolean) => setMobileOpenPath(next ? pathname : null);
   const [isScrolled, setIsScrolled] = React.useState(false);
@@ -105,12 +79,7 @@ export function ConsumerNavbar() {
             <NavigationMenu.List className="gap-1 whitespace-nowrap">
               {navItems.map((item) => (
                 <NavigationMenu.Item key={item.href}>
-                  <Link
-                    href={item.href}
-                    onMouseEnter={item.href === "/my-learning" ? prefetchMyLearningData : undefined}
-                    onFocus={item.href === "/my-learning" ? prefetchMyLearningData : undefined}
-                    className={getLinkClasses(item.href)}
-                  >
+                  <Link href={item.href} className={getLinkClasses(item.href)}>
                     {item.label}
                   </Link>
                 </NavigationMenu.Item>

@@ -1,5 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { cacheLife } from "next/cache";
+import { getRpcServerClient } from "@/lib/server_connect_client";
+import { LearningService, type EnrolledCourseSummary } from "@/gen/learning/v1/learning_pb";
+import { CertificateService, type VerifiedCertificate } from "@/gen/certificate/v1/certificate_pb";
 import { MyLearningClient } from "./MyLearningClient";
 
 export const metadata: Metadata = {
@@ -7,6 +12,49 @@ export const metadata: Metadata = {
   description:
     "Theo dõi tiến độ học tập, tiếp tục các khóa đang học và xem lại chứng chỉ đã hoàn thành.",
 };
+
+async function getPrivateMyLearningData(): Promise<{
+  enrolledCourses?: EnrolledCourseSummary[];
+  certificates?: VerifiedCertificate[];
+  fetchedAt?: number;
+}> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const token = (await cookies()).get("access_token")?.value;
+  if (!token) {
+    return {};
+  }
+
+  try {
+    const [learningClient, certClient] = await Promise.all([
+      getRpcServerClient(LearningService),
+      getRpcServerClient(CertificateService),
+    ]);
+    const [coursesRes, certsRes] = await Promise.all([
+      learningClient.listMyEnrolledCourses({}),
+      certClient.listMyCertificates({}),
+    ]);
+    return {
+      enrolledCourses: coursesRes.courses || [],
+      certificates: certsRes.certificates || [],
+      fetchedAt: Date.now(),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function MyLearningWrapper() {
+  const { enrolledCourses, certificates, fetchedAt } = await getPrivateMyLearningData();
+  return (
+    <MyLearningClient
+      initialEnrolledCourses={enrolledCourses}
+      initialCertificates={certificates}
+      initialFetchedAt={fetchedAt}
+    />
+  );
+}
 
 function MyLearningSkeleton() {
   return (
@@ -51,7 +99,7 @@ export default function MyLearningPage() {
 
       {/* 🔵 SUSPENSE BỌC NỘI DUNG VÀ TABS DỘNG */}
       <Suspense fallback={<MyLearningSkeleton />}>
-        <MyLearningClient />
+        <MyLearningWrapper />
       </Suspense>
     </main>
   );

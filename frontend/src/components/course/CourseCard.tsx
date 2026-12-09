@@ -3,12 +3,8 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { User, BookOpen, ArrowRight } from "lucide-react";
-import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
-import { PaymentService } from "@/gen/payment/v1/payment_pb";
-import { getRpcClient } from "@/lib/connect_client";
-import { useAuth } from "@/components/providers/AuthProvider";
+import type { Course } from "@/gen/catalog/v1/catalog_pb";
 
 import { Card } from "@/components/ui/Card";
 import { Progress } from "@/components/ui/Progress";
@@ -25,14 +21,11 @@ export interface CourseCardProps {
 
 export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCardProps) {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { isAuthenticated } = useAuth();
   const intentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prefetchedKeyRef = useRef<string | null>(null);
+  const prefetchedHrefRef = useRef<string | null>(null);
 
   const instructorsText = (course.instructorNames ?? []).join(", ");
   const courseHref = `/courses/${course.id}`;
-  const prefetchKey = `${course.id}:${isAuthenticated ? "auth" : "anon"}`;
 
   useEffect(() => {
     return () => {
@@ -44,34 +37,11 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
   }, [courseHref]);
 
   const scheduleIntentPrefetch = () => {
-    if (prefetchedKeyRef.current === prefetchKey || intentTimerRef.current) return;
+    if (eagerPrefetch || prefetchedHrefRef.current === courseHref || intentTimerRef.current) return;
     intentTimerRef.current = setTimeout(() => {
       intentTimerRef.current = null;
-      prefetchedKeyRef.current = prefetchKey;
-      if (!eagerPrefetch) {
-        router.prefetch(courseHref, { kind: "full" });
-      }
-      void queryClient.prefetchQuery({
-        queryKey: ["courseDetail", course.id],
-        queryFn: async () => {
-          const client = getRpcClient(CatalogService);
-          return client.getCourseDetail({ idOrSlug: course.id });
-        },
-      });
-      if (isAuthenticated) {
-        void queryClient.prefetchQuery({
-          queryKey: ["paymentAccess", course.id],
-          queryFn: async () => {
-            const client = getRpcClient(PaymentService);
-            const res = await client.getUserPaymentAccess({ courseId: course.id });
-            return {
-              hasPaidAccess: res.hasPaidAccess,
-              accessReason: res.accessReason,
-            };
-          },
-          staleTime: 30 * 1000,
-        });
-      }
+      prefetchedHrefRef.current = courseHref;
+      router.prefetch(courseHref, { kind: "full" });
     }, INTENT_PREFETCH_DELAY_MS);
   };
 

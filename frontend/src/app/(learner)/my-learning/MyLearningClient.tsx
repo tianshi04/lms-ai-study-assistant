@@ -21,6 +21,8 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Progress } from "@/components/ui/Progress";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useMyEnrolledCoursesQuery, useMyCertificatesQuery } from "@/lib/query_hooks";
+import type { EnrolledCourseSummary } from "@/gen/learning/v1/learning_pb";
+import type { VerifiedCertificate } from "@/gen/certificate/v1/certificate_pb";
 
 type Tab = "IN_PROGRESS" | "COMPLETED" | "CERTIFICATES";
 
@@ -100,7 +102,17 @@ function TabErrorMessage({ message }: { message: string }) {
   );
 }
 
-export function MyLearningClient() {
+interface MyLearningClientProps {
+  initialEnrolledCourses?: EnrolledCourseSummary[];
+  initialCertificates?: VerifiedCertificate[];
+  initialFetchedAt?: number;
+}
+
+export function MyLearningClient({
+  initialEnrolledCourses,
+  initialCertificates,
+  initialFetchedAt,
+}: MyLearningClientProps) {
   const { isAuthenticated } = useAuth();
   const searchParams = useSearchParams();
 
@@ -116,18 +128,26 @@ export function MyLearningClient() {
     }
   }, [tabParam]);
 
-  // Use TanStack Query hooks for automatic background caching & instant re-hydration
+  // Use TanStack Query hooks hydrated from `"use cache: private"` Session App Shell data
   const {
     data: courses = [],
     isLoading: loadingCourses,
     error: coursesError,
-  } = useMyEnrolledCoursesQuery({ enabled: isAuthenticated });
+  } = useMyEnrolledCoursesQuery({
+    enabled: isAuthenticated,
+    initialData: initialEnrolledCourses,
+    initialDataUpdatedAt: initialEnrolledCourses ? initialFetchedAt : undefined,
+  });
 
   const {
     data: certificates = [],
     isLoading: loadingCertificates,
     error: certsError,
-  } = useMyCertificatesQuery({ enabled: isAuthenticated });
+  } = useMyCertificatesQuery({
+    enabled: isAuthenticated,
+    initialData: initialCertificates,
+    initialDataUpdatedAt: initialCertificates ? initialFetchedAt : undefined,
+  });
 
   const { downloadingCertId, downloadPdf } = useDownloadCertificatePdf();
 

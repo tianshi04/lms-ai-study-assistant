@@ -24,6 +24,12 @@ import { Search, RotateCcw, X } from "lucide-react";
 import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
 
 interface CourseCatalogClientProps {
+  initialFilters?: {
+    searchQuery: string;
+    subject: string;
+    level: string;
+    sortBy: string;
+  };
   initialCourses?: Course[];
   initialNextPageToken?: string;
   initialSubjects?: Category[];
@@ -33,6 +39,7 @@ interface CourseCatalogClientProps {
 }
 
 export function CourseCatalogClient({
+  initialFilters,
   initialCourses,
   initialNextPageToken = "",
   initialSubjects,
@@ -41,14 +48,17 @@ export function CourseCatalogClient({
   serverFetchFailed = false,
 }: CourseCatalogClientProps) {
   const searchParams = useSearchParams();
-  const initialQ = searchParams.get("q") || "";
-  const initialCategory = searchParams.get("category") || searchParams.get("subject") || "";
+  const initialQ = searchParams.get("q") || initialFilters?.searchQuery || "";
+  const initialCategory =
+    searchParams.get("category") || searchParams.get("subject") || initialFilters?.subject || "";
 
   const [searchQuery, setSearchQuery] = useState(initialQ);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQ);
   const [subject, setSubject] = useState<string>(initialCategory);
-  const [level, setLevel] = useState<string>(searchParams.get("level") || "");
-  const [sortBy, setSortBy] = useState(searchParams.get("sort") || "");
+  const [level, setLevel] = useState<string>(
+    searchParams.get("level") || initialFilters?.level || "",
+  );
+  const [sortBy, setSortBy] = useState(searchParams.get("sort") || initialFilters?.sortBy || "");
   const { isAuthenticated } = useAuth();
   const { mutate: recordSearch } = useRecordCourseSearchMutation();
   const lastRecordedKeyRef = useRef<string>("");
@@ -58,9 +68,13 @@ export function CourseCatalogClient({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const hasActiveFilters = Boolean(debouncedSearch || subject || level || sortBy);
+  const matchesServerFilters =
+    debouncedSearch === (initialFilters?.searchQuery ?? "") &&
+    subject === (initialFilters?.subject ?? "") &&
+    level === (initialFilters?.level ?? "") &&
+    sortBy === (initialFilters?.sortBy ?? "");
   const hasServerInitialCatalog = Boolean(
-    !hasActiveFilters && !serverFetchFailed && initialCourses !== undefined,
+    matchesServerFilters && !serverFetchFailed && initialCourses !== undefined,
   );
 
   const initialInfiniteData: InfiniteData<CoursesPageResult, string> | undefined =

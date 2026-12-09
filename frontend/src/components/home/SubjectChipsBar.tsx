@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { cacheLife, cacheTag } from "next/cache";
 import { CatalogService, type Category } from "@/gen/catalog/v1/catalog_pb";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
-import { SubjectChipLink } from "./SubjectChipLink";
 
 async function getPublicSubjects(): Promise<Category[]> {
   "use cache";
@@ -30,7 +30,16 @@ export async function SubjectChipsBar() {
       <span className="text-xs font-medium text-on-surface-variant mr-1">Lĩnh vực hiện có:</span>
       {subjects.map((subject) => {
         const queryValue = subject.slug || subject.name;
-        return <SubjectChipLink key={subject.id} queryValue={queryValue} label={subject.name} />;
+        return (
+          <Link
+            key={subject.id}
+            href={`/courses?subject=${encodeURIComponent(queryValue)}`}
+            prefetch="prefetch"
+            className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/50 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            {subject.name}
+          </Link>
+        );
       })}
     </div>
   );
