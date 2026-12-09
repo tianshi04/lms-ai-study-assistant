@@ -19,11 +19,63 @@ import {
 } from "@/lib/query_hooks";
 import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Search, RotateCcw, X, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
 
 import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
 
-const COLLAPSED_SUBJECT_LIMIT = 6;
+const DEFAULT_TWO_ROW_SUBJECT_LIMIT = 8;
+
+function isCategoryMatch(category: Category, selected: string): boolean {
+  return Boolean(
+    selected &&
+    (selected === category.id || selected === category.slug || selected === category.name),
+  );
+}
+
+function fitsWithinTwoRows(itemWidths: number[], containerWidth: number, gapPx: number): boolean {
+  if (containerWidth <= 0) return true;
+  let rows = 1;
+  let rowWidth = 0;
+  for (const width of itemWidths) {
+    if (rowWidth === 0) {
+      rowWidth = width;
+    } else if (rowWidth + gapPx + width <= containerWidth) {
+      rowWidth += gapPx + width;
+    } else {
+      rows += 1;
+      rowWidth = width;
+      if (rows > 2) return false;
+    }
+  }
+  return true;
+}
+
+function computeTwoRowSubjectCount(
+  containerWidth: number,
+  allChipWidth: number,
+  subjectWidths: number[],
+  toggleWidth: number,
+  gapPx = 8,
+): number {
+  if (subjectWidths.length === 0 || containerWidth <= 0) {
+    return subjectWidths.length;
+  }
+  if (fitsWithinTwoRows([allChipWidth, ...subjectWidths], containerWidth, gapPx)) {
+    return subjectWidths.length;
+  }
+  for (let count = subjectWidths.length - 1; count >= 1; count -= 1) {
+    if (
+      fitsWithinTwoRows(
+        [allChipWidth, ...subjectWidths.slice(0, count), toggleWidth],
+        containerWidth,
+        gapPx,
+      )
+    ) {
+      return count;
+    }
+  }
+  return 1;
+}
 
 interface CourseCatalogClientProps {
   initialCourses?: Course[];
@@ -52,6 +104,9 @@ export function CourseCatalogClient({
   const [level, setLevel] = useState<string>(searchParams.get("level") || "");
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "");
   const [isSubjectsExpanded, setIsSubjectsExpanded] = useState(false);
+  const [twoRowLimit, setTwoRowLimit] = useState(DEFAULT_TWO_ROW_SUBJECT_LIMIT);
+  const subjectContainerRef = useRef<HTMLDivElement>(null);
+  const measureContainerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated } = useAuth();
   const { mutate: recordSearch } = useRecordCourseSearchMutation();
   const lastRecordedKeyRef = useRef<string>("");
@@ -175,30 +230,56 @@ export function CourseCatalogClient({
     isAuthenticated,
     recordSearch,
   ]);
-  const isSubjectMatch = (s: Category) =>
-    Boolean(subject) && (subject === s.id || subject === s.slug || subject === s.name);
+  const orderedCollapsedSubjects = useMemo(() => {
+    if (!subject) return subjects;
+    const idx = subjects.findIndex((s) => isCategoryMatch(s, subject));
+    if (idx < 0 || idx < 5) return subjects;
+    return [subjects[idx], ...subjects.slice(0, idx), ...subjects.slice(idx + 1)];
+  }, [subjects, subject]);
+
+  useEffect(() => {
+    const container = subjectContainerRef.current;
+    const measureEl = measureContainerRef.current;
+    if (!container || !measureEl) return;
+
+    const recalc = () => {
+      const containerWidth = Math.floor(container.getBoundingClientRect().width);
+      if (containerWidth <= 0) return;
+      const allEl = measureEl.querySelector<HTMLElement>("[data-measure='all']");
+      const toggleEl = measureEl.querySelector<HTMLElement>("[data-measure='toggle']");
+      const itemEls = measureEl.querySelectorAll<HTMLElement>("[data-measure='subject']");
+      if (!allEl || !toggleEl || itemEls.length === 0) return;
+
+      const allWidth = Math.ceil(allEl.getBoundingClientRect().width);
+      const toggleWidth = Math.ceil(toggleEl.getBoundingClientRect().width);
+      const itemWidths = Array.from(itemEls).map((el) =>
+        Math.ceil(el.getBoundingClientRect().width),
+      );
+      const nextCount = computeTwoRowSubjectCount(
+        containerWidth - 2,
+        allWidth,
+        itemWidths,
+        toggleWidth,
+      );
+      setTwoRowLimit(nextCount);
+    };
+
+    const observer = new ResizeObserver(recalc);
+    observer.observe(container);
+    observer.observe(measureEl);
+    return () => observer.disconnect();
+  }, [orderedCollapsedSubjects]);
+
+  const effectiveLimit = Math.min(twoRowLimit, orderedCollapsedSubjects.length);
+  const hasOverflowSubjects = effectiveLimit < orderedCollapsedSubjects.length;
+  const hiddenSubjectsCount = Math.max(0, orderedCollapsedSubjects.length - effectiveLimit);
 
   const visibleSubjects = useMemo(() => {
-    if (isSubjectsExpanded || subjects.length <= COLLAPSED_SUBJECT_LIMIT) {
-      return subjects;
+    if (isSubjectsExpanded || !hasOverflowSubjects) {
+      return orderedCollapsedSubjects;
     }
-    const topSubjects = subjects.slice(0, COLLAPSED_SUBJECT_LIMIT);
-    if (
-      !subject ||
-      topSubjects.some((s) => subject === s.id || subject === s.slug || subject === s.name)
-    ) {
-      return topSubjects;
-    }
-    const activeSubject = subjects.find(
-      (s) => subject === s.id || subject === s.slug || subject === s.name,
-    );
-    if (!activeSubject) {
-      return topSubjects;
-    }
-    return [activeSubject, ...subjects.slice(0, COLLAPSED_SUBJECT_LIMIT - 1)];
-  }, [isSubjectsExpanded, subjects, subject]);
-
-  const hiddenSubjectsCount = Math.max(0, subjects.length - COLLAPSED_SUBJECT_LIMIT);
+    return orderedCollapsedSubjects.slice(0, effectiveLimit);
+  }, [isSubjectsExpanded, hasOverflowSubjects, orderedCollapsedSubjects, effectiveLimit]);
 
   const error = queryError ? queryError.message : null;
 
@@ -290,45 +371,82 @@ export function CourseCatalogClient({
 
         {/* Filter Chips Section (MD3 Filter Chips) */}
         <div className="space-y-3">
-          {/* Subject Chips (Show 6 featured + active pinning + expand toggle) */}
+          {/* Subject Chips (Fill 2 full rows + compact ... / ^ toggle) */}
           <div className="flex items-start gap-2">
             <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 pt-1.5 shrink-0 hidden md:inline-block">
               {"Chủ đề"}
             </span>
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              <Chip variant="filter" selected={subject === ""} onClick={() => setSubject("")}>
-                {"Tất cả chủ đề"}
-              </Chip>
-              {visibleSubjects.map((s) => {
-                const isSelected = isSubjectMatch(s);
-                return (
-                  <Chip
-                    key={s.id}
-                    variant="filter"
-                    selected={isSelected}
-                    onClick={() => setSubject(isSelected ? "" : s.id)}
-                  >
-                    {getCategoryTranslation(s.slug, s.name)}
+            <div ref={subjectContainerRef} className="relative flex-1 min-w-0">
+              {/* Hidden measurement row to pack exact 2 rows for any viewport width */}
+              <div
+                ref={measureContainerRef}
+                aria-hidden="true"
+                className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-2 h-0 overflow-hidden -z-10"
+              >
+                <div data-measure="all" className="shrink-0">
+                  <Chip variant="filter" tabIndex={-1} selected={subject === ""}>
+                    {"Tất cả chủ đề"}
                   </Chip>
-                );
-              })}
-              {hiddenSubjectsCount > 0 && (
-                <Chip
-                  variant="assist"
-                  aria-expanded={isSubjectsExpanded}
-                  trailingIcon={
-                    isSubjectsExpanded ? (
+                </div>
+                {orderedCollapsedSubjects.map((s) => (
+                  <div key={s.id} data-measure="subject" className="shrink-0">
+                    <Chip variant="filter" tabIndex={-1} selected={isCategoryMatch(s, subject)}>
+                      {getCategoryTranslation(s.slug, s.name)}
+                    </Chip>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  data-measure="toggle"
+                  tabIndex={-1}
+                  className="h-8 w-9 rounded-lg border border-outline-variant shrink-0 inline-flex items-center justify-center"
+                >
+                  <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Chip variant="filter" selected={subject === ""} onClick={() => setSubject("")}>
+                  {"Tất cả chủ đề"}
+                </Chip>
+                {visibleSubjects.map((s) => {
+                  const isSelected = isCategoryMatch(s, subject);
+                  return (
+                    <Chip
+                      key={s.id}
+                      variant="filter"
+                      selected={isSelected}
+                      onClick={() => setSubject(isSelected ? "" : s.id)}
+                    >
+                      {getCategoryTranslation(s.slug, s.name)}
+                    </Chip>
+                  );
+                })}
+                {hasOverflowSubjects && (
+                  <button
+                    type="button"
+                    aria-expanded={isSubjectsExpanded}
+                    aria-label={
+                      isSubjectsExpanded
+                        ? "Thu gọn chủ đề"
+                        : `Xem thêm ${hiddenSubjectsCount} chủ đề`
+                    }
+                    title={
+                      isSubjectsExpanded
+                        ? "Thu gọn chủ đề"
+                        : `Xem thêm ${hiddenSubjectsCount} chủ đề`
+                    }
+                    onClick={() => setIsSubjectsExpanded((prev) => !prev)}
+                    className="h-8 w-9 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-primary hover:border-primary/40 active:scale-[0.98] transition-all cursor-pointer shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+                  >
+                    {isSubjectsExpanded ? (
                       <ChevronUp className="w-4 h-4" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                    )
-                  }
-                  onClick={() => setIsSubjectsExpanded((prev) => !prev)}
-                  className="border-primary/30 bg-primary-container/35 text-primary hover:bg-primary-container/60 font-semibold"
-                >
-                  {isSubjectsExpanded ? "Thu gọn" : `+${hiddenSubjectsCount} chủ đề khác`}
-                </Chip>
-              )}
+                      <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
