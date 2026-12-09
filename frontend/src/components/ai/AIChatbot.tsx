@@ -25,10 +25,11 @@ import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
+import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
 import {
-  useGeneralInteractionTools,
+  useNavigationTools,
   type NavigationValidationResult,
-} from "@/components/ai/tools/useGeneralInteractionTools";
+} from "@/components/ai/tools/useNavigationTools";
 import { useLmsDomainTools } from "@/components/ai/tools/useLmsDomainTools";
 import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
@@ -319,8 +320,9 @@ function AIChatbotPanel() {
     [canAccessAdmin, canAccessStudio, canAccessOrg],
   );
 
-  // Layer 1: Domain-agnostic General Interaction Tools (askUser, showNavigationCards, navigateTo)
-  useGeneralInteractionTools({
+  // Layer 1: Domain-agnostic Composable Micro-Hooks (askUser, showNavigationCards, navigateTo)
+  useAskUserTool();
+  useNavigationTools({
     onNavigate: handleSafeNavigate,
     validateNavigationPath,
   });
