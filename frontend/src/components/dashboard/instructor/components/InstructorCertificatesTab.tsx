@@ -30,7 +30,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
         <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-[380px] max-h-[410px] overflow-y-auto">
           <Table>
             <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-              <Table.Row className="bg-muted/40 text-[11px]">
+              <Table.Row className="bg-muted/40 text-xs">
                 <Table.Head className="py-2.5">Học viên</Table.Head>
                 <Table.Head className="py-2.5">Khóa học</Table.Head>
                 <Table.Head className="py-2.5">Ngày ghi danh</Table.Head>
@@ -52,9 +52,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
                   <Table.Row key={`${st.certId}-${idx}`} className="text-xs hover:bg-muted/30">
                     <Table.Cell className="py-3.5">
                       <div className="font-bold text-foreground">{st.userName}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">
-                        {st.userEmail}
-                      </div>
+                      <div className="text-xs text-muted-foreground font-mono">{st.userEmail}</div>
                     </Table.Cell>
                     <Table.Cell className="text-muted-foreground py-3.5">
                       {st.courseTitle}
@@ -82,7 +80,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
       <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-[380px] max-h-[410px] overflow-y-auto">
         <Table>
           <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-            <Table.Row className="bg-muted/40 text-[11px]">
+            <Table.Row className="bg-muted/40 text-xs">
               <Table.Head className="py-2.5">Học viên</Table.Head>
               <Table.Head className="py-2.5">Ngày ghi danh</Table.Head>
               <Table.Head className="text-right py-2.5">Trạng thái</Table.Head>
@@ -100,11 +98,9 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
                 <Table.Row key={`${st.userId}-${idx}`} className="text-xs hover:bg-muted/30">
                   <Table.Cell className="py-3.5">
                     <div className="font-bold text-foreground">{st.userName}</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">
-                      {st.userEmail}
-                    </div>
+                    <div className="text-xs text-muted-foreground font-mono">{st.userEmail}</div>
                   </Table.Cell>
-                  <Table.Cell className="font-mono text-[11px] text-muted-foreground py-3.5">
+                  <Table.Cell className="font-mono text-xs text-muted-foreground py-3.5">
                     {st.enrolledAt ? new Date(st.enrolledAt).toLocaleDateString("vi-VN") : "—"}
                   </Table.Cell>
                   <Table.Cell className="text-right font-mono font-bold text-success py-3.5">

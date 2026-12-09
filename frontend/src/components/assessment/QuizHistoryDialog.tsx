@@ -205,7 +205,7 @@ export function QuizHistoryDialog({
                     {/* Quota & Best Score Overview */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
-                        <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1.5">
+                        <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <Award className="w-3.5 h-3.5 text-primary" /> Điểm cao nhất
                         </span>
                         <p className="text-lg font-black text-foreground">
@@ -213,7 +213,7 @@ export function QuizHistoryDialog({
                         </p>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
-                        <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1.5">
+                        <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <Target className="w-3.5 h-3.5 text-primary" /> Ngưỡng đạt
                         </span>
                         <p className="text-lg font-black text-foreground">
@@ -221,7 +221,7 @@ export function QuizHistoryDialog({
                         </p>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
-                        <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1.5">
+                        <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <History className="w-3.5 h-3.5 text-primary" /> Đã làm
                         </span>
                         <p className="text-lg font-black text-foreground">
@@ -229,7 +229,7 @@ export function QuizHistoryDialog({
                         </p>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
-                        <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1.5">
+                        <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <RotateCcw className="w-3.5 h-3.5 text-primary" /> Lượt còn lại
                         </span>
                         <p className="text-lg font-black text-foreground">
@@ -271,7 +271,7 @@ export function QuizHistoryDialog({
                                       style={{ width: `${Math.min(100, tm.masteryPercent)}%` }}
                                     />
                                   </div>
-                                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                  <p className="text-xs text-muted-foreground leading-relaxed">
                                     {tm.recommendation}
                                   </p>
                                 </div>
@@ -309,7 +309,7 @@ export function QuizHistoryDialog({
                                     Lần {att.attemptNumber}: {att.scorePercent}%
                                   </span>
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                    className={`px-2 py-0.5 rounded-full text-xs font-black uppercase ${
                                       att.passed
                                         ? "bg-success/20 text-success"
                                         : "bg-warning/20 text-warning-text"
@@ -387,7 +387,7 @@ export function QuizHistoryDialog({
                             Kết quả: {detailData.scorePercent}%
                           </span>
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase ${
                               detailData.passed
                                 ? "bg-success/20 text-success"
                                 : "bg-warning/20 text-warning-text"
@@ -462,7 +462,7 @@ export function QuizHistoryDialog({
                                     style={{ width: `${Math.min(100, tm.masteryPercent)}%` }}
                                   />
                                 </div>
-                                <p className="text-[10px] text-muted-foreground truncate">
+                                <p className="text-xs text-muted-foreground truncate">
                                   {tm.recommendation}
                                 </p>
                               </div>
@@ -499,7 +499,7 @@ export function QuizHistoryDialog({
 
                       {uniqueTopics.length > 1 && (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] text-muted-foreground font-semibold">
+                          <span className="text-xs text-muted-foreground font-semibold">
                             Chủ đề:
                           </span>
                           <Chip
@@ -578,7 +578,7 @@ export function QuizHistoryDialog({
                               </div>
 
                               {ans.topic && (
-                                <span className="text-[11px] font-medium text-muted-foreground bg-surface-container-high/60 px-2 py-0.5 rounded-md border border-outline-variant/40">
+                                <span className="text-xs font-medium text-muted-foreground bg-surface-container-high/60 px-2 py-0.5 rounded-md border border-outline-variant/40">
                                   {ans.topic}
                                 </span>
                               )}
@@ -630,14 +630,14 @@ export function QuizHistoryDialog({
                                     </div>
                                     <span className="flex-1 leading-relaxed">{optText}</span>
                                     {isUserSelected && (
-                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-current/15 shrink-0">
+                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-current/15 shrink-0">
                                         Lựa chọn của bạn
                                       </span>
                                     )}
                                     {!isUserSelected &&
                                       isCorrectAnswer &&
                                       !detailData.isAnswerMasked && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-success/20 text-success shrink-0">
+                                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-success/20 text-success shrink-0">
                                           Đáp án đúng
                                         </span>
                                       )}
@@ -649,7 +649,7 @@ export function QuizHistoryDialog({
                             {/* Explanation Callout */}
                             {!detailData.isAnswerMasked && ans.explanation && (
                               <div className="p-3.5 rounded-xl bg-surface-container-high/50 border border-outline-variant/50 space-y-1 text-xs">
-                                <span className="font-bold text-primary flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                                <span className="font-bold text-primary flex items-center gap-1.5 text-xs uppercase tracking-wider">
                                   <Lightbulb className="w-3.5 h-3.5" /> Lời giải thích:
                                 </span>
                                 <p className="text-muted-foreground leading-relaxed pl-5 whitespace-pre-line">

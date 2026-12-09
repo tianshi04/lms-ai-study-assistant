@@ -78,7 +78,7 @@ export function AskUserCard({
         shape="xl"
         className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
       >
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
           <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Đang chuẩn bị các lựa chọn…</span>
         </div>
@@ -191,7 +191,7 @@ export function AskUserCard({
             {args?.title || "Vui lòng chọn tùy chọn phù hợp"}
           </p>
           {args?.description && (
-            <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
               {args.description}
             </p>
           )}
@@ -203,7 +203,7 @@ export function AskUserCard({
         const isMulti = Boolean(group.multiSelect);
         return (
           <div key={group.id} className="space-y-1.5">
-            <p className="text-[11px] font-semibold text-on-surface-variant">{group.label}</p>
+            <p className="text-xs font-semibold text-on-surface-variant">{group.label}</p>
             <div className="flex flex-wrap gap-1.5">
               {group.options.map((option) => (
                 <Chip
@@ -213,7 +213,7 @@ export function AskUserCard({
                   selected={picked.includes(option)}
                   disabled={isSubmitting}
                   onClick={() => toggleOption(group.id, option, isMulti)}
-                  className="h-7 px-2.5 text-[11px]"
+                  className="h-7 px-2.5 text-xs"
                 >
                   {option}
                 </Chip>
@@ -232,7 +232,7 @@ export function AskUserCard({
             disabled={isSubmitting}
             onClick={handleSkip}
             leadingIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
           >
             Bỏ qua
           </Button>
@@ -243,7 +243,7 @@ export function AskUserCard({
           size="xs"
           disabled={!canConfirm || isSubmitting}
           onClick={handleConfirm}
-          className="h-7 px-3 text-[11px]"
+          className="h-7 px-3 text-xs"
         >
           {args?.confirmLabel || "Xác nhận"}
         </Button>

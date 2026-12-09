@@ -458,7 +458,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
                     {switchedLessonTitle && (
                       <div className="my-2 flex flex-col items-center gap-1">
                         <Divider variant="middle-inset" />
-                        <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                        <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
                           Đã chuyển sang bài: {switchedLessonTitle}
                         </span>
                       </div>
@@ -471,7 +471,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
               {dividerByIndex.has(displayMessages.length) && (
                 <div className="my-2 flex flex-col items-center gap-1">
                   <Divider variant="middle-inset" />
-                  <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                  <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
                     Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
                   </span>
                 </div>
@@ -507,7 +507,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
                       size="xs"
                       onClick={handleRetry}
                       leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                      className="shrink-0 h-7 px-2.5 text-[11px]"
+                      className="shrink-0 h-7 px-2.5 text-xs"
                     >
                       Thử lại
                     </Button>

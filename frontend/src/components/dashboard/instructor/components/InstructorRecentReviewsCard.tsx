@@ -46,7 +46,7 @@ export function InstructorRecentReviewsCard({
           >
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
             <span>{calculatedAvg.toFixed(1)}</span>
-            <span className="text-[10px] text-muted-foreground font-sans font-normal">
+            <span className="text-xs text-muted-foreground font-sans font-normal">
               ({reviews.length})
             </span>
           </div>
@@ -57,7 +57,7 @@ export function InstructorRecentReviewsCard({
           {reviews.length === 0 ? (
             <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 text-center space-y-1">
               <p className="text-xs font-medium text-foreground">Chưa có đánh giá mới</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Đánh giá từ học viên sau khi hoàn thành khóa học sẽ hiển thị tại đây.
               </p>
             </div>
@@ -73,29 +73,29 @@ export function InstructorRecentReviewsCard({
                       name={rev.userName}
                       src={rev.avatarUrl}
                       size="sm"
-                      className="w-6 h-6 text-[10px]"
+                      className="w-6 h-6 text-xs"
                     />
                     <div className="min-w-0">
                       <h4 className="text-xs font-bold text-foreground leading-tight truncate">
                         {rev.userName}
                       </h4>
-                      <span className="text-[10px] text-muted-foreground block truncate">
+                      <span className="text-xs text-muted-foreground block truncate">
                         {rev.courseTitle}
                       </span>
                     </div>
                   </div>
 
-                  <span className="text-[11px] font-mono tabular-nums font-bold text-foreground flex items-center gap-0.5 shrink-0">
+                  <span className="text-xs font-mono tabular-nums font-bold text-foreground flex items-center gap-0.5 shrink-0">
                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {rev.rating.toFixed(1)}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground italic leading-relaxed line-clamp-2">
+                <p className="text-xs text-muted-foreground italic leading-relaxed line-clamp-2">
                   &ldquo;{rev.comment}&rdquo;
                 </p>
 
-                <div className="pt-0.5 text-[10px] text-muted-foreground font-medium">
+                <div className="pt-0.5 text-xs text-muted-foreground font-medium">
                   <span>{rev.timeAgo}</span>
                 </div>
               </div>

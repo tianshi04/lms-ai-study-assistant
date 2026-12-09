@@ -251,7 +251,7 @@ function ForgotPasswordContent() {
 
                   <div className="relative flex items-center py-1">
                     <div className="flex-grow border-t border-border" />
-                    <span className="shrink mx-3 text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+                    <span className="shrink mx-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
                       Hoặc
                     </span>
                     <div className="flex-grow border-t border-border" />
@@ -272,7 +272,7 @@ function ForgotPasswordContent() {
                         <Mail aria-hidden="true" className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-muted-foreground">
+                        <p className="text-xs font-medium text-muted-foreground">
                           Mã khôi phục gửi tới
                         </p>
                         <p className="text-sm font-semibold text-foreground truncate">{otpEmail}</p>

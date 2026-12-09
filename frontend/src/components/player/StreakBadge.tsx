@@ -134,7 +134,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
             </span>
           </div>
           <LinearProgress value={progressPercent} className="h-1.5" />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {isTodayGoalMet
               ? "Tuyệt vời! Bạn đã hoàn thành mục tiêu học tập hôm nay 🎉"
               : `Còn ${formatDuration(DAILY_GOAL_SECONDS - todaySeconds)} nữa để giữ chuỗi ngày học!`}
@@ -144,7 +144,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
         {/* 7 ngày gần nhất (Mini activity bar) */}
         {recentDays.length > 0 && (
           <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               7 ngày qua
             </span>
             <div className="grid grid-cols-7 gap-1.5 pt-1">
@@ -170,7 +170,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
                         <div className="w-1.5 h-1.5 rounded-full bg-border" />
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground font-medium">
+                    <span className="text-xs text-muted-foreground font-medium">
                       {getDayLabel(day.date)}
                     </span>
                   </div>

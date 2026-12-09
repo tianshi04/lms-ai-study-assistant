@@ -45,7 +45,7 @@ export function LearnSidebarRail({
             <AlignLeft className="w-4 h-4" aria-hidden="true" />
           </div>
           <span
-            className={`text-[11px] lg:text-xs tracking-tight leading-none transition-colors ${
+            className={`text-xs lg:text-xs tracking-tight leading-none transition-colors ${
               isPanelOpen && activeTab === "transcript"
                 ? "text-primary font-bold"
                 : "text-on-surface-variant group-hover:text-on-surface"
@@ -77,7 +77,7 @@ export function LearnSidebarRail({
                 <FileText className="w-4 h-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+                className={`text-xs lg:text-xs tracking-tight leading-none transition-colors ${
                   isPanelOpen && activeTab === "notes"
                     ? "text-primary font-bold"
                     : "text-on-surface-variant group-hover:text-on-surface"
@@ -107,7 +107,7 @@ export function LearnSidebarRail({
                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+                className={`text-xs lg:text-xs tracking-tight leading-none transition-colors ${
                   isPanelOpen && activeTab === "forum"
                     ? "text-primary font-bold"
                     : "text-on-surface-variant group-hover:text-on-surface"
@@ -136,7 +136,7 @@ export function LearnSidebarRail({
               <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
             <span
-              className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+              className={`text-xs lg:text-xs tracking-tight leading-none transition-colors ${
                 isPanelOpen && activeTab === "deadlines"
                   ? "text-primary font-bold"
                   : "text-on-surface-variant group-hover:text-on-surface"

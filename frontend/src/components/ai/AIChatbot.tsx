@@ -449,7 +449,7 @@ function AIChatbotPanel() {
                         size="xs"
                         onClick={handleRetry}
                         leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                        className="shrink-0 h-7 px-2.5 text-[11px]"
+                        className="shrink-0 h-7 px-2.5 text-xs"
                       >
                         Thử lại
                       </Button>
@@ -481,7 +481,7 @@ function AIChatbotPanel() {
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(prompt)}
-                      className="h-7 px-2.5 text-[11px]"
+                      className="h-7 px-2.5 text-xs"
                     >
                       {prompt}
                     </Chip>

@@ -459,7 +459,7 @@ export function PeerAssignmentWorkspace({
               {!hasSubmitted ? (
                 <Lock aria-hidden="true" className="w-3 h-3 text-muted-foreground" />
               ) : (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary/15 text-primary font-bold">
+                <span className="px-1.5 py-0.2 rounded-full text-xs bg-primary/15 text-primary font-bold">
                   {completedReviews}/{targetReviews}
                 </span>
               )}
@@ -557,7 +557,7 @@ export function PeerAssignmentWorkspace({
                             <div>
                               <span className="text-foreground">{fb.feedbackLabel}</span>
                               {fb.submittedAt && (
-                                <span className="block text-[10px] font-normal text-muted-foreground mt-0.5">
+                                <span className="block text-xs font-normal text-muted-foreground mt-0.5">
                                   {new Date(fb.submittedAt).toLocaleDateString("vi-VN", {
                                     hour: "2-digit",
                                     minute: "2-digit",
@@ -579,14 +579,14 @@ export function PeerAssignmentWorkspace({
                                   key={c.criteriaId}
                                   className="space-y-1 p-2 rounded-lg bg-surface-container-lowest/60 border border-border/50"
                                 >
-                                  <div className="flex items-center justify-between text-[11px]">
+                                  <div className="flex items-center justify-between text-xs">
                                     <span className="text-foreground font-medium">{c.title}</span>
-                                    <span className="font-mono font-bold text-primary px-1.5 py-0.2 rounded bg-primary/10 border border-primary/20 text-[10px] shrink-0">
+                                    <span className="font-mono font-bold text-primary px-1.5 py-0.2 rounded bg-primary/10 border border-primary/20 text-xs shrink-0">
                                       {c.scoreGiven} / {c.maxScore}
                                     </span>
                                   </div>
                                   {c.feedback && (
-                                    <p className="text-[11px] italic text-muted-foreground leading-relaxed pl-2 border-l-2 border-primary/40 mt-0.5">
+                                    <p className="text-xs italic text-muted-foreground leading-relaxed pl-2 border-l-2 border-primary/40 mt-0.5">
                                       &ldquo;{c.feedback}&rdquo;
                                     </p>
                                   )}
@@ -673,9 +673,7 @@ export function PeerAssignmentWorkspace({
                       <span className="text-primary font-mono">{r.maxScore}đ</span>
                     </div>
                     {r.description && (
-                      <p className="text-[11px] text-muted-foreground leading-snug">
-                        {r.description}
-                      </p>
+                      <p className="text-xs text-muted-foreground leading-snug">{r.description}</p>
                     )}
                   </div>
                 ))}
@@ -829,7 +827,7 @@ export function PeerAssignmentWorkspace({
 
                   {peer.textContent && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                      <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Nội dung bài tự luận / Tóm tắt giải pháp:</span>
                       </div>
@@ -857,7 +855,7 @@ export function PeerAssignmentWorkspace({
                         </div>
 
                         {crit.description && (
-                          <p className="text-[11px] text-muted-foreground italic leading-relaxed">
+                          <p className="text-xs text-muted-foreground italic leading-relaxed">
                             {crit.description}
                           </p>
                         )}

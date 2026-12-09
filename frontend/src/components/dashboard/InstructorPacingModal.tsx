@@ -240,7 +240,7 @@ export function InstructorPacingModal({
                   : "bg-surface-container-low border-outline-variant/60 hover:border-primary/50 hover:bg-surface-container-low"
               }`}
             >
-              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Tất cả học viên
               </div>
               <div className="text-lg font-black text-foreground font-mono tabular-nums mt-0.5">
@@ -249,9 +249,7 @@ export function InstructorPacingModal({
                   học viên
                 </span>
               </div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">
-                Toàn bộ các khóa phụ trách
-              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">Toàn bộ các khóa phụ trách</div>
             </Button>
 
             {/* Vượt tiến độ */}
@@ -268,14 +266,14 @@ export function InstructorPacingModal({
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                  className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                     counts.ahead > 0 ? "text-success" : "text-muted-foreground"
                   }`}
                 >
                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
                 </span>
                 <span
-                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                  className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                     counts.ahead > 0
                       ? "bg-success/15 text-success"
                       : "bg-muted text-muted-foreground"
@@ -290,7 +288,7 @@ export function InstructorPacingModal({
                   học viên
                 </span>
               </div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">Học nhanh hơn hạn</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Học nhanh hơn hạn</div>
             </Button>
 
             {/* Đúng tiến độ */}
@@ -307,14 +305,14 @@ export function InstructorPacingModal({
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                  className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                     counts.onTrack > 0 ? "text-primary" : "text-muted-foreground"
                   }`}
                 >
                   <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
                 </span>
                 <span
-                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                  className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                     counts.onTrack > 0
                       ? "bg-primary/15 text-primary"
                       : "bg-muted text-muted-foreground"
@@ -329,7 +327,7 @@ export function InstructorPacingModal({
                   học viên
                 </span>
               </div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">Bám sát lịch tuần</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Bám sát lịch tuần</div>
             </Button>
 
             {/* Chậm tiến độ */}
@@ -348,7 +346,7 @@ export function InstructorPacingModal({
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                  className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                     counts.behind > 0 ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
@@ -361,7 +359,7 @@ export function InstructorPacingModal({
                   Cần hỗ trợ
                 </span>
                 <span
-                  className={`text-[9px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+                  className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                     counts.behind > 0
                       ? "bg-warning/15 text-foreground border border-warning/30"
                       : "bg-muted text-muted-foreground"
@@ -376,7 +374,7 @@ export function InstructorPacingModal({
                   học viên
                 </span>
               </div>
-              <div className="text-[10px] text-muted-foreground font-medium mt-0.5">
+              <div className="text-xs text-muted-foreground font-medium mt-0.5">
                 {counts.behind > 0 ? "Cần theo dõi & hỗ trợ" : "Chưa ghi nhận"}
               </div>
             </Button>
@@ -450,7 +448,7 @@ export function InstructorPacingModal({
           >
             <Table className="min-w-[650px] w-full">
               <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-                <Table.Row className="text-[11px] text-muted-foreground border-b border-outline-variant/60">
+                <Table.Row className="text-xs text-muted-foreground border-b border-outline-variant/60">
                   <Table.Head>Học viên & Môn học</Table.Head>
                   <Table.Head>Tiến độ & Bài học</Table.Head>
                   <Table.Head>Phân loại nhịp độ</Table.Head>
@@ -480,10 +478,8 @@ export function InstructorPacingModal({
                         {/* Cột 1: Thông tin học viên */}
                         <Table.Cell>
                           <div className="font-bold text-foreground">{st.name}</div>
-                          <div className="text-[11px] text-muted-foreground font-mono">
-                            {st.email}
-                          </div>
-                          <div className="text-[10px] text-primary font-medium flex items-center gap-1 mt-0.5">
+                          <div className="text-xs text-muted-foreground font-mono">{st.email}</div>
+                          <div className="text-xs text-primary font-medium flex items-center gap-1 mt-0.5">
                             <BookOpen className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                             <span>{st.courseTitle}</span>
                           </div>
@@ -492,11 +488,11 @@ export function InstructorPacingModal({
                         {/* Cột 2: Tiến độ & Bài học hiện tại */}
                         <Table.Cell>
                           <div className="space-y-1 max-w-[170px]">
-                            <div className="flex items-center justify-between text-[11px] font-mono">
+                            <div className="flex items-center justify-between text-xs font-mono">
                               <span className="font-bold text-foreground">
                                 {st.progressPercent}%
                               </span>
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 Tuần {st.currentWeekNumber}
                               </span>
                             </div>
@@ -512,7 +508,7 @@ export function InstructorPacingModal({
                                 }`}
                               />
                             </div>
-                            <div className="text-[10px] text-muted-foreground truncate leading-tight mt-0.5">
+                            <div className="text-xs text-muted-foreground truncate leading-tight mt-0.5">
                               {st.currentLesson}
                             </div>
                           </div>
@@ -521,15 +517,15 @@ export function InstructorPacingModal({
                         {/* Cột 3: Phân loại nhịp độ */}
                         <Table.Cell>
                           {st.pace === "AHEAD" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success border border-success/30">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
                               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
                             </span>
                           ) : st.pace === "ON_TRACK" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/25">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/25">
                               <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-foreground border border-warning/35">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-foreground border border-warning/35">
                               <AlertTriangle
                                 className="w-3 h-3 text-warning-text"
                                 aria-hidden="true"
@@ -537,7 +533,7 @@ export function InstructorPacingModal({
                               Cần hỗ trợ
                             </span>
                           )}
-                          <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug max-w-[190px]">
+                          <div className="text-xs text-muted-foreground mt-0.5 leading-snug max-w-[190px]">
                             {st.paceDescription}
                           </div>
                         </Table.Cell>
@@ -546,24 +542,24 @@ export function InstructorPacingModal({
                         <Table.Cell>
                           {st.progressPercent >= 100 ? (
                             <div className="space-y-0.5">
-                              <span className="text-[11px] font-mono text-success font-semibold flex items-center gap-1">
+                              <span className="text-xs font-mono text-success font-semibold flex items-center gap-1">
                                 <CheckCircle2
                                   className="w-3 h-3 text-success shrink-0"
                                   aria-hidden="true"
                                 />
                                 Đã tốt nghiệp
                               </span>
-                              <span className="text-[10px] text-muted-foreground block">
+                              <span className="text-xs text-muted-foreground block">
                                 Hoàn tất chương trình
                               </span>
                             </div>
                           ) : (
                             <div className="space-y-0.5">
-                              <span className="text-[11px] font-mono tabular-nums block text-foreground font-medium">
+                              <span className="text-xs font-mono tabular-nums block text-foreground font-medium">
                                 {st.lastActive}
                               </span>
                               {st.pace === "BEHIND" && st.daysInactive >= 7 ? (
-                                <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1 font-medium">
+                                <span className="text-xs text-muted-foreground inline-flex items-center gap-1 font-medium">
                                   <span
                                     className="w-1.5 h-1.5 rounded-full bg-warning shrink-0"
                                     aria-hidden="true"
@@ -571,7 +567,7 @@ export function InstructorPacingModal({
                                   Không học &gt; {st.daysInactive} ngày
                                 </span>
                               ) : st.pace === "AHEAD" && st.daysInactive >= 7 ? (
-                                <span className="text-[10px] text-muted-foreground block font-medium">
+                                <span className="text-xs text-muted-foreground block font-medium">
                                   Tạm nghỉ {st.daysInactive} ngày
                                 </span>
                               ) : null}

@@ -67,7 +67,7 @@ function KpiCard({
             </p>
             {onToggleTrend && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shrink-0 transition-colors ${
                   isSelected
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted/80 text-muted-foreground"

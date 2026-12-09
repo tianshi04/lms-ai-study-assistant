@@ -351,11 +351,11 @@ export function MarkdownDocumentEditor({
 
         {(effectiveViewMode === "split" || effectiveViewMode === "edit") && (
           <div className="flex flex-col gap-1.5 min-h-0 h-full">
-            <div className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
+            <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Edit3 className="w-3.5 h-3.5" aria-hidden="true" /> Soạn thảo Markdown
               </span>
-              <span className="font-normal normal-case text-[11px]">
+              <span className="font-normal normal-case text-xs">
                 Kéo thả .docx / .pdf vào đây • Hỗ trợ GFM, Bảng &amp; KaTeX
               </span>
             </div>
@@ -372,7 +372,7 @@ export function MarkdownDocumentEditor({
 
         {(effectiveViewMode === "split" || effectiveViewMode === "preview") && (
           <div className="flex flex-col gap-1.5 min-h-0 h-full">
-            <div className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1.5">
               <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Xem trước kết xuất
             </div>
             <div className="flex-1 min-h-0 p-5 rounded-xl border border-border bg-card text-sm overflow-y-auto prose prose-sm dark:prose-invert max-w-none">

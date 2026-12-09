@@ -46,7 +46,7 @@ export function InstructorKpiRibbon({
           <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground font-mono tabular-nums leading-none">
             {loading ? "…" : totalStudents}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2 truncate">
+          <p className="text-xs text-muted-foreground mt-2 truncate">
             {loading
               ? "Đang tải dữ liệu…"
               : paidStudentsCount !== undefined
@@ -72,7 +72,7 @@ export function InstructorKpiRibbon({
           <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground font-mono tabular-nums leading-none">
             {loading ? "…" : `${Math.round(avgCompletionRate)}%`}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2 truncate">
+          <p className="text-xs text-muted-foreground mt-2 truncate">
             {loading
               ? "Đang tải dữ liệu…"
               : paidLearningHours !== undefined && auditLearningHours !== undefined
@@ -108,7 +108,7 @@ export function InstructorKpiRibbon({
               </>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2 truncate">
+          <p className="text-xs text-muted-foreground mt-2 truncate">
             {loading ? "Đang tải dữ liệu…" : `${reviewCount} đánh giá từ học viên`}
           </p>
         </div>
@@ -126,7 +126,7 @@ export function InstructorKpiRibbon({
           <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground font-mono tabular-nums leading-none">
             {loading ? "…" : totalCertificates}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2 truncate">
+          <p className="text-xs text-muted-foreground mt-2 truncate">
             {viewMode === "all" ? "Chứng chỉ số đã xác thực" : "Học viên đã tốt nghiệp"}
           </p>
         </div>

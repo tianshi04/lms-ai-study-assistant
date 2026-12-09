@@ -220,7 +220,7 @@ export function AutoGradedLabRunner({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
                 <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
                 SANDBOX LAB
               </span>
@@ -347,7 +347,7 @@ export function AutoGradedLabRunner({
         {/* ─── Right Column: Test Cases or Results ─── */}
         <div className="lg:col-span-5 flex flex-col bg-transparent h-full min-h-0 pl-0 lg:pl-2">
           {/* Panel Header */}
-          <div className="flex items-center justify-between px-2 py-2 text-[11px] text-muted-foreground font-mono bg-transparent select-none shrink-0">
+          <div className="flex items-center justify-between px-2 py-2 text-xs text-muted-foreground font-mono bg-transparent select-none shrink-0">
             {showResults && labResult ? (
               <>
                 <span className="flex items-center gap-1.5 font-bold text-foreground">
@@ -359,7 +359,7 @@ export function AutoGradedLabRunner({
                   variant="text"
                   size="xs"
                   onClick={() => setShowResults(false)}
-                  className="text-[11px] text-primary hover:underline font-semibold flex items-center gap-1"
+                  className="text-xs text-primary hover:underline font-semibold flex items-center gap-1"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Xem test cases</span>
@@ -374,7 +374,7 @@ export function AutoGradedLabRunner({
                   />
                   <span>Test Cases</span>
                 </span>
-                <span className="text-[11px] text-muted-foreground/70 flex items-center gap-2">
+                <span className="text-xs text-muted-foreground/70 flex items-center gap-2">
                   {visibleCases.length > 0 && (
                     <span className="flex items-center gap-1">
                       <Eye className="w-3 h-3" aria-hidden="true" />
@@ -422,7 +422,7 @@ export function AutoGradedLabRunner({
                     <span className="text-2xl font-extrabold tabular-nums">
                       {labResult.scorePercent}%
                     </span>
-                    <p className="text-[11px] text-muted-foreground font-medium">
+                    <p className="text-xs text-muted-foreground font-medium">
                       {labResult.passedTestCases}/{labResult.totalTestCases} bài kiểm thử đạt
                     </p>
                   </div>
@@ -435,7 +435,7 @@ export function AutoGradedLabRunner({
                     return (
                       <span
                         key={i}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                           t.passed
                             ? "bg-success/10 text-success border-success/30"
                             : "bg-destructive/10 text-destructive border-destructive/30"
@@ -451,10 +451,10 @@ export function AutoGradedLabRunner({
 
                 {/* Logs */}
                 <div>
-                  <h5 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                     Nhật ký thực thi (Execution Logs)
                   </h5>
-                  <pre className="p-3 rounded-xl bg-surface-container-lowest text-[11px] font-mono text-foreground border border-border whitespace-pre-wrap max-h-[180px] overflow-y-auto leading-relaxed">
+                  <pre className="p-3 rounded-xl bg-surface-container-lowest text-xs font-mono text-foreground border border-border whitespace-pre-wrap max-h-[180px] overflow-y-auto leading-relaxed">
                     {labResult.testLogs
                       .split("\n")
                       .map((line) => {
@@ -497,7 +497,7 @@ export function AutoGradedLabRunner({
                       className="rounded-xl border border-border/40 bg-surface-container-low/20 p-2.5 space-y-1.5 transition-colors"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                           {tc.is_hidden ? (
                             <>
                               <Lock className="w-3 h-3 text-muted-foreground/60" />
@@ -511,37 +511,37 @@ export function AutoGradedLabRunner({
                           )}
                         </span>
                         {tc.is_hidden ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] text-muted-foreground/70 bg-surface-container-high/30">
+                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-surface-container-high/30">
                             Ẩn
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] text-muted-foreground/70 bg-surface-container-high/30">
+                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-surface-container-high/30">
                             Công khai
                           </span>
                         )}
                       </div>
 
                       {tc.is_hidden ? (
-                        <p className="text-[11px] text-muted-foreground/60 italic pl-3">
+                        <p className="text-xs text-muted-foreground/60 italic pl-3">
                           Bài kiểm tra ẩn — kết quả chỉ hiện sau khi nộp bài.
                         </p>
                       ) : (
                         <div className="space-y-1 pl-3">
                           {tc.input && (
-                            <div className="flex gap-2 text-[11px]">
+                            <div className="flex gap-2 text-xs">
                               <span className="text-muted-foreground/70 font-mono min-w-[55px]">
                                 Input:
                               </span>
-                              <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-[11px]">
+                              <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">
                                 {tc.input}
                               </code>
                             </div>
                           )}
-                          <div className="flex gap-2 text-[11px]">
+                          <div className="flex gap-2 text-xs">
                             <span className="text-muted-foreground/70 font-mono min-w-[55px]">
                               Expected:
                             </span>
-                            <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-[11px]">
+                            <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">
                               {tc.expected_output || tc.expected || "—"}
                             </code>
                           </div>

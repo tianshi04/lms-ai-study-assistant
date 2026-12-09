@@ -276,7 +276,7 @@ function InstructorSplineChartComponent({
                 x={padding.left - 8}
                 y={yPos + 3.5}
                 textAnchor="end"
-                className="fill-muted-foreground text-[10px] font-mono select-none"
+                className="fill-muted-foreground text-xs font-mono select-none"
               >
                 {tickVal}
               </text>
@@ -432,7 +432,7 @@ function InstructorSplineChartComponent({
                     x={pt.x}
                     y={padding.top + innerHeight + 16}
                     textAnchor="middle"
-                    className={`text-[10px] font-sans transition-colors ${
+                    className={`text-xs font-sans transition-colors ${
                       isFuture
                         ? "fill-muted-foreground/60 italic font-normal"
                         : isSelected || isHovered
@@ -448,7 +448,7 @@ function InstructorSplineChartComponent({
                       x={pt.x}
                       y={padding.top + innerHeight + 28}
                       textAnchor="middle"
-                      className={`text-[9px] font-mono ${
+                      className={`text-xs font-mono ${
                         isFuture ? "fill-muted-foreground/40" : "fill-muted-foreground"
                       }`}
                     >
@@ -478,7 +478,7 @@ function InstructorSplineChartComponent({
                 `${activePoint.data.day} (${activePoint.data.date})`}
             </span>
             {activePoint.data.isFuture ? (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-muted text-muted-foreground">
+              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-muted text-muted-foreground">
                 Chưa diễn ra
               </span>
             ) : (
@@ -489,11 +489,11 @@ function InstructorSplineChartComponent({
           </div>
 
           {activePoint.data.isFuture ? (
-            <div className="text-[11px] text-muted-foreground italic py-1">
+            <div className="text-xs text-muted-foreground italic py-1">
               Chưa tới ngày, chưa có dữ liệu học tập.
             </div>
           ) : (
-            <div className="space-y-1.5 text-[11px] font-sans">
+            <div className="space-y-1.5 text-xs font-sans">
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
                   <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
@@ -510,7 +510,7 @@ function InstructorSplineChartComponent({
                   {activePoint.data.completed} bài
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/30 text-[10px]">
+              <div className="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/30 text-xs">
                 <span className="text-muted-foreground">Hiệu suất hoàn thành:</span>
                 <span className="font-mono font-bold text-foreground">
                   {activePoint.data.count > 0
@@ -523,7 +523,7 @@ function InstructorSplineChartComponent({
           )}
 
           {!activePoint.data.isFuture && (
-            <div className="mt-1.5 pt-1 border-t border-outline-variant/30 text-[9px] text-muted-foreground italic flex items-center justify-between">
+            <div className="mt-1.5 pt-1 border-t border-outline-variant/30 text-xs text-muted-foreground italic flex items-center justify-between">
               <span>Nhấp để lọc học viên</span>
               <span className="text-primary font-mono font-bold">↵</span>
             </div>

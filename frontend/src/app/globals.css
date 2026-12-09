@@ -162,9 +162,6 @@
   --animate-slide-in-right: slideInRight var(--duration-m3-medium-2) var(--ease-m3-decelerate)
     forwards;
   --animate-scale-up: scaleUp var(--duration-m3-short-4) var(--ease-m3-decelerate) forwards;
-  --animate-collapse-down: collapseDown var(--duration-m3-medium-2) var(--ease-m3-emphasized)
-    forwards;
-  --animate-collapse-up: collapseUp var(--duration-m3-short-4) var(--ease-m3-accelerate) forwards;
 }
 
 /* Stacking & Layer Tokens (Tailwind CSS v4 Recommended Official Syntax) */
@@ -604,28 +601,6 @@ input::-ms-clear {
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-
-@keyframes collapseDown {
-  from {
-    height: 0;
-    opacity: 0;
-  }
-  to {
-    height: var(--radix-collapsible-content-height, auto);
-    opacity: 1;
-  }
-}
-
-@keyframes collapseUp {
-  from {
-    height: var(--radix-collapsible-content-height, auto);
-    opacity: 1;
-  }
-  to {
-    height: 0;
-    opacity: 0;
   }
 }
 

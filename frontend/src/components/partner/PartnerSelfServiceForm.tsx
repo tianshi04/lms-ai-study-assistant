@@ -497,11 +497,11 @@ export function PartnerSelfServiceForm({
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-secondary-container text-on-secondary-container">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-secondary-container text-on-secondary-container">
                       {sig.department}
                     </span>
                     {sig.isDefault ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-primary text-on-primary">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary text-on-primary">
                         <Check aria-hidden="true" className="w-3 h-3" />
                         Mặc định
                       </span>
@@ -534,9 +534,7 @@ export function PartnerSelfServiceForm({
                       />
                     </div>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground italic">
-                      Chưa có ảnh chữ ký
-                    </span>
+                    <span className="text-xs text-muted-foreground italic">Chưa có ảnh chữ ký</span>
                   )}
                   {!sig.isDefault ? (
                     <Button

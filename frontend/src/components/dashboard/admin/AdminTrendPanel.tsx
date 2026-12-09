@@ -466,7 +466,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             className="relative rounded-xl bg-background/60 border border-border/50 p-3"
           >
             {!hasAnyData && (
-              <div className="absolute top-3 right-4 z-10 rounded-full bg-muted/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <div className="absolute top-3 right-4 z-10 rounded-full bg-muted/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 Chưa phát sinh hoạt động trong {days} ngày gần đây
               </div>
             )}
@@ -482,7 +482,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                   {formatIsoDay(activePoint.date, true)}
                 </p>
                 {activePoint.tooltipLines.map((line) => (
-                  <p key={line} className="font-mono text-[11px] text-muted-foreground">
+                  <p key={line} className="font-mono text-xs text-muted-foreground">
                     {line}
                   </p>
                 ))}
@@ -523,7 +523,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                       x={PADDING.left - 8}
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-muted-foreground text-[10px] font-mono"
+                      className="fill-muted-foreground text-xs font-mono"
                     >
                       {series.formatYTick(tickVal)}
                     </text>
@@ -541,7 +541,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                     x={xForIndex(idx, series.points.length)}
                     y={SVG_HEIGHT - 8}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[10px] font-mono"
+                    className="fill-muted-foreground text-xs font-mono"
                   >
                     {formatIsoDay(pt.date)}
                   </text>

@@ -82,27 +82,27 @@ export function ForumReplyItem({
               <span className="font-bold text-xs sm:text-sm text-foreground truncate">
                 {reply.authorName || "Thành viên LMS"}
               </span>
-              <Badge variant={roleInfo.variant} className="text-[10px] py-0 px-1.5 font-semibold">
+              <Badge variant={roleInfo.variant} className="text-xs py-0 px-1.5 font-semibold">
                 {roleInfo.label}
               </Badge>
               {reply.isStaffAnswer && (
                 <Badge
                   variant="warning"
                   size="pill"
-                  className="gap-0.5 text-warning-text font-bold text-[10px] py-0 px-1.5"
+                  className="gap-0.5 text-warning-text font-bold text-xs py-0 px-1.5"
                 >
                   <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-warning-text" />
                   <span>Phản hồi chính thức</span>
                 </Badge>
               )}
               {reply.isEdited && (
-                <span className="text-[10px] text-warning-text font-medium italic">
+                <span className="text-xs text-warning-text font-medium italic">
                   {"(Đã chỉnh sửa)"}
                 </span>
               )}
             </div>
             {formattedDate && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">{formattedDate}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{formattedDate}</p>
             )}
           </div>
         </div>

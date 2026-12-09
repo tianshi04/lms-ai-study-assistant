@@ -128,7 +128,7 @@ export function NotesPanel({
                     variant="tonal"
                     size="xs"
                     onClick={() => onSeekVideo?.(note.timestampSeconds)}
-                    className="h-6 px-2 py-0.5 rounded-md gap-1 text-[11px] font-mono font-bold"
+                    className="h-6 px-2 py-0.5 rounded-md gap-1 text-xs font-mono font-bold"
                     title="Nhảy tới mốc thời gian này trong video"
                   >
                     <Clock className="w-3 h-3" aria-hidden="true" />

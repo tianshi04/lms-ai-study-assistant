@@ -265,7 +265,7 @@ export function AdminEnterpriseDashboard() {
                 Cổng Quản trị Enterprise
               </span>
               {isAdmin && (
-                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-warning/20 text-warning-foreground border border-warning/30">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-warning/20 text-warning-foreground border border-warning/30">
                   Quản trị viên Hệ thống
                 </span>
               )}

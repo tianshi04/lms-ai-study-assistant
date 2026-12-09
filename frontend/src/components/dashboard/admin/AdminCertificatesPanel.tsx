@@ -47,7 +47,7 @@ function createColumns(
         return (
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Badge size="pill" variant={isSpec ? "warning" : "primary"} className="text-[10px]">
+              <Badge size="pill" variant={isSpec ? "warning" : "primary"} className="text-xs">
                 {isSpec ? "Chuyên ngành" : "Khóa học"}
               </Badge>
               <p className="font-semibold">{row.original.courseTitle}</p>

@@ -100,13 +100,13 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
             <Chip
               variant="assist"
               className={cn(
-                "h-5 text-[10px] py-0 px-2 cursor-default border pointer-events-none font-bold",
+                "h-5 text-xs py-0 px-2 cursor-default border pointer-events-none font-bold",
                 bgClass,
               )}
             >
               {label}
             </Chip>
-            <span className="text-[10px] text-on-surface-variant/80 font-medium">
+            <span className="text-xs text-on-surface-variant/80 font-medium">
               {formatTime(item.createdAt)}
             </span>
           </div>
@@ -134,7 +134,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
               {item.content && (
                 <p
                   className={cn(
-                    "text-[11px] text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
+                    "text-xs text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
                     compact ? "line-clamp-2" : "line-clamp-3",
                   )}
                 >
@@ -156,7 +156,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
               {item.content && (
                 <p
                   className={cn(
-                    "text-[11px] text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
+                    "text-xs text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
                     compact ? "line-clamp-2" : "line-clamp-3",
                   )}
                 >
@@ -174,7 +174,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
                 variant="text"
                 size="sm"
                 onClick={() => onMarkAsRead(item.id)}
-                className="text-[11px] font-bold text-on-surface-variant hover:text-primary p-1 h-auto"
+                className="text-xs font-bold text-on-surface-variant hover:text-primary p-1 h-auto"
                 title="Đánh dấu đã đọc"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-primary mr-1" aria-hidden="true" />

@@ -141,7 +141,7 @@ export function InstructorActivityHeatmap({
                 <div key={day} className="grid grid-cols-6 gap-2 items-center">
                   <div className="text-xs font-bold text-foreground pl-2 flex items-center gap-1.5">
                     <span className="w-6 font-mono">{day}</span>
-                    <span className="hidden sm:inline text-[11px] font-normal text-muted-foreground">
+                    <span className="hidden sm:inline text-xs font-normal text-muted-foreground">
                       ({DAY_FULL_LABELS[day]})
                     </span>
                   </div>
@@ -161,7 +161,7 @@ export function InstructorActivityHeatmap({
                         )}`}
                       >
                         {loading ? (
-                          <span className="text-[10px] text-muted-foreground">…</span>
+                          <span className="text-xs text-muted-foreground">…</span>
                         ) : count > 0 ? (
                           <span className="text-xs font-mono font-bold flex items-center gap-1">
                             {count}
@@ -181,16 +181,16 @@ export function InstructorActivityHeatmap({
       </div>
 
       {/* CHÚ THÍCH DẢI MÀU SẮC (LEGEND) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span>Mức độ hoạt động:</span>
           <div className="flex items-center gap-1">
-            <span className="text-[10px]">Thấp</span>
+            <span className="text-xs">Thấp</span>
             <span className="w-3.5 h-3.5 rounded-sm bg-muted/40 border border-border/40 inline-block" />
             <span className="w-3.5 h-3.5 rounded-sm bg-primary/20 border border-primary/30 inline-block" />
             <span className="w-3.5 h-3.5 rounded-sm bg-primary/50 border border-primary/60 inline-block" />
             <span className="w-3.5 h-3.5 rounded-sm bg-primary text-primary-foreground border border-primary inline-block" />
-            <span className="text-[10px]">Cao điểm</span>
+            <span className="text-xs">Cao điểm</span>
           </div>
         </div>
         <div className="flex items-center gap-1.5">

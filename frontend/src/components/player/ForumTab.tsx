@@ -476,24 +476,24 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap mb-1">
                       {isTarget && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30">
                           <Pin className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>Thảo luận từ thông báo</span>
                         </span>
                       )}
                       {thread.isStaffPinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning-text border border-warning/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30">
                           <Pin aria-hidden="true" className="w-3 h-3 text-warning-text" />
                           Staff Pinned
                         </span>
                       )}
                       {threadSolved && <ForumSolvedBadge />}
                       <span className="font-bold text-on-surface">{thread.authorName}</span>
-                      <span className="text-[10px] text-on-surface-variant">
+                      <span className="text-xs text-on-surface-variant">
                         ({formatForumRoleName(thread.authorRole)})
                       </span>
                       {thread.isEdited && (
-                        <span className="text-[10px] text-warning-text font-medium italic">
+                        <span className="text-xs text-warning-text font-medium italic">
                           {"(Đã chỉnh sửa)"}
                         </span>
                       )}
@@ -503,7 +503,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                           variant="text"
                           size="sm"
                           onClick={() => startEditThread(thread)}
-                          className="text-[10px] font-bold text-on-surface-variant hover:text-primary h-auto p-0.5"
+                          className="text-xs font-bold text-on-surface-variant hover:text-primary h-auto p-0.5"
                         >
                           {"Sửa"}
                         </Button>
@@ -514,7 +514,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                           variant="text"
                           size="sm"
                           onClick={() => handleDeleteThread(thread.id)}
-                          className="text-[10px] font-bold text-on-surface-variant hover:text-destructive h-auto p-0.5"
+                          className="text-xs font-bold text-on-surface-variant hover:text-destructive h-auto p-0.5"
                         >
                           {"Xóa"}
                         </Button>

@@ -106,7 +106,7 @@ export function LearningWorkspacePreview() {
               <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-on-surface">Tuần 1 · Kiến thức nền tảng</p>
-                  <span className="text-[11px] font-medium text-on-surface-variant">
+                  <span className="text-xs font-medium text-on-surface-variant">
                     3 mục học liệu
                   </span>
                 </div>
@@ -116,21 +116,21 @@ export function LearningWorkspacePreview() {
                       <Play className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span className="truncate">Video bài giảng kèm phụ đề</span>
                     </span>
-                    <span className="font-mono tabular-nums text-[11px] shrink-0">08:30</span>
+                    <span className="font-mono tabular-nums text-xs shrink-0">08:30</span>
                   </li>
                   <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
                     <span className="flex items-center gap-2 min-w-0">
                       <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài đọc tóm tắt khái niệm</span>
                     </span>
-                    <span className="text-[11px] shrink-0">5 phút</span>
+                    <span className="text-xs shrink-0">5 phút</span>
                   </li>
                   <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
                     <span className="flex items-center gap-2 min-w-0">
                       <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài tập ôn luyện (Practice Quiz)</span>
                     </span>
-                    <span className="text-[11px] shrink-0">5 câu</span>
+                    <span className="text-xs shrink-0">5 câu</span>
                   </li>
                 </ul>
               </div>
@@ -139,7 +139,7 @@ export function LearningWorkspacePreview() {
               <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-on-surface">Câu hỏi kiểm tra trong video</p>
-                  <span className="font-mono tabular-nums text-[11px] text-primary font-semibold">
+                  <span className="font-mono tabular-nums text-xs text-primary font-semibold">
                     02:45
                   </span>
                 </div>

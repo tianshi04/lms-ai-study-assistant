@@ -70,7 +70,7 @@ export function InstructorCourseComparisonTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-outline-variant/50">
         <div>
           <p className="text-xs font-bold text-foreground">Đối Sánh Hiệu Suất Từng Khóa Học</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Dữ liệu thực tế từ hệ thống theo dõi học tập của từng lớp (Click môn để xem chi tiết):
           </p>
         </div>
@@ -85,7 +85,7 @@ export function InstructorCourseComparisonTab({
           >
             <Select.Trigger
               aria-label="Sắp xếp danh sách khóa học"
-              className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+              className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
             >
               <Select.Value>
                 {compareSortBy === "rate"
@@ -126,7 +126,7 @@ export function InstructorCourseComparisonTab({
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted text-muted-foreground shrink-0">
+                  <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-muted text-muted-foreground shrink-0">
                     {formatSubjectName(course.subject)}
                   </span>
                   <span className="text-foreground font-bold text-xs flex items-center gap-1 font-mono tabular-nums">
@@ -176,7 +176,7 @@ export function InstructorCourseComparisonTab({
                     <span className="text-base font-black font-mono text-foreground leading-none">
                       {course.compRate}%
                     </span>
-                    <span className="text-[9px] text-muted-foreground uppercase tracking-tight mt-0.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-tight mt-0.5">
                       Hoàn thành
                     </span>
                   </div>
@@ -185,7 +185,7 @@ export function InstructorCourseComparisonTab({
 
               {/* Thông số dưới chân thẻ */}
               <div className="pt-2.5 border-t border-outline-variant/40 space-y-2 w-full">
-                <div className="grid grid-cols-2 text-[11px] font-mono text-muted-foreground">
+                <div className="grid grid-cols-2 text-xs font-mono text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                     <span>{course.totalStudents} học viên</span>
@@ -195,7 +195,7 @@ export function InstructorCourseComparisonTab({
                     <span>{course.weekCount} tuần học</span>
                   </span>
                 </div>
-                <div className="text-[11px] font-bold text-primary flex items-center justify-between group-hover:underline">
+                <div className="text-xs font-bold text-primary flex items-center justify-between group-hover:underline">
                   <span>Mở chi tiết lớp</span>
                   <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>

@@ -177,14 +177,14 @@ export function VideoUploadWidget({
             </div>
             <div className="overflow-hidden min-w-0">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-success text-success-foreground font-bold text-[10px] uppercase tracking-wider shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-success text-success-foreground font-bold text-xs uppercase tracking-wider shrink-0">
                   {isSubtitle ? "Đã chọn Phụ đề" : "Đã chọn Video"}
                 </span>
                 <span className="font-mono text-foreground text-xs min-w-0 truncate font-semibold">
                   {value.split("/").pop() || value}
                 </span>
               </div>
-              <p className="text-[10px] text-muted-foreground font-mono min-w-0 truncate mt-0.5">
+              <p className="text-xs text-muted-foreground font-mono min-w-0 truncate mt-0.5">
                 {value}
               </p>
             </div>
@@ -253,7 +253,7 @@ export function VideoUploadWidget({
               {dropText || defaultDropText}{" "}
               <span className="text-primary underline">bấm để chọn tệp</span>
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
               {fileTypesHint || defaultFileTypesHint}
             </p>
           </Button>

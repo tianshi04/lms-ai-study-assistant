@@ -45,7 +45,7 @@ export function InstructorPacingCohortsCard({
             <Tooltip
               side="bottom"
               content={
-                <div className="max-w-xs space-y-1.5 py-0.5 text-[11px] leading-relaxed">
+                <div className="max-w-xs space-y-1.5 py-0.5 text-xs leading-relaxed">
                   <p className="font-semibold">Tiêu chí phân loại nhịp độ</p>
                   <p>
                     <strong>Vượt tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.ahead}
@@ -116,7 +116,7 @@ export function InstructorPacingCohortsCard({
             />
           )}
         </div>
-        <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground px-1">
+        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground px-1">
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-success" /> {aheadPercent}% Vượt tiến độ
           </span>
@@ -138,10 +138,10 @@ export function InstructorPacingCohortsCard({
           className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-success/50 transition-all cursor-pointer space-y-2 group text-left w-full"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-success" /> VƯỢT TIẾN ĐỘ
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-success/10 text-success">
+            <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-success/10 text-success">
               {aheadPercent}%
             </span>
           </div>
@@ -149,10 +149,10 @@ export function InstructorPacingCohortsCard({
             <span className="text-xl font-black text-foreground font-mono">{aheadCount}</span>
             <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
           </div>
-          <p className="text-[11px] text-muted-foreground line-clamp-2">
+          <p className="text-xs text-muted-foreground line-clamp-2">
             Hoàn thành bài tập trước hạn đề xuất, điểm quiz trung bình đạt 9.2/10.
           </p>
-          <div className="pt-1 text-[11px] font-bold text-success group-hover:underline flex items-center gap-1">
+          <div className="pt-1 text-xs font-bold text-success group-hover:underline flex items-center gap-1">
             <span>Lọc {aheadCount} học viên nhanh</span>
             <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
           </div>
@@ -165,10 +165,10 @@ export function InstructorPacingCohortsCard({
           className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/50 transition-all cursor-pointer space-y-2 group text-left w-full"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-primary" /> ĐÚNG TIẾN ĐỘ
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-primary/10 text-primary">
+            <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-primary/10 text-primary">
               {onTrackPercent}%
             </span>
           </div>
@@ -176,10 +176,10 @@ export function InstructorPacingCohortsCard({
             <span className="text-xl font-black text-foreground font-mono">{onTrackCount}</span>
             <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
           </div>
-          <p className="text-[11px] text-muted-foreground line-clamp-2">
+          <p className="text-xs text-muted-foreground line-clamp-2">
             Bám sát thời khóa biểu hàng tuần, nộp bài tập và xem video đúng hạn.
           </p>
-          <div className="pt-1 text-[11px] font-bold text-primary group-hover:underline flex items-center gap-1">
+          <div className="pt-1 text-xs font-bold text-primary group-hover:underline flex items-center gap-1">
             <span>Lọc {onTrackCount} học viên ổn định</span>
             <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
           </div>
@@ -196,7 +196,7 @@ export function InstructorPacingCohortsCard({
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <AlertTriangle
                 className={`w-3.5 h-3.5 ${
                   behindCount > 0 ? "text-warning-text" : "text-muted-foreground"
@@ -206,7 +206,7 @@ export function InstructorPacingCohortsCard({
               CẦN HỖ TRỢ
             </span>
             <span
-              className={`px-1.5 py-0.5 rounded text-[10px] font-bold font-mono tabular-nums ${
+              className={`px-1.5 py-0.5 rounded text-xs font-bold font-mono tabular-nums ${
                 behindCount > 0
                   ? "bg-warning/15 text-foreground border border-warning/30"
                   : "bg-muted text-muted-foreground"
@@ -221,11 +221,11 @@ export function InstructorPacingCohortsCard({
             </span>
             <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
           </div>
-          <p className="text-[11px] text-muted-foreground line-clamp-2">
+          <p className="text-xs text-muted-foreground line-clamp-2">
             Vắng mặt ≥ 7 ngày, chậm lộ trình, tạm khóa kiểm tra hoặc quá hạn chấm chéo.
           </p>
           <div
-            className={`pt-1 text-[11px] font-bold group-hover:underline flex items-center gap-1 ${
+            className={`pt-1 text-xs font-bold group-hover:underline flex items-center gap-1 ${
               behindCount > 0 ? "text-primary" : "text-muted-foreground"
             }`}
           >

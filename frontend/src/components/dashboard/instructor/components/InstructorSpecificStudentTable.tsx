@@ -246,7 +246,7 @@ export function InstructorSpecificStudentTable({
             <Tooltip
               side="bottom"
               content={
-                <div className="max-w-xs space-y-1.5 py-0.5 text-[11px] leading-relaxed">
+                <div className="max-w-xs space-y-1.5 py-0.5 text-xs leading-relaxed">
                   <p className="font-semibold">Tiêu chí phân loại nhịp độ</p>
                   <p>
                     <strong>Vượt tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.ahead}
@@ -298,14 +298,14 @@ export function InstructorSpecificStudentTable({
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                 coursePacingCounts.ahead > 0 ? "text-success" : "text-muted-foreground"
               }`}
             >
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
             </span>
             <span
-              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                 coursePacingCounts.ahead > 0
                   ? "bg-success/15 text-success"
                   : "bg-muted text-muted-foreground"
@@ -318,7 +318,7 @@ export function InstructorSpecificStudentTable({
             {coursePacingCounts.all > 0
               ? `${Math.round((coursePacingCounts.ahead / coursePacingCounts.all) * 100)}%`
               : "0%"}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground font-sans">
+            <span className="text-xs font-normal text-muted-foreground font-sans">
               hoàn thành bài nhanh
             </span>
           </div>
@@ -337,14 +337,14 @@ export function InstructorSpecificStudentTable({
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                 coursePacingCounts.onTrack > 0 ? "text-primary" : "text-muted-foreground"
               }`}
             >
               <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
             </span>
             <span
-              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                 coursePacingCounts.onTrack > 0
                   ? "bg-primary/15 text-primary"
                   : "bg-muted text-muted-foreground"
@@ -357,7 +357,7 @@ export function InstructorSpecificStudentTable({
             {coursePacingCounts.all > 0
               ? `${Math.round((coursePacingCounts.onTrack / coursePacingCounts.all) * 100)}%`
               : "0%"}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground font-sans">
+            <span className="text-xs font-normal text-muted-foreground font-sans">
               bám sát tuần học
             </span>
           </div>
@@ -378,7 +378,7 @@ export function InstructorSpecificStudentTable({
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
                 coursePacingCounts.behind > 0 ? "text-foreground" : "text-muted-foreground"
               }`}
             >
@@ -391,7 +391,7 @@ export function InstructorSpecificStudentTable({
               Cần hỗ trợ
             </span>
             <span
-              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
                 coursePacingCounts.behind > 0
                   ? "bg-warning/15 text-foreground border border-warning/30"
                   : "bg-muted text-muted-foreground"
@@ -404,7 +404,7 @@ export function InstructorSpecificStudentTable({
             {coursePacingCounts.all > 0
               ? `${Math.round((coursePacingCounts.behind / coursePacingCounts.all) * 100)}%`
               : "0%"}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground font-sans">
+            <span className="text-xs font-normal text-muted-foreground font-sans">
               {coursePacingCounts.behind > 0
                 ? "vắng mặt, chậm lộ trình hoặc nợ bài"
                 : "chưa ghi nhận"}
@@ -430,7 +430,7 @@ export function InstructorSpecificStudentTable({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-xl bg-muted/60 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-xl bg-muted/60 text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -513,7 +513,7 @@ export function InstructorSpecificStudentTable({
       <div className="rounded-2xl border border-outline-variant/60 overflow-x-auto bg-surface min-h-[360px] max-h-96 overflow-y-auto">
         <Table className="table-fixed min-w-[720px] w-full">
           <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-            <Table.Row className="text-[11px] text-muted-foreground border-b border-outline-variant/60">
+            <Table.Row className="text-xs text-muted-foreground border-b border-outline-variant/60">
               <Table.Head className="w-[28%] min-w-[190px]">Học viên &amp; Gói</Table.Head>
               <Table.Head
                 className="w-[20%] min-w-[130px]"
@@ -648,7 +648,7 @@ export function InstructorSpecificStudentTable({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`px-1.5 py-0.2 rounded-md text-[9px] font-bold border uppercase tracking-wider ${tierInfo.className}`}
+                            className={`px-1.5 py-0.2 rounded-md text-xs font-bold border uppercase tracking-wider ${tierInfo.className}`}
                           >
                             {tierInfo.label}
                           </span>
@@ -658,7 +658,7 @@ export function InstructorSpecificStudentTable({
 
                     <Table.Cell className="w-[20%] min-w-[130px]">
                       <div className="space-y-1 max-w-[140px]">
-                        <div className="flex items-center justify-between text-[11px] font-mono">
+                        <div className="flex items-center justify-between text-xs font-mono">
                           <span className="font-bold text-foreground">{st.progressPercent}%</span>
                           <span className="text-muted-foreground">
                             {(studentDetailRecord.totalCourseItems ?? 0) > 0
@@ -688,20 +688,20 @@ export function InstructorSpecificStudentTable({
                     <Table.Cell className="w-[22%] min-w-[140px]">
                       <div className="space-y-1">
                         {isDone ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success border border-success/30">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
                             <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Đã tốt nghiệp
                           </span>
                         ) : st.pace === "AHEAD" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success border border-success/30">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
                             <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Vượt tiến độ
                           </span>
                         ) : st.pace === "ON_TRACK" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/25">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/25">
                             <Clock className="w-3 h-3" aria-hidden="true" /> Đúng tiến độ
                           </span>
                         ) : (
                           <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-foreground border border-warning/35">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-foreground border border-warning/35">
                               <AlertTriangle
                                 className="w-3 h-3 text-warning-text"
                                 aria-hidden="true"
@@ -709,7 +709,7 @@ export function InstructorSpecificStudentTable({
                               Cần hỗ trợ
                             </span>
                             {st.paceDesc && (
-                              <div className="text-[10px] text-muted-foreground leading-snug">
+                              <div className="text-xs text-muted-foreground leading-snug">
                                 {st.paceDesc}
                               </div>
                             )}
@@ -717,7 +717,7 @@ export function InstructorSpecificStudentTable({
                         )}
 
                         {st.quizAttemptsCount && st.quizAttemptsCount > 0 ? (
-                          <div className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                          <div className="text-xs font-mono tabular-nums text-muted-foreground">
                             Điểm trung bình:{" "}
                             <strong className="text-foreground font-semibold">
                               {st.averageQuizScore.toFixed(1)}/10
@@ -727,7 +727,7 @@ export function InstructorSpecificStudentTable({
 
                         {st.isInCooldown && (
                           <div
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-warning/15 text-foreground border border-warning/35"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-warning/15 text-foreground border border-warning/35"
                             title="Đã vượt số lượt làm bài kiểm tra, đang trong thời gian chờ mở lại"
                           >
                             <Lock
@@ -741,7 +741,7 @@ export function InstructorSpecificStudentTable({
                         {st.peerReviewDutyStatus === "PENDING" &&
                           (st.isPeerReviewOverdue ? (
                             <div
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-warning/15 text-foreground border border-warning/35"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-warning/15 text-foreground border border-warning/35"
                               title="Đã quá hạn thời gian chấm chéo theo quy định của giảng viên"
                             >
                               <ShieldAlert
@@ -752,7 +752,7 @@ export function InstructorSpecificStudentTable({
                             </div>
                           ) : (
                             <div
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-muted text-muted-foreground border border-outline-variant/60"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-muted text-muted-foreground border border-outline-variant/60"
                               title="Đang trong hạn thời gian chấm chéo bài tập cùng lớp"
                             >
                               <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
@@ -771,7 +771,7 @@ export function InstructorSpecificStudentTable({
                           {st.lastAccessedItemTitle || currentWeekTitle}
                         </div>
 
-                        <div className="text-[11px] font-mono tabular-nums flex items-center gap-1.5 whitespace-nowrap">
+                        <div className="text-xs font-mono tabular-nums flex items-center gap-1.5 whitespace-nowrap">
                           <Clock
                             className="w-3 h-3 text-muted-foreground shrink-0"
                             aria-hidden="true"

@@ -215,7 +215,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
             Cấu hình Câu hỏi Kiểm thử Trực tiếp trên Video (In-Video Quizzes)
           </h4>
         </div>
-        <span className="text-[11px] font-mono text-primary font-semibold">
+        <span className="text-xs font-mono text-primary font-semibold">
           {quizzes.length} mốc đã chèn
         </span>
       </div>
@@ -249,7 +249,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-2xl bg-muted/40 text-muted-foreground text-xs shadow-2xs">
           <Video className="w-10 h-10 mb-2 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold text-foreground">Chưa có video được chọn</span>
-          <span className="text-[10px] text-muted-foreground mt-1 font-medium text-center">
+          <span className="text-xs text-muted-foreground mt-1 font-medium text-center">
             Vui lòng nhập đường dẫn URL hoặc upload video ở trên để bắt đầu cấu hình In-Video Quiz.
           </span>
         </div>
@@ -267,7 +267,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               variant="text"
               size="sm"
               onClick={resetForm}
-              className="text-[11px] font-semibold text-muted-foreground hover:text-foreground h-auto p-0"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground h-auto p-0"
             >
               Hủy sửa
             </Button>
@@ -278,7 +278,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-1">
             <label
               htmlFor="timestampInput"
-              className="block text-[11px] font-bold text-muted-foreground mb-1"
+              className="block text-xs font-bold text-muted-foreground mb-1"
             >
               Mốc thời gian (mm:ss)
             </label>
@@ -314,7 +314,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-2">
             <label
               htmlFor="quizQuestion"
-              className="block text-[11px] font-bold text-muted-foreground mb-1"
+              className="block text-xs font-bold text-muted-foreground mb-1"
             >
               Nội dung câu hỏi
             </label>
@@ -332,7 +332,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         {/* Dynamic Options List */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between">
-            <span className="block text-[11px] font-bold text-muted-foreground">
+            <span className="block text-xs font-bold text-muted-foreground">
               Phương án trả lời (Tích chọn nút tròn để chỉ định Đáp án Đúng):
             </span>
             <Button
@@ -340,7 +340,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               variant="text"
               size="sm"
               onClick={handleAddOption}
-              className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer h-auto py-0.5 px-1.5"
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer h-auto py-0.5 px-1.5"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>+ Thêm phương án</span>
@@ -400,7 +400,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         <div>
           <label
             htmlFor="quizExplanation"
-            className="block text-[11px] font-bold text-muted-foreground mb-1"
+            className="block text-xs font-bold text-muted-foreground mb-1"
           >
             Lời giải thích chi tiết (Hiển thị sau khi học viên nộp bài)
           </label>
@@ -447,7 +447,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                   </span>
                   <div>
                     <div className="font-bold text-foreground">{q.question}</div>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                    <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                       <span>{q.options.length} đáp án</span>
                       <span>•</span>
                       <span className="text-success font-semibold">
