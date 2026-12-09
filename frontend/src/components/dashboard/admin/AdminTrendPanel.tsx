@@ -364,7 +364,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
       variant="low"
       shape="2xl"
       aria-live="polite"
-      className="p-5 space-y-4 border border-primary/20 animate-in fade-in slide-in-from-top-2 duration-200"
+      className="p-5 space-y-4 border border-primary/20 animate-fade-in"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">

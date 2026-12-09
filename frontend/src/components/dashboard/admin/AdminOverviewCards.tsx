@@ -80,7 +80,7 @@ function KpiCard({
           </div>
           <div className="h-8 flex items-center">
             {value !== undefined ? (
-              <p className="text-2xl font-black text-foreground font-mono truncate animate-in fade-in duration-300 ease-out">
+              <p className="text-2xl font-black text-foreground font-mono truncate animate-fade-in">
                 {value}
               </p>
             ) : (
@@ -91,7 +91,7 @@ function KpiCard({
       </div>
       <div className="min-h-9 flex flex-col justify-center">
         {details ? (
-          <ul className="space-y-1 text-xs text-muted-foreground animate-in fade-in duration-300 ease-out">
+          <ul className="space-y-1 text-xs text-muted-foreground animate-fade-in">
             {details.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -142,9 +142,7 @@ function RatingDistribution({ catalogStats }: { catalogStats?: GetAdminCatalogSt
         <h3 className="text-sm font-extrabold text-foreground">Phân bổ điểm đánh giá (CSAT)</h3>
         <span className="text-xs text-muted-foreground font-mono">
           {catalogStats ? (
-            <span className="animate-in fade-in duration-300">
-              {formatNumber(total)} lượt đánh giá
-            </span>
+            <span className="animate-fade-in">{formatNumber(total)} lượt đánh giá</span>
           ) : (
             <span className="inline-block h-3.5 w-24 rounded bg-muted/60 animate-pulse align-middle" />
           )}
@@ -165,7 +163,7 @@ function RatingDistribution({ catalogStats }: { catalogStats?: GetAdminCatalogSt
               />
               <span className="w-20 shrink-0 text-right font-mono text-muted-foreground">
                 {catalogStats ? (
-                  <span className="animate-in fade-in duration-300">
+                  <span className="animate-fade-in">
                     {formatNumber(count)} ({percent.toFixed(0)}%)
                   </span>
                 ) : (

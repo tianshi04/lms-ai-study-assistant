@@ -815,7 +815,7 @@ export function GradedQuizRunner({
       !isPreviewMode && activeDraftOverview !== null && draftOverviewRemainingSeconds > 0;
 
     return (
-      <div className="@container max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-in fade-in duration-m3-short-4">
+      <div className="@container max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
         {/* Header Badge & Title */}
         <div className="space-y-3 border-b border-border pb-5">
           <div className="flex items-center gap-2 flex-wrap">
@@ -1086,7 +1086,7 @@ export function GradedQuizRunner({
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto p-2 sm:p-4 animate-in fade-in duration-m3-short-4">
+    <div className="space-y-6 max-w-4xl mx-auto p-2 sm:p-4 animate-fade-in">
       {/* Active Focus Mode Bar with Back Button, Draft Sync Status & Live Countdown Timer */}
       <div className="flex items-center justify-between pb-3 border-b border-border gap-2 flex-wrap">
         <Button

@@ -49,7 +49,7 @@ export function NotificationBell() {
             <Badge
               variant="error"
               size="counter"
-              className="absolute -top-1 -right-1 font-black shadow-md animate-in zoom-in-50 duration-m3-short-4 ease-m3-decelerate"
+              className="absolute -top-1 -right-1 font-black shadow-md animate-scale-up"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>

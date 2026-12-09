@@ -121,7 +121,7 @@ export function InstructorExecutiveToolbar({
 
         {/* Dropdown danh sách khóa học kèm số lượng học viên (Xử lý cả khi có và chưa có khóa học) */}
         {viewMode === "specific" && (
-          <div className="animate-in fade-in duration-150 flex-1 min-w-[260px] max-w-xl sm:max-w-2xl">
+          <div className="animate-fade-in flex-1 min-w-[260px] max-w-xl sm:max-w-2xl">
             {hasNoCourses ? (
               <Select disabled value="">
                 <Select.Trigger

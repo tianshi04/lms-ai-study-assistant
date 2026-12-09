@@ -482,7 +482,7 @@ export function InstructorCourseDeepDiveView({
             </div>
 
             {/* VÙNG NỘI DUNG BIỂU ĐỒ VỚI CHIỀU CAO TỐI THIỂU CHUẨN HÓA (CHỐNG GIẬT LAYOUT SHIFT) */}
-            <div className="min-h-[420px] transition-opacity duration-200 animate-in fade-in-50">
+            <div className="min-h-[420px] transition-opacity duration-200 animate-fade-in">
               {/* Tab 1: Biểu đồ Hoạt động học tập (Spline Chart) */}
               {chartTab === "bar" && (
                 <div className="space-y-3">

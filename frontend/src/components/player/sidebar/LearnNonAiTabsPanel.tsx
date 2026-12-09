@@ -94,7 +94,7 @@ export function LearnNonAiTabsPanel({
         key={activeTab}
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto p-4 bg-surface-container-lowest min-h-0 flex flex-col animate-in fade-in duration-200 ease-out scrollbar-none"
+        className="flex-1 overflow-y-auto p-4 bg-surface-container-lowest min-h-0 flex flex-col animate-fade-in scrollbar-none"
       >
         {activeTab === "transcript" && isVideoItem && (
           <TranscriptPanel activeItem={activeItem} onSeekVideo={onSeekVideo} />

@@ -145,12 +145,7 @@ export function InstructorDateRangeForm({
   const maxEndDays = getDaysInMonth(Number(endInput.year) || 2026, Number(endInput.month) || 1);
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-1.5 animate-in fade-in duration-150",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-wrap items-center gap-1.5 animate-fade-in", className)}>
       {/* Khối Từ ngày (Ngày / Tháng / Năm) */}
       <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-outline-variant shadow-2xs">
         <span className="text-[10px] text-muted-foreground font-bold tracking-tight">Từ ngày:</span>

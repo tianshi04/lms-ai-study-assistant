@@ -318,7 +318,7 @@ function RegisterContent() {
                     />
                   </>
                 ) : (
-                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-in fade-in">
+                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
                     <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">

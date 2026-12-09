@@ -82,7 +82,7 @@ function QuickAction({
       </div>
       {count !== undefined ? (
         <span
-          className={`min-w-7 h-5 px-2 rounded-full text-[11px] font-black font-mono shrink-0 inline-flex items-center justify-center transition-all duration-300 ease-out animate-in fade-in ${
+          className={`min-w-7 h-5 px-2 rounded-full text-[11px] font-black font-mono shrink-0 inline-flex items-center justify-center transition-all duration-300 ease-out animate-fade-in ${
             hasPending ? "bg-warning text-warning-foreground" : "bg-muted text-muted-foreground"
           }`}
           aria-label={isPendingQueue ? `${count} mục đang chờ xử lý` : `${count} mục`}

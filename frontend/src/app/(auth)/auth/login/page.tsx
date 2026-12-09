@@ -113,7 +113,7 @@ function LoginFormContent() {
       >
         {/* Instant smooth redirect transition overlay */}
         {isSuccessRedirecting && (
-          <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center space-y-4 p-6 text-center animate-in fade-in zoom-in-95 duration-200">
+          <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center space-y-4 p-6 text-center animate-scale-up">
             <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-inner">
               <Loader2 className="w-7 h-7 text-primary animate-spin" />
             </div>

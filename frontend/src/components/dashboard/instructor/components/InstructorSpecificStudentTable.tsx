@@ -493,7 +493,7 @@ export function InstructorSpecificStudentTable({
 
       {/* Tag trạng thái lọc đang hoạt động */}
       {hasActiveFilter && (
-        <div className="px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary flex items-center justify-between transition-opacity duration-150 animate-in fade-in-50">
+        <div className="px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary flex items-center justify-between transition-opacity duration-150 animate-fade-in">
           <span className="flex items-center gap-1.5 font-semibold">
             <Filter className="w-3.5 h-3.5" aria-hidden="true" />
             Đang lọc theo: <strong>{activeFilterLabel}</strong>
