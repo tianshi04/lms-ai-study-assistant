@@ -227,12 +227,12 @@ function PartnerPublicContent() {
                     >
                       <div>
                         <div className="flex items-center space-x-2 mb-2">
-                          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-primary/10 text-primary border border-primary/20">
+                          <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-primary/10 text-primary border border-primary/20">
                             {(course.subject && subjectMap.get(course.subject)) ||
                               course.subject ||
                               "Khóa học"}
                           </span>
-                          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-muted text-muted-foreground border border-border">
+                          <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-muted text-muted-foreground border border-border">
                             {(course.level && levelMap.get(course.level)) ||
                               course.level ||
                               "Cơ bản"}

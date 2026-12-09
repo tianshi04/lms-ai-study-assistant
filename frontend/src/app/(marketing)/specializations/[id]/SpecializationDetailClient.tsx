@@ -256,7 +256,7 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
               return (
                 <div key={specCourse.id} className="relative group">
                   <div
-                    className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${
+                    className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
                       earnedCert
                         ? "bg-success border-success text-success-foreground"
                         : "bg-card border-border text-muted-foreground"
@@ -277,11 +277,11 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
                     <div className="flex items-start justify-between gap-4">
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                             {`Môn ${idx + 1} / ${totalCourses}`}
                           </span>
                           {earnedCert && (
-                            <Badge variant="success" className="text-[10px]">
+                            <Badge variant="success" className="text-xs">
                               {"Đã đạt chứng chỉ"}
                             </Badge>
                           )}
@@ -321,7 +321,7 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
                         {earnedCert && (
                           <Link
                             href={`/verify/${earnedCert.certificateId}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-success hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-success hover:underline"
                           >
                             <Eye aria-hidden="true" className="w-3 h-3" />
                             <span>{"Xem chứng chỉ"}</span>
@@ -357,7 +357,9 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
                 <div className="flex items-start gap-3">
                   <div
                     className={`p-2.5 rounded-xl shrink-0 ${
-                      earnedSpecCert ? "bg-success/15 text-success" : "bg-warning/15 text-warning"
+                      earnedSpecCert
+                        ? "bg-success/15 text-success"
+                        : "bg-warning/15 text-warning-text"
                     }`}
                   >
                     <Award aria-hidden="true" className="w-5 h-5" />
@@ -379,7 +381,7 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
                 {isAuthenticated && totalCourses > 0 && !earnedSpecCert && (
                   <div className="space-y-1.5">
                     <Progress.Linear value={completionPercent} />
-                    <div className="flex justify-between text-[11px] text-muted-foreground font-medium">
+                    <div className="flex justify-between text-xs text-muted-foreground font-medium">
                       <span>{`Tiến độ đạt chứng chỉ thành phần: ${completedCount}/${totalCourses} môn`}</span>
                       <span>{`${completionPercent}%`}</span>
                     </div>

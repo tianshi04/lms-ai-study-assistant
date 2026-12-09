@@ -373,7 +373,7 @@ export function MyLearningClient({
           {activeSpecializations.length > 0 && (
             <div className="px-6 pb-8 pt-2 space-y-4">
               <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Award className="w-5 h-5 text-warning" aria-hidden="true" />
+                <Award className="w-5 h-5 text-warning-text" aria-hidden="true" />
                 <span>{"Chuyên ngành của tôi"}</span>
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -578,14 +578,14 @@ export function MyLearningClient({
                               {cert.partnerName}
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-success/10 text-success border border-success/20 shrink-0">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20 shrink-0">
                             <Check className="w-3.5 h-3.5" aria-hidden="true" />
                             {"Đã xác minh"}
                           </span>
                         </div>
 
                         <div className="mb-3">
-                          <Badge variant={isSpec ? "warning" : "primary"} className="text-[11px]">
+                          <Badge variant={isSpec ? "warning" : "primary"} className="text-xs">
                             {isSpec ? "Chuyên ngành" : "Khóa học"}
                           </Badge>
                         </div>
@@ -609,7 +609,7 @@ export function MyLearningClient({
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="font-medium">{"Mã chứng chỉ"}:</span>
-                            <span className="font-mono text-[11px] font-bold text-primary min-w-0 truncate max-w-[150px]">
+                            <span className="font-mono text-xs font-bold text-primary min-w-0 truncate max-w-[150px]">
                               {cert.certificateId}
                             </span>
                           </div>

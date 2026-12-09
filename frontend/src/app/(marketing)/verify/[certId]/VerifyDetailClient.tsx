@@ -309,7 +309,7 @@ export function VerifyDetailClient({
               {(cert.signerName || cert.signatureImageUrl) && (
                 <div className="pt-6 border-t border-border flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold block mb-0.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold block mb-0.5">
                       {"Xác nhận bảo chứng bởi"}
                     </span>
                     <p className="text-xs font-bold text-foreground">{cert.partnerName}</p>
@@ -358,9 +358,7 @@ export function VerifyDetailClient({
                   <p className="font-semibold text-foreground">
                     {"Được xác thực bởi LMS AI Platform"}
                   </p>
-                  <p className="text-[11px]">
-                    {"Quét mã QR để kiểm tra tính toàn vẹn của chữ ký số."}
-                  </p>
+                  <p className="text-xs">{"Quét mã QR để kiểm tra tính toàn vẹn của chữ ký số."}</p>
                 </div>
               </div>
 

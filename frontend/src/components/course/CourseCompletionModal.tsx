@@ -308,7 +308,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
 
               {specialization && (earnedSpecCert || canClaimSpecCert) && (
                 <div className="w-full max-w-md rounded-2xl bg-primary-foreground/15 border border-warning/40 p-3.5 text-left backdrop-blur-sm space-y-2.5">
-                  <div className="flex items-center gap-2 text-warning font-bold text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-warning-text font-bold text-xs uppercase tracking-wider">
                     <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{"Hoàn thành Chuyên ngành!"}</span>
                   </div>
@@ -324,7 +324,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                         window.open(`/verify/${earnedSpecCert.certificateId}`, "_blank")
                       }
                     >
-                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <Award className="w-4 h-4 mr-1.5 text-warning-text" aria-hidden="true" />
                       <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
                     </Button>
                   ) : (
@@ -346,7 +346,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                         )
                       }
                     >
-                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <Award className="w-4 h-4 mr-1.5 text-warning-text" aria-hidden="true" />
                       <span>
                         {issueSpecMutation.isPending
                           ? "Đang cấp chứng chỉ…"

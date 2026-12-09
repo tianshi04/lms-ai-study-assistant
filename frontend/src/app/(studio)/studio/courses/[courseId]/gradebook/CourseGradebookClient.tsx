@@ -102,7 +102,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         id: "finalGrade",
         header: () => (
           <div className="flex items-center gap-1.5 font-bold text-foreground whitespace-nowrap">
-            <Award className="w-4 h-4 text-warning" aria-hidden="true" />
+            <Award className="w-4 h-4 text-warning-text" aria-hidden="true" />
             <span>Điểm tổng kết</span>
           </div>
         ),
@@ -379,7 +379,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-semibold">Điểm trung bình toàn lớp</span>
-              <ArrowUpDown className="w-4 h-4 text-warning" aria-hidden="true" />
+              <ArrowUpDown className="w-4 h-4 text-warning-text" aria-hidden="true" />
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-20" />

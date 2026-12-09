@@ -549,7 +549,7 @@ export function CourseDetailClient({
                     {"Combo Chuyên ngành"}
                   </span>
                   {(specialization.discountPercent ?? 0) > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
                       {`Tiết kiệm ${specialization.discountPercent}%`}
                     </span>
                   )}
@@ -643,7 +643,7 @@ export function CourseDetailClient({
                       {foundationalCourses[0].level && (
                         <>
                           <span>•</span>
-                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-[11px]">
+                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
                             {levelMap.get(foundationalCourses[0].level) ||
                               foundationalCourses[0].level}
                           </span>
@@ -722,7 +722,7 @@ export function CourseDetailClient({
                         {fc.level && (
                           <>
                             <span>•</span>
-                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-[11px]">
+                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
                               {levelMap.get(fc.level) || fc.level}
                             </span>
                           </>
@@ -919,7 +919,7 @@ export function CourseDetailClient({
                       <div key={specCourse.id} className="relative group">
                         {/* Dot indicator on timeline */}
                         <div
-                          className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition-colors ${
+                          className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${
                             hasEarnedCourseCert
                               ? "bg-success border-success text-success-foreground"
                               : isCurrent
@@ -947,21 +947,21 @@ export function CourseDetailClient({
                           <div className="flex items-start justify-between gap-4">
                             <div className="space-y-1.5 flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                   {`Môn ${courseOrder} / ${specialization.courses.length}`}
                                 </span>
                                 {isCurrent && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
                                     {"Đang xem"}
                                   </span>
                                 )}
                                 {hasEarnedCourseCert && (
-                                  <Badge variant="success" className="text-[10px]">
+                                  <Badge variant="success" className="text-xs">
                                     {"Đã đạt chứng chỉ"}
                                   </Badge>
                                 )}
                                 {specCourse.level && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-[10px] font-semibold border border-border">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-xs font-semibold border border-border">
                                     {levelMap.get(specCourse.level) || specCourse.level}
                                   </span>
                                 )}
@@ -1026,7 +1026,7 @@ export function CourseDetailClient({
                     return (
                       <div className="relative group">
                         <div
-                          className={`absolute -left-6 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shadow ${
+                          className={`absolute -left-6 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold shadow ${
                             earnedSpecCert
                               ? "bg-success border-success text-success-foreground"
                               : "bg-warning border-warning text-warning-foreground"
@@ -1059,7 +1059,7 @@ export function CourseDetailClient({
                                   ? "Đã đạt Chứng chỉ Chuyên ngành Chính thức"
                                   : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
                               </h4>
-                              <p className="text-[11px] text-muted-foreground mt-0.5">
+                              <p className="text-xs text-muted-foreground mt-0.5">
                                 {earnedSpecCert
                                   ? `Mã xác thực: ${earnedSpecCert.certificateId}`
                                   : `Được cấp bởi ${specialization.partnerName || "Hệ thống"} khi hoàn thành đủ ${totalSpecCourses} khóa học.`}
@@ -1070,7 +1070,7 @@ export function CourseDetailClient({
                           {isAuthenticated && !earnedSpecCert && totalSpecCourses > 0 && (
                             <div className="space-y-1">
                               <Progress.Linear value={pct} />
-                              <div className="flex justify-between text-[11px] text-muted-foreground">
+                              <div className="flex justify-between text-xs text-muted-foreground">
                                 <span>{`Tiến độ chứng chỉ: ${earnedCount}/${totalSpecCourses} môn`}</span>
                                 <span>{`${pct}%`}</span>
                               </div>
@@ -1186,7 +1186,7 @@ export function CourseDetailClient({
 
                     <div className="flex items-baseline justify-between">
                       <div>
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
                           {"Giá thanh toán trọn gói"}
                         </span>
                         <span className="text-2xl md:text-3xl font-black text-primary tracking-tight">
@@ -1196,7 +1196,7 @@ export function CourseDetailClient({
                         </span>
                       </div>
                       {(specialization.bundlePrice ?? 0) > 0 && (
-                        <span className="text-[11px] text-muted-foreground font-semibold">
+                        <span className="text-xs text-muted-foreground font-semibold">
                           {"(Đã gồm VAT)"}
                         </span>
                       )}
@@ -1248,7 +1248,7 @@ export function CourseDetailClient({
                           <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                           <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {"Toàn bộ các khóa học thành phần đã được mở khóa Paid Mode."}
                         </p>
                       </div>
@@ -1263,7 +1263,7 @@ export function CourseDetailClient({
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
                           <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
                         </Button>
-                        <p className="text-[11px] text-center text-muted-foreground">
+                        <p className="text-xs text-center text-muted-foreground">
                           {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
                         </p>
                       </div>
@@ -1369,7 +1369,7 @@ export function CourseDetailClient({
                             <Badge variant="outlined">Học viên</Badge>
                           )}
                         </div>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {rev.createdAt
                             ? new Date(rev.createdAt).toLocaleDateString(
                                 locale === "vi" ? "vi-VN" : "en-US",
@@ -1517,7 +1517,7 @@ export function CourseDetailClient({
                   {"Nội dung nhận xét:"}
                 </label>
                 <span
-                  className={`text-[10px] ${comment.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}
+                  className={`text-xs ${comment.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}
                 >
                   {comment.length}/2000
                 </span>
@@ -1730,11 +1730,11 @@ export function CourseDetailClient({
           <Dialog.Content className="max-w-xl p-6 bg-card border border-border rounded-3xl shadow-2xl">
             <Dialog.Header className="space-y-1.5 pb-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
                   {"Combo Chuyên Ngành"}
                 </span>
                 {(specialization.discountPercent ?? 0) > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
                     {`Tiết kiệm ${specialization.discountPercent}%`}
                   </span>
                 )}
@@ -1763,7 +1763,7 @@ export function CourseDetailClient({
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-foreground truncate">{sc.title}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {sc.price > 0 ? `${sc.price.toLocaleString("vi-VN")} đ` : "Miễn phí"}
                         </p>
                       </div>

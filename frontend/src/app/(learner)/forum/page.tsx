@@ -686,7 +686,7 @@ function ForumPageContent() {
               <MessageSquare className="w-4 h-4 text-primary" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.total}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Tất cả cuộc hội thoại</div>
+            <div className="text-xs text-muted-foreground mt-0.5">Tất cả cuộc hội thoại</div>
           </button>
 
           {/* Card 2: Cần giải đáp */}
@@ -708,7 +708,7 @@ function ForumPageContent() {
               <AlertCircle className="w-4 h-4 text-destructive" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-destructive">{forumKpis.unanswered}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Chưa có phản hồi từ GV</div>
+            <div className="text-xs text-muted-foreground mt-0.5">Chưa có phản hồi từ GV</div>
           </button>
 
           {/* Card 3: Đã giải đáp */}
@@ -729,9 +729,7 @@ function ForumPageContent() {
               <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-success">{forumKpis.answered}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">
-              Đã có lời giải chính thức
-            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">Đã có lời giải chính thức</div>
           </button>
 
           {/* Card 4: Lượt trao đổi */}
@@ -743,7 +741,7 @@ function ForumPageContent() {
               <MessageCircle className="w-4 h-4 text-primary" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.totalReplies}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Phản hồi & bình luận</div>
+            <div className="text-xs text-muted-foreground mt-0.5">Phản hồi & bình luận</div>
           </div>
 
           {/* Card 5: Tỷ lệ giải đáp */}
@@ -964,7 +962,7 @@ function ForumPageContent() {
                           thread.title.trim().toLowerCase().startsWith("[thong bao]") ||
                           (thread.authorRole || "").toUpperCase().includes("INSTRUCTOR"),
                         ) && (
-                          <Badge variant="primary" className="text-[11px] font-bold gap-1">
+                          <Badge variant="primary" className="text-xs font-bold gap-1">
                             <Megaphone className="w-3 h-3" aria-hidden="true" />
                             <span>Thông báo GV</span>
                           </Badge>
@@ -976,7 +974,7 @@ function ForumPageContent() {
                           return (
                             <Badge
                               variant="secondary"
-                              className="text-[11px] font-semibold cursor-pointer hover:opacity-85 transition-opacity max-w-full truncate gap-1"
+                              className="text-xs font-semibold cursor-pointer hover:opacity-85 transition-opacity max-w-full truncate gap-1"
                               onClick={() => setSelectedCourseId(thread.courseId)}
                               title={`Lọc chỉ xem khóa học: ${courseTitle}`}
                             >
