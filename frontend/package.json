@@ -16,6 +16,9 @@
     "gen": "buf generate ../proto --template buf.gen.yaml"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.104",
+    "@ai-sdk/google": "^3.0.103",
+    "@ai-sdk/openai": "^3.0.90",
     "@base-ui/react": "^1.8.0",
     "@bufbuild/protobuf": "^2.16.0",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -35,6 +38,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@uiw/codemirror-theme-github": "^4.25.11",
     "@uiw/react-codemirror": "^4.25.11",
+    "ai": "^6.0.238",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "hono": "^4.13.12",

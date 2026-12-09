@@ -9,8 +9,8 @@ Tài liệu này mô tả chi tiết giải pháp thiết kế và triển khai 
 AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtime Handler và Client-Side Chatbot Widgets:
 
 ```
-[ Frontend Next.js ] <---> [ CopilotKit Runtime Endpoint ] <---> [ Google Gemini 3.5 Flash Lite ]
-  (AIChatbot / LearnPageAIChatbot)   (/copilotkit/[[...slug]])            (GOOGLE_API_KEY)
+[ Frontend Next.js ] <---> [ CopilotKit Runtime Endpoint ] <---> [ LLM Provider Adapter Registry ]
+  (AIChatbot / LearnPageAIChatbot)   (/copilotkit/[[...slug]])       (Claude / Gemini / OpenAI)
            |                                   |
    (useFrontendTool)                     (Multi-Agent)
            |                        (generalAgent & learnAgent)
@@ -25,8 +25,13 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 - **Vị trí**: `frontend/src/app/copilotkit/[[...slug]]/route.ts`
 - **Công nghệ**: CopilotKit v2 Runtime Handler (`createCopilotRuntimeHandler` từ `@copilotkit/runtime/v2`).
 - **Xác thực JWT phía máy chủ**: Mọi request tới `/copilotkit` bắt buộc có cookie `access_token` hợp lệ và được xác thực chữ ký thật qua Backend (`IdentityService.GetUserProfile` dùng `INTERNAL_API_URL`) kết hợp cache SHA-256 ngắn hạn (60 giây) trong bộ nhớ để tránh gọi lặp trên các sub-request streaming.
-- **LLM Model**: Cấu hình mặc định `google/gemini-3.5-flash-lite` (đọc qua biến môi trường runtime `COPILOT_MODEL`).
-- **Biến môi trường**: Đọc `GOOGLE_API_KEY` và `COPILOT_MODEL` từ `frontend/.env.local` (hoặc container environment).
+- **LLM Provider Abstraction & Adapters** (`frontend/src/lib/ai/`):
+  - Interface chung `LLMProviderAdapter` (`types.ts`) cùng 3 adapter cụ thể trong `adapters/` (`ClaudeAdapter`, `GeminiAdapter`, `OpenAIAdapter`) và bộ định tuyến `registry.ts` (`createAgentModel(role)`).
+  - Mỗi adapter trả về đối tượng `LanguageModel` chuẩn của Vercel AI SDK (`@ai-sdk/anthropic`, `@ai-sdk/google`, `@ai-sdk/openai`) để truyền trực tiếp vào `BuiltInAgent`, hỗ trợ đầy đủ **custom `baseURL`** (proxy/gateway như FlyRouter, OpenRouter, LiteLLM):
+    - `ClaudeAdapter` (`claude` / `anthropic`, mặc định `claude-sonnet-5-5`): tự động chuẩn hóa `ANTHROPIC_BASE_URL` (tự bổ sung `/v1` nếu truyền URL gốc như `https://api.flyrouter.ai` vì `@ai-sdk/anthropic` ghép `/messages`).
+    - `GeminiAdapter` (`gemini` / `google`, mặc định `gemini-3.5-flash-lite` cho `general`, `gemini-3.8-flash` cho `learn`): đọc `GOOGLE_API_KEY` và `GOOGLE_GENERATIVE_AI_BASE_URL`.
+    - `OpenAIAdapter` (`openai` / `openai-compatible`, mặc định `gpt-6-luna` cho `general`, `gpt-6.2-sol` cho `learn`): đọc `OPENAI_API_KEY` và `OPENAI_BASE_URL` (tự chuyển sang `.chat()` / `/v1/chat/completions` khi dùng custom gateway).
+  - **Biến môi trường**: `COPILOT_PROVIDER` (`claude` | `gemini` | `openai`, mặc định `claude`), `COPILOT_MODEL` (ghi đè chung), `COPILOT_GENERAL_MODEL` / `COPILOT_LEARN_MODEL` (ghi đè riêng từng agent, hỗ trợ cả tên model trần lẫn prefix `claude/...`, `gemini/...`, `openai/...`).
 - **Cấu hình Đa Trợ Lý (Multi-Agent Setup)**:
   1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS, hỗ trợ điều hướng, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`), tra cứu thông báo, hỗ trợ tài chính và cài đặt tài khoản.
   2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập.
@@ -66,10 +71,23 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 
 ## 3. Cấu hình & Khởi chạy
 
-1. **Thêm API Key vào `.env.local`**:
+1. **Thêm cấu hình Provider & API Key vào `frontend/.env.local`**:
    ```env
-   GOOGLE_API_KEY=AIzaSy...
-   COPILOT_MODEL=google/gemini-3.5-flash-lite
+   # Chọn adapter mặc định: claude | gemini | openai
+   COPILOT_PROVIDER=claude
+   COPILOT_MODEL=claude-sonnet-5-5
+
+   # Claude / Anthropic (có thể đặt custom gateway như https://api.flyrouter.ai)
+   ANTHROPIC_API_KEY=sk-...
+   ANTHROPIC_BASE_URL=https://api.flyrouter.ai
+
+   # Hoặc chuyển sang Gemini: COPILOT_PROVIDER=gemini
+   # GOOGLE_API_KEY=AIzaSy...
+   # GOOGLE_GENERATIVE_AI_BASE_URL=
+
+   # Hoặc chuyển sang OpenAI-compatible gateway: COPILOT_PROVIDER=openai
+   # OPENAI_API_KEY=sk-...
+   # OPENAI_BASE_URL=https://api.flyrouter.ai/v1
    ```
 2. **Khởi chạy Development Server**:
    ```bash

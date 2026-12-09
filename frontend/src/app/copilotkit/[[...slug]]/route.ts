@@ -9,10 +9,9 @@ import {
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { createClient } from "@connectrpc/connect";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
+import { createAgentModel } from "@/lib/ai/registry";
 import { decodeJwtPayload } from "@/lib/jwt";
 import { getInternalApiUrl } from "@/lib/server_connect_client";
-
-const modelName = process.env.COPILOT_MODEL || "google/gemini-3.5-flash-lite";
 
 const TOKEN_VERIFY_CACHE_TTL_MS = 60_000;
 const TOKEN_VERIFY_CACHE_MAX_SIZE = 1000;
@@ -82,7 +81,7 @@ async function verifyAccessTokenWithBackend(token: string): Promise<boolean> {
 }
 
 const generalAgent = new BuiltInAgent({
-  model: modelName,
+  model: createAgentModel("general"),
   prompt: `Bạn là Trợ Lý AI Tổng Quan cho Hệ thống Học tập Trực tuyến LMS.
 Nhiệm vụ của bạn là hỗ trợ học viên, giảng viên và người dùng khám phá hệ thống, tìm kiếm khóa học, điều hướng các trang chức năng và giải đáp thắc mắc chung.
 
@@ -104,7 +103,7 @@ NGUYÊN TẮC HOẠT ĐỘNG:
 });
 
 const learnAgent = new BuiltInAgent({
-  model: modelName,
+  model: createAgentModel("learn"),
   prompt: `Bạn là Trợ Lý AI Học Tập Socratic chuyên biệt cho hệ thống LMS.
 
 Nhiệm vụ chính của bạn:
