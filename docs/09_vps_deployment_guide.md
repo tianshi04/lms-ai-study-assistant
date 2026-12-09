@@ -188,18 +188,20 @@ docker compose up -d
 
 ### Bước 4: Khởi tạo dữ liệu mẫu (Seed Data)
 ```bash
-docker compose exec backend python -m src.seed
+docker compose exec -T backend python -m src.seed --full
 ```
+
+Lệnh trên đồng bộ toàn bộ 20 logo đối tác và 22 chữ ký giảng viên PNG lên MinIO S3 (`/coursera-assets/public/logos/` và `/coursera-assets/public/signatures/`) và nạp idempotent toàn bộ 151 khóa học (144 khóa PUBLISHED), chuyên ngành, lab Python, diễn đàn, và dữ liệu nghiệp vụ vào PostgreSQL.
 
 ---
 
 ## 5. Tự Động Hóa Triển Khai (CI/CD với GitHub Actions)
 
-File workflow `.github/workflows/deploy.yml` đã được tích hợp sẵn chu trình Continuous Deployment (CD). Mỗi khi bạn `git push origin main` trên máy tính:
+File workflow `.github/workflows/deploy.yml` đã được tích hợp sẵn chu trình Continuous Deployment (CD). Mỗi khi có code mới hợp nhất vào `main`:
 1. GitHub Actions tự động build 3 image `frontend`, `backend`, và `caddy`.
 2. Đẩy 3 image lên GitHub Container Registry (`ghcr.io`).
 3. Dùng giao thức SCP copy đè các file `docker-compose.yml`, `Caddyfile`, và thư mục `caddy/` mới nhất sang `/root/lms` trên VPS.
-4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans`.
+4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans && docker compose exec -T backend python -m src.seed --full`.
 5. Tự động dọn dẹp các layer Docker cũ bằng `docker image prune -f` để chống tràn ổ cứng VPS.
 
 > [!NOTE]

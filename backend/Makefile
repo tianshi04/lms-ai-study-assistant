@@ -70,6 +70,9 @@ seed: migrate
 seed-reset: migrate
 	uv run python -m src.seed --reset
 
+seed-full: migrate
+	uv run python -m src.seed --full
+
 format:
 	uv run ruff format .
 	uv run ruff check --fix .

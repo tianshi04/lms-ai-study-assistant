@@ -29,7 +29,10 @@ function PartnerPublicContent() {
   const [signatureError, setSignatureError] = useState(false);
 
   const { data: partner, isLoading: partnerLoading } = usePartnerDetailQuery(slug);
-  const { data: courses = [], isLoading: coursesLoading } = useCoursesQuery();
+  const { data: courses = [], isLoading: coursesLoading } = useCoursesQuery(
+    { searchQuery: partner?.name || "", pageSize: 50 },
+    { enabled: !!partner },
+  );
   const { data: subjects } = useCategoriesQuery("SUBJECT", { staleTime: 5 * 60 * 1000 });
   const { data: levels } = useCategoriesQuery("LEVEL", { staleTime: 5 * 60 * 1000 });
 

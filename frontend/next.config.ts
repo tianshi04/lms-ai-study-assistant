@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${internalApiUrl}/api/v1/:path*`,
       },
+      {
+        source: "/coursera-assets/:path*",
+        destination: `${internalApiUrl}/coursera-assets/:path*`,
+      },
     ];
   },
 };

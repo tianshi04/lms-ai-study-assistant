@@ -140,6 +140,16 @@ async def test_asset_loader_blocks_ssrf_and_skips_svg() -> None:
 
 
 @pytest.mark.asyncio
+async def test_asset_loader_loads_bundled_local_png_and_blocks_traversal() -> None:
+    loader = CertificateAssetLoader()
+    ptit_bytes = await loader.load_image_bytes("/images/partners/ptit.png")
+    assert ptit_bytes is not None
+    assert ptit_bytes.startswith(b"\x89PNG")
+    assert await loader.load_image_bytes("/images/../../etc/passwd") is None
+    assert await loader.load_image_bytes("/images/partners/nonexistent.svg") is None
+
+
+@pytest.mark.asyncio
 async def test_asset_loader_rejects_oversized_content_length() -> None:
     loader = CertificateAssetLoader()
 

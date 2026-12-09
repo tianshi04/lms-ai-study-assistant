@@ -18,10 +18,14 @@ from src.modules.payment.infrastructure.models import (
     CoursePurchaseModel,
     PaymentOrderModel,
 )
+from src.scripts.seeds.s3_assets import partner_logo_url
 
 
-async def seed_commerce_and_community(session: AsyncSession) -> None:
+async def seed_commerce_and_community(
+    session: AsyncSession, *, use_s3: bool = False
+) -> None:
     """Seed verified certificates, financial aid, forum discussions, purchases, and notifications."""
+    # Verified Certificates
     certificates = [
         CertificateModel(
             certificate_id="CERT-DEMO12345",
@@ -30,7 +34,7 @@ async def seed_commerce_and_community(session: AsyncSession) -> None:
             learner_name="Nguyễn Văn A",
             course_title="Supervised Machine Learning: Regression and Classification",
             partner_name="DeepLearning.AI",
-            partner_logo_url="/images/partners/deeplearning-ai.svg",
+            partner_logo_url=partner_logo_url("deeplearning-ai", use_s3=use_s3),
             issue_date="22/07/2026",
             verification_url="/verify/CERT-DEMO12345",
             qr_code_url="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CERT-DEMO12345",
@@ -47,7 +51,7 @@ async def seed_commerce_and_community(session: AsyncSession) -> None:
             learner_name="Trần Thu Hà",
             course_title="Modern Fullstack Web Development with Next.js & ConnectRPC",
             partner_name="Meta",
-            partner_logo_url="https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg",
+            partner_logo_url=partner_logo_url("meta", use_s3=use_s3),
             issue_date="23/07/2026",
             verification_url="/verify/CERT-DEMO67890",
             qr_code_url="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CERT-DEMO67890",
@@ -351,7 +355,7 @@ async def seed_commerce_and_community(session: AsyncSession) -> None:
             title="Chào mừng bạn đến với Nền tảng Học tập Coursera AI!",
             content="Tài khoản của bạn đã được kích hoạt thành công với giấy phép Doanh nghiệp đối tác.",
             action_url="/my-learning",
-            actor_avatar_url="https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg",
+            actor_avatar_url=partner_logo_url("deeplearning-ai", use_s3=use_s3),
             is_read=True,
             read_at=now_utc,
             created_at=now_utc,
