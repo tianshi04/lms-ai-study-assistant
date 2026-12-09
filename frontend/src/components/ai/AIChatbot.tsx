@@ -2,13 +2,13 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
-  useFrontendTool,
-  useAgentContext,
+  CopilotChatToolCallsView,
   useAgent,
+  useAgentContext,
   useCopilotKit,
+  type AssistantMessage,
 } from "@copilotkit/react-core/v2";
 import { useRouter, usePathname } from "next/navigation";
-import { z } from "zod";
 import {
   Sparkles,
   X,
@@ -21,19 +21,17 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import {
-  CourseSearchResultCards,
-  isCourseSearchResultPayload,
-  type CourseSearchCardItem,
-  type CourseSearchResultPayload,
-} from "@/components/ai/CourseSearchResultCards";
+  useGeneralInteractionTools,
+  type NavigationValidationResult,
+} from "@/components/ai/tools/useGeneralInteractionTools";
+import { useLmsDomainTools } from "@/components/ai/tools/useLmsDomainTools";
 import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
-import { getRpcClient } from "@/lib/connect_client";
-import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
@@ -47,19 +45,11 @@ import { CopilotProvider } from "@/components/providers/CopilotProvider";
 
 const NEAR_BOTTOM_THRESHOLD_PX = 64;
 
-function toCourseSearchCardItem(course: Course): CourseSearchCardItem {
-  return {
-    id: course.id,
-    slug: course.slug,
-    title: course.title,
-    partnerName: course.partnerName,
-    subject: course.subject,
-    level: course.level,
-    averageRating: course.averageRating,
-    reviewCount: course.reviewCount,
-    price: course.price,
-  };
-}
+const WELCOME_SUGGESTIONS = [
+  "Gợi ý khóa học phù hợp cho tôi",
+  "Hướng dẫn nộp đơn Hỗ trợ tài chính",
+  "Tìm khóa học về AI & Machine Learning",
+] as const;
 
 export function AIChatbot() {
   return (
@@ -150,12 +140,19 @@ function AIChatbotPanel() {
     return agentMessages.slice(sessionStartIndex);
   }, [agentMessages, sessionStartIndex]);
 
-  // Thinking indicator should ONLY show before AI emits its response text
+  // Thinking indicator should ONLY show before AI emits text or interactive tool UI
   const showThinkingIndicator = useMemo(() => {
     if (!agent?.isRunning) return false;
     if (!displayMessages || displayMessages.length === 0) return true;
     const lastMsg = displayMessages[displayMessages.length - 1];
     if (lastMsg.role === "user") return true;
+    if (
+      lastMsg.role === "assistant" &&
+      Array.isArray(lastMsg.toolCalls) &&
+      lastMsg.toolCalls.length > 0
+    ) {
+      return false;
+    }
     const text = getMessageText(lastMsg.content).trim();
     if (!text) return true;
     return false;
@@ -271,19 +268,8 @@ function AIChatbotPanel() {
     value: platformContext,
   });
 
-  // Tool 1: Navigation assistant
-  useFrontendTool({
-    name: "navigateTo",
-    description:
-      "Chuyển hướng người dùng đến một trang hợp lệ đúng quyền hạn trên hệ thống LMS (không tự đoán ID động [courseId]/[slug]/[certId]).",
-    parameters: z.object({
-      path: z
-        .string()
-        .describe(
-          "Đường dẫn tương đối hợp lệ trong bản đồ trang (ví dụ: '/', '/courses', '/my-learning', '/my-learning?tab=certificates', '/billing?tab=orders', '/billing?tab=financial-aid', '/billing?tab=redeem', '/forum', '/notifications', '/settings', '/verify', '/partners', '/become-an-instructor', hoặc '/studio', '/org', '/admin' khi người dùng có quyền tương ứng)",
-        ),
-    }),
-    handler: async ({ path }: { path: string }) => {
+  const validateNavigationPath = useCallback(
+    (path: string): NavigationValidationResult => {
       const safePath = sanitizeRedirectPath(path, "");
       const pathOnly = safePath.split(/[?#]/)[0];
       const matchesPrefix = (prefix: string) =>
@@ -300,145 +286,48 @@ function AIChatbotPanel() {
         matchesPrefix("/invitations")
       ) {
         return {
-          success: false,
-          message: "Đường dẫn không hợp lệ hoặc không được phép điều hướng.",
-          path,
+          allowed: false,
+          reason: "Đường dẫn không hợp lệ hoặc không được phép điều hướng.",
         };
       }
 
       if (matchesPrefix("/admin") && !canAccessAdmin) {
         return {
-          success: false,
-          message:
+          allowed: false,
+          reason:
             "Bạn không có quyền truy cập Trung tâm Điều hành Hệ thống (chỉ dành cho Quản trị viên).",
-          path: safePath,
         };
       }
 
       if (matchesPrefix("/studio") && !canAccessStudio) {
         return {
-          success: false,
-          message:
+          allowed: false,
+          reason:
             "Tài khoản chưa có quyền truy cập LMS Studio. Bạn có thể nộp đơn đăng ký Giảng viên tại /become-an-instructor.",
-          path: safePath,
         };
       }
 
       if (matchesPrefix("/org") && !canAccessOrg) {
         return {
-          success: false,
-          message: "Bạn chưa thuộc tổ chức B2B nào và chưa có lời mời tham gia tổ chức.",
-          path: safePath,
+          allowed: false,
+          reason: "Bạn chưa thuộc tổ chức B2B nào và chưa có lời mời tham gia tổ chức.",
         };
       }
 
-      router.push(safePath);
-      return {
-        success: true,
-        message: `Đã chuyển hướng thành công đến ${safePath}`,
-        path: safePath,
-      };
+      return { allowed: true, safePath };
     },
+    [canAccessAdmin, canAccessStudio, canAccessOrg],
+  );
+
+  // Layer 1: Domain-agnostic General Interaction Tools (askUser, showNavigationCards, navigateTo)
+  useGeneralInteractionTools({
+    onNavigate: handleSafeNavigate,
+    validateNavigationPath,
   });
 
-  // Tool 2: Search catalog courses (real RPC query + interactive Course Cards)
-  useFrontendTool({
-    name: "searchCourses",
-    description:
-      "Tìm kiếm khóa học thực tế trong danh mục theo từ khóa, kỹ năng hoặc tên khóa học và hiển thị thẻ khóa học gợi ý ngay trong khung chat.",
-    parameters: z.object({
-      keyword: z.string().describe("Từ khóa, tên khóa học hoặc kỹ năng muốn tìm"),
-    }),
-    handler: async ({ keyword }: { keyword: string }): Promise<CourseSearchResultPayload> => {
-      const searchUrl = `/courses?q=${encodeURIComponent(keyword)}`;
-      try {
-        const client = getRpcClient(CatalogService);
-        const res = await client.listCourses({
-          searchQuery: keyword,
-          pageSize: 5,
-        });
-        return {
-          type: "course_search_results",
-          label: `"${keyword}"`,
-          searchUrl,
-          courses: res.courses.slice(0, 5).map(toCourseSearchCardItem),
-        };
-      } catch {
-        return {
-          type: "course_search_results",
-          label: `"${keyword}"`,
-          searchUrl,
-          courses: [],
-        };
-      }
-    },
-  });
-
-  // Tool 3: Filter courses by category (real RPC query + interactive Course Cards)
-  useFrontendTool({
-    name: "filterCoursesByCategory",
-    description:
-      "Lọc danh mục khóa học thực tế theo chủ đề hoặc lĩnh vực (ví dụ: Khoa học Máy tính, Khoa học Dữ liệu, Trí tuệ Nhân tạo & Machine Learning, Kinh doanh & Kinh tế, Công nghệ Thông tin) và hiển thị thẻ khóa học gợi ý.",
-    parameters: z.object({
-      category: z.string().describe("Tên danh mục hoặc chủ đề khóa học"),
-    }),
-    handler: async ({ category }: { category: string }): Promise<CourseSearchResultPayload> => {
-      const searchUrl = `/courses?category=${encodeURIComponent(category)}`;
-      try {
-        const client = getRpcClient(CatalogService);
-        let res = await client.listCourses({
-          subject: category,
-          pageSize: 5,
-        });
-        if (res.courses.length === 0) {
-          res = await client.listCourses({
-            searchQuery: category,
-            pageSize: 5,
-          });
-        }
-        return {
-          type: "course_search_results",
-          label: `chủ đề "${category}"`,
-          searchUrl,
-          courses: res.courses.slice(0, 5).map(toCourseSearchCardItem),
-        };
-      } catch {
-        return {
-          type: "course_search_results",
-          label: `chủ đề "${category}"`,
-          searchUrl,
-          courses: [],
-        };
-      }
-    },
-  });
-
-  // Tool 4: View certificates
-  useFrontendTool({
-    name: "viewCertificates",
-    description: "Chuyển nhanh đến trang xem và tải Chứng chỉ học tập cá nhân của học viên.",
-    parameters: z.object({}),
-    handler: async () => {
-      router.push("/my-learning?tab=certificates");
-      return {
-        success: true,
-        message: "Đã chuyển sang trang Chứng chỉ học tập cá nhân",
-      };
-    },
-  });
-
-  // Tool 5: Apply financial aid
-  useFrontendTool({
-    name: "applyFinancialAid",
-    description: "Mở trang nộp đơn xin Hỗ trợ tài chính / Học bổng khóa học.",
-    parameters: z.object({}),
-    handler: async () => {
-      router.push("/billing?tab=financial-aid");
-      return {
-        success: true,
-        message: "Đã chuyển sang trang nộp đơn Hỗ trợ tài chính",
-      };
-    },
+  // Layer 2: LMS-specific Domain Tools (findCourses)
+  useLmsDomainTools({
+    onNavigate: handleSafeNavigate,
   });
 
   return (
@@ -507,40 +396,25 @@ function AIChatbotPanel() {
                     );
                   }
 
-                  const rawText = getMessageText(msg.content).trim();
                   const roleStr = msg.role as string;
+                  if (roleStr !== "assistant") return null;
 
-                  if (
-                    roleStr === "tool" ||
-                    roleStr === "action" ||
-                    (rawText.startsWith("{") && rawText.endsWith("}"))
-                  ) {
-                    try {
-                      const parsed: unknown = JSON.parse(rawText);
-                      if (isCourseSearchResultPayload(parsed)) {
-                        return (
-                          <div key={msg.id} className="w-full flex flex-col my-1">
-                            <CourseSearchResultCards
-                              payload={parsed}
-                              onNavigate={handleSafeNavigate}
-                            />
-                          </div>
-                        );
-                      }
-                      return null;
-                    } catch {
-                      if (roleStr === "tool" || roleStr === "action") return null;
-                    }
-                  }
+                  const assistantMsg = msg as AssistantMessage;
+                  const rawText = getMessageText(assistantMsg.content).trim();
+                  const hasToolCalls =
+                    Array.isArray(assistantMsg.toolCalls) && assistantMsg.toolCalls.length > 0;
 
-                  if (!rawText) return null;
+                  if (!rawText && !hasToolCalls) return null;
 
                   const isLastAssistantMsg = idx === displayMessages.length - 1;
                   const isStreaming = Boolean(agent?.isRunning && isLastAssistantMsg);
 
                   return (
-                    <div key={msg.id} className="w-full flex flex-col my-1">
-                      <AssistantMessageItem text={rawText} isStreaming={isStreaming} />
+                    <div key={assistantMsg.id} className="w-full flex flex-col gap-1.5 my-1">
+                      {rawText && <AssistantMessageItem text={rawText} isStreaming={isStreaming} />}
+                      {hasToolCalls && (
+                        <CopilotChatToolCallsView message={assistantMsg} messages={agentMessages} />
+                      )}
                     </div>
                   );
                 })}
@@ -596,9 +470,23 @@ function AIChatbotPanel() {
                 <h3 className="text-base font-bold text-on-surface mb-1.5">
                   Xin chào. Tôi có thể giúp gì cho bạn?
                 </h3>
-                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed">
+                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-5">
                   Hỏi tôi bất kỳ điều gì về các khóa học, chứng chỉ hoặc hướng dẫn sử dụng hệ thống.
                 </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-xs">
+                  {WELCOME_SUGGESTIONS.map((prompt) => (
+                    <Chip
+                      key={prompt}
+                      type="button"
+                      variant="suggestion"
+                      elevation="elevated"
+                      onClick={() => sendMessage(prompt)}
+                      className="h-7 px-2.5 text-[11px]"
+                    >
+                      {prompt}
+                    </Chip>
+                  ))}
+                </div>
               </div>
             )}
           </div>

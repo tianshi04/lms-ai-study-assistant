@@ -4,6 +4,7 @@ import { ArrowUpRight, BookOpen, Star } from "lucide-react";
 import { Surface } from "@/components/ui/Surface";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export interface CourseSearchCardItem {
   id: string;
@@ -42,6 +43,38 @@ function formatPriceVnd(price: number): string {
     currency: "VND",
     maximumFractionDigits: 0,
   }).format(price);
+}
+
+export function CourseSearchLoadingCard({ label }: { label?: string }) {
+  return (
+    <Surface
+      variant="low"
+      shape="xl"
+      className="my-1.5 p-3 border border-outline-variant/35 flex flex-col gap-2.5 w-full"
+    >
+      <div className="flex items-center gap-2 text-[11px] font-semibold text-on-surface-variant">
+        <BookOpen className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
+        <span className="truncate">
+          {label ? `Đang tìm khóa học ${label}…` : "Đang tìm kiếm khóa học…"}
+        </span>
+      </div>
+      <div className="flex flex-col gap-2">
+        {[0, 1].map((idx) => (
+          <div
+            key={idx}
+            className="rounded-lg bg-surface-container-lowest/70 border border-outline-variant/25 p-2.5 space-y-2"
+          >
+            <Skeleton className="h-3.5 w-4/5" />
+            <Skeleton className="h-3 w-1/2" />
+            <div className="flex items-center gap-2 pt-0.5">
+              <Skeleton className="h-4 w-16 rounded-full" />
+              <Skeleton className="h-4 w-12 rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Surface>
+  );
 }
 
 export function CourseSearchResultCards({
