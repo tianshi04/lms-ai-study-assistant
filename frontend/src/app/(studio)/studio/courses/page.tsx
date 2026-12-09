@@ -6,6 +6,7 @@ import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService, CourseStatus, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import { Input } from "@/components/ui/Input";
@@ -46,33 +47,33 @@ function getStatusBadge(status: CourseStatus) {
   switch (status) {
     case CourseStatus.DRAFT:
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/20">
+        <Badge variant="warning" size="sm">
           Bản nháp
-        </span>
+        </Badge>
       );
     case CourseStatus.PENDING_REVIEW:
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 animate-pulse">
+        <Badge variant="primary" size="sm" className="animate-pulse">
           Chờ kiểm duyệt
-        </span>
+        </Badge>
       );
     case CourseStatus.PUBLISHED:
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20">
+        <Badge variant="success" size="sm">
           Đã xuất bản
-        </span>
+        </Badge>
       );
     case CourseStatus.REJECTED:
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20">
+        <Badge variant="destructive" size="sm">
           Từ chối
-        </span>
+        </Badge>
       );
     default:
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-muted-foreground">
+        <Badge variant="muted" size="sm">
           Đã xuất bản
-        </span>
+        </Badge>
       );
   }
 }
@@ -350,7 +351,7 @@ export default function InstructorCoursesPage() {
 
       {/* Role Warning Banner if user is Learner */}
       {isMounted && userRole && !isInstructorOrAdmin && (
-        <div className="mb-6 p-4 rounded-2xl bg-warning/10 border border-warning/20 text-warning text-sm flex items-center gap-3">
+        <div className="mb-6 p-4 rounded-2xl bg-warning/10 border border-warning/25 text-warning-text text-sm flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
           <span>
             <strong>{"Lưu ý Phân quyền:"}</strong>{" "}

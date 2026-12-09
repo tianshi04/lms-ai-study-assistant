@@ -12,20 +12,25 @@ import { Divider } from "./Divider";
 // 2. Filled Card: bg-surface-container-highest, Level 0 shadow-none resting, Level 1 hover:shadow-xs, Level 4 aria-grabbed:shadow-xl
 // 3. Outlined Card: bg-surface-container-lowest, border border-outline-variant, Level 0 shadow-none resting, Level 1 hover:shadow-xs, Level 4 aria-grabbed:shadow-xl
 export const cardVariants = cva(
-  "rounded-xl sm:rounded-2xl transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 p-4 sm:p-6 text-left shrink-0 relative overflow-hidden",
+  "rounded-xl sm:rounded-2xl transition-[box-shadow,border-color,translate,background-color] duration-[var(--duration-fast)] ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 p-4 sm:p-6 text-left shrink-0 relative overflow-hidden",
   {
     variants: {
       variant: {
         elevated:
-          "bg-surface-container-low text-on-surface shadow-xs hover:shadow-md active:shadow-xs aria-grabbed:shadow-xl disabled:shadow-none data-disabled:shadow-none disabled:opacity-38 data-disabled:opacity-38 border-none",
+          "bg-surface-container-low text-on-surface shadow-xs aria-grabbed:shadow-xl disabled:shadow-none data-disabled:shadow-none disabled:opacity-38 data-disabled:opacity-38 border-none",
         filled:
-          "bg-surface-container-highest text-on-surface shadow-none hover:shadow-xs active:shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38 border-none",
+          "bg-surface-container-highest text-on-surface shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38 border-none",
         outlined:
-          "bg-surface-container-lowest text-on-surface border border-outline-variant shadow-none hover:shadow-xs active:shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38",
+          "bg-surface-container-lowest text-on-surface border border-outline-variant shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38",
+      },
+      interactive: {
+        false: "",
+        true: "cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:shadow-xs",
       },
     },
     defaultVariants: {
       variant: "elevated",
+      interactive: false,
     },
   },
 );
@@ -34,8 +39,16 @@ export interface CardProps extends React.ComponentProps<"div">, VariantProps<typ
   render?: React.ReactNode;
 }
 
-function CardComponent({ className, variant, render, children, ref, ...props }: CardProps) {
-  const compClasses = cn(cardVariants({ variant, className }));
+function CardComponent({
+  className,
+  variant,
+  interactive,
+  render,
+  children,
+  ref,
+  ...props
+}: CardProps) {
+  const compClasses = cn(cardVariants({ variant, interactive, className }));
 
   if (render && React.isValidElement(render)) {
     const element = render as React.ReactElement<any>;

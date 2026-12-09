@@ -55,7 +55,8 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
   return (
     <Card
       variant="outlined"
-      className="group relative hover:z-10 rounded-3xl p-6 flex flex-col justify-between focus-within:ring-2 focus-within:ring-primary/50 focus-within:ring-offset-2 focus-within:ring-offset-background"
+      interactive
+      className="group relative hover:z-10 hover:border-primary/40 rounded-2xl p-6 flex flex-col justify-between focus-within:ring-2 focus-within:ring-primary/50 focus-within:ring-offset-2 focus-within:ring-offset-background"
     >
       <div>
         {/* Partner Header */}
@@ -89,32 +90,31 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
       </div>
 
       <div>
-        {/* Instructors & Modules Count */}
-        <div className="pt-4 border-t border-outline-variant mb-5 flex items-center justify-between text-xs text-on-surface-variant font-medium">
-          {instructorsText ? (
-            <span className="flex items-center gap-1.5 min-w-0 max-w-[160px]">
-              <User className="w-3.5 h-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              <span className="truncate">{instructorsText}</span>
+        {/* Instructors & Modules Count + Restrained Action Indicator */}
+        <div className="pt-4 border-t border-outline-variant/80 flex items-center justify-between gap-3 text-xs text-on-surface-variant font-medium">
+          <div className="flex items-center gap-3 min-w-0">
+            {instructorsText && (
+              <span className="flex items-center gap-1.5 min-w-0 max-w-[140px]">
+                <User className="w-3.5 h-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                <span className="truncate">{instructorsText}</span>
+              </span>
+            )}
+            <span className="flex items-center gap-1.5 shrink-0">
+              <BookOpen className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+              {(course.weekModules ?? []).length} {"Tuần học"}
             </span>
-          ) : (
-            <span />
-          )}
-          <span className="flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-            {(course.weekModules ?? []).length} {"Tuần học"}
-          </span>
-        </div>
+          </div>
 
-        {/* Visual Action Indicator (Card is clickably accessible via primary Link overlay) */}
-        <div
-          aria-hidden="true"
-          className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-primary group-hover:bg-primary-hover text-on-primary text-sm font-bold transition-colors shadow-xs group-hover:shadow-md pointer-events-none"
-        >
-          {"Xem Chi Tiết Khóa Học"}
-          <ArrowRight
-            className="w-4 h-4 transition-transform group-hover:translate-x-1"
+          <span
             aria-hidden="true"
-          />
+            className="inline-flex items-center gap-1 px-2.5 py-1 -mr-1.5 rounded-full text-primary font-semibold transition-colors duration-[var(--duration-fast)] group-hover:bg-primary/10 shrink-0 pointer-events-none"
+          >
+            {"Chi tiết"}
+            <ArrowRight
+              className="w-3.5 h-3.5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
         </div>
       </div>
     </Card>
