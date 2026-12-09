@@ -21,7 +21,7 @@ export const cardVariants = cva(
         filled:
           "bg-surface-container-highest text-on-surface shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38 border-none",
         outlined:
-          "bg-surface-container-lowest text-on-surface border border-outline-variant shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38",
+          "bg-card text-card-foreground border border-outline-variant shadow-none aria-grabbed:shadow-xl disabled:opacity-38 data-disabled:opacity-38",
       },
       interactive: {
         false: "",

@@ -181,35 +181,35 @@
 /* Practical Semantic Typography Utilities (Vietnamese Be Vietnam Pro optimized, 12px floor) */
 @utility text-hero {
   font-size: clamp(2rem, 1.4rem + 2.2vw, 3.25rem);
-  font-weight: 800;
-  line-height: 1.12;
+  font-weight: 700;
+  line-height: 1.14;
   letter-spacing: -0.025em;
 }
 @utility text-page-title {
   font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.22;
   letter-spacing: -0.02em;
 }
 @utility text-section-title {
   font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.32;
   letter-spacing: -0.015em;
 }
 @utility text-card-title {
   font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.38;
   letter-spacing: -0.01em;
 }
 @utility text-body {
-  font-size: 0.875rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.65;
 }
 @utility text-caption {
   font-size: 0.75rem;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 @utility z-deep {
@@ -345,28 +345,28 @@
 
 .dark {
   color-scheme: dark;
-  /* Tier 2 Semantic Tokens (Dark Mode - OKLCH) */
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  /* Tier 2 Semantic Tokens (Dark Mode - Linear/Vercel Void & Carbon OKLCH) */
+  --background: oklch(0.13 0.004 260); /* Deep canvas (#0b0c0e) */
+  --foreground: oklch(0.945 0.004 260); /* Soft off-white (#ededef) to prevent halation */
   --surface: var(--background);
   --on-surface: var(--foreground);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --card: oklch(0.175 0.005 260); /* Layer 1 raised surface (#141519) */
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.215 0.006 260); /* Layer 2 floating overlay (#1e2026) */
+  --popover-foreground: var(--foreground);
 
-  /* M3 Tonal Surface Containers */
-  --surface-variant: oklch(0.24 0.008 260);
-  --on-surface-variant: oklch(0.707 0.015 254.624);
-  --surface-dim: oklch(0.12 0 0);
+  /* M3 Tonal Surface Containers (Monotonic elevation above Canvas) */
+  --surface-variant: oklch(0.22 0.008 260);
+  --on-surface-variant: oklch(0.71 0.012 258);
+  --surface-dim: oklch(0.115 0.004 260);
   --surface-bright: oklch(0.24 0.008 260);
-  --surface-container-lowest: oklch(0.12 0 0);
-  --surface-container-low: oklch(0.18 0.005 260);
-  --surface-container: oklch(0.22 0.008 260);
-  --surface-container-high: oklch(0.26 0.01 260);
-  --surface-container-highest: oklch(0.3 0.012 260);
-  --scrim: oklch(0 0 0 / 0.6);
-  --shadow: oklch(0 0 0 / 0.4);
+  --surface-container-lowest: oklch(0.16 0.005 260); /* Subtle lift above canvas */
+  --surface-container-low: oklch(0.175 0.005 260);
+  --surface-container: oklch(0.205 0.006 260);
+  --surface-container-high: oklch(0.235 0.008 260);
+  --surface-container-highest: oklch(0.275 0.01 260);
+  --scrim: oklch(0 0 0 / 0.65);
+  --shadow: oklch(0 0 0 / 0.45);
 
   --primary: oklch(0.55 0.214 259.815); /* WCAG AA Compliant (≥4.8:1 with white text) */
   --primary-hover: oklch(0.63 0.185 254.624);
@@ -391,10 +391,10 @@
   --tertiary-container: oklch(0.3 0.06 200);
   --on-tertiary-container: oklch(0.95 0.04 200);
 
-  --error: oklch(0.72 0.18 25);
-  --on-error: oklch(0.145 0 0);
-  --error-container: oklch(0.3 0.1 25);
-  --on-error-container: oklch(0.95 0.04 25);
+  --error: oklch(0.56 0.2 25); /* Deep crimson aligned with Light Mode polarity */
+  --on-error: oklch(0.98 0 0);
+  --error-container: oklch(0.28 0.09 25);
+  --on-error-container: oklch(0.95 0.03 25);
 
   --inverse-surface: oklch(0.95 0 0);
   --inverse-on-surface: oklch(0.145 0 0);
@@ -408,10 +408,10 @@
   --accent-active: oklch(0.38 0 0);
   --accent-foreground: oklch(0.785 0.115 210);
 
-  --destructive: oklch(0.72 0.18 25); /* Aligned with --error */
-  --destructive-hover: oklch(0.78 0.16 25);
-  --destructive-active: oklch(0.82 0.14 25);
-  --destructive-foreground: oklch(0.145 0 0);
+  --destructive: oklch(0.56 0.2 25); /* Deep crimson with white text (WCAG AA >= 4.7:1) */
+  --destructive-hover: oklch(0.62 0.2 25);
+  --destructive-active: oklch(0.5 0.19 25);
+  --destructive-foreground: oklch(0.98 0 0);
 
   --success: oklch(0.723 0.17 155.826);
   --success-hover: oklch(0.78 0.16 155.826);

@@ -13,12 +13,12 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 
 | Nhóm | Token | Mục đích & Chuẩn Contrast |
 |---|---|---|
-| **Surface** | `bg-background`, `bg-surface`, `bg-surface-container-low/high` | Phân tầng nền chính, thẻ nổi, popover/modal. |
+| **Surface (Dark Mode)** | `bg-background` (`#0b0c0e`) < `bg-card` (`#141519`) < `bg-popover` (`#1e2026`) | Kiến trúc phân tầng Linear/Vercel: Card nâng sáng nhẹ hơn nền Canvas kèm viền hairline; chữ trắng dịu `#ededef` giảm chói mắt khi học đêm. |
 | **Text** | `text-foreground` (`text-on-surface`), `text-muted-foreground` (`text-on-surface-variant`) | Nội dung chính & phụ (đạt ≥ 4.8:1 WCAG AA). |
 | **Border & Input** | `border-border`, `border-input` (`oklch(0.80 0.008 260)` Light / `oklch(0.32 0.01 260)` Dark) | Viền nghỉ dịu mắt đồng bộ với Card/Table; tăng nhấn khi hover (`hover:border-outline/70`) và focus (`focus-visible:border-primary`). |
-| **Primary** | `bg-primary`, `hover:bg-primary-hover`, `text-primary-foreground` | Tối đa **1 Primary CTA nổi bật** mỗi vùng nhìn (tránh CTA fatigue trên lưới thẻ). |
+| **Primary** | `bg-primary` (Cobalt Blue), `hover:bg-primary-hover`, `text-primary-foreground` | Tối đa **1 Primary CTA nổi bật** mỗi vùng nhìn (tránh CTA fatigue trên lưới thẻ). |
 | **Warning (Quan trọng)** | `bg-warning` + `text-warning-foreground` *(nút nền đặc)*<br>`bg-warning/15` + **`text-warning-text`** *(badge/text nền nhạt)* | **Bắt buộc dùng `text-warning-text`** cho chữ/icon cảnh báo trên nền nhạt (Light: `oklch(0.45 0.14 65)` đạt **≥ 6.4:1 WCAG AAA**; Dark: `oklch(0.84 0.16 76)`). Không dùng `text-warning` trực tiếp trên nền sáng. |
-| **Status khác** | `success`, `destructive`, `info` | Dùng thống nhất cho trạng thái thành công, xóa/lỗi, thông tin. |
+| **Destructive / Status** | `destructive` (Đỏ trầm chữ trắng ở cả Light & Dark Mode), `success`, `info` | Đồng nhất nhận diện nút xóa/lỗi giữa Light & Dark Mode (`oklch(0.56 0.2 25)` + chữ trắng). |
 
 ---
 
@@ -29,12 +29,12 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 
 | Utility | Kích thước & Trọng số | Ứng dụng |
 |---|---|---|
-| `text-hero` | `clamp(2rem, 1.4rem + 2.2vw, 3.25rem)` • `800` • `lh 1.12` | Tiêu đề Hero trang chủ / Landing. |
-| `text-page-title` | `1.75rem (28px)` • `800` • `lh 1.2` | Tiêu đề đầu trang (`PageHeader.Title`). |
-| `text-section-title` | `1.25rem (20px)` • `700` • `lh 1.3` | Tiêu đề phân khu, bảng lớn. |
-| `text-card-title` | `1rem (16px)` • `700` • `lh 1.35` | Tiêu đề trong Card / Modal nhỏ. |
-| `text-body` | `0.875rem (14px)` • `lh 1.6` | Nội dung đọc, mô tả, form. |
-| `text-caption` | `0.75rem (12px)` • `lh 1.4` | Nhãn phụ, metadata, divider label, footer. |
+| `text-hero` | `clamp(2rem, 1.4rem + 2.2vw, 3.25rem)` • `700` • `lh 1.14` | Tiêu đề Hero trang chủ / Landing. |
+| `text-page-title` | `1.75rem (28px)` • `700` • `lh 1.22` | Tiêu đề đầu trang (`PageHeader.Title`). |
+| `text-section-title` | `1.25rem (20px)` • `600` • `lh 1.32` | Tiêu đề phân khu, bảng lớn. |
+| `text-card-title` | `1rem (16px)` • `600` • `lh 1.38` | Tiêu đề trong Card / Modal nhỏ. |
+| `text-body` | `0.9375rem (15px)` • `lh 1.65` | Nội dung đọc, mô tả, form (tối ưu đọc dài tiếng Việt). |
+| `text-caption` | `0.75rem (12px)` • `lh 1.45` | Nhãn phụ, metadata, divider label, footer. |
 
 ---
 
@@ -68,7 +68,7 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 
 | Component | Chuẩn hiện hành | Lưu ý sử dụng |
 |---|---|---|
-| **`Button`** | Thang Web LMS: `xs (32px)`, `sm (36px)`, **`md (40px, text-sm)` mặc định**, `lg (48px)`, `xl (56px)`. Variants: `filled`, `tonal`, `elevated`, `outlined`, `text`, `ghost`, `destructive`. | Truyền `expandedTouchTarget` nếu cần mở rộng vùng chạm trên mobile. Tránh lặp `variant="filled"` trên nhiều thẻ cùng hàng — ưu tiên `variant="tonal"`. |
+| **`Button`** | Hình dáng mặc định **M3 Expressive Pill (`rounded-full`)** + hiệu ứng nhấn morph bo góc (`transition-all duration-m3-short-4 ease-m3-emphasized active:scale-[0.98]`). Thang Web LMS: `xs (32px)`, `sm (36px)`, **`md (40px, text-sm)` mặc định**, `lg (48px)`, `xl (56px)`. Variants: `filled`, `tonal`, `elevated`, `outlined`, `text`, `ghost`, `destructive`. | Truyền `expandedTouchTarget` nếu cần mở rộng vùng chạm trên mobile. Tránh lặp `variant="filled"` trên nhiều thẻ cùng hàng — ưu tiên `variant="tonal"`. |
 | **`Card`** | Mặc định là thẻ tĩnh (**không** có hover shadow giả). | Chỉ truyền prop `interactive` cho thẻ bấm được (`CourseCard`) để bật hiệu ứng nâng nhẹ + đổi màu viền. Luôn đi kèm `focus-within:ring-2` cho thẻ bọc `<Link>`. |
 | **`Badge`** | Default variant: `outlined`. Cỡ `sm` / `pill` tối thiểu `12px`. | Variant `warning` dùng `text-warning-text` chuẩn WCAG AAA. |
 | **`Input` / `Select`** | Dùng `--input` dịu mắt, `hover:border-outline/70`, `focus-visible:border-primary`. | Ưu tiên `startAdornment` / `endAdornment` của `Input` thay vì tự bọc `div relative` bên ngoài. |
