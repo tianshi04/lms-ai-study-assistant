@@ -502,15 +502,12 @@ export function CourseDetailClient({
             </div>
           </div>
 
-          {/* Enrollment Card (M3 Elevated & Glassmorphism Container Item 1.3) */}
+          {/* Enrollment Card (Clean Editorial Card) */}
           <Surface
-            variant="bright"
-            shape="3xl"
-            className="relative overflow-hidden border border-primary/20 p-6 space-y-6 shadow-lg"
+            variant="lowest"
+            shape="2xl"
+            className="relative overflow-hidden bg-card border border-border p-6 space-y-6 shadow-sm"
           >
-            {/* M3 Top Gradient Accent Bar */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary/80 to-accent" />
-
             <div>
               <h3 aria-live="polite" className="text-2xl font-bold text-foreground">
                 {loadingAccess

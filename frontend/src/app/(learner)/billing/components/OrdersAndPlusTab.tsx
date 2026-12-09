@@ -24,6 +24,7 @@ import {
   useCancelVNPayOrderMutation,
 } from "@/lib/query_hooks";
 import { PaymentOrderStatus, PaymentTargetType, PlanType } from "@/gen/payment/v1/payment_pb";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Surface } from "@/components/ui/Surface";
@@ -280,26 +281,25 @@ function MyPurchasesContent() {
 
       {/* LMS AI Plus Hero Banner Container */}
       <Surface
-        variant="container"
-        shape="3xl"
-        className="mb-8 p-6 relative overflow-hidden bg-primary-container/20 border-primary/20"
+        variant="lowest"
+        shape="2xl"
+        className="mb-8 p-6 relative overflow-hidden bg-card border-border shadow-2xs"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-                <Sparkles className="w-6 h-6 animate-pulse" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="w-9 h-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" aria-hidden="true" />
               </div>
               <h2 className="text-xl md:text-2xl font-bold text-foreground">{"LMS AI Plus"}</h2>
               {isPlusActive ? (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-success/10 text-success border border-success/20">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Badge variant="success" size="pill">
                   {"Đang hoạt động"}
-                </span>
+                </Badge>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-warning/10 text-warning-text border border-warning/20">
+                <Badge variant="warning" size="pill">
                   {"Chưa kích hoạt"}
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -328,7 +328,7 @@ function MyPurchasesContent() {
               variant="outlined"
               onClick={() => handleSubscribePlus(PlanType.MONTHLY)}
               disabled={createVNPayMutation.isPending}
-              className="gap-2 px-5 py-3 rounded-xl font-bold text-sm h-auto"
+              className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
             >
               <CreditCard className="w-4 h-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Tháng (+30d)" : "Đăng ký Gói Tháng (790k)"}</span>
@@ -339,7 +339,7 @@ function MyPurchasesContent() {
               variant="filled"
               onClick={() => handleSubscribePlus(PlanType.YEARLY)}
               disabled={createVNPayMutation.isPending}
-              className="gap-2 px-5 py-3 rounded-xl font-bold text-sm h-auto"
+              className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Năm (+365d)" : "Nâng cấp Gói Năm (5.9Tr)"}</span>
@@ -350,42 +350,50 @@ function MyPurchasesContent() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <Surface variant="low" shape="2xl" className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Receipt className="w-6 h-6" aria-hidden="true" />
+        <Surface
+          variant="lowest"
+          shape="xl"
+          className="p-5 bg-card border-border flex items-center gap-4"
+        >
+          <div className="w-10 h-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
+            <Receipt className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {"Tổng số đơn hàng"}
-            </p>
-            <p className="text-2xl font-bold text-foreground mt-0.5">{totalOrders}</p>
+            <p className="text-xs font-medium text-muted-foreground">{"Tổng số đơn hàng"}</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">{totalOrders}</p>
           </div>
         </Surface>
 
-        <Surface variant="low" shape="2xl" className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-success/15 text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+        <Surface
+          variant="lowest"
+          shape="xl"
+          className="p-5 bg-card border-border flex items-center gap-4"
+        >
+          <div className="w-10 h-10 rounded-lg bg-surface-container text-success flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {"Khóa học đã hoàn tất"}
-            </p>
-            <p className="text-2xl font-bold text-foreground mt-0.5">
+            <p className="text-xs font-medium text-muted-foreground">{"Khóa học đã hoàn tất"}</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">
               {completedCount}{" "}
               <span className="text-xs font-normal text-muted-foreground">{"giao dịch"}</span>
             </p>
           </div>
         </Surface>
 
-        <Surface variant="low" shape="2xl" className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <CreditCard className="w-6 h-6" aria-hidden="true" />
+        <Surface
+          variant="lowest"
+          shape="xl"
+          className="p-5 bg-card border-border flex items-center gap-4"
+        >
+          <div className="w-10 h-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
+            <CreditCard className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {"Tổng tiền đã chi"}
+            <p className="text-xs font-medium text-muted-foreground">{"Tổng tiền đã chi"}</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">
+              {formatVnd(totalSpent)}
             </p>
-            <p className="text-2xl font-bold text-primary mt-0.5">{formatVnd(totalSpent)}</p>
           </div>
         </Surface>
       </div>
