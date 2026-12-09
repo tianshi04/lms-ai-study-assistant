@@ -308,6 +308,25 @@ class AssessmentRepositoryInterface(ABC):
     ) -> Question:
         pass
 
+    async def bulk_add_questions_to_bank(
+        self,
+        bank_id: str,
+        questions_data: list[dict[str, Any]],
+    ) -> list[Question]:
+        created: list[Question] = []
+        for item in questions_data:
+            q = await self.add_question_to_bank(
+                bank_id=bank_id,
+                text=str(item.get("text") or ""),
+                question_type=str(item.get("question_type") or "SINGLE_CHOICE"),
+                difficulty=str(item.get("difficulty") or "EASY"),
+                explanation=str(item.get("explanation") or ""),
+                options_data=list(item.get("options_data") or []),
+                topic=str(item.get("topic") or "Tổng quan"),
+            )
+            created.append(q)
+        return created
+
     @abstractmethod
     async def delete_question(self, question_id: str) -> bool:
         pass

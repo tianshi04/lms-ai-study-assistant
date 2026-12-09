@@ -470,6 +470,7 @@ class AssessmentHandler(AssessmentService):
                         question_type=q.question_type,
                         difficulty=q.difficulty,
                         explanation=q.explanation,
+                        topic=q.topic,
                         options=pb_options,
                         created_at=q.created_at or "",
                     )
@@ -526,6 +527,7 @@ class AssessmentHandler(AssessmentService):
             difficulty=request.difficulty,
             explanation=request.explanation,
             options_data=options_data,
+            topic=request.topic or "Tổng quan",
             current_user=user,
         )
         pb_options = [
@@ -546,6 +548,7 @@ class AssessmentHandler(AssessmentService):
                 question_type=q.question_type,
                 difficulty=q.difficulty,
                 explanation=q.explanation,
+                topic=q.topic,
                 options=pb_options,
                 created_at=q.created_at or "",
             )
@@ -706,6 +709,7 @@ class AssessmentHandler(AssessmentService):
             difficulty=request.difficulty,
             explanation=request.explanation,
             options_data=options_data,
+            topic=request.topic or "Tổng quan",
             current_user=user,
         )
         pb_options = [
@@ -726,6 +730,7 @@ class AssessmentHandler(AssessmentService):
                 question_type=q.question_type,
                 difficulty=q.difficulty,
                 explanation=q.explanation,
+                topic=q.topic,
                 options=pb_options,
                 created_at=q.created_at or "",
             )
@@ -1520,4 +1525,156 @@ class AssessmentHandler(AssessmentService):
                 for a in page.alerts
             ],
             total_count=page.total_count,
+        )
+
+    async def parse_question_document(
+        self,
+        request: pb.ParseQuestionDocumentRequest,
+        ctx: RequestContext[
+            pb.ParseQuestionDocumentRequest,
+            pb.ParseQuestionDocumentResponse,
+        ],
+    ) -> pb.ParseQuestionDocumentResponse:
+        current_user = require_current_user()
+        try:
+            parsed = await self.use_case.parse_question_document(
+                course_id=request.course_id,
+                filename=request.filename,
+                file_bytes=bytes(request.file_bytes),
+                selected_sheets=list(request.selected_sheets),
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.ParseQuestionDocumentResponse(
+            detected_format=parsed.detected_format,
+            sheet_names=parsed.sheet_names,
+            active_sheets=parsed.active_sheets,
+            header_row=parsed.header_row,
+            blocks=[
+                pb.ParsedDocumentBlock(
+                    block_id=b.block_id,
+                    source_ref=b.source_ref,
+                    section_heading=b.section_heading,
+                    text=b.text,
+                    block_kind=b.block_kind,
+                )
+                for b in parsed.blocks
+            ],
+            answer_key_text=parsed.answer_key_text,
+            warnings=parsed.warnings,
+            total_chars=parsed.total_chars,
+            estimated_item_count=parsed.estimated_item_count,
+            omml_formula_count=parsed.omml_formula_count,
+        )
+
+    async def bulk_add_questions_to_bank(
+        self,
+        request: pb.BulkAddQuestionsToBankRequest,
+        ctx: RequestContext[
+            pb.BulkAddQuestionsToBankRequest,
+            pb.BulkAddQuestionsToBankResponse,
+        ],
+    ) -> pb.BulkAddQuestionsToBankResponse:
+        current_user = require_current_user()
+        payload = [
+            {
+                "question_type": q.question_type,
+                "difficulty": q.difficulty,
+                "text": q.text,
+                "explanation": q.explanation,
+                "topic": q.topic,
+                "options": [
+                    {
+                        "option_text": opt.option_text,
+                        "is_correct": opt.is_correct,
+                    }
+                    for opt in q.options
+                ],
+            }
+            for q in request.questions
+        ]
+        try:
+            created = await self.use_case.bulk_add_questions_to_bank(
+                bank_id=request.bank_id,
+                questions_payload=payload,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        pb_questions = [
+            pb.Question(
+                id=q.id,
+                bank_id=q.bank_id,
+                question_type=q.question_type,
+                difficulty=q.difficulty,
+                text=q.text,
+                explanation=q.explanation,
+                topic=q.topic,
+                created_at=q.created_at or "",
+                options=[
+                    pb.QuestionOption(
+                        id=opt.id,
+                        question_id=opt.question_id,
+                        option_text=opt.option_text,
+                        is_correct=opt.is_correct,
+                        order_index=opt.order_index,
+                    )
+                    for opt in q.options
+                ],
+            )
+            for q in created
+        ]
+        return pb.BulkAddQuestionsToBankResponse(
+            created_count=len(pb_questions),
+            questions=pb_questions,
+        )
+
+    async def export_questions_to_excel(
+        self,
+        request: pb.ExportQuestionsToExcelRequest,
+        ctx: RequestContext[
+            pb.ExportQuestionsToExcelRequest,
+            pb.ExportQuestionsToExcelResponse,
+        ],
+    ) -> pb.ExportQuestionsToExcelResponse:
+        current_user = require_current_user()
+        payload = [
+            {
+                "question_type": q.question_type,
+                "difficulty": q.difficulty,
+                "text": q.text,
+                "explanation": q.explanation,
+                "topic": q.topic,
+                "options": [
+                    {
+                        "option_text": opt.option_text,
+                        "is_correct": opt.is_correct,
+                    }
+                    for opt in q.options
+                ],
+            }
+            for q in request.questions
+        ]
+        try:
+            filename, file_bytes = await self.use_case.export_questions_to_excel(
+                course_id=request.course_id,
+                title=request.title,
+                questions_payload=payload,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.ExportQuestionsToExcelResponse(
+            filename=filename,
+            file_bytes=file_bytes,
         )

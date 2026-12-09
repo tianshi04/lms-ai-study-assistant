@@ -1100,6 +1100,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         difficulty: str,
         explanation: str,
         options_data: list[dict],
+        topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
         async with async_session_scope() as session:
@@ -1120,6 +1121,7 @@ class QuizUseCase(BaseAssessmentUseCase):
                 difficulty=difficulty,
                 explanation=explanation,
                 options_data=options_data,
+                topic=topic or "Tổng quan",
             )
 
     async def configure_quiz_matrix(
@@ -1206,6 +1208,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         difficulty: str,
         explanation: str,
         options_data: list[dict],
+        topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
         async with async_session_scope() as session:
@@ -1226,6 +1229,7 @@ class QuizUseCase(BaseAssessmentUseCase):
                 difficulty=difficulty,
                 explanation=explanation,
                 options_data=options_data,
+                topic=topic or "Tổng quan",
             )
 
     async def get_quiz_attempt_history(
