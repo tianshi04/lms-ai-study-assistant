@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -7,10 +8,13 @@ from uuid6 import uuid7
 
 from src.modules.catalog.application.helpers import verify_catalog_course_ownership
 from src.modules.catalog.domain import (
+    CourseStatus,
     DocumentConversionResult,
     DocumentConverterPort,
     ICatalogRepository,
     ItemType,
+    LearningItem,
+    LearningItemRevision,
     Lesson,
 )
 from src.modules.catalog.domain.constants import DOC_CONVERSION_TIMEOUT_SECONDS
@@ -24,6 +28,69 @@ from src.shared.permissions import (
 )
 
 logger = logging.getLogger(__name__)
+
+_ITEM_TYPE_INT_MAP: dict[int, ItemType] = {
+    0: ItemType.UNSPECIFIED,
+    1: ItemType.VIDEO,
+    2: ItemType.READING,
+    3: ItemType.PRACTICE_QUIZ,
+    4: ItemType.GRADED_QUIZ,
+    5: ItemType.AUTO_GRADED_LAB,
+    6: ItemType.PEER_REVIEW,
+}
+
+
+def _normalize_item_type(raw: int | ItemType | str) -> ItemType:
+    if isinstance(raw, ItemType):
+        return raw
+    if isinstance(raw, int):
+        return _ITEM_TYPE_INT_MAP.get(raw, ItemType.UNSPECIFIED)
+    try:
+        return ItemType(str(raw).upper())
+    except ValueError:
+        return ItemType.UNSPECIFIED
+
+
+def _normalize_json_field(raw: Any) -> Any:
+    if raw is None or raw == "":
+        return ""
+    if isinstance(raw, str):
+        stripped = raw.strip()
+        if not stripped:
+            return ""
+        try:
+            return json.loads(stripped)
+        except json.JSONDecodeError:
+            return stripped
+    return raw
+
+
+def _serialize_in_video_quizzes(quizzes: list | None) -> list[dict[str, Any]]:
+    if not quizzes:
+        return []
+    result: list[dict[str, Any]] = []
+    for q in quizzes:
+        if isinstance(q, dict):
+            result.append(
+                {
+                    "timestamp_seconds": int(q.get("timestamp_seconds", 0)),
+                    "question": str(q.get("question", "")),
+                    "options": list(q.get("options", [])),
+                    "correct_option_index": int(q.get("correct_option_index", 0)),
+                    "explanation": str(q.get("explanation", "")),
+                }
+            )
+        else:
+            result.append(
+                {
+                    "timestamp_seconds": int(getattr(q, "timestamp_seconds", 0)),
+                    "question": str(getattr(q, "question", "")),
+                    "options": list(getattr(q, "options", [])),
+                    "correct_option_index": int(getattr(q, "correct_option_index", 0)),
+                    "explanation": str(getattr(q, "explanation", "")),
+                }
+            )
+    return result
 
 
 class CurriculumUseCase:
@@ -75,7 +142,13 @@ class CurriculumUseCase:
     ):
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            await self._verify_ownership(repo, course_id, current_user, "tạo tuần học")
+            await self._verify_ownership(
+                repo,
+                course_id,
+                current_user,
+                "tạo tuần học",
+                disallow_published_mutation=True,
+            )
             return await repo.create_week_module(
                 course_id=course_id,
                 title=title,
@@ -93,7 +166,11 @@ class CurriculumUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "chỉnh sửa tuần học"
+                repo,
+                course_id,
+                current_user,
+                "chỉnh sửa tuần học",
+                disallow_published_mutation=True,
             )
             return await repo.update_week_module(
                 module_id=module_id,
@@ -127,7 +204,11 @@ class CurriculumUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "sắp xếp tuần học"
+                repo,
+                course_id,
+                current_user,
+                "sắp xếp tuần học",
+                disallow_published_mutation=True,
             )
             return await repo.reorder_week_modules(
                 course_id=course_id, ordered_week_module_ids=ordered_week_module_ids
@@ -147,7 +228,13 @@ class CurriculumUseCase:
     ):
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            await self._verify_ownership(repo, course_id, current_user, "tạo bài học")
+            await self._verify_ownership(
+                repo,
+                course_id,
+                current_user,
+                "tạo bài học",
+                disallow_published_mutation=True,
+            )
             return await repo.create_lesson(
                 course_id=course_id,
                 week_module_id=week_module_id,
@@ -172,7 +259,11 @@ class CurriculumUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "chỉnh sửa bài học"
+                repo,
+                course_id,
+                current_user,
+                "chỉnh sửa bài học",
+                disallow_published_mutation=True,
             )
             return await repo.update_lesson(
                 lesson_id=lesson_id,
@@ -206,7 +297,11 @@ class CurriculumUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "sắp xếp bài học"
+                repo,
+                course_id,
+                current_user,
+                "sắp xếp bài học",
+                disallow_published_mutation=True,
             )
             return await repo.reorder_lessons(
                 course_id=course_id,
@@ -242,7 +337,13 @@ class CurriculumUseCase:
     ):
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            await self._verify_ownership(repo, course_id, current_user, "tạo học liệu")
+            await self._verify_ownership(
+                repo,
+                course_id,
+                current_user,
+                "tạo học liệu",
+                disallow_published_mutation=True,
+            )
             item = await repo.create_learning_item(
                 course_id=course_id,
                 lesson_id=lesson_id,
@@ -292,13 +393,122 @@ class CurriculumUseCase:
         cold_start_hours: int | None = None,
         essay_max_attempts: int | None = None,
         current_user: CurrentUser | None = None,
-    ):
+    ) -> tuple[LearningItem | None, LearningItemRevision | None]:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            await self._verify_ownership(
+            course = await self._verify_ownership(
                 repo, course_id, current_user, "chỉnh sửa học liệu"
             )
-            return await repo.update_learning_item(
+
+            if course.status == CourseStatus.PUBLISHED:
+                existing_item = await repo.get_learning_item_by_id(item_id, course.id)
+                if not existing_item:
+                    raise ValueError("Không tìm thấy học liệu trong khóa học.")
+
+                incoming_type = _normalize_item_type(item_type)
+                grading_locked_changed = (
+                    incoming_type != ItemType.UNSPECIFIED
+                    and incoming_type != existing_item.type
+                )
+                if not grading_locked_changed:
+                    if existing_item.type in (
+                        ItemType.PRACTICE_QUIZ,
+                        ItemType.GRADED_QUIZ,
+                    ):
+                        grading_locked_changed = (quiz_matrix_id or "").strip() != (
+                            existing_item.quiz_matrix_id or ""
+                        ).strip()
+                    elif existing_item.type == ItemType.AUTO_GRADED_LAB:
+                        grading_locked_changed = (
+                            (language or "").strip()
+                            != (existing_item.language or "").strip()
+                        ) or (
+                            _normalize_json_field(test_cases_json)
+                            != _normalize_json_field(existing_item.test_cases_json)
+                        )
+                    elif existing_item.type == ItemType.PEER_REVIEW:
+                        grading_locked_changed = (
+                            (
+                                _normalize_json_field(rubric_criteria_json)
+                                != _normalize_json_field(
+                                    existing_item.rubric_criteria_json
+                                )
+                            )
+                            or (
+                                essay_grading_mode is not None
+                                and essay_grading_mode
+                                != existing_item.essay_grading_mode
+                            )
+                            or (
+                                required_peer_reviews is not None
+                                and required_peer_reviews
+                                != existing_item.required_peer_reviews
+                            )
+                            or (
+                                cold_start_hours is not None
+                                and cold_start_hours != existing_item.cold_start_hours
+                            )
+                            or (
+                                essay_max_attempts is not None
+                                and essay_max_attempts
+                                != existing_item.essay_max_attempts
+                            )
+                        )
+                if grading_locked_changed:
+                    raise PermissionError(
+                        "Không thể thay đổi loại học liệu hoặc cấu hình chấm điểm khi khóa học đã được xuất bản (PUBLISHED)."
+                    )
+
+                final_vtt = (
+                    vtt_subtitle_url
+                    if vtt_subtitle_url is not None
+                    else existing_item.vtt_subtitle_url
+                )
+                if (
+                    existing_item.type == ItemType.VIDEO
+                    and not (final_vtt or "").strip()
+                ):
+                    raise ValueError(
+                        "Bài video đã xuất bản phải có tệp phụ đề VTT hợp lệ."
+                    )
+
+                proposed_quizzes = (
+                    _serialize_in_video_quizzes(in_video_quizzes)
+                    if in_video_quizzes is not None
+                    else _serialize_in_video_quizzes(existing_item.in_video_quizzes)
+                )
+                proposed_payload = {
+                    "title": title,
+                    "estimated_minutes": estimated_minutes,
+                    "video_url": video_url,
+                    "vtt_subtitle_url": final_vtt or "",
+                    "reading_markdown": reading_markdown,
+                    "starter_code": starter_code,
+                    "in_video_quizzes": proposed_quizzes,
+                }
+                previous_snapshot = {
+                    "title": existing_item.title,
+                    "estimated_minutes": existing_item.estimated_minutes,
+                    "video_url": existing_item.video_url,
+                    "vtt_subtitle_url": existing_item.vtt_subtitle_url,
+                    "reading_markdown": existing_item.reading_markdown,
+                    "starter_code": existing_item.starter_code,
+                    "in_video_quizzes": _serialize_in_video_quizzes(
+                        existing_item.in_video_quizzes
+                    ),
+                }
+                revision = await repo.upsert_pending_item_revision(
+                    course_id=course.id,
+                    lesson_id=lesson_id,
+                    item_id=existing_item.id,
+                    organization_id=course.organization_id,
+                    proposed_payload=proposed_payload,
+                    previous_snapshot=previous_snapshot,
+                    submitted_by=current_user.id if current_user else "",
+                )
+                return existing_item, revision
+
+            updated_item = await repo.update_learning_item(
                 item_id=item_id,
                 course_id=course_id,
                 lesson_id=lesson_id,
@@ -319,6 +529,7 @@ class CurriculumUseCase:
                 cold_start_hours=cold_start_hours,
                 essay_max_attempts=essay_max_attempts,
             )
+            return updated_item, None
 
     async def delete_learning_item(
         self, item_id: str, course_id: str, current_user: CurrentUser | None = None
@@ -344,7 +555,11 @@ class CurriculumUseCase:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             await self._verify_ownership(
-                repo, course_id, current_user, "sắp xếp học liệu"
+                repo,
+                course_id,
+                current_user,
+                "sắp xếp học liệu",
+                disallow_published_mutation=True,
             )
             return await repo.reorder_learning_items(
                 course_id=course_id,

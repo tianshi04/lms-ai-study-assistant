@@ -25,6 +25,7 @@ from .course_review_usecase import (
 )
 from .course_usecase import CourseUseCase
 from .curriculum_usecase import CurriculumUseCase
+from .item_revision_usecase import ItemRevisionUseCase
 from .scorm_usecase import ScormUseCase
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ __all__ = [
     "CourseReviewUseCase",
     "CourseUseCase",
     "CurriculumUseCase",
+    "ItemRevisionUseCase",
     "SQLAlchemyCatalogRepository",
     "ScormUseCase",
     "_default_identity_repo_factory",
@@ -48,6 +50,7 @@ __all__ = [
 class CatalogUseCase(
     CourseUseCase,
     CurriculumUseCase,
+    ItemRevisionUseCase,
     ScormUseCase,
     CourseReviewUseCase,
     CourseCollaboratorUseCase,

@@ -46,6 +46,7 @@ export interface LearningItemPayload {
 
 export interface UpdateItemPayload extends Omit<LearningItemPayload, "lessonId"> {
   id: string;
+  lessonId?: string;
   quizMatrixId?: string;
 }
 
@@ -349,9 +350,10 @@ export function useCourseBuilder(courseId: string) {
     setSaving(true);
     try {
       const client = getRpcClient(CatalogService);
-      await client.updateLearningItem({
+      const updateRes = await client.updateLearningItem({
         id: payload.id,
         courseId,
+        lessonId: payload.lessonId || "",
         title: payload.title,
         type: payload.type,
         estimatedMinutes: payload.estimatedMinutes,
@@ -398,6 +400,14 @@ export function useCourseBuilder(courseId: string) {
             ? payload.quizMatrixId || payload.quizBankId
             : undefined,
       });
+
+      if (updateRes.isPendingReview) {
+        toast.success(
+          "Đã gửi đề xuất cập nhật học liệu! Nội dung mới sẽ được áp dụng sau khi Quản trị viên phê duyệt.",
+        );
+        await fetchCourseDetail();
+        return true;
+      }
 
       const bankIdToUse = payload.quizMatrixId || payload.quizBankId;
       if (

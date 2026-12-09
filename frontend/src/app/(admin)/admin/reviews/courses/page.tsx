@@ -20,7 +20,12 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Progress } from "@/components/ui/Progress";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useReviewCourseMutation } from "@/lib/query_hooks";
+import { PendingItemRevisionsPanel } from "@/components/dashboard/admin/PendingItemRevisionsPanel";
+import { usePendingItemRevisionsQuery } from "@/lib/queries/useCatalogQueries";
+import { Badge } from "@/components/ui/Badge";
 import { Eye, XCircle } from "lucide-react";
+
+type ReviewPortalTab = CourseStatus | "ITEM_REVISIONS";
 
 const emptySubscribe = () => () => {};
 
@@ -35,7 +40,9 @@ export default function CourseReviewerPortalPage() {
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<CourseStatus>(CourseStatus.PENDING_REVIEW);
+  const [activeTab, setActiveTab] = useState<ReviewPortalTab>(CourseStatus.PENDING_REVIEW);
+  const { data: pendingRevData } = usePendingItemRevisionsQuery("", 1, 1);
+  const pendingRevisionsCount = pendingRevData?.totalCount ?? 0;
 
   // Modal State for Rejecting
   const [rejectingCourseId, setRejectingCourseId] = useState<string | null>(null);
@@ -62,6 +69,8 @@ export default function CourseReviewerPortalPage() {
   };
 
   useEffect(() => {
+    if (activeTab === "ITEM_REVISIONS") return;
+    const statusFilter: CourseStatus = activeTab;
     let ignore = false;
     async function load() {
       try {
@@ -69,7 +78,7 @@ export default function CourseReviewerPortalPage() {
         const client = getRpcClient(CatalogService);
         const res = await client.listInstructorCourses({
           pageSize: 50,
-          statusFilter: activeTab,
+          statusFilter,
         });
         if (!ignore) {
           setCourses(res.courses);
@@ -97,7 +106,9 @@ export default function CourseReviewerPortalPage() {
         action: CourseReviewAction.APPROVE,
       });
       toast.success(`Đã phê duyệt và xuất bản khóa học "${title}" thành công!`);
-      await fetchCourses(activeTab);
+      if (activeTab !== "ITEM_REVISIONS") {
+        await fetchCourses(activeTab);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Phê duyệt khóa học thất bại.";
       toast.error(msg);
@@ -121,7 +132,9 @@ export default function CourseReviewerPortalPage() {
       toast.success("Đã từ chối và phản hồi yêu cầu hoàn thiện lại khóa học.");
       setRejectingCourseId(null);
       setRejectionReason("");
-      await fetchCourses(activeTab);
+      if (activeTab !== "ITEM_REVISIONS") {
+        await fetchCourses(activeTab);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Từ chối khóa học thất bại.";
       toast.error(msg);
@@ -172,7 +185,9 @@ export default function CourseReviewerPortalPage() {
           value={activeTab}
           onValueChange={(val) => {
             if (val != null) {
-              setActiveTab(Number(val) as CourseStatus);
+              setActiveTab(
+                val === "ITEM_REVISIONS" ? "ITEM_REVISIONS" : (Number(val) as CourseStatus),
+              );
             }
           }}
           className="mb-6"
@@ -180,6 +195,17 @@ export default function CourseReviewerPortalPage() {
           <Tabs.List className="flex-wrap pb-1">
             <Tabs.Tab value={CourseStatus.PENDING_REVIEW} className="whitespace-nowrap">
               {"Chờ kiểm duyệt"}
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="ITEM_REVISIONS"
+              className="whitespace-nowrap flex items-center gap-1.5"
+            >
+              <span>{"Cập nhật học liệu"}</span>
+              {pendingRevisionsCount > 0 && (
+                <Badge variant="warning" size="sm">
+                  {pendingRevisionsCount}
+                </Badge>
+              )}
             </Tabs.Tab>
             <Tabs.Tab value={CourseStatus.PUBLISHED} className="whitespace-nowrap">
               {"Đã xuất bản"}
@@ -194,7 +220,9 @@ export default function CourseReviewerPortalPage() {
         </Tabs.Root>
 
         {/* Content */}
-        {loading ? (
+        {activeTab === "ITEM_REVISIONS" ? (
+          <PendingItemRevisionsPanel />
+        ) : loading ? (
           <div className="flex items-center justify-center py-20 text-muted-foreground">
             <Progress.Circular size="sm" className="mr-3" />
             <span aria-live="polite">{"Đang tải danh sách khóa học…"}</span>

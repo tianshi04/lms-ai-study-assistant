@@ -132,7 +132,7 @@ export function Footer() {
           {/* Standards & Certifications Column */}
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Tiêu chuẩn Quốc tế
+              Chứng chỉ & Xác thực
             </h3>
             <div className="bg-muted/50 border border-border p-3.5 rounded-2xl text-xs space-y-1.5">
               <div className="flex items-center gap-1.5 text-primary font-semibold">

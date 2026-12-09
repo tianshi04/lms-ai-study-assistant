@@ -95,7 +95,7 @@ Giai đoạn trải nghiệm của Học viên từ khi mở tài khoản đến
 
 ## 5. NGHIỆP VỤ 4: Phát hành Chứng chỉ Verified Certificate & Xác thực Công khai (Certificate Verification)
 
-Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hành bằng cấp số chuẩn quốc tế.
+Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hành chứng chỉ số hóa xác thực công khai.
 
 ### 📋 Bảng Chi tiết Quy trình Nghiệp vụ Certificate & Verification:
 

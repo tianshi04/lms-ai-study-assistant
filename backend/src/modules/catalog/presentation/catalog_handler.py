@@ -18,6 +18,8 @@ from src.modules.catalog.domain import (
     InVideoQuiz,
     ItemType,
     LearningItem,
+    LearningItemRevision,
+    LearningItemRevisionStatus,
     Lesson,
     Specialization,
     WeekModule,
@@ -32,6 +34,69 @@ from src.shared.auth import (
 from src.shared.permissions import CoursePermission, enforce_course_ownership
 
 logger = logging.getLogger(__name__)
+
+
+def _to_pb_revision_status(
+    status: LearningItemRevisionStatus | str,
+) -> pb.LearningItemRevisionStatus:
+    val = (
+        status.value if isinstance(status, LearningItemRevisionStatus) else str(status)
+    )
+    mapping = {
+        "PENDING_REVIEW": pb.LearningItemRevisionStatus.PENDING_REVIEW,
+        "APPROVED": pb.LearningItemRevisionStatus.APPROVED,
+        "REJECTED": pb.LearningItemRevisionStatus.REJECTED,
+        "CANCELLED": pb.LearningItemRevisionStatus.CANCELLED,
+    }
+    return mapping.get(val, pb.LearningItemRevisionStatus.UNSPECIFIED)
+
+
+def _to_pb_item_revision(rev: LearningItemRevision) -> pb.LearningItemRevision:
+    item_type_map = {
+        ItemType.VIDEO: pb.ItemType.VIDEO,
+        ItemType.READING: pb.ItemType.READING,
+        ItemType.PRACTICE_QUIZ: pb.ItemType.PRACTICE_QUIZ,
+        ItemType.GRADED_QUIZ: pb.ItemType.GRADED_QUIZ,
+        ItemType.AUTO_GRADED_LAB: pb.ItemType.AUTO_GRADED_LAB,
+        ItemType.PEER_REVIEW: pb.ItemType.PEER_REVIEW,
+    }
+    return pb.LearningItemRevision(
+        id=rev.id,
+        course_id=rev.course_id,
+        course_title=rev.course_title,
+        lesson_id=rev.lesson_id,
+        lesson_title=rev.lesson_title,
+        item_id=rev.item_id,
+        item_type=item_type_map.get(rev.item_type, pb.ItemType.UNSPECIFIED),
+        status=_to_pb_revision_status(rev.status),
+        proposed_title=rev.proposed_title,
+        proposed_estimated_minutes=rev.proposed_estimated_minutes,
+        proposed_video_url=rev.proposed_video_url,
+        proposed_vtt_subtitle_url=rev.proposed_vtt_subtitle_url,
+        proposed_reading_markdown=rev.proposed_reading_markdown,
+        proposed_starter_code=rev.proposed_starter_code,
+        proposed_in_video_quizzes=[
+            pb.InVideoQuiz(
+                timestamp_seconds=q.timestamp_seconds,
+                question=q.question,
+                options=list(q.options),
+                correct_option_index=q.correct_option_index,
+                explanation=q.explanation,
+            )
+            for q in rev.proposed_in_video_quizzes
+        ],
+        current_item=_to_pb_learning_item(
+            rev.current_item, include_sensitive_answers=True
+        )
+        if rev.current_item is not None
+        else None,
+        submitted_by=rev.submitted_by,
+        submitted_by_name=rev.submitted_by_name,
+        submitted_at=rev.submitted_at,
+        reviewed_by=rev.reviewed_by,
+        reviewed_at=rev.reviewed_at,
+        rejection_reason=rev.rejection_reason,
+    )
 
 
 def _parse_request_item_type(val: Any) -> int:
@@ -951,9 +1016,14 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.DeleteCourseRequest, pb.DeleteCourseResponse],
     ) -> pb.DeleteCourseResponse:
         user = self._verify_instructor_permission()
-        success = await self.use_case.delete_course(
-            course_id=request.id, current_user=user
-        )
+        try:
+            success = await self.use_case.delete_course(
+                course_id=request.id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not success:
             raise ConnectError(Code.NOT_FOUND, f"Khóa học {request.id} không tồn tại.")
         return pb.DeleteCourseResponse(success=True)
@@ -964,13 +1034,18 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.UpdateWeekModuleRequest, pb.UpdateWeekModuleResponse],
     ) -> pb.UpdateWeekModuleResponse:
         user = require_current_user()
-        wm = await self.use_case.update_week_module(
-            module_id=request.id,
-            course_id=request.course_id,
-            title=request.title,
-            summary=request.summary,
-            current_user=user,
-        )
+        try:
+            wm = await self.use_case.update_week_module(
+                module_id=request.id,
+                course_id=request.course_id,
+                title=request.title,
+                summary=request.summary,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not wm:
             raise ConnectError(Code.NOT_FOUND, f"Module {request.id} không tồn tại.")
         return pb.UpdateWeekModuleResponse(week_module=_to_pb_week_module(wm))
@@ -981,9 +1056,14 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.DeleteWeekModuleRequest, pb.DeleteWeekModuleResponse],
     ) -> pb.DeleteWeekModuleResponse:
         user = require_current_user()
-        success = await self.use_case.delete_week_module(
-            module_id=request.id, course_id=request.course_id, current_user=user
-        )
+        try:
+            success = await self.use_case.delete_week_module(
+                module_id=request.id, course_id=request.course_id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not success:
             raise ConnectError(Code.NOT_FOUND, f"Module {request.id} không tồn tại.")
         return pb.DeleteWeekModuleResponse(success=True)
@@ -994,14 +1074,19 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.UpdateLessonRequest, pb.UpdateLessonResponse],
     ) -> pb.UpdateLessonResponse:
         user = require_current_user()
-        lesson = await self.use_case.update_lesson(
-            lesson_id=request.id,
-            course_id=request.course_id,
-            week_module_id=request.week_module_id,
-            title=request.title,
-            estimated_minutes=request.estimated_minutes,
-            current_user=user,
-        )
+        try:
+            lesson = await self.use_case.update_lesson(
+                lesson_id=request.id,
+                course_id=request.course_id,
+                week_module_id=request.week_module_id,
+                title=request.title,
+                estimated_minutes=request.estimated_minutes,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not lesson:
             raise ConnectError(Code.NOT_FOUND, f"Bài học {request.id} không tồn tại.")
         return pb.UpdateLessonResponse(lesson=_to_pb_lesson(lesson))
@@ -1012,9 +1097,14 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.DeleteLessonRequest, pb.DeleteLessonResponse],
     ) -> pb.DeleteLessonResponse:
         user = require_current_user()
-        success = await self.use_case.delete_lesson(
-            lesson_id=request.id, course_id=request.course_id, current_user=user
-        )
+        try:
+            success = await self.use_case.delete_lesson(
+                lesson_id=request.id, course_id=request.course_id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not success:
             raise ConnectError(Code.NOT_FOUND, f"Bài học {request.id} không tồn tại.")
         return pb.DeleteLessonResponse(success=True)
@@ -1027,34 +1117,48 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.UpdateLearningItemResponse:
         user = require_current_user()
-        item = await self.use_case.update_learning_item(
-            item_id=request.id,
-            course_id=request.course_id,
-            lesson_id=request.lesson_id,
-            title=request.title,
-            item_type=int(request.type),
-            estimated_minutes=request.estimated_minutes,
-            video_url=request.video_url,
-            reading_markdown=request.reading_markdown,
-            vtt_subtitle_url=request.vtt_subtitle_url,
-            in_video_quizzes=list(request.in_video_quizzes),
-            starter_code=request.starter_code,
-            test_cases_json=request.test_cases_json,
-            language=request.language,
-            rubric_criteria_json=request.rubric_criteria_json,
-            quiz_matrix_id=request.quiz_matrix_id,
-            essay_grading_mode=_parse_pb_essay_grading_mode(request.essay_grading_mode),
-            required_peer_reviews=request.required_peer_reviews or 3,
-            cold_start_hours=request.cold_start_hours or 48,
-            essay_max_attempts=request.essay_max_attempts or 3,
-            current_user=user,
-        )
+        try:
+            item, pending_revision = await self.use_case.update_learning_item(
+                item_id=request.id,
+                course_id=request.course_id,
+                lesson_id=request.lesson_id,
+                title=request.title,
+                item_type=int(request.type),
+                estimated_minutes=request.estimated_minutes,
+                video_url=request.video_url,
+                reading_markdown=request.reading_markdown,
+                vtt_subtitle_url=request.vtt_subtitle_url,
+                in_video_quizzes=list(request.in_video_quizzes),
+                starter_code=request.starter_code,
+                test_cases_json=request.test_cases_json,
+                language=request.language,
+                rubric_criteria_json=request.rubric_criteria_json,
+                quiz_matrix_id=request.quiz_matrix_id,
+                essay_grading_mode=(
+                    _parse_pb_essay_grading_mode(request.essay_grading_mode)
+                    if request.essay_grading_mode != pb.EssayGradingMode.UNSPECIFIED
+                    else None
+                ),
+                required_peer_reviews=request.required_peer_reviews or None,
+                cold_start_hours=request.cold_start_hours or None,
+                essay_max_attempts=request.essay_max_attempts or None,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
         if not item:
             raise ConnectError(
                 Code.NOT_FOUND, f"Vật liệu học tập {request.id} không tồn tại."
             )
         return pb.UpdateLearningItemResponse(
-            item=_to_pb_learning_item(item, include_sensitive_answers=True)
+            item=_to_pb_learning_item(item, include_sensitive_answers=True),
+            is_pending_review=pending_revision is not None,
+            pending_revision=_to_pb_item_revision(pending_revision)
+            if pending_revision is not None
+            else None,
         )
 
     async def delete_learning_item(
@@ -1065,9 +1169,14 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.DeleteLearningItemResponse:
         user = require_current_user()
-        success = await self.use_case.delete_learning_item(
-            item_id=request.id, course_id=request.course_id, current_user=user
-        )
+        try:
+            success = await self.use_case.delete_learning_item(
+                item_id=request.id, course_id=request.course_id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         if not success:
             raise ConnectError(
                 Code.NOT_FOUND, f"Vật liệu học tập {request.id} không tồn tại."
@@ -1279,11 +1388,16 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.ReorderWeekModulesResponse:
         user = require_current_user()
-        success = await self.use_case.reorder_week_modules(
-            course_id=request.course_id,
-            ordered_week_module_ids=list(request.ordered_week_module_ids),
-            current_user=user,
-        )
+        try:
+            success = await self.use_case.reorder_week_modules(
+                course_id=request.course_id,
+                ordered_week_module_ids=list(request.ordered_week_module_ids),
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.ReorderWeekModulesResponse(success=success)
 
     async def reorder_lessons(
@@ -1292,12 +1406,17 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.ReorderLessonsRequest, pb.ReorderLessonsResponse],
     ) -> pb.ReorderLessonsResponse:
         user = require_current_user()
-        success = await self.use_case.reorder_lessons(
-            course_id=request.course_id,
-            week_module_id=request.week_module_id,
-            ordered_lesson_ids=list(request.ordered_lesson_ids),
-            current_user=user,
-        )
+        try:
+            success = await self.use_case.reorder_lessons(
+                course_id=request.course_id,
+                week_module_id=request.week_module_id,
+                ordered_lesson_ids=list(request.ordered_lesson_ids),
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.ReorderLessonsResponse(success=success)
 
     async def reorder_learning_items(
@@ -1308,12 +1427,17 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.ReorderLearningItemsResponse:
         user = require_current_user()
-        success = await self.use_case.reorder_learning_items(
-            course_id=request.course_id,
-            lesson_id=request.lesson_id,
-            ordered_item_ids=list(request.ordered_item_ids),
-            current_user=user,
-        )
+        try:
+            success = await self.use_case.reorder_learning_items(
+                course_id=request.course_id,
+                lesson_id=request.lesson_id,
+                ordered_item_ids=list(request.ordered_item_ids),
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.ReorderLearningItemsResponse(success=success)
 
     async def generate_upload_url(
@@ -1443,11 +1567,16 @@ class CatalogHandler(CatalogService):
         ],
     ) -> pb.ImportCourseFromScormResponse:
         user = require_current_user()
-        course_res, item_res = await self.use_case.import_course_from_scorm(
-            scorm_object_key=request.scorm_object_key,
-            course_id=request.course_id,
-            current_user=user,
-        )
+        try:
+            course_res, item_res = await self.use_case.import_course_from_scorm(
+                scorm_object_key=request.scorm_object_key,
+                course_id=request.course_id,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         pb_course = (
             _to_pb_course(course_res, include_sensitive_answers=True)
             if course_res
@@ -1777,6 +1906,7 @@ class CatalogHandler(CatalogService):
                 for r in stats.low_reviews
             ],
             low_review_total=stats.low_review_total,
+            pending_item_revisions=stats.pending_item_revisions,
         )
 
     async def get_admin_catalog_trend(
@@ -1975,6 +2105,7 @@ class CatalogHandler(CatalogService):
             rejected_courses=stats.rejected_courses,
             total_reviews=stats.total_reviews,
             average_rating=stats.average_rating,
+            pending_item_revisions=stats.pending_item_revisions,
         )
 
     async def list_organization_course_metrics(
@@ -2033,4 +2164,100 @@ class CatalogHandler(CatalogService):
             total_count=result.total_count,
             page=result.page,
             page_size=result.page_size,
+        )
+
+    async def list_course_item_revisions(
+        self,
+        request: pb.ListCourseItemRevisionsRequest,
+        ctx: RequestContext[
+            pb.ListCourseItemRevisionsRequest, pb.ListCourseItemRevisionsResponse
+        ],
+    ) -> pb.ListCourseItemRevisionsResponse:
+        current_user = require_current_user()
+        try:
+            revisions = await self.use_case.list_course_item_revisions(
+                course_id=request.course_id,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.ListCourseItemRevisionsResponse(
+            revisions=[_to_pb_item_revision(r) for r in revisions]
+        )
+
+    async def cancel_learning_item_revision(
+        self,
+        request: pb.CancelLearningItemRevisionRequest,
+        ctx: RequestContext[
+            pb.CancelLearningItemRevisionRequest,
+            pb.CancelLearningItemRevisionResponse,
+        ],
+    ) -> pb.CancelLearningItemRevisionResponse:
+        current_user = require_current_user()
+        try:
+            success = await self.use_case.cancel_learning_item_revision(
+                revision_id=request.revision_id,
+                course_id=request.course_id,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.CancelLearningItemRevisionResponse(success=success)
+
+    async def list_pending_item_revisions(
+        self,
+        request: pb.ListPendingItemRevisionsRequest,
+        ctx: RequestContext[
+            pb.ListPendingItemRevisionsRequest, pb.ListPendingItemRevisionsResponse
+        ],
+    ) -> pb.ListPendingItemRevisionsResponse:
+        current_user = require_current_user()
+        try:
+            result = await self.use_case.list_pending_item_revisions(
+                organization_id=request.organization_id,
+                page=request.page,
+                page_size=request.page_size,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.ListPendingItemRevisionsResponse(
+            revisions=[_to_pb_item_revision(r) for r in result.revisions],
+            total_count=result.total_count,
+            page=result.page,
+            page_size=result.page_size,
+        )
+
+    async def review_learning_item_revision(
+        self,
+        request: pb.ReviewLearningItemRevisionRequest,
+        ctx: RequestContext[
+            pb.ReviewLearningItemRevisionRequest,
+            pb.ReviewLearningItemRevisionResponse,
+        ],
+    ) -> pb.ReviewLearningItemRevisionResponse:
+        current_user = require_current_user()
+        try:
+            updated = await self.use_case.review_learning_item_revision(
+                revision_id=request.revision_id,
+                action=request.action,
+                rejection_reason=request.rejection_reason,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        return pb.ReviewLearningItemRevisionResponse(
+            revision=_to_pb_item_revision(updated)
         )

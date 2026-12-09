@@ -7,6 +7,7 @@ import {
   type WeekModule,
   type Lesson,
   type LearningItem,
+  type LearningItemRevision,
 } from "@/gen/catalog/v1/catalog_pb";
 import { WeekModuleCard } from "./WeekModuleCard";
 
@@ -14,6 +15,9 @@ interface SyllabusTreeProps {
   course: Course | null;
   courseId: string;
   isInstructorOrAdmin: boolean;
+  isPublished?: boolean;
+  revisionsByItemId?: Record<string, LearningItemRevision>;
+  onCancelRevision?: (revisionId: string) => void;
   activeDraggingWeekId: string | null;
   activeDraggingLessonId: string | null;
   activeDraggingItemId: string | null;
@@ -51,6 +55,9 @@ export function SyllabusTree({
   course,
   courseId,
   isInstructorOrAdmin,
+  isPublished = false,
+  revisionsByItemId,
+  onCancelRevision,
   activeDraggingWeekId,
   activeDraggingLessonId,
   activeDraggingItemId,
@@ -96,7 +103,7 @@ export function SyllabusTree({
               {'Hãy bấm nút "Thêm Tuần học" để khởi tạo mô-đun bài giảng đầu tiên.'}
             </p>
           </div>
-          {isInstructorOrAdmin && (
+          {isInstructorOrAdmin && !isPublished && (
             <Button
               variant="filled"
               onClick={onAddWeek}
@@ -116,6 +123,9 @@ export function SyllabusTree({
               courseId={courseId}
               index={wIdx}
               isInstructorOrAdmin={isInstructorOrAdmin}
+              isPublished={isPublished}
+              revisionsByItemId={revisionsByItemId}
+              onCancelRevision={onCancelRevision}
               activeDraggingWeekId={activeDraggingWeekId}
               activeDraggingLessonId={activeDraggingLessonId}
               activeDraggingItemId={activeDraggingItemId}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, User, Check, Download, Upload, Plus, Users } from "lucide-react";
+import { AlertCircle, User, Check, Download, Upload, Plus, Users, Lock } from "lucide-react";
 import { CourseStatus, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { Button } from "@/components/ui/Button";
 
@@ -44,6 +44,22 @@ export function CourseHeaderBanner({
                 "Hệ thống đang chuyển sang chế độ Chỉ đọc (Read-only). Các thao tác chỉnh sửa sẽ tạm thời bị khóa trong thời gian Reviewer đánh giá."
               }
             </span>
+          </div>
+        </div>
+      )}
+
+      {course.status === CourseStatus.PUBLISHED && (
+        <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning text-sm flex items-start gap-3">
+          <Lock className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <h4 className="font-bold text-foreground">
+              {"Khóa học đã xuất bản (PUBLISHED) — Cấu trúc & Cấu hình chấm điểm đã được khóa"}
+            </h4>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+              {
+                "Để bảo vệ tiến độ học tập và bảng điểm của học viên đang theo học, hệ thống khóa các thao tác thêm/xóa/sắp xếp tuần học, bài học, học liệu và cấu hình chấm điểm. Bạn vẫn có thể sửa nội dung trình bày bên trong từng học liệu — mọi bản cập nhật sẽ được gửi Quản trị viên kiểm duyệt trước khi áp dụng cho học viên."
+              }
+            </p>
           </div>
         </div>
       )}
@@ -137,24 +153,26 @@ export function CourseHeaderBanner({
             <span>{"Xuất SCORM 1.2 ZIP"}</span>
           </Button>
 
-          <label className="px-3.5 py-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-            <Upload className="w-4 h-4" aria-hidden="true" />
-            <span>{scormImporting ? "Đang xử lý…" : "Import Gói SCORM"}</span>
-            <input
-              type="file"
-              accept=".zip"
-              aria-label="Import tệp Gói SCORM"
-              className="hidden"
-              disabled={scormImporting}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  onImportScormFile(file);
-                }
-                e.target.value = "";
-              }}
-            />
-          </label>
+          {course.status !== CourseStatus.PUBLISHED && (
+            <label className="px-3.5 py-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span>{scormImporting ? "Đang xử lý…" : "Import Gói SCORM"}</span>
+              <input
+                type="file"
+                accept=".zip"
+                aria-label="Import tệp Gói SCORM"
+                className="hidden"
+                disabled={scormImporting}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    onImportScormFile(file);
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
 
           {onOpenCollaboratorsModal && (
             <Button
@@ -168,7 +186,7 @@ export function CourseHeaderBanner({
             </Button>
           )}
 
-          {isInstructorOrAdmin && (
+          {isInstructorOrAdmin && course.status !== CourseStatus.PUBLISHED && (
             <Button
               type="button"
               variant="tonal"

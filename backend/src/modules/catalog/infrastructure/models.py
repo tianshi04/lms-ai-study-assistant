@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy import (
     Enum as SQLEnum,
@@ -21,7 +22,11 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.modules.catalog.domain import CourseStatus, ItemType
+from src.modules.catalog.domain import (
+    CourseStatus,
+    ItemType,
+    LearningItemRevisionStatus,
+)
 from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
 from src.shared.infrastructure.database import Base
 
@@ -492,3 +497,78 @@ class UserSearchHistoryModel(Base):
         Integer, nullable=False, default=0, server_default="0"
     )
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class LearningItemRevisionModel(Base):
+    __tablename__ = "learning_item_revisions"
+    __table_args__ = (
+        Index("ix_learning_item_revisions_item_status", "item_id", "status"),
+        Index(
+            "uq_learning_item_revisions_pending_item",
+            "item_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING_REVIEW'"),
+        ),
+        Index("ix_learning_item_revisions_course_status", "course_id", "status"),
+        Index("ix_learning_item_revisions_org_status", "organization_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    course_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("courses.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    lesson_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("lessons.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    item_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("learning_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    organization_id: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default=INTERNAL_SYSTEM_ORG_ID,
+        server_default=INTERNAL_SYSTEM_ORG_ID,
+        index=True,
+    )
+    status: Mapped[LearningItemRevisionStatus] = mapped_column(
+        SQLEnum(LearningItemRevisionStatus),
+        nullable=False,
+        default=LearningItemRevisionStatus.PENDING_REVIEW,
+        server_default="PENDING_REVIEW",
+        index=True,
+    )
+    proposed_payload_json: Mapped[dict] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False,
+        default=dict,
+    )
+    previous_snapshot_json: Mapped[dict] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False,
+        default=dict,
+    )
+    submitted_by: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    submitted_at: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    reviewed_by: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reviewed_at: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
+    rejection_reason: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )

@@ -143,7 +143,7 @@ export function PartnersCatalogClient() {
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
               Chúng tôi hợp tác với các trường đại học hàng đầu và các tập đoàn công nghệ tiên phong
-              để xây dựng chương trình đào tạo chuẩn quốc tế và phát hành chứng chỉ số hóa
+              để xây dựng chương trình đào tạo chất lượng cao và phát hành chứng chỉ số hóa
               OpenBadges được công nhận toàn cầu.
             </p>
 
@@ -413,7 +413,7 @@ export function PartnersCatalogClient() {
           <div className="max-w-3xl space-y-4 relative">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
               <Award className="w-4 h-4" aria-hidden="true" />
-              <span>Chứng chỉ Ký số Tiêu chuẩn Quốc tế</span>
+              <span>Chứng chỉ Ký số Xác thực OpenBadges</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               Giá trị Chứng chỉ do Đối tác Cấp phát

@@ -111,7 +111,7 @@ async def test_instructor_create_lesson_structure():
         assert updated_lesson.title == "Lesson 1: Updated Multi-Head Attention"
 
         # 6. Update Learning Item
-        updated_item = await usecase.update_learning_item(
+        updated_item, pending_revision = await usecase.update_learning_item(
             item_id=item.id,
             course_id=course.id,
             lesson_id=lesson.id,
@@ -122,6 +122,7 @@ async def test_instructor_create_lesson_structure():
             reading_markdown="# Note",
         )
         assert updated_item is not None
+        assert pending_revision is None
         assert updated_item.title == "Updated Lecture: Multi-Head Attention"
 
         # 7. Reorder Operations

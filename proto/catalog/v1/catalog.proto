@@ -385,6 +385,8 @@ message UpdateLearningItemRequest {
 
 message UpdateLearningItemResponse {
   LearningItem item = 1;
+  bool is_pending_review = 2;
+  LearningItemRevision pending_revision = 3;
 }
 
 message DeleteLearningItemRequest {
@@ -851,6 +853,18 @@ service CatalogService {
   rpc ListOrganizationCourseMetrics(ListOrganizationCourseMetricsRequest) returns (ListOrganizationCourseMetricsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
+  rpc ListCourseItemRevisions(ListCourseItemRevisionsRequest) returns (ListCourseItemRevisionsResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc CancelLearningItemRevision(CancelLearningItemRevisionRequest) returns (CancelLearningItemRevisionResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc ListPendingItemRevisions(ListPendingItemRevisionsRequest) returns (ListPendingItemRevisionsResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc ReviewLearningItemRevision(ReviewLearningItemRevisionRequest) returns (ReviewLearningItemRevisionResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
 }
 
 message ParseScormPackageRequest {
@@ -1092,6 +1106,7 @@ message GetAdminCatalogStatsResponse {
   // Most recent unacknowledged low-rating reviews, capped by the server.
   repeated AdminLowReviewAlert low_reviews = 10;
   int32 low_review_total = 11;
+  int32 pending_item_revisions = 12;
 }
 
 message GetAdminCatalogTrendRequest {
@@ -1206,6 +1221,7 @@ message GetOrganizationCatalogStatsResponse {
   int32 rejected_courses = 5;
   int32 total_reviews = 6;
   double average_rating = 7;
+  int32 pending_item_revisions = 8;
 }
 
 message ListOrganizationCourseMetricsRequest {
@@ -1221,4 +1237,77 @@ message ListOrganizationCourseMetricsResponse {
   int32 total_count = 2;
   int32 page = 3;
   int32 page_size = 4;
+}
+
+enum LearningItemRevisionStatus {
+  LEARNING_ITEM_REVISION_STATUS_UNSPECIFIED = 0;
+  LEARNING_ITEM_REVISION_STATUS_PENDING_REVIEW = 1;
+  LEARNING_ITEM_REVISION_STATUS_APPROVED = 2;
+  LEARNING_ITEM_REVISION_STATUS_REJECTED = 3;
+  LEARNING_ITEM_REVISION_STATUS_CANCELLED = 4;
+}
+
+message LearningItemRevision {
+  string id = 1;
+  string course_id = 2;
+  string course_title = 3;
+  string lesson_id = 4;
+  string lesson_title = 5;
+  string item_id = 6;
+  ItemType item_type = 7;
+  LearningItemRevisionStatus status = 8;
+  string proposed_title = 9;
+  int32 proposed_estimated_minutes = 10;
+  string proposed_video_url = 11;
+  string proposed_vtt_subtitle_url = 12;
+  string proposed_reading_markdown = 13;
+  string proposed_starter_code = 14;
+  repeated InVideoQuiz proposed_in_video_quizzes = 15;
+  LearningItem current_item = 16;
+  string submitted_by = 17;
+  string submitted_by_name = 18;
+  string submitted_at = 19;
+  string reviewed_by = 20;
+  string reviewed_at = 21;
+  string rejection_reason = 22;
+}
+
+message ListCourseItemRevisionsRequest {
+  string course_id = 1;
+}
+
+message ListCourseItemRevisionsResponse {
+  repeated LearningItemRevision revisions = 1;
+}
+
+message CancelLearningItemRevisionRequest {
+  string revision_id = 1;
+  string course_id = 2;
+}
+
+message CancelLearningItemRevisionResponse {
+  bool success = 1;
+}
+
+message ListPendingItemRevisionsRequest {
+  string organization_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListPendingItemRevisionsResponse {
+  repeated LearningItemRevision revisions = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ReviewLearningItemRevisionRequest {
+  string revision_id = 1;
+  CourseReviewAction action = 2;
+  string rejection_reason = 3;
+}
+
+message ReviewLearningItemRevisionResponse {
+  LearningItemRevision revision = 1;
 }

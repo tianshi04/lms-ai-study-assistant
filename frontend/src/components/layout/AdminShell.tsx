@@ -102,7 +102,9 @@ function AdminSidebarBody() {
             label="Duyệt Khóa học"
             icon={Clock}
             active={isActive("/admin/reviews/courses")}
-            badgeCount={catalogStats?.pendingReviewCourses}
+            badgeCount={
+              (catalogStats?.pendingReviewCourses ?? 0) + (catalogStats?.pendingItemRevisions ?? 0)
+            }
             badgeVariant="warning"
           />
           <Sidebar.Item

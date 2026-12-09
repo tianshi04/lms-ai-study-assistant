@@ -7,6 +7,7 @@ import { Check, Eye, XCircle } from "lucide-react";
 
 import { AdminDataTable } from "@/components/dashboard/admin/AdminDataTable";
 import { AdminPagination } from "@/components/dashboard/admin/AdminPagination";
+import { PendingItemRevisionsPanel } from "@/components/dashboard/admin/PendingItemRevisionsPanel";
 import { EmptyState } from "@/components/dashboard/admin/AdminSection";
 import {
   AdminTableFilters,
@@ -339,6 +340,20 @@ export function OrgCoursesQualityTab({
           itemLabel="khóa học"
           ariaLabel="Phân trang khóa học tổ chức"
         />
+      )}
+
+      {isOwnerOrAdmin && (
+        <div className="pt-6 border-t border-border space-y-3">
+          <div>
+            <h3 className="text-base font-bold text-foreground">
+              Đề xuất cập nhật học liệu chờ duyệt
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Các chỉnh sửa nội dung từ giảng viên trên những khóa học đã xuất bản thuộc tổ chức.
+            </p>
+          </div>
+          <PendingItemRevisionsPanel organizationId={organizationId} />
+        </div>
       )}
 
       <Dialog

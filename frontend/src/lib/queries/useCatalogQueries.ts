@@ -38,6 +38,8 @@ import {
   type GetInstructorStudentDossierResponse,
   type GetOrganizationCatalogStatsResponse,
   type ListOrganizationCourseMetricsResponse,
+  type LearningItemRevision,
+  type ListPendingItemRevisionsResponse,
 } from "@/gen/catalog/v1/catalog_pb";
 
 /**
@@ -247,6 +249,102 @@ export function useReviewCourseMutation(
     ...options,
     onSuccess: async (data, variables, context) => {
       await invalidateCourseCatalogCaches(queryClient, variables.courseId);
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+  });
+}
+
+export function useCourseItemRevisionsQuery(courseId: string, enabled = true) {
+  const { isAuthenticated } = useAuth();
+  return useQuery<LearningItemRevision[], Error>({
+    queryKey: ["courseItemRevisions", courseId],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.listCourseItemRevisions({ courseId });
+      return res.revisions;
+    },
+    enabled: isAuthenticated && !!courseId && enabled,
+    staleTime: 30 * 1000,
+  });
+}
+
+export interface CancelItemRevisionInput {
+  revisionId: string;
+  courseId: string;
+}
+
+export function useCancelItemRevisionMutation(
+  options?: Partial<UseMutationOptions<boolean, Error, CancelItemRevisionInput>>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<boolean, Error, CancelItemRevisionInput>({
+    mutationFn: async ({ revisionId, courseId }) => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.cancelLearningItemRevision({ revisionId, courseId });
+      return res.success;
+    },
+    ...options,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["courseItemRevisions", variables.courseId] });
+      queryClient.invalidateQueries({ queryKey: ["pendingItemRevisions"] });
+      queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+      queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+  });
+}
+
+export function usePendingItemRevisionsQuery(
+  organizationId = "",
+  page = 1,
+  pageSize = 20,
+  enabled = true,
+) {
+  const { isAuthenticated } = useAuth();
+  return useQuery<ListPendingItemRevisionsResponse, Error>({
+    queryKey: ["pendingItemRevisions", organizationId, page, pageSize],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      return client.listPendingItemRevisions({ organizationId, page, pageSize });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+    enabled: isAuthenticated && enabled,
+  });
+}
+
+export interface ReviewItemRevisionInput {
+  revisionId: string;
+  courseId?: string;
+  action: CourseReviewAction;
+  rejectionReason?: string;
+}
+
+export function useReviewItemRevisionMutation(
+  options?: Partial<
+    UseMutationOptions<LearningItemRevision | undefined, Error, ReviewItemRevisionInput>
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<LearningItemRevision | undefined, Error, ReviewItemRevisionInput>({
+    mutationFn: async ({ revisionId, action, rejectionReason }) => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.reviewLearningItemRevision({
+        revisionId,
+        action,
+        rejectionReason: rejectionReason || "",
+      });
+      return res.revision;
+    },
+    ...options,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["pendingItemRevisions"] });
+      queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+      queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
+      if (variables.courseId) {
+        queryClient.invalidateQueries({ queryKey: ["courseItemRevisions", variables.courseId] });
+        queryClient.invalidateQueries({ queryKey: ["courseDetail", variables.courseId] });
+      }
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });

@@ -1206,7 +1206,7 @@ async def test_create_and_update_learning_item_essay_max_attempts(
 
     # 2. Update with essay_max_attempts = 2
     mock_item.essay_max_attempts = 2
-    updated = await catalog_usecase.update_learning_item(
+    updated, pending_revision = await catalog_usecase.update_learning_item(
         item_id="item-essay-1",
         course_id="c1",
         lesson_id="l1",
@@ -1218,6 +1218,8 @@ async def test_create_and_update_learning_item_essay_max_attempts(
         essay_max_attempts=2,
         current_user=instructor,
     )
+    assert updated is not None
+    assert pending_revision is None
     assert updated.essay_max_attempts == 2
     mock_repo.update_learning_item.assert_called_once()
     assert mock_repo.update_learning_item.call_args[1]["essay_max_attempts"] == 2

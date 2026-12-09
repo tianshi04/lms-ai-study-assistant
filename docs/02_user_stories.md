@@ -44,7 +44,7 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
 * **Mô tả Story (Problem Space):**
   * **Là một** Super Admin,
   * **Tôi muốn** theo dõi mức độ hài lòng (CSAT) của học viên đối với từng khóa học và xử lý các báo cáo gian lận/vi phạm,
-  * **Để** tôi duy trì chất lượng giảng dạy chuẩn quốc tế và ngăn chặn các nội dung vi phạm chính sách.
+  * **Để** tôi duy trì chất lượng giảng dạy cao và ngăn chặn các nội dung vi phạm chính sách.
 * **Tiêu chí nghiệm thu:**
   * *AC 1:* Admin xem được tổng hợp điểm số đánh giá khóa học và tỷ lệ hoàn thành chương trình.
   * *AC 2:* Admin tiếp nhận các báo cáo vi phạm bản quyền/nội dung xấu từ học viên để ẩn bài học hoặc tạm khóa tài khoản vi phạm.

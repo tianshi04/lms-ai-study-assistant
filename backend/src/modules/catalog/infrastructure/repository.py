@@ -1,3 +1,4 @@
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -36,6 +37,9 @@ from src.modules.catalog.domain import (
     InVideoQuiz,
     ItemType,
     LearningItem,
+    LearningItemRevision,
+    LearningItemRevisionsPage,
+    LearningItemRevisionStatus,
     Lesson,
     OrganizationCatalogStats,
     Specialization,
@@ -82,6 +86,7 @@ from src.modules.catalog.infrastructure.models import (
     CourseReviewReactionModel,
     InVideoQuizModel,
     LearningItemModel,
+    LearningItemRevisionModel,
     LessonModel,
     LowReviewAcknowledgementModel,
     SpecializationModel,
@@ -3484,6 +3489,22 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             for rev, course_title, _ in low_rows
         )
 
+        pending_rev_stmt = (
+            select(func.count(LearningItemRevisionModel.id))
+            .select_from(LearningItemRevisionModel)
+            .join(
+                scoped_courses_sq,
+                scoped_courses_sq.c.id == LearningItemRevisionModel.course_id,
+            )
+            .where(
+                LearningItemRevisionModel.status
+                == LearningItemRevisionStatus.PENDING_REVIEW
+            )
+        )
+        pending_item_revisions = int(
+            (await self.session.execute(pending_rev_stmt)).scalar() or 0
+        )
+
         return AdminCatalogStats(
             total_courses=int(row.total_courses),
             published_courses=int(row.published_courses),
@@ -3502,6 +3523,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             ),
             low_reviews=low_reviews,
             low_review_total=low_review_total,
+            pending_item_revisions=pending_item_revisions,
         )
 
     async def get_admin_review_trend(
@@ -4266,6 +4288,21 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .join(review_sq, true())
         )
         row = (await self.session.execute(agg_stmt)).one()
+        pending_org_rev_stmt = (
+            select(func.count(LearningItemRevisionModel.id))
+            .select_from(LearningItemRevisionModel)
+            .join(
+                org_courses_sq,
+                org_courses_sq.c.id == LearningItemRevisionModel.course_id,
+            )
+            .where(
+                LearningItemRevisionModel.status
+                == LearningItemRevisionStatus.PENDING_REVIEW
+            )
+        )
+        pending_item_revisions = int(
+            (await self.session.execute(pending_org_rev_stmt)).scalar() or 0
+        )
         return OrganizationCatalogStats(
             total_courses=int(row.total_courses),
             published_courses=int(row.published_courses),
@@ -4274,6 +4311,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             rejected_courses=int(row.rejected_courses),
             total_reviews=int(row.total_reviews),
             average_rating=float(row.average_rating),
+            pending_item_revisions=pending_item_revisions,
         )
 
     async def list_organization_course_summaries(
@@ -4324,3 +4362,408 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
             for r in rows
         ]
+
+    # -------------------------------------------------------------------------
+    # Learning Item Revisions (Published Course Content Review Workflow)
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _item_model_to_domain(i_model: LearningItemModel) -> LearningItem:
+        transcripts = [
+            InteractiveTranscript(timestamp_seconds=t.timestamp_seconds, text=t.text)
+            for t in i_model.interactive_transcripts or []
+        ]
+        quizzes = [
+            InVideoQuiz(
+                timestamp_seconds=q.timestamp_seconds,
+                question=q.question,
+                options=list(q.options or []),
+                correct_option_index=q.correct_option_index,
+                explanation=q.explanation,
+            )
+            for q in i_model.in_video_quizzes or []
+        ]
+        return LearningItem(
+            id=i_model.id,
+            title=i_model.title,
+            type=i_model.type,
+            estimated_minutes=i_model.estimated_minutes,
+            video_url=i_model.video_url,
+            vtt_subtitle_url=i_model.vtt_subtitle_url,
+            interactive_transcripts=transcripts,
+            in_video_quizzes=quizzes,
+            reading_markdown=i_model.reading_markdown,
+            order_index=i_model.order_index,
+            starter_code=i_model.starter_code,
+            test_cases_json=i_model.test_cases_json
+            if isinstance(i_model.test_cases_json, str)
+            else json.dumps(i_model.test_cases_json)
+            if i_model.test_cases_json is not None
+            else "",
+            language=i_model.language,
+            rubric_criteria_json=i_model.rubric_criteria_json
+            if isinstance(i_model.rubric_criteria_json, str)
+            else json.dumps(i_model.rubric_criteria_json)
+            if i_model.rubric_criteria_json is not None
+            else "",
+            quiz_matrix_id=i_model.quiz_matrix_id,
+            essay_grading_mode=i_model.essay_grading_mode,
+            required_peer_reviews=i_model.required_peer_reviews,
+            cold_start_hours=i_model.cold_start_hours,
+            essay_max_attempts=i_model.essay_max_attempts,
+        )
+
+    @staticmethod
+    def _revision_model_to_domain(
+        rev: LearningItemRevisionModel,
+        item_model: LearningItemModel | None = None,
+        course_title: str = "",
+        lesson_title: str = "",
+        submitted_by_name: str = "",
+    ) -> LearningItemRevision:
+        payload = rev.proposed_payload_json or {}
+        proposed_quizzes = [
+            InVideoQuiz(
+                timestamp_seconds=int(q.get("timestamp_seconds", 0)),
+                question=str(q.get("question", "")),
+                options=list(q.get("options", [])),
+                correct_option_index=int(q.get("correct_option_index", 0)),
+                explanation=str(q.get("explanation", "")),
+            )
+            for q in (payload.get("in_video_quizzes") or [])
+            if isinstance(q, dict)
+        ]
+        current_item = (
+            SQLAlchemyCatalogRepository._item_model_to_domain(item_model)
+            if item_model is not None
+            else None
+        )
+        return LearningItemRevision(
+            id=rev.id,
+            course_id=rev.course_id,
+            lesson_id=rev.lesson_id,
+            item_id=rev.item_id,
+            organization_id=rev.organization_id,
+            item_type=current_item.type if current_item else ItemType.UNSPECIFIED,
+            status=rev.status
+            if isinstance(rev.status, LearningItemRevisionStatus)
+            else LearningItemRevisionStatus(str(rev.status)),
+            proposed_title=str(payload.get("title", "")),
+            proposed_estimated_minutes=int(
+                payload.get("estimated_minutes", DEFAULT_ESTIMATED_ITEM_MINUTES)
+            ),
+            proposed_video_url=str(payload.get("video_url", "")),
+            proposed_vtt_subtitle_url=str(payload.get("vtt_subtitle_url", "")),
+            proposed_reading_markdown=str(payload.get("reading_markdown", "")),
+            proposed_starter_code=str(payload.get("starter_code", "")),
+            proposed_in_video_quizzes=proposed_quizzes,
+            current_item=current_item,
+            course_title=course_title,
+            lesson_title=lesson_title,
+            submitted_by=rev.submitted_by or "",
+            submitted_by_name=submitted_by_name,
+            submitted_at=rev.submitted_at or "",
+            reviewed_by=rev.reviewed_by or "",
+            reviewed_at=rev.reviewed_at or "",
+            rejection_reason=rev.rejection_reason or "",
+        )
+
+    async def get_learning_item_by_id(
+        self, item_id: str, course_id: str
+    ) -> LearningItem | None:
+        stmt = (
+            select(LearningItemModel)
+            .join(LessonModel, LessonModel.id == LearningItemModel.lesson_id)
+            .join(WeekModuleModel, WeekModuleModel.id == LessonModel.week_module_id)
+            .options(
+                selectinload(LearningItemModel.in_video_quizzes),
+                selectinload(LearningItemModel.interactive_transcripts),
+            )
+            .where(
+                LearningItemModel.id == item_id,
+                WeekModuleModel.course_id == course_id,
+            )
+        )
+        item = (await self.session.execute(stmt)).scalar_one_or_none()
+        if not item:
+            return None
+        return self._item_model_to_domain(item)
+
+    async def upsert_pending_item_revision(
+        self,
+        course_id: str,
+        lesson_id: str,
+        item_id: str,
+        organization_id: str,
+        proposed_payload: dict[str, Any],
+        previous_snapshot: dict[str, Any],
+        submitted_by: str,
+    ) -> LearningItemRevision:
+        now_iso = datetime.now(UTC).isoformat()
+        _ = lesson_id  # Always resolve authoritative lesson_id from LearningItemModel
+        item_stmt = (
+            select(LearningItemModel)
+            .where(LearningItemModel.id == item_id)
+            .with_for_update()
+        )
+        item_model = (await self.session.execute(item_stmt)).scalar_one_or_none()
+        if item_model is None:
+            raise ValueError("Không tìm thấy học liệu gốc để tạo đề xuất cập nhật.")
+        authoritative_lesson_id = item_model.lesson_id
+
+        existing_stmt = select(LearningItemRevisionModel).where(
+            LearningItemRevisionModel.item_id == item_id,
+            LearningItemRevisionModel.status
+            == LearningItemRevisionStatus.PENDING_REVIEW,
+        )
+        rev = (await self.session.execute(existing_stmt)).scalar_one_or_none()
+        if rev is not None:
+            rev.lesson_id = authoritative_lesson_id
+            rev.proposed_payload_json = proposed_payload
+            rev.previous_snapshot_json = previous_snapshot
+            rev.submitted_by = submitted_by or None
+            rev.submitted_at = now_iso
+            rev.rejection_reason = ""
+        else:
+            rev = LearningItemRevisionModel(
+                id=str(uuid7()),
+                course_id=course_id,
+                lesson_id=authoritative_lesson_id,
+                item_id=item_id,
+                organization_id=organization_id,
+                status=LearningItemRevisionStatus.PENDING_REVIEW,
+                proposed_payload_json=proposed_payload,
+                previous_snapshot_json=previous_snapshot,
+                submitted_by=submitted_by or None,
+                submitted_at=now_iso,
+            )
+            self.session.add(rev)
+
+        await self.session.commit()
+        await self.session.refresh(rev)
+        loaded = await self.get_item_revision_by_id(rev.id)
+        return loaded or self._revision_model_to_domain(rev)
+
+    async def get_item_revision_by_id(
+        self, revision_id: str
+    ) -> LearningItemRevision | None:
+        stmt = (
+            select(
+                LearningItemRevisionModel,
+                LearningItemModel,
+                CourseModel.title.label("course_title"),
+                LessonModel.title.label("lesson_title"),
+                UserModel.full_name.label("submitted_by_name"),
+            )
+            .join(
+                LearningItemModel,
+                LearningItemModel.id == LearningItemRevisionModel.item_id,
+            )
+            .join(CourseModel, CourseModel.id == LearningItemRevisionModel.course_id)
+            .join(LessonModel, LessonModel.id == LearningItemRevisionModel.lesson_id)
+            .outerjoin(
+                UserModel, UserModel.id == LearningItemRevisionModel.submitted_by
+            )
+            .options(
+                selectinload(LearningItemModel.in_video_quizzes),
+                selectinload(LearningItemModel.interactive_transcripts),
+            )
+            .where(LearningItemRevisionModel.id == revision_id)
+        )
+        row = (await self.session.execute(stmt)).one_or_none()
+        if not row:
+            return None
+        rev, item_model, course_title, lesson_title, submitted_by_name = row
+        return self._revision_model_to_domain(
+            rev,
+            item_model=item_model,
+            course_title=course_title or "",
+            lesson_title=lesson_title or "",
+            submitted_by_name=submitted_by_name or "",
+        )
+
+    async def list_course_item_revisions(
+        self, course_id: str
+    ) -> list[LearningItemRevision]:
+        stmt = (
+            select(
+                LearningItemRevisionModel,
+                LearningItemModel,
+                CourseModel.title.label("course_title"),
+                LessonModel.title.label("lesson_title"),
+                UserModel.full_name.label("submitted_by_name"),
+            )
+            .join(
+                LearningItemModel,
+                LearningItemModel.id == LearningItemRevisionModel.item_id,
+            )
+            .join(CourseModel, CourseModel.id == LearningItemRevisionModel.course_id)
+            .join(LessonModel, LessonModel.id == LearningItemRevisionModel.lesson_id)
+            .outerjoin(
+                UserModel, UserModel.id == LearningItemRevisionModel.submitted_by
+            )
+            .options(
+                selectinload(LearningItemModel.in_video_quizzes),
+                selectinload(LearningItemModel.interactive_transcripts),
+            )
+            .where(
+                LearningItemRevisionModel.course_id == course_id,
+                LearningItemRevisionModel.status
+                == LearningItemRevisionStatus.PENDING_REVIEW,
+            )
+            .order_by(LearningItemRevisionModel.submitted_at.desc())
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return [
+            self._revision_model_to_domain(
+                rev,
+                item_model=item_model,
+                course_title=course_title or "",
+                lesson_title=lesson_title or "",
+                submitted_by_name=submitted_by_name or "",
+            )
+            for rev, item_model, course_title, lesson_title, submitted_by_name in rows
+        ]
+
+    async def list_pending_item_revisions(
+        self,
+        organization_id: str = "",
+        page: int = 1,
+        page_size: int = 20,
+    ) -> LearningItemRevisionsPage:
+        current_user = get_current_user()
+        clean_org_id = (organization_id or "").strip()
+        safe_page = max(1, page)
+        safe_size = max(1, min(100, page_size))
+
+        base_stmt = (
+            select(
+                LearningItemRevisionModel,
+                LearningItemModel,
+                CourseModel.title.label("course_title"),
+                LessonModel.title.label("lesson_title"),
+                UserModel.full_name.label("submitted_by_name"),
+            )
+            .join(
+                LearningItemModel,
+                LearningItemModel.id == LearningItemRevisionModel.item_id,
+            )
+            .join(CourseModel, CourseModel.id == LearningItemRevisionModel.course_id)
+            .join(LessonModel, LessonModel.id == LearningItemRevisionModel.lesson_id)
+            .outerjoin(
+                UserModel, UserModel.id == LearningItemRevisionModel.submitted_by
+            )
+            .options(
+                selectinload(LearningItemModel.in_video_quizzes),
+                selectinload(LearningItemModel.interactive_transcripts),
+            )
+            .where(
+                LearningItemRevisionModel.status
+                == LearningItemRevisionStatus.PENDING_REVIEW
+            )
+        )
+
+        if clean_org_id:
+            base_stmt = base_stmt.where(
+                or_(
+                    CourseModel.organization_id == clean_org_id,
+                    CourseModel.issuer_partner_id == clean_org_id,
+                )
+            )
+        else:
+            base_stmt = apply_organization_scope(base_stmt, CourseModel, current_user)
+
+        count_stmt = select(func.count()).select_from(base_stmt.subquery())
+        total_count = int((await self.session.execute(count_stmt)).scalar() or 0)
+
+        paged_stmt = (
+            base_stmt.order_by(LearningItemRevisionModel.submitted_at.asc())
+            .offset((safe_page - 1) * safe_size)
+            .limit(safe_size)
+        )
+        rows = (await self.session.execute(paged_stmt)).all()
+        revisions = tuple(
+            self._revision_model_to_domain(
+                rev,
+                item_model=item_model,
+                course_title=course_title or "",
+                lesson_title=lesson_title or "",
+                submitted_by_name=submitted_by_name or "",
+            )
+            for rev, item_model, course_title, lesson_title, submitted_by_name in rows
+        )
+        return LearningItemRevisionsPage(
+            revisions=revisions,
+            total_count=total_count,
+            page=safe_page,
+            page_size=safe_size,
+        )
+
+    async def update_item_revision_status(
+        self,
+        revision: LearningItemRevision,
+        apply_to_live: bool = False,
+    ) -> LearningItemRevision:
+        rev_model = (
+            await self.session.execute(
+                select(LearningItemRevisionModel).where(
+                    LearningItemRevisionModel.id == revision.id
+                )
+            )
+        ).scalar_one_or_none()
+        if rev_model is None:
+            raise ValueError("Không tìm thấy bản đề xuất cập nhật học liệu.")
+
+        rev_model.status = revision.status
+        rev_model.reviewed_by = revision.reviewed_by or None
+        rev_model.reviewed_at = revision.reviewed_at
+        rev_model.rejection_reason = revision.rejection_reason
+
+        if apply_to_live:
+            item_stmt = (
+                select(LearningItemModel)
+                .options(selectinload(LearningItemModel.in_video_quizzes))
+                .where(LearningItemModel.id == revision.item_id)
+            )
+            item_model = (await self.session.execute(item_stmt)).scalar_one_or_none()
+            if item_model is None:
+                raise ValueError("Không tìm thấy học liệu gốc để áp dụng cập nhật.")
+
+            payload = rev_model.proposed_payload_json or {}
+            item_model.title = str(payload.get("title", item_model.title))
+            item_model.estimated_minutes = int(
+                payload.get("estimated_minutes", item_model.estimated_minutes)
+            )
+            item_model.video_url = str(payload.get("video_url", item_model.video_url))
+            item_model.vtt_subtitle_url = str(
+                payload.get("vtt_subtitle_url", item_model.vtt_subtitle_url)
+            )
+            item_model.reading_markdown = str(
+                payload.get("reading_markdown", item_model.reading_markdown)
+            )
+            item_model.starter_code = str(
+                payload.get("starter_code", item_model.starter_code)
+            )
+            if (
+                "in_video_quizzes" in payload
+                and payload["in_video_quizzes"] is not None
+            ):
+                item_model.in_video_quizzes.clear()
+                for q in payload["in_video_quizzes"]:
+                    if isinstance(q, dict):
+                        item_model.in_video_quizzes.append(
+                            InVideoQuizModel(
+                                item_id=item_model.id,
+                                timestamp_seconds=int(q.get("timestamp_seconds", 0)),
+                                question=str(q.get("question", "")),
+                                options=list(q.get("options", [])),
+                                correct_option_index=int(
+                                    q.get("correct_option_index", 0)
+                                ),
+                                explanation=str(q.get("explanation", "")),
+                            )
+                        )
+
+        await self.session.commit()
+        loaded = await self.get_item_revision_by_id(revision.id)
+        return loaded or revision
