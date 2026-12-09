@@ -19,9 +19,11 @@ import {
 } from "@/lib/query_hooks";
 import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Search, RotateCcw, X } from "lucide-react";
+import { Search, RotateCcw, X, ChevronDown, ChevronUp } from "lucide-react";
 
 import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
+
+const COLLAPSED_SUBJECT_LIMIT = 6;
 
 interface CourseCatalogClientProps {
   initialCourses?: Course[];
@@ -49,6 +51,7 @@ export function CourseCatalogClient({
   const [subject, setSubject] = useState<string>(initialCategory);
   const [level, setLevel] = useState<string>(searchParams.get("level") || "");
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "");
+  const [isSubjectsExpanded, setIsSubjectsExpanded] = useState(false);
   const { isAuthenticated } = useAuth();
   const { mutate: recordSearch } = useRecordCourseSearchMutation();
   const lastRecordedKeyRef = useRef<string>("");
@@ -172,6 +175,31 @@ export function CourseCatalogClient({
     isAuthenticated,
     recordSearch,
   ]);
+  const isSubjectMatch = (s: Category) =>
+    Boolean(subject) && (subject === s.id || subject === s.slug || subject === s.name);
+
+  const visibleSubjects = useMemo(() => {
+    if (isSubjectsExpanded || subjects.length <= COLLAPSED_SUBJECT_LIMIT) {
+      return subjects;
+    }
+    const topSubjects = subjects.slice(0, COLLAPSED_SUBJECT_LIMIT);
+    if (
+      !subject ||
+      topSubjects.some((s) => subject === s.id || subject === s.slug || subject === s.name)
+    ) {
+      return topSubjects;
+    }
+    const activeSubject = subjects.find(
+      (s) => subject === s.id || subject === s.slug || subject === s.name,
+    );
+    if (!activeSubject) {
+      return topSubjects;
+    }
+    return [activeSubject, ...subjects.slice(0, COLLAPSED_SUBJECT_LIMIT - 1)];
+  }, [isSubjectsExpanded, subjects, subject]);
+
+  const hiddenSubjectsCount = Math.max(0, subjects.length - COLLAPSED_SUBJECT_LIMIT);
+
   const error = queryError ? queryError.message : null;
 
   const getCategoryTranslation = (slug: string, fallback: string) => fallback;
@@ -262,44 +290,68 @@ export function CourseCatalogClient({
 
         {/* Filter Chips Section (MD3 Filter Chips) */}
         <div className="space-y-3">
-          {/* Subject Chips */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 shrink-0 hidden md:inline-block">
+          {/* Subject Chips (Show 6 featured + active pinning + expand toggle) */}
+          <div className="flex items-start gap-2">
+            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 pt-1.5 shrink-0 hidden md:inline-block">
               {"Chủ đề"}
             </span>
-            <Chip variant="filter" selected={subject === ""} onClick={() => setSubject("")}>
-              {"Tất cả chủ đề"}
-            </Chip>
-            {subjects.map((s) => (
-              <Chip
-                key={s.id}
-                variant="filter"
-                selected={subject === s.id}
-                onClick={() => setSubject(s.id)}
-              >
-                {getCategoryTranslation(s.slug, s.name)}
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <Chip variant="filter" selected={subject === ""} onClick={() => setSubject("")}>
+                {"Tất cả chủ đề"}
               </Chip>
-            ))}
+              {visibleSubjects.map((s) => {
+                const isSelected = isSubjectMatch(s);
+                return (
+                  <Chip
+                    key={s.id}
+                    variant="filter"
+                    selected={isSelected}
+                    onClick={() => setSubject(isSelected ? "" : s.id)}
+                  >
+                    {getCategoryTranslation(s.slug, s.name)}
+                  </Chip>
+                );
+              })}
+              {hiddenSubjectsCount > 0 && (
+                <Chip
+                  variant="assist"
+                  aria-expanded={isSubjectsExpanded}
+                  trailingIcon={
+                    isSubjectsExpanded ? (
+                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                    )
+                  }
+                  onClick={() => setIsSubjectsExpanded((prev) => !prev)}
+                  className="border-primary/30 bg-primary-container/35 text-primary hover:bg-primary-container/60 font-semibold"
+                >
+                  {isSubjectsExpanded ? "Thu gọn" : `+${hiddenSubjectsCount} chủ đề khác`}
+                </Chip>
+              )}
+            </div>
           </div>
 
           {/* Level Chips */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 shrink-0 hidden md:inline-block">
+          <div className="flex items-start gap-2">
+            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 pt-1.5 shrink-0 hidden md:inline-block">
               {"Cấp độ"}
             </span>
-            <Chip variant="filter" selected={level === ""} onClick={() => setLevel("")}>
-              {"Tất cả cấp độ"}
-            </Chip>
-            {levels.map((l) => (
-              <Chip
-                key={l.id}
-                variant="filter"
-                selected={level === l.id}
-                onClick={() => setLevel(l.id)}
-              >
-                {getCategoryTranslation(l.slug, l.name)}
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <Chip variant="filter" selected={level === ""} onClick={() => setLevel("")}>
+                {"Tất cả cấp độ"}
               </Chip>
-            ))}
+              {levels.map((l) => (
+                <Chip
+                  key={l.id}
+                  variant="filter"
+                  selected={level === l.id}
+                  onClick={() => setLevel(level === l.id ? "" : l.id)}
+                >
+                  {getCategoryTranslation(l.slug, l.name)}
+                </Chip>
+              ))}
+            </div>
           </div>
         </div>
       </Surface>
