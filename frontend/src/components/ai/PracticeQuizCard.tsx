@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { AIChatMarkdownRenderer } from "@/components/ai/AIChatMarkdownRenderer";
 
 export const practiceQuizQuestionSchema = z.object({
   question: z.string().describe("Nội dung câu hỏi thực hành ngắn gọn, rõ ràng"),
@@ -172,12 +173,9 @@ export function PracticeQuizCard({
       </div>
 
       {/* Question Text */}
-      <p
-        id={questionHeadingId}
-        className="text-xs font-semibold text-on-surface leading-relaxed whitespace-pre-wrap"
-      >
-        {currentQ.question}
-      </p>
+      <div id={questionHeadingId} className="font-semibold">
+        <AIChatMarkdownRenderer content={currentQ.question} controls={false} compact />
+      </div>
 
       {/* Optional Socratic Hint (only before answering) */}
       {currentQ.hint && !isAnswered && (
@@ -196,7 +194,12 @@ export function PracticeQuizCard({
           ) : (
             <div className="rounded-xl bg-warning/10 border border-warning/30 p-2.5 text-[11px] text-warning-text leading-relaxed flex items-start gap-2">
               <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{currentQ.hint}</span>
+              <AIChatMarkdownRenderer
+                content={currentQ.hint}
+                controls={false}
+                compact
+                className="text-[11px] text-warning-text"
+              />
             </div>
           )}
         </div>
@@ -236,7 +239,15 @@ export function PracticeQuizCard({
               <span className="w-5 h-5 rounded-md bg-surface-container text-on-surface-variant text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {OPTION_LETTERS[optIdx] ?? optIdx + 1}
               </span>
-              <span className="flex-1 whitespace-normal break-words">{opt}</span>
+              <span className="flex-1 min-w-0">
+                <AIChatMarkdownRenderer
+                  content={opt}
+                  controls={false}
+                  compact
+                  as="span"
+                  className="text-xs leading-snug"
+                />
+              </span>
               {isAnswered && isThisCorrect && (
                 <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
               )}
@@ -278,7 +289,12 @@ export function PracticeQuizCard({
               </>
             )}
           </div>
-          <p className="text-on-surface whitespace-pre-wrap">{currentQ.explanation}</p>
+          <AIChatMarkdownRenderer
+            content={currentQ.explanation}
+            controls={false}
+            compact
+            className="text-[11px]"
+          />
           {onFollowUp && (
             <div className="pt-1">
               <Button

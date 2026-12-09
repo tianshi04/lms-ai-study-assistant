@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { AIChatMarkdownRenderer } from "@/components/ai/AIChatMarkdownRenderer";
 
 export const flashcardItemSchema = z.object({
   front: z.string().describe("Mặt trước thẻ: khái niệm, thuật ngữ hoặc câu hỏi ngắn"),
@@ -122,16 +123,12 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
       </div>
 
       {/* 2D Tonal Surface Cross-fade Card (WCAG + prefers-reduced-motion friendly) */}
-      <button
-        type="button"
-        aria-pressed={isFlipped}
-        aria-label={
-          isFlipped
-            ? "Đang xem mặt đáp án. Nhấn để quay lại câu hỏi."
-            : "Đang xem mặt câu hỏi. Nhấn để lật xem đáp án."
-        }
-        onClick={() => setIsFlipped((prev) => !prev)}
-        className={`w-full min-h-[116px] p-3.5 rounded-xl border text-left transition-colors duration-m3-short-4 ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+      <div
+        onClick={() => {
+          if (typeof window !== "undefined" && window.getSelection()?.toString()) return;
+          setIsFlipped((prev) => !prev);
+        }}
+        className={`w-full min-h-[116px] p-3.5 rounded-xl border text-left transition-colors duration-m3-short-4 ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
           isFlipped
             ? "bg-primary-container/35 border-primary/35"
             : "bg-surface-container-lowest border-outline-variant/40 hover:border-primary/40"
@@ -152,18 +149,31 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
           )}
         </div>
 
-        <p
-          aria-live="polite"
-          className="text-xs text-on-surface leading-relaxed whitespace-pre-wrap break-words font-medium"
-        >
-          {isFlipped ? card.back : card.front}
-        </p>
+        <div aria-live="polite" className="w-full min-w-0 font-medium">
+          <AIChatMarkdownRenderer
+            content={isFlipped ? card.back : card.front}
+            controls={false}
+            compact
+          />
+        </div>
 
-        <span className="text-[10px] text-on-surface-variant flex items-center gap-1 self-end">
-          <RotateCw className="w-3 h-3" aria-hidden="true" />
-          <span>{isFlipped ? "Nhấn để xem câu hỏi" : "Nhấn để lật xem đáp án"}</span>
-        </span>
-      </button>
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="text"
+            size="xs"
+            aria-pressed={isFlipped}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsFlipped((prev) => !prev);
+            }}
+            leadingIcon={<RotateCw className="w-3 h-3" aria-hidden="true" />}
+            className="h-6 px-2 text-[10px] text-on-surface-variant hover:text-on-surface"
+          >
+            {isFlipped ? "Nhấn để xem câu hỏi" : "Nhấn để lật xem đáp án"}
+          </Button>
+        </div>
+      </div>
 
       {/* Active Recall Self-Assessment (shown when flipped) */}
       {isFlipped && (
