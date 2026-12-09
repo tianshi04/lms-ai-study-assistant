@@ -8,7 +8,7 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.utils import ImageReader
+from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
@@ -16,9 +16,11 @@ from reportlab.platypus import Paragraph
 
 from src.modules.certificate.domain import (
     CERTIFICATE_PDF_BORDER_INSET_PT,
+    CERTIFICATE_PDF_MAX_SPEC_COURSES_DISPLAY,
     CERTIFICATE_PDF_PAGE_MARGIN_PT,
     CERTIFICATE_PDF_QR_SIZE_PT,
     CertificatePdfRenderInput,
+    CertificateType,
     ICertificatePdfRenderer,
 )
 
@@ -171,12 +173,14 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
         buffer = BytesIO()
         canvas = Canvas(buffer, pagesize=(page_w, page_h))
         canvas.setTitle(f"Chung chi {cert.certificate_id}")
-        canvas.setAuthor("Coursera AI LMS")
+        canvas.setAuthor("LMS AI Platform")
 
-        self._draw_frame(canvas, page_w, page_h, margin, inset)
-        is_spec = bool(cert.specialization_id) or (
-            bool(cert.course_id) and cert.course_id.startswith("spec:")
+        is_spec = (
+            cert.certificate_type == CertificateType.SPECIALIZATION
+            or bool(cert.specialization_id)
+            or (bool(cert.course_id) and cert.course_id.startswith("spec:"))
         )
+        self._draw_frame(canvas, page_w, page_h, margin, inset, is_spec=is_spec)
         divider_y = self._draw_header(
             canvas,
             cert=cert,
@@ -225,7 +229,13 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
 
     @staticmethod
     def _draw_frame(
-        canvas: Canvas, page_w: float, page_h: float, margin: float, inset: float
+        canvas: Canvas,
+        page_w: float,
+        page_h: float,
+        margin: float,
+        inset: float,
+        *,
+        is_spec: bool = False,
     ) -> None:
         canvas.setFillColor(colors.white)
         canvas.rect(0, 0, page_w, page_h, stroke=0, fill=1)
@@ -261,6 +271,16 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
             stroke=0,
             fill=1,
         )
+        if is_spec:
+            canvas.setFillColor(colors.HexColor("#D97706"))
+            canvas.rect(
+                inset,
+                page_h - inset - 13.0,
+                page_w - 2 * inset,
+                3.0,
+                stroke=0,
+                fill=1,
+            )
 
     @staticmethod
     def _draw_header(
@@ -275,16 +295,14 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
         content_right: float,
     ) -> float:
         badge_label = (
-            "CHỨNG CHỈ CHUYÊN NGÀNH (SPECIALIZATION)"
-            if is_spec
-            else "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"
+            "CHỨNG CHỈ CHUYÊN NGÀNH" if is_spec else "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"
         )
         header_top_y = page_h - inset - 36.0
         canvas.setFont(_FONT_BOLD, 10)
         canvas.setFillColor(colors.HexColor(_PRIMARY_HEX))
         canvas.drawString(content_left, header_top_y, badge_label)
 
-        partner_display = _truncate_text(cert.partner_name or "Coursera AI LMS", 54)
+        partner_display = _truncate_text(cert.partner_name or "LMS AI Platform", 54)
         canvas.setFont(_FONT_BOLD, 17)
         canvas.setFillColor(colors.HexColor(_DARK_HEX))
         canvas.drawString(content_left, header_top_y - 22.0, partner_display)
@@ -336,6 +354,9 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
         bottom_limit: float,
         content_width: float,
     ) -> None:
+        spec_courses = list(cert.completed_course_titles or []) if is_spec else []
+        has_spec_courses = bool(spec_courses)
+
         canvas.setFont(_FONT_BOLD, 10)
         canvas.setFillColor(colors.HexColor(_MUTED_HEX))
         canvas.drawCentredString(center_x, top_y, "CHỨNG NHẬN RẰNG HỌC VIÊN")
@@ -346,37 +367,118 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
             center_x=center_x,
             top_y=top_y - 12.0,
             max_width=content_width - 40.0,
-            max_height=72.0,
+            max_height=48.0 if has_spec_courses else 72.0,
             font_name=_FONT_BOLD,
-            font_size=26,
-            min_font_size=16,
+            font_size=24 if has_spec_courses else 26,
+            min_font_size=15,
             text_color=colors.HexColor(_PRIMARY_HEX),
         )
 
-        subtitle_y = learner_bottom - 18.0
+        subtitle_y = learner_bottom - (14.0 if has_spec_courses else 18.0)
         completion_subtitle = (
             "Đã hoàn thành xuất sắc toàn bộ các khóa học trong chuyên ngành"
             if is_spec
             else "Đã hoàn thành xuất sắc toàn bộ yêu cầu của khóa học"
         )
-        canvas.setFont(_FONT_REGULAR, 11.5)
+        canvas.setFont(_FONT_REGULAR, 11.0 if has_spec_courses else 11.5)
         canvas.setFillColor(colors.HexColor(_MUTED_HEX))
         canvas.drawCentredString(center_x, subtitle_y, completion_subtitle)
 
-        course_top_y = subtitle_y - 14.0
-        remaining_height = max(36.0, course_top_y - bottom_limit)
-        _draw_wrapped_fit(
+        course_top_y = subtitle_y - (10.0 if has_spec_courses else 14.0)
+        reserved_courses_height = 72.0 if has_spec_courses else 0.0
+        remaining_height = max(
+            32.0, course_top_y - bottom_limit - reserved_courses_height
+        )
+        title_bottom = _draw_wrapped_fit(
             canvas,
             cert.course_title,
             center_x=center_x,
             top_y=course_top_y,
             max_width=content_width - 60.0,
-            max_height=remaining_height,
+            max_height=min(42.0, remaining_height)
+            if has_spec_courses
+            else remaining_height,
             font_name=_FONT_BOLD,
-            font_size=18,
+            font_size=16 if has_spec_courses else 18,
             min_font_size=12,
             text_color=colors.HexColor(_DARK_HEX),
         )
+
+        if has_spec_courses:
+            max_slots = CERTIFICATE_PDF_MAX_SPEC_COURSES_DISPLAY
+            display_items = spec_courses[:max_slots]
+            overflow = len(spec_courses) - max_slots
+            if overflow > 0:
+                display_items = [
+                    *spec_courses[: max_slots - 1],
+                    f"+ {overflow + 1} khóa học thành phần khác",
+                ]
+
+            block_top_y = title_bottom - 14.0
+            if block_top_y > bottom_limit + 22.0:
+                canvas.setFont(_FONT_BOLD, 8.5)
+                canvas.setFillColor(colors.HexColor(_MUTED_HEX))
+                canvas.drawCentredString(
+                    center_x,
+                    block_top_y,
+                    f"BAO GỒM {len(spec_courses)} KHÓA HỌC THÀNH PHẦN ĐÃ HOÀN THÀNH",
+                )
+
+                if len(display_items) <= 3:
+                    single_col_width = content_width - 60.0
+                    font_size = 9.0
+                    line_step = 13.0
+                    y_pos = block_top_y - 15.0
+                    canvas.setFont(_FONT_REGULAR, font_size)
+                    canvas.setFillColor(colors.HexColor(_DARK_HEX))
+                    for idx, title in enumerate(display_items):
+                        label = (
+                            title if title.startswith("+ ") else f"{idx + 1}. {title}"
+                        )
+                        wrapped = simpleSplit(
+                            label, _FONT_REGULAR, font_size, single_col_width
+                        )
+                        for line in wrapped[:2]:
+                            if y_pos < bottom_limit:
+                                break
+                            canvas.drawCentredString(center_x, y_pos, line)
+                            y_pos -= line_step
+                        if y_pos < bottom_limit:
+                            break
+                else:
+                    col_width = (content_width - 56.0) / 2.0
+                    left_col_x = center_x - col_width - 10.0
+                    right_col_x = center_x + 10.0
+                    font_size = 8.0
+                    line_step = 10.5
+                    y_pos = block_top_y - 14.0
+                    canvas.setFont(_FONT_REGULAR, font_size)
+                    canvas.setFillColor(colors.HexColor(_DARK_HEX))
+                    for row_start in range(0, len(display_items), 2):
+                        if y_pos < bottom_limit:
+                            break
+                        pair = display_items[row_start : row_start + 2]
+                        wrapped_pair: list[list[str]] = []
+                        for offset, title in enumerate(pair):
+                            idx = row_start + offset
+                            label = (
+                                title
+                                if title.startswith("+ ")
+                                else f"{idx + 1}. {title}"
+                            )
+                            wrapped_pair.append(
+                                simpleSplit(label, _FONT_REGULAR, font_size, col_width)[
+                                    :2
+                                ]
+                            )
+                        max_lines = max(len(lines) for lines in wrapped_pair)
+                        for offset, lines in enumerate(wrapped_pair):
+                            x_pos = left_col_x if offset == 0 else right_col_x
+                            for line_idx, line in enumerate(lines):
+                                line_y = y_pos - (line_idx * line_step)
+                                if line_y >= bottom_limit:
+                                    canvas.drawString(x_pos, line_y, line)
+                        y_pos -= (max_lines * line_step) + 3.0
 
     @staticmethod
     def _draw_metadata_and_signer(
@@ -461,7 +563,7 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
         canvas.drawString(
             text_x,
             qr_y + qr_size - 16.0,
-            "Được xác thực bởi Coursera AI LMS Platform",
+            "Được xác thực bởi LMS AI Platform",
         )
         canvas.setFont(_FONT_REGULAR, 9)
         canvas.setFillColor(colors.HexColor(_MUTED_HEX))

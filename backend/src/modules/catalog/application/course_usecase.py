@@ -205,6 +205,20 @@ class CourseUseCase:
             repo = self.repo_factory(session)
             return await repo.get_specialization_for_course(course_id)
 
+    async def list_specializations(
+        self,
+        page_size: int = 20,
+        page_token: str = "",
+        search_query: str = "",
+    ) -> tuple[list[Specialization], str]:
+        async with async_session_scope() as session:
+            repo = self.repo_factory(session)
+            return await repo.list_public_specializations(
+                page_size=page_size,
+                page_token=page_token,
+                search_query=search_query,
+            )
+
     @staticmethod
     def _validate_specialization_fields(
         title: str,

@@ -27,17 +27,16 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
     roleUpper.includes("ADMIN") ||
     roleUpper.includes("OWNER");
 
-  const isCommunityOrg = slug === "partner_community";
+  const isCommunityOrg = slug === "partner_community" || slug === "lms-ai-platform";
   const {
     data: partner,
     isLoading,
     refetch,
-  } = usePartnerDetailQuery(slug, {
-    enabled: Boolean(slug) && !isCommunityOrg,
+  } = usePartnerDetailQuery(isCommunityOrg ? "lms-ai-platform" : slug, {
+    enabled: Boolean(slug),
   });
 
-  const orgName =
-    partner?.name || currentOrg?.name || (isCommunityOrg ? "Coursera Project Network" : slug);
+  const orgName = partner?.name || currentOrg?.name || (isCommunityOrg ? "LMS AI Platform" : slug);
 
   if (!isOwnerOrAdmin && myOrgsLoading) {
     return (

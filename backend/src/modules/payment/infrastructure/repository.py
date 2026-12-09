@@ -347,6 +347,25 @@ class PaymentRepository(IPaymentRepository):
         rows = res.all()
         return {r[0]: r[1] for r in rows}
 
+    async def get_specialization_titles(self, spec_ids: list[str]) -> dict[str, str]:
+        if not spec_ids:
+            return {}
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+
+        stmt = select(SpecializationModel.id, SpecializationModel.title).where(
+            SpecializationModel.id.in_(spec_ids)
+        )
+        res = await self.session.execute(stmt)
+        return {r[0]: f"Chuyên ngành: {r[1]}" for r in res.all() if r[1]}
+
+    async def get_specialization_course_ids(self, spec_id: str) -> list[str]:
+        if not spec_id:
+            return []
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+
+        spec_row = await self.session.get(SpecializationModel, spec_id)
+        return list(spec_row.course_ids or []) if spec_row else []
+
     async def get_admin_payment_stats(self) -> AdminPaymentStats:
         now_prefix = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
 

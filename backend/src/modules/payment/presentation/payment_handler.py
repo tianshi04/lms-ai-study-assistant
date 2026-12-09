@@ -117,6 +117,8 @@ class PaymentHandler(PaymentService):
         domain_target = PaymentTargetType.COURSE
         if request.target_type == pb.PaymentTargetType.SYSTEM_SUBSCRIPTION:
             domain_target = PaymentTargetType.SYSTEM_SUBSCRIPTION
+        elif request.target_type == pb.PaymentTargetType.SPECIALIZATION:
+            domain_target = PaymentTargetType.SPECIALIZATION
 
         domain_plan = PlanType.UNSPECIFIED
         if request.plan_type == pb.PlanType.MONTHLY:
@@ -205,6 +207,8 @@ class PaymentHandler(PaymentService):
             pb_target_type = pb.PaymentTargetType.COURSE
         elif target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
             pb_target_type = pb.PaymentTargetType.SYSTEM_SUBSCRIPTION
+        elif target_type == PaymentTargetType.SPECIALIZATION:
+            pb_target_type = pb.PaymentTargetType.SPECIALIZATION
 
         pb_plan_type = pb.PlanType.UNSPECIFIED
         if plan_type == PlanType.MONTHLY:
@@ -273,6 +277,8 @@ class PaymentHandler(PaymentService):
                 t_type = pb.PaymentTargetType.COURSE
             elif o.target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
                 t_type = pb.PaymentTargetType.SYSTEM_SUBSCRIPTION
+            elif o.target_type == PaymentTargetType.SPECIALIZATION:
+                t_type = pb.PaymentTargetType.SPECIALIZATION
 
             p_type = pb.PlanType.UNSPECIFIED
             if o.plan_type == PlanType.MONTHLY:
@@ -295,6 +301,8 @@ class PaymentHandler(PaymentService):
             title = "Sản phẩm LMS"
             if o.target_type == PaymentTargetType.COURSE:
                 title = titles_map.get(o.target_id, f"Khóa học #{o.target_id[:8]}")
+            elif o.target_type == PaymentTargetType.SPECIALIZATION:
+                title = titles_map.get(o.target_id, f"Chuyên ngành #{o.target_id[:8]}")
             elif o.target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
                 title = (
                     "Gói Coursera Plus (Năm)"

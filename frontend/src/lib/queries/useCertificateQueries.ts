@@ -142,26 +142,6 @@ export function useOrganizationCertificatesQuery({
   });
 }
 
-export function useCertificateVerificationQuery(
-  certificateId: string,
-  options?: Partial<
-    UseQueryOptions<{ isValid: boolean; cert?: VerifiedCertificate; message: string }, Error>
-  >,
-) {
-  return useQuery<{ isValid: boolean; cert?: VerifiedCertificate; message: string }, Error>({
-    queryKey: ["certificate", certificateId],
-    queryFn: async () => {
-      const client = getRpcClient(CertificateService);
-      const res = await client.verifyCertificatePublic({ certificateId });
-      return { isValid: res.isValid, cert: res.certificate, message: res.statusMessage };
-    },
-    enabled: !!certificateId,
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
-    ...options,
-  });
-}
-
 /**
  * Custom TanStack Query hook for fetching and caching the user's verified certificates.
  */
@@ -179,6 +159,37 @@ export function useMyCertificatesQuery(
     staleTime: 5 * 60 * 1000,
     ...options,
     enabled: isAuthenticated && (options?.enabled ?? true),
+  });
+}
+
+/**
+ * Custom TanStack Mutation hook for claiming / issuing a Specialization Verified Certificate.
+ */
+export function useIssueSpecializationCertificateMutation(
+  options?: Partial<
+    UseMutationOptions<
+      { certificate?: VerifiedCertificate; message: string },
+      Error,
+      { specializationId: string }
+    >
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { certificate?: VerifiedCertificate; message: string },
+    Error,
+    { specializationId: string }
+  >({
+    mutationFn: async ({ specializationId }) => {
+      const client = getRpcClient(CertificateService);
+      const res = await client.issueSpecializationCertificate({ specializationId });
+      return { certificate: res.certificate, message: res.message };
+    },
+    ...options,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["myCertificates"] });
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
   });
 }
 

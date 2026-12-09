@@ -7,12 +7,16 @@ import {
   useCategoriesQuery,
   useCourseDetailQuery,
   useCourseReviewsQuery,
+  useIssueSpecializationCertificateMutation,
+  useListUserPurchasesQuery,
   useMyCertificatesQuery,
   useMyEnrolledCoursesQuery,
   usePaymentAccessQuery,
   useToggleCourseReviewHelpfulMutation,
 } from "@/lib/query_hooks";
+import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
 import {
   CatalogService,
@@ -21,8 +25,11 @@ import {
 } from "@/gen/catalog/v1/catalog_pb";
 import {
   CertificateService,
+  CertificateType,
   type FinancialAidApplication,
+  type VerifiedCertificate,
 } from "@/gen/certificate/v1/certificate_pb";
+import { PaymentService, PaymentTargetType, PlanType } from "@/gen/payment/v1/payment_pb";
 import { Dialog } from "@/components/ui/Dialog";
 
 import { RatingStars } from "@/components/ui/RatingStars";
@@ -47,6 +54,7 @@ import {
   Check,
   CircleDollarSign,
   BookOpen,
+  FileDown,
   PlayCircle,
   FileText,
   Code2,
@@ -119,7 +127,11 @@ export function CourseDetailClient({
   const progressPercent = enrolledCourse?.progressPercent ?? 0;
   const canReview = isAuthenticated && progressPercent >= 50;
 
+  const router = useRouter();
+  const [specCheckoutLoading, setSpecCheckoutLoading] = useState(false);
+  const { downloadingCertId, downloadPdf } = useDownloadCertificatePdf();
   const { data: myCertificates = [], isLoading: loadingCerts } = useMyCertificatesQuery();
+  const { data: userPurchasesData } = useListUserPurchasesQuery({ enabled: isAuthenticated });
   const { data: paymentAccess, isLoading: loadingPayment } = usePaymentAccessQuery(
     resolvedCourseId,
     {
@@ -128,9 +140,27 @@ export function CourseDetailClient({
   );
   const loadingAccess = loadingCerts || loadingPayment;
   const isPaidAccess = paymentAccess?.hasPaidAccess ?? false;
-  const matchingCert = course?.title
-    ? myCertificates.find((c) => c.courseTitle.toLowerCase() === course.title.toLowerCase())
-    : undefined;
+  const { earnedCourseCertMap, matchingCert, earnedSpecCert } = useMemo(() => {
+    const map = new Map<string, VerifiedCertificate>();
+    let specCert: VerifiedCertificate | undefined;
+    for (const c of myCertificates) {
+      if (
+        c.certificateType === CertificateType.SPECIALIZATION &&
+        specialization?.id &&
+        c.specializationId === specialization.id
+      ) {
+        specCert = c;
+      } else if (c.courseId) {
+        map.set(c.courseId, c);
+      }
+    }
+    const courseMatch = course?.id ? map.get(course.id) : undefined;
+    return {
+      earnedCourseCertMap: map,
+      matchingCert: courseMatch,
+      earnedSpecCert: specCert,
+    };
+  }, [myCertificates, course?.id, specialization?.id]);
   const hasCert = !!matchingCert;
   const certId = matchingCert?.certificateId || "";
 
@@ -141,6 +171,49 @@ export function CourseDetailClient({
   const [comment, setComment] = useState<string>("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const toast = useToast();
+
+  const issueSpecCertMutation = useIssueSpecializationCertificateMutation({
+    onSuccess: (res) => {
+      toast.success("Chúc mừng! Chứng chỉ Chuyên ngành của bạn đã được cấp thành công.");
+      if (res.certificate?.certificateId) {
+        router.push(`/verify/${res.certificate.certificateId}`);
+      }
+    },
+    onError: (err) => {
+      toast.error(err.message || "Chưa đủ điều kiện cấp Chứng chỉ Chuyên ngành.");
+    },
+  });
+
+  const handleSpecializationCheckout = async () => {
+    if (!specialization) return;
+    if (!isAuthenticated) {
+      router.push(`/auth/login?redirect=/specializations/${specialization.id}`);
+      return;
+    }
+    setSpecCheckoutLoading(true);
+    try {
+      const client = getRpcClient(PaymentService);
+      const returnUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/payment/vnpay-return` : "";
+      const res = await client.createVNPayPaymentUrl({
+        targetType: PaymentTargetType.SPECIALIZATION,
+        targetId: specialization.id,
+        planType: PlanType.UNSPECIFIED,
+        returnUrl,
+      });
+      if (res.success && res.paymentUrl) {
+        window.location.href = res.paymentUrl;
+        return;
+      }
+      toast.error(res.message || "Không thể tạo liên kết thanh toán chuyên ngành.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Đã xảy ra lỗi khi kết nối cổng thanh toán VNPay.",
+      );
+    } finally {
+      setSpecCheckoutLoading(false);
+    }
+  };
 
   const toggleHelpfulMutation = useToggleCourseReviewHelpfulMutation({
     onError: (err) => {
@@ -813,6 +886,14 @@ export function CourseDetailClient({
                 <span className="font-bold text-foreground">{specialization.partnerName}</span>
                 <span>•</span>
                 <span>{`${specialization.courses.length} khóa học chuyên sâu`}</span>
+                <span>•</span>
+                <Link
+                  href={`/specializations/${specialization.id}`}
+                  className="font-bold text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{"Xem trang chuyên ngành"}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
               </div>
             </div>
 
@@ -833,17 +914,24 @@ export function CourseDetailClient({
                   {specialization.courses.map((specCourse, idx) => {
                     const isCurrent = specCourse.id === course.id;
                     const courseOrder = idx + 1;
+                    const hasEarnedCourseCert = earnedCourseCertMap.has(specCourse.id);
                     return (
                       <div key={specCourse.id} className="relative group">
                         {/* Dot indicator on timeline */}
                         <div
                           className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition-colors ${
-                            isCurrent
-                              ? "bg-primary border-primary text-primary-foreground ring-4 ring-primary/20"
-                              : "bg-card border-border text-muted-foreground group-hover:border-primary group-hover:text-primary"
+                            hasEarnedCourseCert
+                              ? "bg-success border-success text-success-foreground"
+                              : isCurrent
+                                ? "bg-primary border-primary text-primary-foreground ring-4 ring-primary/20"
+                                : "bg-card border-border text-muted-foreground group-hover:border-primary group-hover:text-primary"
                           }`}
                         >
-                          {courseOrder}
+                          {hasEarnedCourseCert ? (
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                          ) : (
+                            courseOrder
+                          )}
                         </div>
 
                         {/* Course Card in Roadmap */}
@@ -866,6 +954,11 @@ export function CourseDetailClient({
                                   <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
                                     {"Đang xem"}
                                   </span>
+                                )}
+                                {hasEarnedCourseCert && (
+                                  <Badge variant="success" className="text-[10px]">
+                                    {"Đã đạt chứng chỉ"}
+                                  </Badge>
                                 )}
                                 {specCourse.level && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-[10px] font-semibold border border-border">
@@ -918,28 +1011,120 @@ export function CourseDetailClient({
                   })}
 
                   {/* Destination / Capstone Milestone */}
-                  <div className="relative group">
-                    <div className="absolute -left-6 top-3 w-5 h-5 rounded-full bg-warning border-2 border-warning text-warning-foreground flex items-center justify-center text-[10px] font-bold shadow">
-                      <Award className="w-3 h-3" aria-hidden="true" />
-                    </div>
-                    <Surface
-                      variant="low"
-                      shape="2xl"
-                      className="p-4 border border-dashed border-warning/40 bg-warning/5 flex items-center gap-3.5"
-                    >
-                      <div className="p-2.5 rounded-xl bg-warning/10 text-warning-text shrink-0">
-                        <Award className="w-5 h-5" aria-hidden="true" />
+                  {(() => {
+                    const totalSpecCourses = specialization.courses.length;
+                    const earnedCount = specialization.courses.filter((sc) =>
+                      earnedCourseCertMap.has(sc.id),
+                    ).length;
+                    const pct =
+                      totalSpecCourses > 0 ? Math.round((earnedCount / totalSpecCourses) * 100) : 0;
+                    const canClaimSpec =
+                      isAuthenticated &&
+                      totalSpecCourses > 0 &&
+                      earnedCount === totalSpecCourses &&
+                      !earnedSpecCert;
+                    return (
+                      <div className="relative group">
+                        <div
+                          className={`absolute -left-6 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shadow ${
+                            earnedSpecCert
+                              ? "bg-success border-success text-success-foreground"
+                              : "bg-warning border-warning text-warning-foreground"
+                          }`}
+                        >
+                          <Award className="w-3 h-3" aria-hidden="true" />
+                        </div>
+                        <Surface
+                          variant="low"
+                          shape="2xl"
+                          className={`p-4 border space-y-3 ${
+                            earnedSpecCert
+                              ? "border-success/40 bg-success/5"
+                              : "border-dashed border-warning/40 bg-warning/5"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3.5">
+                            <div
+                              className={`p-2.5 rounded-xl shrink-0 ${
+                                earnedSpecCert
+                                  ? "bg-success/15 text-success"
+                                  : "bg-warning/10 text-warning-text"
+                              }`}
+                            >
+                              <Award className="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-xs font-bold text-foreground">
+                                {earnedSpecCert
+                                  ? "Đã đạt Chứng chỉ Chuyên ngành Chính thức"
+                                  : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
+                              </h4>
+                              <p className="text-[11px] text-muted-foreground mt-0.5">
+                                {earnedSpecCert
+                                  ? `Mã xác thực: ${earnedSpecCert.certificateId}`
+                                  : `Được cấp bởi ${specialization.partnerName || "Hệ thống"} khi hoàn thành đủ ${totalSpecCourses} khóa học.`}
+                              </p>
+                            </div>
+                          </div>
+
+                          {isAuthenticated && !earnedSpecCert && totalSpecCourses > 0 && (
+                            <div className="space-y-1">
+                              <Progress.Linear value={pct} />
+                              <div className="flex justify-between text-[11px] text-muted-foreground">
+                                <span>{`Tiến độ chứng chỉ: ${earnedCount}/${totalSpecCourses} môn`}</span>
+                                <span>{`${pct}%`}</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {earnedSpecCert ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/verify/${earnedSpecCert.certificateId}`}
+                                prefetch={false}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
+                              >
+                                <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                              </Link>
+                              <Button
+                                type="button"
+                                variant="outlined"
+                                size="sm"
+                                onClick={() => downloadPdf(earnedSpecCert.certificateId)}
+                                disabled={downloadingCertId === earnedSpecCert.certificateId}
+                              >
+                                <FileDown className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                <span>
+                                  {downloadingCertId === earnedSpecCert.certificateId
+                                    ? "Đang tải…"
+                                    : "Tải PDF"}
+                                </span>
+                              </Button>
+                            </div>
+                          ) : canClaimSpec ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() =>
+                                issueSpecCertMutation.mutate({
+                                  specializationId: specialization.id,
+                                })
+                              }
+                              disabled={issueSpecCertMutation.isPending}
+                            >
+                              <Award className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                              <span>
+                                {issueSpecCertMutation.isPending
+                                  ? "Đang cấp chứng chỉ…"
+                                  : "Nhận Chứng Chỉ Chuyên Ngành"}
+                              </span>
+                            </Button>
+                          ) : null}
+                        </Surface>
                       </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-foreground">
-                          {"Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
-                        </h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {`Được cấp bởi ${specialization.partnerName || "Hệ thống"} & xác thực chứng chỉ hoàn thành.`}
-                        </p>
-                      </div>
-                    </Surface>
-                  </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -1048,20 +1233,42 @@ export function CourseDetailClient({
                   </ul>
 
                   {/* Primary CTA Button */}
-                  <div className="space-y-2 pt-2">
-                    <Button
-                      type="button"
-                      variant="filled"
-                      onClick={() => setIsSpecializationModalOpen(true)}
-                      className="w-full py-4 px-6 rounded-full font-bold text-sm justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
-                    >
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                      <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
-                    </Button>
-                    <p className="text-[11px] text-center text-muted-foreground">
-                      {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
-                    </p>
-                  </div>
+                  {(() => {
+                    const ownedSet = new Set(
+                      (userPurchasesData?.purchases ?? []).map((p) => p.courseId).filter(Boolean),
+                    );
+                    const ownsAll =
+                      isAuthenticated &&
+                      specialization.courses.length > 0 &&
+                      (Boolean(userPurchasesData?.activeSubscription) ||
+                        specialization.courses.every((sc) => ownedSet.has(sc.id)));
+                    return ownsAll ? (
+                      <div className="rounded-2xl bg-success/10 border border-success/30 p-4 text-center space-y-1.5">
+                        <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {"Toàn bộ các khóa học thành phần đã được mở khóa Paid Mode."}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 pt-2">
+                        <Button
+                          type="button"
+                          variant="filled"
+                          onClick={() => setIsSpecializationModalOpen(true)}
+                          className="w-full py-4 px-6 rounded-full font-bold text-sm justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                        >
+                          <Sparkles className="w-4 h-4" aria-hidden="true" />
+                          <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
+                        </Button>
+                        <p className="text-[11px] text-center text-muted-foreground">
+                          {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </Surface>
               </div>
             </div>
@@ -1601,16 +1808,25 @@ export function CourseDetailClient({
             </div>
 
             <Dialog.Footer className="pt-2 border-t border-border flex items-center justify-between gap-3">
-              <span className="text-[11px] text-muted-foreground italic">
-                {"* Cổng thanh toán trọn gói combo chuyên ngành đang được cập nhật."}
-              </span>
               <Button
                 type="button"
-                variant="filled"
+                variant="outlined"
                 onClick={() => setIsSpecializationModalOpen(false)}
                 className="rounded-full text-xs font-semibold"
               >
                 {"Đóng"}
+              </Button>
+              <Button
+                type="button"
+                variant="filled"
+                onClick={handleSpecializationCheckout}
+                disabled={specCheckoutLoading}
+                className="rounded-full text-xs font-bold"
+              >
+                <CreditCard className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                <span>
+                  {specCheckoutLoading ? "Đang chuyển đến VNPay…" : "Thanh toán Trọn Gói qua VNPay"}
+                </span>
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

@@ -463,20 +463,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             res.updatedProgress.overallProgressPercent >= 100 ||
             res.updatedProgress.completedItemIds.length >= totalCourseItems
           ) {
-            try {
-              const certClient = getRpcClient(CertificateService);
-              const certRes = await certClient.getVerifiedCertificate({
-                courseId: resolvedCourseId,
-              });
-              if (certRes.certificate?.certificateId) {
-                setCertificateId(certRes.certificate.certificateId);
-              } else {
-                setCertificateId("");
-              }
-            } catch (err: unknown) {
-              console.error("Failed to load certificate on completion:", err);
-              setCertificateId("");
-            }
+            setCertificateId("");
             setShowCompletionModal(true);
           }
         }
@@ -1336,9 +1323,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
           onClose={() => setShowCompletionModal(false)}
           courseId={resolvedCourseId}
           courseTitle={course?.title || "Khóa học LMS"}
-          certificateId={
-            certificateId || `CERT-${resolvedCourseId.replace("course-", "").toUpperCase()}`
-          }
+          certificateId={certificateId || undefined}
         />
       </div>
     </div>

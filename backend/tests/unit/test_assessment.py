@@ -1905,9 +1905,13 @@ async def test_staff_grading_immediate_publish_and_event():
 async def test_eventbus_auto_progress_and_certificate_flow():
     from unittest.mock import AsyncMock, MagicMock, patch
 
+    from src.modules.certificate.application.certificate_event_handler import (
+        handle_course_completed_certificate,
+    )
     from src.modules.learning.application.learning_event_handler import (
         handle_peer_assignment_graded,
     )
+    from src.modules.learning.domain import CourseCompletedDomainEvent
 
     mock_progress = MagicMock()
     mock_progress.overall_progress_percent = 100.0
@@ -1917,7 +1921,7 @@ async def test_eventbus_auto_progress_and_certificate_flow():
             "src.modules.learning.application.learning_event_handler.LearningUseCase"
         ) as mock_luc_cls,
         patch(
-            "src.modules.learning.application.learning_event_handler.CertificateUseCase"
+            "src.modules.certificate.application.certificate_event_handler.CertificateUseCase"
         ) as mock_cuc_cls,
     ):
         luc_instance = mock_luc_cls.return_value
@@ -1940,6 +1944,12 @@ async def test_eventbus_auto_progress_and_certificate_flow():
         )
 
         await handle_peer_assignment_graded(event)
+        await handle_course_completed_certificate(
+            CourseCompletedDomainEvent(
+                user_id="learner-cert-100",
+                course_id="course-ml",
+            )
+        )
 
         # Verified automatic learning progress update
         luc_instance.mark_item_complete.assert_awaited_once_with(

@@ -1,14 +1,19 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Dialog } from "@/components/ui/Dialog";
 
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
-import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
+import { CertificateService, CertificateType } from "@/gen/certificate/v1/certificate_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useCourseDetailQuery } from "@/lib/query_hooks";
-import { Trophy, AlertTriangle, CheckCircle2, Check, Pencil, Star } from "lucide-react";
+import {
+  useCourseDetailQuery,
+  useIssueSpecializationCertificateMutation,
+  useMyCertificatesQuery,
+} from "@/lib/query_hooks";
+import { Award, Trophy, AlertTriangle, CheckCircle2, Check, Pencil, Star } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Textarea } from "@/components/ui/Textarea";
@@ -27,7 +32,9 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
   onClose,
   courseId,
   courseTitle,
+  certificateId,
 }) => {
+  const queryClient = useQueryClient();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [rating, setRating] = useState<number>(5);
@@ -110,9 +117,15 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
     };
   }, [isOpen]);
 
-  // Fetch verified certificate dynamically
+  // Fetch verified certificate dynamically (skip duplicate RPC if valid certId already passed)
   const fetchCert = React.useCallback(async () => {
     if (!courseId) return;
+    if (certificateId && certificateId.startsWith("CERT-") && !certificateId.includes("...")) {
+      setRealCertId(certificateId);
+      setCertError(null);
+      setLoadingCert(false);
+      return;
+    }
     setLoadingCert(true);
     setCertError(null);
     try {
@@ -120,6 +133,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
       const res = await client.getVerifiedCertificate({ courseId });
       if (res.certificate?.certificateId) {
         setRealCertId(res.certificate.certificateId);
+        queryClient.invalidateQueries({ queryKey: ["myCertificates"] });
       } else {
         setCertError("Không thể tải thông tin chứng chỉ");
       }
@@ -130,7 +144,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
     } finally {
       setLoadingCert(false);
     }
-  }, [courseId]);
+  }, [courseId, certificateId, queryClient]);
 
   useEffect(() => {
     if (isOpen && courseId) {
@@ -140,7 +154,35 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
 
   const { userId: authUserId, userName } = useAuth();
   const { data: courseDetail } = useCourseDetailQuery(courseId);
+  const { data: myCertificates = [] } = useMyCertificatesQuery({ enabled: isOpen });
+  const issueSpecMutation = useIssueSpecializationCertificateMutation();
   const course = courseDetail?.course;
+  const specialization = courseDetail?.specialization;
+
+  const { earnedSpecCert, canClaimSpecCert } = useMemo(() => {
+    if (!specialization?.id) {
+      return { earnedSpecCert: undefined, canClaimSpecCert: false };
+    }
+    const specCert = myCertificates.find(
+      (c) =>
+        (c.certificateType === CertificateType.SPECIALIZATION || Boolean(c.specializationId)) &&
+        c.specializationId === specialization.id,
+    );
+    if (specCert) {
+      return { earnedSpecCert: specCert, canClaimSpecCert: false };
+    }
+    const earnedCourseIds = new Set(
+      myCertificates
+        .filter((c) => c.certificateType !== CertificateType.SPECIALIZATION && Boolean(c.courseId))
+        .map((c) => c.courseId),
+    );
+    if (realCertId && course?.id) {
+      earnedCourseIds.add(course.id);
+    }
+    const specCourses = specialization.courses || [];
+    const allDone = specCourses.length > 0 && specCourses.every((sc) => earnedCourseIds.has(sc.id));
+    return { earnedSpecCert: undefined, canClaimSpecCert: allDone };
+  }, [specialization, myCertificates, realCertId, course?.id]);
 
   const isOwnCourse = !!(
     course &&
@@ -255,13 +297,66 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
               </div>
             </div>
           ) : (
-            <Button
-              onClick={handleClaimCertificate}
-              className="relative z-20 mt-5 bg-warning hover:bg-warning-hover text-warning-foreground shadow-lg"
-            >
-              <CheckCircle2 className="w-5 h-5 mr-1.5" aria-hidden="true" />
-              <span>{"Xem Chứng Chỉ"}</span>
-            </Button>
+            <div className="relative z-20 mt-5 flex flex-col items-center gap-3">
+              <Button
+                onClick={handleClaimCertificate}
+                className="bg-warning hover:bg-warning-hover text-warning-foreground shadow-lg"
+              >
+                <CheckCircle2 className="w-5 h-5 mr-1.5" aria-hidden="true" />
+                <span>{"Xem Chứng Chỉ Khóa Học"}</span>
+              </Button>
+
+              {specialization && (earnedSpecCert || canClaimSpecCert) && (
+                <div className="w-full max-w-md rounded-2xl bg-primary-foreground/15 border border-warning/40 p-3.5 text-left backdrop-blur-sm space-y-2.5">
+                  <div className="flex items-center gap-2 text-warning font-bold text-xs uppercase tracking-wider">
+                    <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{"Hoàn thành Chuyên ngành!"}</span>
+                  </div>
+                  <p className="text-xs text-primary-foreground/95 leading-snug">
+                    {`Bạn đã hoàn thành toàn bộ chương trình "${specialization.title}".`}
+                  </p>
+                  {earnedSpecCert ? (
+                    <Button
+                      size="sm"
+                      variant="outlined"
+                      className="w-full bg-card text-foreground hover:bg-muted border-border"
+                      onClick={() =>
+                        window.open(`/verify/${earnedSpecCert.certificateId}`, "_blank")
+                      }
+                    >
+                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outlined"
+                      className="w-full bg-card text-foreground hover:bg-muted border-border"
+                      disabled={issueSpecMutation.isPending}
+                      onClick={() =>
+                        issueSpecMutation.mutate(
+                          { specializationId: specialization.id },
+                          {
+                            onSuccess: (res) => {
+                              if (res.certificate?.certificateId) {
+                                window.open(`/verify/${res.certificate.certificateId}`, "_blank");
+                              }
+                            },
+                          },
+                        )
+                      }
+                    >
+                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <span>
+                        {issueSpecMutation.isPending
+                          ? "Đang cấp chứng chỉ…"
+                          : "Nhận Chứng Chỉ Chuyên Ngành"}
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
 

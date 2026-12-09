@@ -113,7 +113,7 @@ export default function NewCoursePage() {
   };
 
   const selectedPartner = partners.find((p) => p.id === selectedOrgId);
-  const partnerDisplayName = selectedPartner ? selectedPartner.name : "Coursera Project Network";
+  const partnerDisplayName = selectedPartner ? selectedPartner.name : "LMS AI Platform";
 
   const handleSubmit = async (e?: React.FormEvent | React.MouseEvent) => {
     if (e?.preventDefault) {
@@ -287,9 +287,7 @@ export default function NewCoursePage() {
                       {selectedOrgId === "partner_community" ? (
                         <span className="inline-flex items-center gap-2">
                           <Globe className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
-                          <span>
-                            Coursera Project Network (Mặc định dành cho Giảng viên cá nhân tự do)
-                          </span>
+                          <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
                         </span>
                       ) : (
                         (() => {
@@ -313,9 +311,7 @@ export default function NewCoursePage() {
                     <Select.Item value="partner_community">
                       <span className="inline-flex items-center gap-2">
                         <Globe className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        <span>
-                          Coursera Project Network (Mặc định dành cho Giảng viên cá nhân tự do)
-                        </span>
+                        <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
                       </span>
                     </Select.Item>
                     {partners
@@ -337,7 +333,7 @@ export default function NewCoursePage() {
               <p className="text-xs text-muted-foreground">
                 100% khóa học bắt buộc phải gắn liền với 1 Partner Organization đại diện bảo chứng.
                 Nếu bạn là giảng viên tự do, hệ thống tự động gán dưới tên bảo chứng{" "}
-                <strong>Coursera Project Network</strong>.
+                <strong>LMS AI Platform</strong>.
               </p>
             </div>
 

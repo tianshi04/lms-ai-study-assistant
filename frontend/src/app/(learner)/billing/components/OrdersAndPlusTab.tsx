@@ -541,6 +541,13 @@ function MyPurchasesContent() {
                         <span>{"Gói Thuê Bao hệ thống"}</span>
                       </span>
                     )}
+
+                    {order.targetType === PaymentTargetType.SPECIALIZATION && (
+                      <span className="flex items-center gap-1 text-warning font-semibold">
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{"Gói Combo Chuyên ngành"}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -555,12 +562,18 @@ function MyPurchasesContent() {
                       href={
                         order.targetType === PaymentTargetType.COURSE && order.targetId
                           ? `/courses/${order.targetId}`
-                          : "/my-learning"
+                          : order.targetType === PaymentTargetType.SPECIALIZATION && order.targetId
+                            ? `/specializations/${order.targetId}`
+                            : "/my-learning"
                       }
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
                     >
                       <BookOpen className="w-4 h-4" aria-hidden="true" />
-                      <span>{"Vào học ngay"}</span>
+                      <span>
+                        {order.targetType === PaymentTargetType.SPECIALIZATION
+                          ? "Vào Chuyên ngành"
+                          : "Vào học ngay"}
+                      </span>
                     </Link>
                   )}
 

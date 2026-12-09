@@ -8,10 +8,17 @@ from src.gen.certificate.v1 import certificate_pb as pb
 from src.gen.certificate.v1.certificate_connect import CertificateService
 from src.modules.certificate.application import CertificateUseCase
 from src.modules.certificate.domain import (
+    CertificateType,
     FinancialAidApplication,
     VerifiedCertificate,
 )
 from src.shared.auth import require_current_user
+
+
+def _to_pb_certificate_type(cert_type: CertificateType) -> pb.CertificateType:
+    if cert_type == CertificateType.SPECIALIZATION:
+        return pb.CertificateType.SPECIALIZATION
+    return pb.CertificateType.COURSE
 
 
 def _to_pb_financial_aid(
@@ -44,6 +51,12 @@ def _to_pb_certificate(
         signer_name=cert.signer_name,
         signer_title=cert.signer_title,
         signature_image_url=cert.signature_image_url,
+        certificate_type=_to_pb_certificate_type(cert.certificate_type),
+        course_id=cert.course_id or "",
+        specialization_id=cert.specialization_id or "",
+        completed_course_titles=list(cert.completed_course_titles or []),
+        is_revoked=cert.is_revoked,
+        revoked_reason=cert.revoked_reason or "",
     )
 
 
@@ -318,6 +331,7 @@ class CertificateHandler(CertificateService):
                     issue_date=c.issue_date,
                     is_revoked=c.is_revoked,
                     revoked_reason=c.revoked_reason,
+                    certificate_type=_to_pb_certificate_type(c.certificate_type),
                 )
                 for c in result.certificates
             ],
@@ -396,6 +410,7 @@ class CertificateHandler(CertificateService):
                     issue_date=c.issue_date,
                     is_revoked=c.is_revoked,
                     revoked_reason=c.revoked_reason,
+                    certificate_type=_to_pb_certificate_type(c.certificate_type),
                 )
                 for c in result.certificates
             ],

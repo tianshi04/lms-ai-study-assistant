@@ -29,6 +29,7 @@ from .entities import (
     WeeklyDeadline,
     normalize_video_position,
 )
+from .events import CourseCompletedDomainEvent
 from .repositories import ILearningRepository
 
 __all__ = [
@@ -50,6 +51,7 @@ __all__ = [
     "VIDEO_RESUME_MIN_SECONDS",
     "AdminLearningStats",
     "AdminLearningTrendPoint",
+    "CourseCompletedDomainEvent",
     "DailyStudyRecord",
     "DeadlineStatus",
     "EnrolledCourseSummary",

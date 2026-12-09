@@ -278,10 +278,16 @@ def render_certificate_email(
     verify_url: str,
     pdf_url: str = "",
     brand_name: str = "LMS AI Platform",
+    is_specialization: bool = False,
 ) -> RenderedEmail:
     display_name = recipient_name or "Học viên"
-    display_course = course_title or "khóa học trên hệ thống"
-    subject = f"[{brand_name}] Chúc mừng bạn nhận Chứng chỉ: {display_course}"
+    display_course = course_title or (
+        "chương trình chuyên ngành trên hệ thống"
+        if is_specialization
+        else "khóa học trên hệ thống"
+    )
+    cert_label = "Chứng chỉ Chuyên ngành" if is_specialization else "Chứng chỉ"
+    subject = f"[{brand_name}] Chúc mừng bạn nhận {cert_label}: {display_course}"
     body_html = _certificate_tpl.render(
         recipient_name=display_name,
         course_title=display_course,
@@ -289,16 +295,29 @@ def render_certificate_email(
         pdf_url=pdf_url,
     )
     pdf_line = f"\nTải bản PDF: {pdf_url}" if pdf_url else ""
+    program_noun = "chương trình chuyên ngành" if is_specialization else "khóa học"
     text_body = (
-        f"Xin chúc mừng {display_name}! Bạn đã được cấp chứng chỉ cho khóa học {display_course}.\n"
+        f"Xin chúc mừng {display_name}! Bạn đã được cấp {cert_label.lower()} cho {program_noun} {display_course}.\n"
         f"Mã chứng chỉ: {certificate_code}\n"
         f"Xác thực công khai: {verify_url}{pdf_line}"
     )
     return _render_base(
         subject=subject,
-        header_subtitle="Chứng nhận Hoàn thành Khóa học",
-        badge_label="Verified Certificate",
-        heading="Chứng chỉ của bạn đã sẵn sàng!",
+        header_subtitle=(
+            "Chứng nhận Hoàn thành Chương trình Chuyên ngành"
+            if is_specialization
+            else "Chứng nhận Hoàn thành Khóa học"
+        ),
+        badge_label=(
+            "Specialization Certificate"
+            if is_specialization
+            else "Verified Certificate"
+        ),
+        heading=(
+            "Chứng chỉ Chuyên ngành của bạn đã sẵn sàng!"
+            if is_specialization
+            else "Chứng chỉ của bạn đã sẵn sàng!"
+        ),
         body_html=body_html,
         text_body=text_body,
         brand_name=brand_name,

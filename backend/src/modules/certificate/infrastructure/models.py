@@ -49,13 +49,21 @@ class CertificateModel(Base):
     )
     issue_date: Mapped[str] = mapped_column(String(64), nullable=False)
     verification_url: Mapped[str] = mapped_column(String(512), nullable=False)
-    qr_code_url: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    qr_code_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
     open_badges_json_ld: Mapped[dict[str, Any]] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict
     )
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revoked_reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    specialization_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    specialization_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    completed_course_titles: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
     signer_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     signer_title: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     signature_image_url: Mapped[str] = mapped_column(

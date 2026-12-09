@@ -124,6 +124,30 @@ class ICatalogRepository(ABC):
     ) -> bool:
         pass
 
+    async def list_public_specializations(
+        self,
+        page_size: int = 20,
+        page_token: str = "",
+        search_query: str = "",
+    ) -> tuple[list[Specialization], str]:
+        _ = (page_size, page_token, search_query)
+        return [], ""
+
+    async def list_specializations_for_course(
+        self,
+        course_id: str,
+        *,
+        include_all_orgs: bool = False,
+    ) -> list[Specialization]:
+        _ = (course_id, include_all_orgs)
+        return []
+
+    async def list_organization_specialization_ids(
+        self, organization_id: str
+    ) -> list[str]:
+        _ = organization_id
+        return []
+
     @abstractmethod
     async def list_foundational_course_candidates(
         self,

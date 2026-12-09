@@ -7,12 +7,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from src.modules.catalog.domain import ICatalogRepository, ItemType, LearningItem
 from src.modules.learning.domain import (
+    COURSE_COMPLETION_PERCENT,
     DEFAULT_TIMEZONE,
     HEARTBEAT_COOLDOWN_SECONDS,
     MAX_HEARTBEAT_DELTA_SECONDS,
     MIN_HEARTBEAT_DELTA_SECONDS,
     AdminLearningStats,
     AdminLearningTrendPoint,
+    CourseCompletedDomainEvent,
     DailyStudyRecord,
     EnrolledCourseSummary,
     ILearningRepository,
@@ -29,6 +31,7 @@ from src.shared.domain import (
     normalize_trend_days,
 )
 from src.shared.infrastructure.database import async_session_scope
+from src.shared.infrastructure.event_bus import EventBus
 from src.shared.infrastructure.rate_limiter import (
     cap_learning_heartbeat_delta,
     check_learning_heartbeat_rate_limit,
@@ -316,7 +319,18 @@ class LearningUseCase:
                 item_id,
                 course.id,
             )
-            return result
+
+        if (
+            result[0]
+            and result[1].overall_progress_percent >= COURSE_COMPLETION_PERCENT
+        ):
+            await EventBus.publish(
+                CourseCompletedDomainEvent(
+                    user_id=user_id,
+                    course_id=course.id,
+                )
+            )
+        return result
 
     async def list_enrolled_courses(
         self, user_id: str, current_user: CurrentUser | None = None

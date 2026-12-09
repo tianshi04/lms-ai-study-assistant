@@ -603,6 +603,23 @@ class CatalogHandler(CatalogService):
             specialization=_to_pb_specialization(spec, courses),
         )
 
+    async def list_specializations(
+        self,
+        request: pb.ListSpecializationsRequest,
+        ctx: RequestContext[
+            pb.ListSpecializationsRequest, pb.ListSpecializationsResponse
+        ],
+    ) -> pb.ListSpecializationsResponse:
+        specializations, next_token = await self.use_case.list_specializations(
+            page_size=request.page_size or 20,
+            page_token=request.page_token or "",
+            search_query=request.search_query or "",
+        )
+        return pb.ListSpecializationsResponse(
+            specializations=[_to_pb_specialization(s) for s in specializations],
+            next_page_token=next_token,
+        )
+
     async def create_specialization(
         self,
         request: pb.CreateSpecializationRequest,

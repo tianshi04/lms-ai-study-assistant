@@ -9,14 +9,15 @@ from src.modules.assessment.domain import (
     check_peer_submission_pass_eligibility,
 )
 from src.modules.catalog.domain import ItemType
-from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.modules.certificate.domain import (
     APPROVED_FINANCIAL_AID_STATUSES,
     DEFAULT_CERTIFICATE_PASSING_THRESHOLD_PERCENT,
+    SPECIALIZATION_COURSE_ID_PREFIX,
     AdminCertificatesPage,
     AdminCertificateStats,
     AdminCertificateSummary,
     AdminCertificateTrendPoint,
+    CertificateType,
     FinancialAidApplication,
     FinancialAidStatus,
     ICertificateRepository,
@@ -160,13 +161,22 @@ class CertificateRepository(ICertificateRepository):
         result = await self._session.execute(stmt)
         model = result.scalar_one_or_none()
 
+        is_spec = cert.certificate_type == CertificateType.SPECIALIZATION or bool(
+            cert.specialization_id
+        )
+        db_course_id = (
+            f"{SPECIALIZATION_COURSE_ID_PREFIX}{cert.specialization_id}"
+            if is_spec and cert.specialization_id
+            else (cert.course_id or "")
+        )
+
         if not model:
             try:
                 async with self._session.begin_nested():
                     model = CertificateModel(
                         certificate_id=cert.certificate_id,
                         user_id=cert.user_id,
-                        course_id=cert.course_id or "",
+                        course_id=db_course_id,
                         learner_name=cert.learner_name,
                         course_title=cert.course_title,
                         partner_name=cert.partner_name,
@@ -178,6 +188,9 @@ class CertificateRepository(ICertificateRepository):
                         is_revoked=cert.is_revoked,
                         revoked_reason=cert.revoked_reason,
                         specialization_id=cert.specialization_id,
+                        completed_course_titles=list(
+                            cert.completed_course_titles or []
+                        ),
                         signer_name=cert.signer_name,
                         signer_title=cert.signer_title,
                         signature_image_url=cert.signature_image_url,
@@ -186,8 +199,8 @@ class CertificateRepository(ICertificateRepository):
                     await self._session.flush()
             except IntegrityError:
                 existing = (
-                    await self.get_certificate(cert.user_id, cert.course_id)
-                    if cert.course_id
+                    await self.get_certificate(cert.user_id, db_course_id)
+                    if db_course_id
                     else await self.get_certificate_by_id(cert.certificate_id)
                 )
                 if existing is not None:
@@ -199,15 +212,32 @@ class CertificateRepository(ICertificateRepository):
             model.signer_name = cert.signer_name
             model.signer_title = cert.signer_title
             model.signature_image_url = cert.signature_image_url
+            if cert.completed_course_titles:
+                model.completed_course_titles = list(cert.completed_course_titles)
             await self._session.flush()
-
         return cert
 
+    @staticmethod
+    def _resolve_certificate_type(model: CertificateModel) -> CertificateType:
+        if model.specialization_id or (model.course_id or "").startswith(
+            SPECIALIZATION_COURSE_ID_PREFIX
+        ):
+            return CertificateType.SPECIALIZATION
+        return CertificateType.COURSE
+
     def _to_certificate_entity(self, model: CertificateModel) -> VerifiedCertificate:
+        cert_type = self._resolve_certificate_type(model)
+        is_spec = cert_type == CertificateType.SPECIALIZATION
+        raw_course_id = model.course_id or ""
+        spec_id = model.specialization_id or (
+            raw_course_id.removeprefix(SPECIALIZATION_COURSE_ID_PREFIX)
+            if is_spec
+            else None
+        )
         return VerifiedCertificate(
             certificate_id=model.certificate_id,
             user_id=model.user_id,
-            course_id=model.course_id,
+            course_id="" if is_spec else raw_course_id,
             learner_name=model.learner_name,
             course_title=model.course_title,
             partner_name=model.partner_name,
@@ -218,7 +248,9 @@ class CertificateRepository(ICertificateRepository):
             open_badges_json_ld=model.open_badges_json_ld,
             is_revoked=model.is_revoked,
             revoked_reason=model.revoked_reason,
-            specialization_id=model.specialization_id,
+            specialization_id=spec_id,
+            certificate_type=cert_type,
+            completed_course_titles=list(model.completed_course_titles or []),
             signer_name=model.signer_name,
             signer_title=model.signer_title,
             signature_image_url=model.signature_image_url,
@@ -237,12 +269,16 @@ class CertificateRepository(ICertificateRepository):
     async def get_course_details_by_id_or_slug(
         self, course_id_or_slug: str
     ) -> tuple[str, str, str, str]:
-        catalog_repo_factory = __import__(
-            "src.modules.catalog.infrastructure.repository",
-            fromlist=["SQLAlchemyCatalogRepository"],
-        ).SQLAlchemyCatalogRepository
-        catalog_repo = catalog_repo_factory(self._session)
-        course = await catalog_repo.get_course_detail(course_id_or_slug)
+        from src.modules.catalog.infrastructure.models import CourseModel
+
+        stmt = select(CourseModel).where(
+            or_(
+                CourseModel.id == course_id_or_slug,
+                CourseModel.slug == course_id_or_slug,
+            )
+        )
+        res = await self._session.execute(stmt)
+        course = res.scalar_one_or_none()
         if not course:
             return (
                 course_id_or_slug,
@@ -457,26 +493,45 @@ class CertificateRepository(ICertificateRepository):
     async def get_specialization_details(
         self, specialization_id: str
     ) -> tuple[str | None, str | None, str | None, list[str]]:
-        catalog_repo_factory = __import__(
-            "src.modules.catalog.infrastructure.repository",
-            fromlist=["SQLAlchemyCatalogRepository"],
-        ).SQLAlchemyCatalogRepository
-        catalog_repo = catalog_repo_factory(self._session)
-        spec, _spec_courses = await catalog_repo.get_specialization(specialization_id)
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+
+        spec = await self._session.get(SpecializationModel, specialization_id)
         if not spec:
             return None, None, None, []
         return (
             spec.title,
             spec.partner_name,
             spec.partner_logo_url or "",
-            spec.course_ids or [],
+            list(spec.course_ids or []),
         )
+
+    async def get_specialization_course_titles(
+        self, specialization_id: str, course_ids: list[str]
+    ) -> list[str]:
+        _ = specialization_id
+        if not course_ids:
+            return []
+        from src.modules.catalog.infrastructure.models import CourseModel
+
+        stmt = select(CourseModel.id, CourseModel.title).where(
+            CourseModel.id.in_(course_ids)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        title_map = {row.id: row.title for row in rows}
+        return [title_map[cid] for cid in course_ids if cid in title_map]
 
     async def get_course_signer_info(
         self, course_id_or_slug: str
     ) -> tuple[str, str, str]:
-        catalog_repo = SQLAlchemyCatalogRepository(self._session)
-        course = await catalog_repo.get_course_detail(course_id_or_slug)
+        from src.modules.catalog.infrastructure.models import CourseModel
+
+        stmt = select(CourseModel).where(
+            or_(
+                CourseModel.id == course_id_or_slug,
+                CourseModel.slug == course_id_or_slug,
+            )
+        )
+        course = (await self._session.execute(stmt)).scalar_one_or_none()
 
         issuer_partner_id = getattr(course, "issuer_partner_id", "") if course else ""
         if issuer_partner_id:
@@ -506,6 +561,26 @@ class CertificateRepository(ICertificateRepository):
         identity_repo = IdentityRepository(self._session)
         owner_user = await identity_repo.get_by_id(course.owner_id)
 
+        if owner_user and owner_user.signature_image_url:
+            return (
+                owner_user.full_name or course.partner_name or "Giảng viên",
+                owner_user.title or "Giảng viên chính",
+                owner_user.signature_image_url,
+            )
+
+        from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+        if platform_partner and (
+            platform_partner.signer_name or platform_partner.signature_image_url
+        ):
+            return (
+                platform_partner.signer_name or platform_partner.name,
+                platform_partner.signer_title or platform_partner.name,
+                platform_partner.signature_image_url or platform_partner.logo_url or "",
+            )
+
         if not owner_user:
             partner = course.partner_name or ""
             logo = course.partner_logo_url or ""
@@ -513,14 +588,67 @@ class CertificateRepository(ICertificateRepository):
 
         signer_name = owner_user.full_name or course.partner_name or "Giảng viên"
         signer_title = owner_user.title or "Giảng viên chính"
-        signature_image_url = (
-            owner_user.signature_image_url or course.partner_logo_url or ""
-        )
+        signature_image_url = course.partner_logo_url or ""
 
         return signer_name, signer_title, signature_image_url
 
+    async def get_specialization_signer_info(
+        self, specialization_id: str
+    ) -> tuple[str, str, str]:
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+
+        spec = await self._session.get(SpecializationModel, specialization_id)
+        if not spec:
+            return "", "", ""
+
+        issuer_partner_id = spec.issuer_partner_id or ""
+        if issuer_partner_id:
+            from src.modules.partner.infrastructure.models import PartnerModel
+
+            partner_row = await self._session.get(PartnerModel, issuer_partner_id)
+            if partner_row and (
+                partner_row.signer_name or partner_row.signature_image_url
+            ):
+                return (
+                    partner_row.signer_name or partner_row.name or spec.partner_name,
+                    partner_row.signer_title or partner_row.name or spec.partner_name,
+                    partner_row.signature_image_url
+                    or partner_row.logo_url
+                    or spec.partner_logo_url,
+                )
+
+        if spec.owner_id:
+            identity_repo = IdentityRepository(self._session)
+            owner_user = await identity_repo.get_by_id(spec.owner_id)
+            if owner_user and owner_user.signature_image_url:
+                return (
+                    owner_user.full_name or spec.partner_name or "Giảng viên",
+                    owner_user.title or "Giảng viên chủ trì chuyên ngành",
+                    owner_user.signature_image_url,
+                )
+
+        from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+        if platform_partner and (
+            platform_partner.signer_name or platform_partner.signature_image_url
+        ):
+            return (
+                platform_partner.signer_name or platform_partner.name,
+                platform_partner.signer_title or platform_partner.name,
+                platform_partner.signature_image_url or platform_partner.logo_url or "",
+            )
+
+        return (
+            spec.partner_name or "",
+            spec.partner_name or "",
+            spec.partner_logo_url or "",
+        )
+
     async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
         from src.modules.catalog.infrastructure.models import CourseModel
+        from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
         from src.modules.partner.infrastructure.models import PartnerModel
 
         stmt = (
@@ -529,7 +657,33 @@ class CertificateRepository(ICertificateRepository):
             .where(CourseModel.id == course_id)
         )
         res = await self._session.execute(stmt)
-        return str(res.scalar_one_or_none() or "")
+        key = str(res.scalar_one_or_none() or "")
+        if key:
+            return key
+        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+        return str(getattr(platform_partner, "encrypted_private_key_pem", "") or "")
+
+    async def get_specialization_partner_encrypted_private_key(
+        self, specialization_id: str
+    ) -> str:
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+        from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        stmt = (
+            select(PartnerModel.encrypted_private_key_pem)
+            .join(
+                SpecializationModel,
+                SpecializationModel.issuer_partner_id == PartnerModel.id,
+            )
+            .where(SpecializationModel.id == specialization_id)
+        )
+        res = await self._session.execute(stmt)
+        key = str(res.scalar_one_or_none() or "")
+        if key:
+            return key
+        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+        return str(getattr(platform_partner, "encrypted_private_key_pem", "") or "")
 
     async def get_course_partner_public_keys(self, course_id: str) -> list[str]:
         from src.modules.catalog.infrastructure.models import CourseModel
@@ -605,6 +759,10 @@ class CertificateRepository(ICertificateRepository):
         return [str(row.id) for row in rows if course_id in (row.course_ids or [])]
 
     async def get_course_status(self, course_id_or_slug: str) -> str | None:
+        from src.modules.catalog.infrastructure.repository import (
+            SQLAlchemyCatalogRepository,
+        )
+
         catalog_repo = SQLAlchemyCatalogRepository(self._session)
         course = await catalog_repo.get_course_detail(course_id_or_slug)
         if not course:
@@ -767,6 +925,7 @@ class CertificateRepository(ICertificateRepository):
                 issue_date=r[0].issue_date or "",
                 is_revoked=bool(r[0].is_revoked),
                 revoked_reason=r[0].revoked_reason or "",
+                certificate_type=self._resolve_certificate_type(r[0]),
             )
             for r in rows
         )
@@ -859,6 +1018,7 @@ class CertificateRepository(ICertificateRepository):
                 issue_date=r[0].issue_date or "",
                 is_revoked=bool(r[0].is_revoked),
                 revoked_reason=r[0].revoked_reason or "",
+                certificate_type=self._resolve_certificate_type(r[0]),
             )
             for r in rows
         )

@@ -4,7 +4,12 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.identity.application import hash_password
-from src.modules.identity.domain import UserRole
+from src.modules.identity.domain import (
+    INTERNAL_SYSTEM_ORG_ID,
+    INTERNAL_SYSTEM_ORG_NAME,
+    INTERNAL_SYSTEM_ORG_SLUG,
+    UserRole,
+)
 from src.modules.identity.infrastructure.models import (
     EnterpriseLicenseModel,
     OrganizationMemberModel,
@@ -83,7 +88,32 @@ async def seed_identity_and_partners(
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )
-    for partner in (partner_stanford, partner_dl, partner_gcp, partner_neu):
+    existing_platform = await session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+    if existing_platform is None:
+        partner_platform = PartnerModel(
+            id=INTERNAL_SYSTEM_ORG_ID,
+            name=INTERNAL_SYSTEM_ORG_NAME,
+            slug=INTERNAL_SYSTEM_ORG_SLUG,
+            description="Tổ chức phát hành chứng chỉ chính thức của nền tảng LMS AI Platform dành cho các khóa học và chương trình chuyên ngành mở.",
+            logo_url=partner_logo_url("coursera-project-network", use_s3=use_s3),
+            banner_url="https://images.unsplash.com/photo-1522202176988-66273c2fd55f",
+            website_url="https://lmsaiplatform.click",
+            allowed_domains=[],
+            signature_image_url=signature_url("default", use_s3=use_s3),
+            signer_name="Ban Giám đốc LMS AI Platform",
+            signer_title="Đại diện Nền tảng LMS AI Platform",
+            public_key_pem="",
+            created_at="2026-07-20T00:00:00Z",
+            updated_at="2026-07-20T00:00:00Z",
+        )
+        session.add(partner_platform)
+
+    for partner in (
+        partner_stanford,
+        partner_dl,
+        partner_gcp,
+        partner_neu,
+    ):
         await session.merge(partner)
 
     # Clean up legacy underscore org IDs before merging 1-to-1 Partner <-> Organization rows
@@ -106,10 +136,10 @@ async def seed_identity_and_partners(
             avatar_url="",
         ),
         OrganizationModel(
-            id="partner_community",
-            name="Coursera Project Network",
-            slug="coursera-project-network",
-            avatar_url="",
+            id=INTERNAL_SYSTEM_ORG_ID,
+            name=INTERNAL_SYSTEM_ORG_NAME,
+            slug=INTERNAL_SYSTEM_ORG_SLUG,
+            avatar_url=partner_logo_url("coursera-project-network", use_s3=use_s3),
         ),
         OrganizationModel(
             id="partner-stanford",

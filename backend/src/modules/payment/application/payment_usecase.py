@@ -76,6 +76,15 @@ class PaymentUseCase:
                 if is_yearly
                 else "Gói hội viên LMS AI Plus (Theo tháng)"
             )
+        if target_type == PaymentTargetType.SPECIALIZATION:
+            try:
+                repo = self.repository or PaymentRepository(session)
+                spec_titles = await repo.get_specialization_titles([target_id])
+                if target_id in spec_titles:
+                    return spec_titles[target_id]
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("Fallback specialization title for %s: %s", target_id, exc)
+            return f"Chuyên ngành {target_id}"
         if self._catalog_repo_factory is None:
             return f"Khóa học {target_id}"
         try:
@@ -354,6 +363,52 @@ class PaymentUseCase:
                     else DEFAULT_SYSTEM_SUBSCRIPTION_MONTHLY_PRICE_VND
                 )
                 order_info = f"Thanh toan Coursera Plus {plan_type.value}"
+            elif target_type == PaymentTargetType.SPECIALIZATION:
+                catalog_repo = self._require_catalog_repo(session)
+                spec, spec_courses = await catalog_repo.get_specialization(
+                    target_id, published_only=True
+                )
+                if not spec or not spec_courses:
+                    return (
+                        False,
+                        "Không tìm thấy chuyên ngành cần thanh toán.",
+                        "",
+                        "",
+                        "",
+                    )
+                target_id = spec.id
+                unowned_courses = [
+                    sc
+                    for sc in spec_courses
+                    if not await repo.has_active_purchase(user_id, sc.id)
+                ]
+                if not unowned_courses:
+                    return (
+                        False,
+                        "Bạn đã sở hữu toàn bộ các khóa học trong chuyên ngành này.",
+                        "",
+                        "",
+                        "",
+                    )
+                if len(unowned_courses) == len(spec_courses) and spec.bundle_price > 0:
+                    amount = float(spec.bundle_price)
+                else:
+                    remaining_raw = sum(
+                        float(c.price)
+                        if isinstance(c.price, (int, float)) and c.price > 0
+                        else float(DEFAULT_SINGLE_COURSE_PRICE_VND)
+                        for c in unowned_courses
+                    )
+                    discount_ratio = max(
+                        0.0, min(1.0, float(spec.discount_percent or 0) / 100.0)
+                    )
+                    discounted = remaining_raw * (1.0 - discount_ratio)
+                    amount = (
+                        float(round(discounted / 10000.0) * 10000)
+                        if discounted >= 10000.0
+                        else max(10000.0, round(discounted))
+                    )
+                order_info = f"Thanh toan chuyen nganh {spec.title[:28]}"
             else:
                 return False, "Loại sản phẩm thanh toán không hợp lệ.", "", "", ""
 
@@ -618,6 +673,7 @@ class PaymentUseCase:
                     order.target_type,
                     order.target_id,
                     order.amount,
+                    session=session,
                 )
                 item_title = (
                     await self._resolve_item_title(
@@ -757,6 +813,7 @@ class PaymentUseCase:
                     order.target_type,
                     order.target_id,
                     order.amount,
+                    session=session,
                 )
                 ipn_item_title = await self._resolve_item_title(
                     session, order.target_type, order.target_id, order.plan_type
@@ -796,6 +853,7 @@ class PaymentUseCase:
         target_type: PaymentTargetType,
         target_id: str,
         amount: float,
+        session: Any = None,
     ) -> tuple[
         CoursePurchase | None,
         UserSubscription | None,
@@ -819,6 +877,41 @@ class PaymentUseCase:
                 saved_p = await repo.save_purchase(purchase)
                 return saved_p, None
             return None, None
+
+        if target_type == PaymentTargetType.SPECIALIZATION:
+            course_ids = await repo.get_specialization_course_ids(target_id)
+            if not course_ids and session is not None and self._catalog_repo_factory:
+                spec, _ = await self._catalog_repo_factory(session).get_specialization(
+                    target_id, published_only=False
+                )
+                if spec and spec.course_ids:
+                    course_ids = list(spec.course_ids)
+
+            unowned_ids = [
+                cid
+                for cid in course_ids
+                if not await repo.has_active_purchase(user_id, cid)
+            ]
+
+            per_course_amount = (
+                round(float(amount) / len(unowned_ids), 2) if unowned_ids else 0.0
+            )
+            first_saved: CoursePurchase | None = None
+            for cid in unowned_ids:
+                purchase = CoursePurchase(
+                    id=str(uuid7()),
+                    user_id=user_id,
+                    course_id=cid,
+                    amount=per_course_amount,
+                    currency="VND",
+                    status=PurchaseStatus.COMPLETED,
+                    payment_method="VNPAY_SPECIALIZATION",
+                    created_at=now_str,
+                )
+                saved_p = await repo.save_purchase(purchase)
+                if first_saved is None:
+                    first_saved = saved_p
+            return first_saved, None
 
         if target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
             synced_sub = await self._sync_user_subscription(repo, user_id)
@@ -997,6 +1090,7 @@ class PaymentUseCase:
                                     locked_order.target_type,
                                     locked_order.target_id,
                                     locked_order.amount,
+                                    session=session,
                                 )
                                 item_title = await self._resolve_item_title(
                                     session,
@@ -1073,6 +1167,14 @@ class PaymentUseCase:
                 o.target_id for o in orders if o.target_type == PaymentTargetType.COURSE
             ]
             titles_map = await repo.get_course_titles(course_ids)
+            spec_ids = [
+                o.target_id
+                for o in orders
+                if o.target_type == PaymentTargetType.SPECIALIZATION
+            ]
+            if spec_ids:
+                spec_titles = await repo.get_specialization_titles(spec_ids)
+                titles_map.update(spec_titles)
 
             active_sub = await repo.get_active_subscription(user_id)
             if not active_sub or not active_sub.is_currently_active():

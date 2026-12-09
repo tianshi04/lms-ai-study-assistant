@@ -74,24 +74,17 @@ export function useInstructorOverviewData({
       const students = an?.students || [];
       students
         .filter((st) => st.progressPercent >= 100)
-        .forEach((st, idx) => {
+        .forEach((st) => {
           const uniqueKey = `${c.id}-${st.userId}`;
           if (seen.has(uniqueKey)) return;
           seen.add(uniqueKey);
 
-          const coursePrefix = c.id
-            .replace(/^course-/, "")
-            .slice(0, 8)
-            .toUpperCase();
-          const userSuffix = st.userId.replace(/^user_/, "").toUpperCase();
           list.push({
-            certId: `CERT-${coursePrefix}-${userSuffix || idx}`,
+            certId: uniqueKey,
             userName: st.userName || "Học viên",
             userEmail: st.userEmail || "",
             courseTitle: c.title,
-            issueDate: st.enrolledAt
-              ? new Date(st.enrolledAt).toLocaleDateString("vi-VN")
-              : "Gần đây",
+            issueDate: st.enrolledAt ? new Date(st.enrolledAt).toLocaleDateString("vi-VN") : "—",
           });
         });
     });

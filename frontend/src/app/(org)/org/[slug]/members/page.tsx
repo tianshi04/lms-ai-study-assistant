@@ -77,7 +77,8 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
 
   const partner = partners.find((p) => p.slug === slug || p.id === slug);
   const orgName =
-    partner?.name || (slug === "partner_community" ? "Coursera Project Network" : slug);
+    partner?.name ||
+    (slug === "partner_community" || slug === "lms-ai-platform" ? "LMS AI Platform" : slug);
 
   const createInviteMutation = useCreateInvitationMutation({
     onSuccess: (inv) => {
