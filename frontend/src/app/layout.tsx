@@ -8,6 +8,7 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { OpenObserveProvider } from "@/components/providers/OpenObserveProvider";
+import { ConsumerAIChatbot } from "@/components/ai/ConsumerAIChatbot";
 import { getAuthServer } from "@/lib/auth_server";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -65,7 +66,12 @@ async function AsyncAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthProvider initialAuth={initialAuth}>
-      <OpenObserveProvider config={openObserveConfig}>{children}</OpenObserveProvider>
+      <OpenObserveProvider config={openObserveConfig}>
+        {children}
+        <Suspense fallback={null}>
+          <ConsumerAIChatbot />
+        </Suspense>
+      </OpenObserveProvider>
     </AuthProvider>
   );
 }

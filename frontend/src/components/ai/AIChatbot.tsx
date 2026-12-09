@@ -33,6 +33,7 @@ import {
 import { useLmsDomainTools } from "@/components/ai/tools/useLmsDomainTools";
 import { getMessageText } from "@/components/ai/utils";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
+import { useActivePageContext } from "@/lib/ai_page_context_store";
 import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
@@ -73,6 +74,7 @@ function AIChatbotPanel() {
 
   const router = useRouter();
   const pathname = usePathname();
+  const activePageContext = useActivePageContext();
   const { isAuthenticated, userRole, isInstructorOrAdmin, isSuperAdmin } = useAuth();
 
   const { data: myOrgs = [] } = useMyOrganizationsQuery({ enabled: isAuthenticated });
@@ -248,7 +250,7 @@ function AIChatbotPanel() {
     }
   }, [displayMessages, agent?.isRunning, isOpen]);
 
-  // Push compact dynamic navigation & workspace access context into Agent Context
+  // Push compact dynamic navigation, workspace access & active page context into Agent Context
   const platformContext = useMemo(
     () => ({
       currentPath: pathname,
@@ -259,13 +261,22 @@ function AIChatbotPanel() {
         admin: canAccessAdmin,
       },
       primaryOrgPath,
+      activePage: activePageContext,
     }),
-    [pathname, userRole, canAccessStudio, canAccessOrg, canAccessAdmin, primaryOrgPath],
+    [
+      pathname,
+      userRole,
+      canAccessStudio,
+      canAccessOrg,
+      canAccessAdmin,
+      primaryOrgPath,
+      activePageContext,
+    ],
   );
 
   useAgentContext({
     description:
-      "Ngữ cảnh động gồm đường dẫn hiện tại, vai trò và quyền truy cập không gian làm việc của người dùng",
+      "Ngữ cảnh động gồm đường dẫn hiện tại, vai trò, quyền truy cập không gian làm việc và dữ liệu trang chi tiết đang mở (nếu có)",
     value: platformContext,
   });
 
