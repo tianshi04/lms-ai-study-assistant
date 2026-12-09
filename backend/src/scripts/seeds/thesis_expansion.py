@@ -32,7 +32,12 @@ from src.modules.certificate.infrastructure.models import (
 )
 from src.modules.forum.infrastructure.models import ForumReplyORM, ForumThreadORM
 from src.modules.identity.application import hash_password
-from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID, UserRole
+from src.modules.identity.domain import (
+    INTERNAL_SYSTEM_ORG_ID,
+    INTERNAL_SYSTEM_ORG_NAME,
+    INTERNAL_SYSTEM_ORG_SLUG,
+    UserRole,
+)
 from src.modules.identity.infrastructure.models import (
     EnterpriseLicenseModel,
     InstructorApplicationModel,
@@ -126,15 +131,19 @@ async def _upsert_partners_and_orgs(
     community_logo = partner_logo_url("coursera-project-network", use_s3=use_s3)
     partner_id_by_slug: dict[str, str] = {}
     org_id_by_slug: dict[str, str] = {
-        "coursera-project-network": INTERNAL_SYSTEM_ORG_ID
+        "coursera-project-network": INTERNAL_SYSTEM_ORG_ID,
+        INTERNAL_SYSTEM_ORG_SLUG: INTERNAL_SYSTEM_ORG_ID,
     }
-    partner_logo_by_slug: dict[str, str] = {"coursera-project-network": community_logo}
+    partner_logo_by_slug: dict[str, str] = {
+        "coursera-project-network": community_logo,
+        INTERNAL_SYSTEM_ORG_SLUG: community_logo,
+    }
 
     await session.merge(
         OrganizationModel(
             id=INTERNAL_SYSTEM_ORG_ID,
-            name="Coursera Project Network",
-            slug="coursera-project-network",
+            name=INTERNAL_SYSTEM_ORG_NAME,
+            slug=INTERNAL_SYSTEM_ORG_SLUG,
             avatar_url=community_logo,
             created_at="2026-07-20T00:00:00Z",
         )

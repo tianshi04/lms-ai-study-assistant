@@ -1097,3 +1097,42 @@ export function useSendStudentReminderMutation(
     },
   });
 }
+
+export function usePublicSpecializationsQuery(
+  params: { searchQuery?: string; pageSize?: number } = {},
+  options?: Partial<UseQueryOptions<Specialization[], Error>>,
+) {
+  const searchQuery = params.searchQuery || "";
+  const pageSize = params.pageSize || 20;
+  return useQuery<Specialization[], Error>({
+    queryKey: ["publicSpecializations", searchQuery, pageSize],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.listSpecializations({
+        searchQuery,
+        pageSize,
+        pageToken: "",
+      });
+      return res.specializations || [];
+    },
+    staleTime: 2 * 60 * 1000,
+    ...options,
+  });
+}
+
+export function useSpecializationDetailQuery(
+  idOrSlug: string,
+  options?: Partial<UseQueryOptions<Specialization | undefined, Error>>,
+) {
+  return useQuery<Specialization | undefined, Error>({
+    queryKey: ["specializationDetail", idOrSlug],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.getSpecialization({ idOrSlug });
+      return res.specialization;
+    },
+    staleTime: 2 * 60 * 1000,
+    enabled: Boolean(idOrSlug) && (options?.enabled ?? true),
+    ...options,
+  });
+}

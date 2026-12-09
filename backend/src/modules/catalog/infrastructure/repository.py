@@ -658,6 +658,84 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             return None
         return _model_to_domain_specialization(spec_model, courses)
 
+    async def list_specializations_for_course(
+        self,
+        course_id: str,
+        *,
+        include_all_orgs: bool = False,
+    ) -> list[Specialization]:
+        stmt = select(SpecializationModel)
+        if not include_all_orgs:
+            stmt = apply_organization_scope(
+                stmt, SpecializationModel, get_current_user()
+            )
+        dialect_name = getattr(getattr(self.session, "bind", None), "dialect", None)
+        if dialect_name is not None and dialect_name.name == "postgresql":
+            stmt = stmt.where(SpecializationModel.course_ids.contains([course_id]))
+            spec_models = list((await self.session.execute(stmt)).scalars().all())
+        else:
+            all_models = list((await self.session.execute(stmt)).scalars().all())
+            spec_models = [m for m in all_models if course_id in (m.course_ids or [])]
+        return [_model_to_domain_specialization(m, []) for m in spec_models]
+
+    async def list_public_specializations(
+        self,
+        page_size: int = 20,
+        page_token: str = "",
+        search_query: str = "",
+    ) -> tuple[list[Specialization], str]:
+        stmt = select(SpecializationModel)
+        stmt = apply_organization_scope(stmt, SpecializationModel, get_current_user())
+        clean_search = (search_query or "").strip()
+        if clean_search:
+            pattern = escape_like_pattern(clean_search)
+            stmt = stmt.where(
+                or_(
+                    SpecializationModel.title.ilike(pattern, escape="\\"),
+                    SpecializationModel.description.ilike(pattern, escape="\\"),
+                    SpecializationModel.partner_name.ilike(pattern, escape="\\"),
+                )
+            )
+        stmt = stmt.order_by(SpecializationModel.title.asc())
+        spec_models = list((await self.session.execute(stmt)).scalars().all())
+        if not spec_models:
+            return [], ""
+
+        all_course_ids = list(
+            dict.fromkeys(cid for sm in spec_models for cid in (sm.course_ids or []))
+        )
+        c_map: dict[str, Course] = {}
+        if all_course_ids:
+            courses_stmt = (
+                select(CourseModel)
+                .where(
+                    CourseModel.id.in_(all_course_ids),
+                    CourseModel.status == CourseStatus.PUBLISHED,
+                )
+                .options(
+                    selectinload(CourseModel.week_modules).selectinload(
+                        WeekModuleModel.lessons
+                    )
+                )
+            )
+            c_res = await self.session.execute(courses_stmt)
+            hydrated = await self._hydrate_instructor_names(
+                [_model_to_domain_course(c) for c in c_res.scalars().all()]
+            )
+            c_map = {c.id: c for c in hydrated}
+
+        valid_specs: list[Specialization] = []
+        for sm in spec_models:
+            courses = [c_map[cid] for cid in (sm.course_ids or []) if cid in c_map]
+            if courses:
+                valid_specs.append(_model_to_domain_specialization(sm, courses))
+
+        offset = int(page_token) if page_token and page_token.isdigit() else 0
+        limit = max(1, min(page_size or 20, 100))
+        page_items = valid_specs[offset : offset + limit]
+        next_token = str(offset + limit) if (offset + limit) < len(valid_specs) else ""
+        return page_items, next_token
+
     async def create_specialization(
         self,
         title: str,
@@ -4252,6 +4330,20 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             or_(
                 CourseModel.organization_id == clean_org_id,
                 CourseModel.issuer_partner_id == clean_org_id,
+            )
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_organization_specialization_ids(
+        self, organization_id: str
+    ) -> list[str]:
+        clean_org_id = organization_id.strip()
+        if not clean_org_id:
+            return []
+        stmt = select(SpecializationModel.id).where(
+            or_(
+                SpecializationModel.organization_id == clean_org_id,
+                SpecializationModel.issuer_partner_id == clean_org_id,
             )
         )
         return list((await self.session.execute(stmt)).scalars().all())

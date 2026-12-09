@@ -2640,9 +2640,37 @@ $$k_h(t) = \min \left( k_{\max}, 1.0 + \gamma \cdot \ln \left( \max(1.0, R_h) \r
 
     course6.week_modules = [week1_pricing, week2_pricing]
 
-    # Specializations are created on-demand by instructors via the Instructor Portal
-    # rather than hardcoded in seed data, ensuring zero drift between course owners and bundles.
-    return [course1, course2, course3, course4, course5, course6], []
+    from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+
+    spec1 = SpecializationModel(
+        id="spec-ai-deep-learning-mastery",
+        title="Chuyên ngành Trí tuệ Nhân tạo & Học sâu Thực chiến",
+        description=(
+            "Lộ trình chuyên sâu từ lập trình Python cho AI đến xây dựng, huấn luyện "
+            "và tối ưu mạng nơ-ron sâu (Deep Learning) với các dự án thực tế."
+        ),
+        partner_name=course3.partner_name,
+        partner_logo_url=course3.partner_logo_url,
+        course_ids=[course1.id, course3.id],
+        owner_id=course3.owner_id,
+        organization_id=course3.organization_id or INTERNAL_SYSTEM_ORG_ID,
+        issuer_partner_id=course3.issuer_partner_id,
+    )
+    spec2 = SpecializationModel(
+        id="spec-applied-economics-pricing",
+        title="Chuyên ngành Kinh tế học Ứng dụng & Chiến lược Định giá",
+        description=(
+            "Chuỗi 3 khóa học hệ thống hóa nền tảng kinh tế vi mô, kinh tế lượng ứng dụng "
+            "và chiến lược định giá hành vi dành cho nhà phân tích và quản trị doanh nghiệp."
+        ),
+        partner_name=course4.partner_name,
+        partner_logo_url=course4.partner_logo_url,
+        course_ids=[course4.id, course5.id, course6.id],
+        owner_id=course4.owner_id,
+        organization_id=course4.organization_id or INTERNAL_SYSTEM_ORG_ID,
+        issuer_partner_id=course4.issuer_partner_id,
+    )
+    return [course1, course2, course3, course4, course5, course6], [spec1, spec2]
 
 
 async def seed_catalog_and_reviews(

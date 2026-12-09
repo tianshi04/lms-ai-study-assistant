@@ -423,13 +423,26 @@ async def handle_financial_aid_reviewed(
 
 async def handle_certificate_issued(event: CertificateIssuedDomainEvent) -> None:
     notif_uc = NotificationUseCase()
+    is_spec = event.certificate_type == "SPECIALIZATION" or bool(
+        event.specialization_id
+    )
     course_title_text = f' "{event.course_title}"' if event.course_title else ""
     verify_path = f"/verify/{event.certificate_id}"
+    notif_title = (
+        "Chúc mừng! Chứng chỉ Chuyên ngành của bạn đã được cấp"
+        if is_spec
+        else "Chúc mừng! Chứng chỉ xác minh của bạn đã được cấp"
+    )
+    notif_content = (
+        f"Bạn đã hoàn thành toàn bộ chương trình chuyên ngành{course_title_text}. Bấm để xem và chia sẻ chứng chỉ chuyên ngành."
+        if is_spec
+        else f"Bạn đã hoàn thành 100% khóa học{course_title_text}. Bấm để xem và chia sẻ chứng chỉ."
+    )
     await notif_uc.send_notification(
         recipient_id=event.user_id,
         category=NotificationCategory.ACADEMIC,
-        title="Chúc mừng! Chứng chỉ xác minh của bạn đã được cấp",
-        content=f"Bạn đã hoàn thành 100% khóa học{course_title_text}. Bấm để xem và chia sẻ chứng chỉ.",
+        title=notif_title,
+        content=notif_content,
         action_url=verify_path,
     )
     contacts, _ = await _load_users_and_prefs([event.user_id])
@@ -450,6 +463,7 @@ async def handle_certificate_issued(event: CertificateIssuedDomainEvent) -> None
             verify_url=verify_url,
             pdf_url=pdf_url,
             brand_name=_brand_name(),
+            is_specialization=is_spec,
         )
         await EmailOutboxUseCase().enqueue_email(
             recipient_email=email_addr,

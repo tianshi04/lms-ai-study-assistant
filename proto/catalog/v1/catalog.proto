@@ -132,6 +132,17 @@ message GetSpecializationResponse {
   Specialization specialization = 1;
 }
 
+message ListSpecializationsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  string search_query = 3;
+}
+
+message ListSpecializationsResponse {
+  repeated Specialization specializations = 1;
+  string next_page_token = 2;
+}
+
 message CreateSpecializationRequest {
   string title = 1;
   string slug = 2;
@@ -677,6 +688,9 @@ message ListFoundationalCourseCandidatesResponse {
 
 service CatalogService {
   rpc GetSpecialization(GetSpecializationRequest) returns (GetSpecializationResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
+  }
+  rpc ListSpecializations(ListSpecializationsRequest) returns (ListSpecializationsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_PUBLIC;
   }
   rpc CreateSpecialization(CreateSpecializationRequest) returns (CreateSpecializationResponse) {

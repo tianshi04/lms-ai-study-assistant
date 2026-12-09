@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
@@ -8,6 +8,11 @@ from src.modules.certificate.domain.constants import (
     FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS,
     FINANCIAL_AID_VALIDITY_DAYS,
 )
+
+
+class CertificateType(StrEnum):
+    COURSE = "COURSE"
+    SPECIALIZATION = "SPECIALIZATION"
 
 
 class FinancialAidStatus(StrEnum):
@@ -163,9 +168,17 @@ class VerifiedCertificate:
     is_revoked: bool = False
     revoked_reason: str = ""
     specialization_id: str | None = None
+    certificate_type: CertificateType = CertificateType.COURSE
+    completed_course_titles: list[str] = field(default_factory=list)
     signer_name: str = ""
     signer_title: str = ""
     signature_image_url: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.certificate_type, CertificateType):
+            self.certificate_type = CertificateType(self.certificate_type)
+        if self.specialization_id:
+            self.certificate_type = CertificateType.SPECIALIZATION
 
 
 @dataclass(frozen=True)
@@ -197,6 +210,7 @@ class AdminCertificateSummary:
     issue_date: str
     is_revoked: bool
     revoked_reason: str = ""
+    certificate_type: CertificateType = CertificateType.COURSE
 
 
 @dataclass(frozen=True)

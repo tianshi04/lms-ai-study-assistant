@@ -88,6 +88,9 @@ async def lifespan(_app: Starlette):
     scheduler_task: asyncio.Task[None] | None = None
     email_worker_task: asyncio.Task[None] | None = None
     try:
+        from src.modules.certificate.application.certificate_event_handler import (
+            register_certificate_event_handlers,
+        )
         from src.modules.learning.application.learning_event_handler import (
             register_learning_event_handlers,
         )
@@ -98,6 +101,7 @@ async def lifespan(_app: Starlette):
 
         register_notification_event_handlers()
         register_learning_event_handlers()
+        register_certificate_event_handlers()
         AuthPolicyRegistry.initialize()
 
         async def _announcement_scheduler_loop() -> None:

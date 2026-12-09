@@ -63,6 +63,7 @@ class PaymentTargetType(str, Enum):
     UNSPECIFIED = "UNSPECIFIED"
     COURSE = "COURSE"
     SYSTEM_SUBSCRIPTION = "SYSTEM_SUBSCRIPTION"
+    SPECIALIZATION = "SPECIALIZATION"
 
 
 class PaymentOrderStatus(str, Enum):

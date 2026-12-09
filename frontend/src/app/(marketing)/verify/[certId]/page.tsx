@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
-import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
+import { CertificateService, CertificateType } from "@/gen/certificate/v1/certificate_pb";
 import { VerifyDetailClient } from "./VerifyDetailClient";
 
 async function getVerifiedCertificate(certId: string) {
@@ -29,6 +29,14 @@ async function getVerifiedCertificate(certId: string) {
             signatureImageUrl: res.certificate.signatureImageUrl,
             qrCodeUrl: res.certificate.qrCodeUrl,
             openBadgesJsonLd: res.certificate.openBadgesJsonLd,
+            isSpecialization:
+              res.certificate.certificateType === CertificateType.SPECIALIZATION ||
+              Boolean(res.certificate.specializationId),
+            courseId: res.certificate.courseId || "",
+            specializationId: res.certificate.specializationId || "",
+            completedCourseTitles: [...(res.certificate.completedCourseTitles || [])],
+            isRevoked: Boolean(res.certificate.isRevoked),
+            revokedReason: res.certificate.revokedReason || "",
           }
         : null,
     };

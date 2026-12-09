@@ -61,8 +61,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
   const { data: certStats, isLoading: certStatsLoading } =
     useOrganizationCertificateStatsQuery(slug);
 
-  const orgName =
-    partner?.name || currentOrg?.name || (isCommunityOrg ? "Coursera Project Network" : slug);
+  const orgName = partner?.name || currentOrg?.name || (isCommunityOrg ? "LMS AI Platform" : slug);
 
   const memberCount = idStats?.memberCount ?? 0;
   const instructorCount = idStats?.instructorCount ?? 0;

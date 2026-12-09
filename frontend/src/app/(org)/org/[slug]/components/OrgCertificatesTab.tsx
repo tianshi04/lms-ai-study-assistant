@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
   AdminCertificateStatusFilter,
+  CertificateType,
   type AdminCertificateSummary,
 } from "@/gen/certificate/v1/certificate_pb";
 import { useOrganizationCertificatesQuery } from "@/lib/queries/useCertificateQueries";
@@ -41,13 +42,21 @@ const COLUMNS: ColumnDef<AdminCertificateSummary>[] = [
   { id: "learner", header: "Học viên", cell: ({ row }) => row.original.learnerName },
   {
     id: "course",
-    header: "Khóa học",
-    cell: ({ row }) => (
-      <>
-        <p className="font-semibold text-foreground">{row.original.courseTitle}</p>
-        <p className="text-xs text-muted-foreground">{row.original.partnerName}</p>
-      </>
-    ),
+    header: "Khóa học / Chuyên ngành",
+    cell: ({ row }) => {
+      const isSpec = row.original.certificateType === CertificateType.SPECIALIZATION;
+      return (
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge size="pill" variant={isSpec ? "warning" : "primary"} className="text-[10px]">
+              {isSpec ? "Chuyên ngành" : "Khóa học"}
+            </Badge>
+            <p className="font-semibold text-foreground">{row.original.courseTitle}</p>
+          </div>
+          <p className="text-xs text-muted-foreground">{row.original.partnerName}</p>
+        </div>
+      );
+    },
   },
   { id: "issueDate", header: "Ngày cấp", cell: ({ row }) => row.original.issueDate },
   {

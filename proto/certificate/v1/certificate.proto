@@ -49,6 +49,12 @@ message ReviewFinancialAidApplicationResponse {
   FinancialAidApplication application = 1;
 }
 
+enum CertificateType {
+  CERTIFICATE_TYPE_UNSPECIFIED = 0;
+  CERTIFICATE_TYPE_COURSE = 1;
+  CERTIFICATE_TYPE_SPECIALIZATION = 2;
+}
+
 message VerifiedCertificate {
   string certificate_id = 1;
   string user_id = 2;
@@ -63,6 +69,12 @@ message VerifiedCertificate {
   string signer_name = 11;
   string signer_title = 12;
   string signature_image_url = 13;
+  CertificateType certificate_type = 14;
+  string course_id = 15;
+  string specialization_id = 16;
+  repeated string completed_course_titles = 17;
+  bool is_revoked = 18;
+  string revoked_reason = 19;
 }
 
 message GetVerifiedCertificateRequest {
@@ -200,6 +212,7 @@ message AdminCertificateSummary {
   string issue_date = 5;
   bool is_revoked = 6;
   string revoked_reason = 7;
+  CertificateType certificate_type = 8;
 }
 
 message ListAdminCertificatesRequest {

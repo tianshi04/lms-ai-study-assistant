@@ -92,11 +92,23 @@ class ICertificateRepository(ABC):
     ) -> tuple[str | None, str | None, str | None, list[str]]:
         pass
 
+    async def get_specialization_course_titles(
+        self, specialization_id: str, course_ids: list[str]
+    ) -> list[str]:
+        _ = (specialization_id, course_ids)
+        return []
+
     @abstractmethod
     async def get_course_signer_info(
         self, course_id_or_slug: str
     ) -> tuple[str, str, str]:
         pass
+
+    async def get_specialization_signer_info(
+        self, specialization_id: str
+    ) -> tuple[str, str, str]:
+        _ = specialization_id
+        return "", "", ""
 
     async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
         _ = course_id
@@ -121,6 +133,12 @@ class ICertificateRepository(ABC):
     async def get_course_status(self, course_id_or_slug: str) -> str | None:
         _ = course_id_or_slug
         return "PUBLISHED"
+
+    async def get_specialization_partner_encrypted_private_key(
+        self, specialization_id: str
+    ) -> str:
+        _ = specialization_id
+        return ""
 
     @abstractmethod
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:

@@ -20,3 +20,5 @@ class CertificateIssuedDomainEvent(DomainEvent):
     course_id: str = ""
     certificate_code: str = ""
     course_title: str = ""
+    certificate_type: str = "COURSE"
+    specialization_id: str = ""

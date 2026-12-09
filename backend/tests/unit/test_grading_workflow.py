@@ -271,13 +271,18 @@ async def test_staff_grading_immediate_publish_and_eventbus(test_setup):
 
 @pytest.mark.asyncio
 async def test_eventbus_triggers_certificate_on_full_completion():
-    """Test PeerAssignmentGradedDomainEvent triggers progress recalculation and OpenBadges 2.0 certificate issuance."""
+    """Test PeerAssignmentGradedDomainEvent + CourseCompletedDomainEvent trigger progress and certificate issuance."""
+    from src.modules.certificate.application.certificate_event_handler import (
+        handle_course_completed_certificate,
+    )
+    from src.modules.learning.domain import CourseCompletedDomainEvent
+
     with (
         patch(
             "src.modules.learning.application.learning_event_handler.LearningUseCase"
         ) as mock_learn_cls,
         patch(
-            "src.modules.learning.application.learning_event_handler.CertificateUseCase"
+            "src.modules.certificate.application.certificate_event_handler.CertificateUseCase"
         ) as mock_cert_cls,
     ):
         mock_learning_uc = AsyncMock()
@@ -287,6 +292,7 @@ async def test_eventbus_triggers_certificate_on_full_completion():
         mock_learn_cls.return_value = mock_learning_uc
 
         mock_cert_uc = AsyncMock()
+        mock_cert_uc.get_verified_certificate.return_value = (MagicMock(), "")
         mock_cert_cls.return_value = mock_cert_uc
 
         event = PeerAssignmentGradedDomainEvent(
@@ -300,6 +306,12 @@ async def test_eventbus_triggers_certificate_on_full_completion():
         )
 
         await handle_peer_assignment_graded(event)
+        await handle_course_completed_certificate(
+            CourseCompletedDomainEvent(
+                user_id="learner_graduate",
+                course_id="course_test_1",
+            )
+        )
 
         # Verify progress marked complete
         mock_learning_uc.mark_item_complete.assert_called_once_with(

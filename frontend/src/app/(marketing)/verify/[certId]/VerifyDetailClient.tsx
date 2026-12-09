@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Search, Check, X, Share2, Download, FileDown } from "lucide-react";
+import Link from "next/link";
+import {
+  Award,
+  Check,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileDown,
+  Search,
+  Share2,
+  X,
+} from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -26,7 +37,26 @@ interface VerifiedCertPayload {
     signatureImageUrl?: string;
     qrCodeUrl: string;
     openBadgesJsonLd?: string;
+    isSpecialization?: boolean;
+    courseId?: string;
+    specializationId?: string;
+    completedCourseTitles?: string[];
+    isRevoked?: boolean;
+    revokedReason?: string;
   } | null;
+}
+
+function parseIssueYearMonth(issueDate: string): { year?: string; month?: string } {
+  const trimmed = (issueDate || "").trim();
+  const dmy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (dmy) {
+    return { month: String(Number(dmy[2])), year: dmy[3] };
+  }
+  const ymd = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) {
+    return { year: ymd[1], month: String(Number(ymd[2])) };
+  }
+  return {};
 }
 
 export function VerifyDetailClient({
@@ -44,9 +74,16 @@ export function VerifyDetailClient({
   const downloadingPdf = downloadingCertId !== null;
   const [logoError, setLogoError] = useState(false);
 
+  useEffect(() => {
+    setLogoError(false);
+    setSearchCertId(certId);
+  }, [certId]);
+
   const cert = initialData.certificate;
   const isValid = initialData.isValid;
   const statusMsg = initialData.statusMessage;
+  const isSpec = Boolean(cert?.isSpecialization);
+  const completedCourses = cert?.completedCourseTitles ?? [];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,12 +105,32 @@ export function VerifyDetailClient({
 
   const handleShareCertificate = () => {
     if (!cert) return;
+    const programLabel = isSpec ? "chương trình chuyên ngành" : "khóa học";
     shareContent({
-      title: `Chứng chỉ xác thực: ${cert.courseTitle}`,
-      text: `Chứng chỉ hoàn thành khóa học "${cert.courseTitle}" cấp bởi ${cert.partnerName} cho học viên ${cert.learnerName}.`,
+      title: `${isSpec ? "Chứng chỉ Chuyên ngành" : "Chứng chỉ xác thực"}: ${cert.courseTitle}`,
+      text: `Chứng chỉ hoàn thành ${programLabel} "${cert.courseTitle}" cấp bởi ${cert.partnerName} cho học viên ${cert.learnerName}.`,
       url: typeof window !== "undefined" ? window.location.href : "",
       onFallbackCopy: handleFallbackCopy,
     });
+  };
+
+  const handleAddToLinkedIn = () => {
+    if (!cert || typeof window === "undefined") return;
+    const { year, month } = parseIssueYearMonth(cert.issueDate);
+    const params = new URLSearchParams({
+      startTask: "CERTIFICATION_NAME",
+      name: cert.courseTitle,
+      organizationName: cert.partnerName || "LMS AI Platform",
+      certUrl: window.location.href,
+      certId: cert.certificateId,
+    });
+    if (year) params.set("issueYear", year);
+    if (month) params.set("issueMonth", month);
+    window.open(
+      `https://www.linkedin.com/profile/add?${params.toString()}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleDownloadBadge = () => {
@@ -146,17 +203,24 @@ export function VerifyDetailClient({
           </div>
 
           {/* Certificate Presentation Document */}
-          <div className="bg-card border-8 border-border rounded-3xl p-5 sm:p-12 shadow-2xl relative overflow-hidden">
+          <div
+            className={`bg-card border-8 rounded-3xl p-5 sm:p-12 shadow-2xl relative overflow-hidden ${
+              isSpec ? "border-warning/40" : "border-border"
+            }`}
+          >
             <div className="absolute -right-16 -bottom-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
             {/* Top Partner Branding */}
             <div className="flex items-center justify-between gap-3 border-b border-border pb-6 sm:pb-8 mb-6 sm:mb-8">
               <div className="min-w-0 flex-1">
                 <Badge
-                  variant="primary"
-                  className="font-mono uppercase tracking-wider sm:tracking-widest mb-1 max-w-full whitespace-normal text-left"
+                  variant={isSpec ? "warning" : "primary"}
+                  className="font-mono uppercase tracking-wider sm:tracking-widest mb-1 max-w-full whitespace-normal text-left inline-flex items-center gap-1.5"
                 >
-                  LMS AI PLATFORM VERIFIED CERTIFICATE
+                  {isSpec && <Award aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                  <span>
+                    {isSpec ? "CHỨNG CHỈ CHUYÊN NGÀNH CHÍNH THỨC" : "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"}
+                  </span>
                 </Badge>
                 <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight mt-1 break-words">
                   {cert.partnerName}
@@ -192,12 +256,43 @@ export function VerifyDetailClient({
 
               <div>
                 <span className="text-xs text-muted-foreground uppercase font-semibold tracking-wider block mb-1">
-                  {"Khóa học hoàn thành"}
+                  {isSpec ? "Chương trình chuyên ngành hoàn thành" : "Khóa học hoàn thành"}
                 </span>
                 <h4 className="text-xl font-bold text-foreground leading-snug">
                   {cert.courseTitle}
                 </h4>
+                {isSpec && cert.specializationId && (
+                  <Link
+                    href={`/specializations/${cert.specializationId}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1.5"
+                  >
+                    <span>{"Xem chương trình chuyên ngành"}</span>
+                    <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
+                  </Link>
+                )}
               </div>
+
+              {isSpec && completedCourses.length > 0 && (
+                <div className="bg-muted/60 border border-border rounded-2xl p-4 sm:p-5 text-left">
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                    {`Bao gồm ${completedCourses.length} khóa học thành phần đã hoàn thành`}
+                  </div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {completedCourses.map((title, idx) => (
+                      <li
+                        key={`${idx}-${title}`}
+                        className="flex items-start gap-2 text-xs font-medium text-foreground"
+                      >
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="w-4 h-4 text-success shrink-0 mt-0.5"
+                        />
+                        <span>{title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border text-xs">
                 <div>
@@ -270,14 +365,20 @@ export function VerifyDetailClient({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outlined" size="sm" onClick={handleAddToLinkedIn}>
+                  <ExternalLink aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                  <span>{"Thêm vào LinkedIn"}</span>
+                </Button>
                 <Button type="button" variant="outlined" size="sm" onClick={handleShareCertificate}>
                   <Share2 aria-hidden="true" className="w-4 h-4 mr-1.5" />
                   <span>{"Chia sẻ Chứng chỉ"}</span>
                 </Button>
-                <Button type="button" variant="outlined" size="sm" onClick={handleDownloadBadge}>
-                  <Download aria-hidden="true" className="w-4 h-4 mr-1.5" />
-                  <span>{"Tải huy hiệu (JSON)"}</span>
-                </Button>
+                {Boolean(cert.openBadgesJsonLd?.trim()) && (
+                  <Button type="button" variant="outlined" size="sm" onClick={handleDownloadBadge}>
+                    <Download aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                    <span>{"Tải huy hiệu (JSON)"}</span>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"
@@ -300,15 +401,17 @@ export function VerifyDetailClient({
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             {statusMsg || `${"Không tìm thấy chứng chỉ với mã đã nhập"} #${certId}`}
           </p>
-          <Button
-            type="button"
-            onClick={() => {
-              setSearchCertId("CERT-DEMO12345");
-              router.push("/verify/CERT-DEMO12345");
-            }}
+          {cert?.revokedReason && (
+            <p className="text-xs text-destructive font-medium max-w-md mx-auto">
+              {`Lý do thu hồi: ${cert.revokedReason}`}
+            </p>
+          )}
+          <Link
+            href="/verify"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
           >
-            Demo Code: CERT-DEMO12345
-          </Button>
+            {"Quay lại Cổng tra cứu"}
+          </Link>
         </div>
       )}
     </main>

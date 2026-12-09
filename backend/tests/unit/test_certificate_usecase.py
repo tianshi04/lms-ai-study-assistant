@@ -184,6 +184,7 @@ async def test_get_verified_certificate_new(
     mock_repo.get_course_signer_info = AsyncMock(
         return_value=("Prof. Andrew Ng", "Instructor", "https://example.com/sig.png")
     )
+    mock_repo.get_course_partner_encrypted_private_key = AsyncMock(return_value="")
 
     def save_side_effect(c):
         return c
@@ -238,6 +239,7 @@ async def test_get_verified_certificate_new_defaults(
             "https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg",
         )
     )
+    mock_repo.get_course_partner_encrypted_private_key = AsyncMock(return_value="")
 
     def save_side_effect(c):
         return c
@@ -429,15 +431,61 @@ async def test_issue_specialization_certificate(
     )
     mock_repo.get_certificates_by_user = AsyncMock(return_value=[cert1, cert2])
     mock_repo.get_certificate = AsyncMock(return_value=None)
+    mock_repo.get_specialization_course_titles = AsyncMock(
+        return_value=["Course One", "Course Two"]
+    )
     mock_repo.get_user_identity_info = AsyncMock(
         return_value=("alice@example.com", "Alice")
     )
-    mock_repo.get_course_signer_info = AsyncMock(
-        return_value=("DeepLearning.AI", "DeepLearning.AI", "logo.svg")
+    mock_repo.get_specialization_signer_info = AsyncMock(
+        return_value=("Prof. Andrew Ng", "Founder, DeepLearning.AI", "sig.png")
+    )
+    mock_repo.get_specialization_partner_encrypted_private_key = AsyncMock(
+        return_value=""
     )
     mock_repo.save_certificate = AsyncMock(side_effect=lambda c: c)
 
     spec_cert, _msg = await usecase.issue_specialization_certificate("u1", "spec_1")
     assert spec_cert is not None
     assert spec_cert.specialization_id == "spec_1"
+    assert spec_cert.course_id == ""
     assert spec_cert.learner_name == "Alice"
+    assert spec_cert.signer_name == "Prof. Andrew Ng"
+    assert spec_cert.completed_course_titles == ["Course One", "Course Two"]
+    assert spec_cert.open_badges_json_ld["type"] == "Assertion"
+    assert spec_cert.qr_code_url.startswith("data:image/svg+xml;")
+    assert "/" in spec_cert.issue_date
+
+
+@pytest.mark.asyncio
+@patch("src.modules.certificate.application.certificate_usecase.CertificateRepository")
+@patch("src.modules.certificate.application.certificate_usecase.async_session_scope")
+async def test_issue_specialization_certificate_blocks_revoked(
+    mock_session_scope, mock_repo_class, usecase
+):
+    mock_session = AsyncMock()
+    mock_session_scope.return_value.__aenter__.return_value = mock_session
+    mock_repo = mock_repo_class.return_value
+
+    revoked_cert = VerifiedCertificate(
+        certificate_id="CERT-SPEC-REVOKED1",
+        user_id="u1",
+        course_id="",
+        specialization_id="spec_1",
+        learner_name="Alice",
+        course_title="Deep Learning Spec",
+        partner_name="DeepLearning.AI",
+        partner_logo_url="",
+        issue_date="09/12/2026",
+        verification_url="/verify/CERT-SPEC-REVOKED1",
+        qr_code_url="",
+        open_badges_json_ld={},
+        is_revoked=True,
+        revoked_reason="Gian lận thi cử",
+    )
+    mock_repo.get_certificate = AsyncMock(return_value=revoked_cert)
+
+    cert, err = await usecase.issue_specialization_certificate("u1", "spec_1")
+    assert cert is None
+    assert "thu hồi" in err
+    assert "Gian lận thi cử" in err

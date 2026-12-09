@@ -7,16 +7,21 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import segno
 from uuid6 import uuid7
 
 from src.modules.catalog.domain import ICatalogRepository
 from src.modules.certificate.domain import (
+    CERTIFICATE_ISSUE_DATE_FORMAT,
     CERTIFICATE_PDF_FILENAME_TEMPLATE,
     CERTIFICATE_PDF_ID_REGEX,
+    COURSE_CERTIFICATE_ID_PREFIX,
     DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
     FINANCIAL_AID_MAX_CONCURRENT_PENDING,
     FINANCIAL_AID_MIN_UNIQUE_WORDS,
     MIN_FINANCIAL_AID_ESSAY_WORDS,
+    SPECIALIZATION_CERTIFICATE_ID_PREFIX,
+    SPECIALIZATION_COURSE_ID_PREFIX,
     AdminCertificatesPage,
     AdminCertificateStats,
     AdminCertificateTrendPoint,
@@ -24,6 +29,7 @@ from src.modules.certificate.domain import (
     CertificateNotFoundError,
     CertificatePdfRenderInput,
     CertificateRevokedError,
+    CertificateType,
     FinancialAidApplication,
     FinancialAidReviewedDomainEvent,
     FinancialAidStatus,
@@ -57,6 +63,75 @@ from src.shared.permissions import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _generate_qr_svg_data_uri(verification_url: str) -> str:
+    """Generate a scannable SVG QR data URI pointing to the public verification URL."""
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    full_url = (
+        verification_url
+        if verification_url.startswith(("http://", "https://"))
+        else f"{base_url}{verification_url}"
+    )
+    qr = segno.make(full_url, error="m")
+    return str(qr.svg_data_uri(scale=4, border=1, dark="#0f172a", light="#ffffff"))
+
+
+def _build_and_sign_open_badges(
+    *,
+    cert_id: str,
+    email: str,
+    title: str,
+    description: str,
+    criteria_path: str,
+    partner_name: str,
+    qr_code_url: str,
+    encrypted_private_key_pem: str,
+    badge_label: str,
+) -> dict[str, Any]:
+    """Build an OpenBadges v2 Assertion and ECDSA P-256 sign it when a partner key exists."""
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    full_criteria_url = f"{base_url}{criteria_path}"
+    open_badges: dict[str, Any] = {
+        "@context": "https://w3id.org/openbadges/v2",
+        "type": "Assertion",
+        "id": f"{base_url}/verify/{cert_id}",
+        "recipient": {
+            "type": "email",
+            "hashed": True,
+            "identity": f"sha256${hashlib.sha256(email.encode('utf-8')).hexdigest()}",
+        },
+        "issuedOn": datetime.now(UTC).isoformat(),
+        "badge": {
+            "type": "BadgeClass",
+            "id": full_criteria_url,
+            "name": f"{badge_label}: {title}",
+            "description": description,
+            "image": qr_code_url,
+            "criteria": full_criteria_url,
+            "issuer": {
+                "type": "Issuer",
+                "id": base_url,
+                "name": partner_name or "LMS AI Study Assistant",
+                "url": base_url,
+            },
+        },
+        "verification": {"type": "hosted"},
+    }
+    if encrypted_private_key_pem:
+        try:
+            from src.shared.crypto import sign_open_badges_assertion
+
+            open_badges = sign_open_badges_assertion(
+                open_badges, encrypted_private_key_pem
+            )
+        except Exception as sign_exc:  # noqa: BLE001
+            logger.error(
+                "Could not ECDSA-sign OpenBadges assertion for cert %s: %s",
+                cert_id,
+                sign_exc,
+            )
+    return open_badges
 
 
 class CertificateUseCase:
@@ -434,57 +509,28 @@ class CertificateUseCase:
 
             email, full_name = await repo.get_user_identity_info(user_id)
 
-            learner_name = full_name or "Học viên Coursera"
+            learner_name = full_name or "Học viên"
 
             # Generate new certificate dynamically with REAL database metadata
-            cert_id = f"CERT-{uuid7().hex[-10:].upper()}"
-            issue_date = datetime.now(UTC).strftime("%d/%m/%Y")
+            cert_id = f"{COURSE_CERTIFICATE_ID_PREFIX}{uuid7().hex[-10:].upper()}"
+            issue_date = datetime.now(UTC).strftime(CERTIFICATE_ISSUE_DATE_FORMAT)
             verification_url = f"/verify/{cert_id}"
-            qr_code_url = f"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'><rect width='150' height='150' fill='%23ffffff'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='12' fill='%230056D2'>QR:{cert_id}</text></svg>"
+            qr_code_url = _generate_qr_svg_data_uri(verification_url)
 
-            open_badges = {
-                "@context": "https://w3id.org/openbadges/v2",
-                "type": "Assertion",
-                "id": f"https://coursera.org/verify/{cert_id}",
-                "recipient": {
-                    "type": "email",
-                    "hashed": True,
-                    "identity": f"sha256${hashlib.sha256(email.encode('utf-8')).hexdigest()}",
-                },
-                "issuedOn": datetime.now(UTC).isoformat(),
-                "badge": {
-                    "type": "BadgeClass",
-                    "id": f"https://coursera.org/courses/{course_id}",
-                    "name": f"Verified Certificate: {course_title}",
-                    "description": f"Chứng nhận xác thực hoàn thành khóa học {course_title}",
-                    "image": qr_code_url,
-                    "criteria": f"https://coursera.org/courses/{course_id}",
-                    "issuer": {
-                        "type": "Issuer",
-                        "id": "https://coursera.org",
-                        "name": f"{partner_name} & Coursera Partner",
-                        "url": "https://coursera.org",
-                        "email": "verify@coursera.org",
-                    },
-                },
-                "verification": {"type": "hosted"},
-            }
-
-            # Sign OpenBadges assertion with Partner's encrypted ECDSA P-256 private key when available
-            try:
-                from src.shared.crypto import sign_open_badges_assertion
-
-                enc_priv_pem = await repo.get_course_partner_encrypted_private_key(
-                    real_course_id
-                )
-                if enc_priv_pem:
-                    open_badges = sign_open_badges_assertion(open_badges, enc_priv_pem)
-            except Exception as sign_exc:  # noqa: BLE001
-                logger.error(
-                    "Could not ECDSA-sign OpenBadges assertion for cert %s: %s",
-                    cert_id,
-                    sign_exc,
-                )
+            enc_priv_pem = await repo.get_course_partner_encrypted_private_key(
+                real_course_id
+            )
+            open_badges = _build_and_sign_open_badges(
+                cert_id=cert_id,
+                email=email,
+                title=course_title,
+                description=f"Chứng nhận xác thực hoàn thành khóa học {course_title}",
+                criteria_path=f"/courses/{real_course_id}",
+                partner_name=partner_name,
+                qr_code_url=qr_code_url,
+                encrypted_private_key_pem=enc_priv_pem,
+                badge_label="Verified Certificate",
+            )
 
             (
                 signer_name,
@@ -496,6 +542,7 @@ class CertificateUseCase:
                 certificate_id=cert_id,
                 user_id=user_id,
                 course_id=real_course_id,
+                certificate_type=CertificateType.COURSE,
                 learner_name=learner_name,
                 course_title=course_title,
                 partner_name=partner_name,
@@ -528,6 +575,7 @@ class CertificateUseCase:
                     course_id=real_course_id,
                     certificate_code=cert_id,
                     course_title=course_title,
+                    certificate_type=CertificateType.COURSE.value,
                 )
             )
 
@@ -616,15 +664,26 @@ class CertificateUseCase:
     async def issue_specialization_certificate(
         self, user_id: str, specialization_id: str
     ) -> tuple[VerifiedCertificate | None, str]:
-        """Auto-issue a Specialization Verified Certificate when learner completes
-        100% of all component courses in the specialization (BR_CERT_005).
+        """Issue (or idempotently return) a Specialization Verified Certificate when
+        the learner holds valid individual certificates for all component courses (BR_CERT_005).
 
         Returns (certificate, error_message). certificate is None on failure.
         """
+        spec_course_key = f"{SPECIALIZATION_COURSE_ID_PREFIX}{specialization_id}"
         async with async_session_scope() as session:
             repo = self._get_repo(session)
 
-            # 1. Load specialization details
+            # 1. Idempotency & revocation check FIRST
+            existing_spec_cert = await repo.get_certificate(user_id, spec_course_key)
+            if existing_spec_cert:
+                if existing_spec_cert.is_revoked:
+                    return (
+                        None,
+                        f"Chứng chỉ chuyên ngành của bạn đã bị thu hồi. Lý do: {existing_spec_cert.revoked_reason or 'Vi phạm quy định hệ thống'}.",
+                    )
+                return existing_spec_cert, ""
+
+            # 2. Load specialization details
             (
                 spec_title,
                 partner_name,
@@ -637,9 +696,13 @@ class CertificateUseCase:
             if not course_ids:
                 return None, "Specialization chưa có khóa học thành phần."
 
-            # 2. Check that learner already has a valid individual cert for every course
+            # 3. Check that learner already has a valid individual cert for every course
             existing_certs = await repo.get_certificates_by_user(user_id)
-            completed_course_ids = {c.course_id for c in existing_certs if c.course_id}
+            completed_course_ids = {
+                c.course_id
+                for c in existing_certs
+                if c.course_id and c.certificate_type == CertificateType.COURSE
+            }
             missing = [cid for cid in course_ids if cid not in completed_course_ids]
             if missing:
                 return (
@@ -647,47 +710,48 @@ class CertificateUseCase:
                     f"Học viên chưa hoàn thành {len(missing)}/{len(course_ids)} khóa học thành phần.",
                 )
 
-            # 3. Idempotency: return existing specialization cert if already issued
-            existing_spec_cert = await repo.get_certificate(
-                user_id, f"spec:{specialization_id}"
+            # 4. Snapshot component course titles in specialization order
+            completed_course_titles = await repo.get_specialization_course_titles(
+                specialization_id, course_ids
             )
-            if existing_spec_cert:
-                return existing_spec_cert, ""
 
-            # 4. Load user info for cert metadata
-            _, full_name = await repo.get_user_identity_info(user_id)
+            # 5. Load user info & signer info for cert metadata
+            email, full_name = await repo.get_user_identity_info(user_id)
             learner_name = full_name or "Học viên"
 
-            # 5. Build and save specialization certificate
-            cert_id = f"CERT-SPEC-{uuid7().hex[-8:].upper()}"
-            issue_date = datetime.now(UTC).strftime("%Y-%m-%d")
+            cert_id = (
+                f"{SPECIALIZATION_CERTIFICATE_ID_PREFIX}{uuid7().hex[-8:].upper()}"
+            )
+            issue_date = datetime.now(UTC).strftime(CERTIFICATE_ISSUE_DATE_FORMAT)
             verification_url = f"/verify/{cert_id}"
-            qr_code_url = f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={cert_id}"
+            qr_code_url = _generate_qr_svg_data_uri(verification_url)
 
-            open_badges = {
-                "@context": "https://w3id.org/openbadges/v2",
-                "type": "BadgeClass",
-                "id": cert_id,
-                "name": f"Specialization Certificate: {spec_title}",
-                "description": f"Hoàn thành toàn bộ {len(course_ids)} khóa học trong chuỗi chuyên ngành.",
-                "image": qr_code_url,
-                "criteria": {"narrative": f"/specializations/{specialization_id}"},
-                "issuer": {
-                    "name": partner_name,
-                    "url": partner_logo_url,
-                },
-            }
+            enc_priv_pem = await repo.get_specialization_partner_encrypted_private_key(
+                specialization_id
+            )
+            open_badges = _build_and_sign_open_badges(
+                cert_id=cert_id,
+                email=email,
+                title=spec_title,
+                description=f"Chứng nhận xác thực hoàn thành toàn bộ {len(course_ids)} khóa học trong chuyên ngành {spec_title}.",
+                criteria_path=f"/specializations/{specialization_id}",
+                partner_name=partner_name or "",
+                qr_code_url=qr_code_url,
+                encrypted_private_key_pem=enc_priv_pem,
+                badge_label="Specialization Certificate",
+            )
 
             (
                 signer_name,
                 signer_title,
                 signature_image_url,
-            ) = await repo.get_course_signer_info(specialization_id)
+            ) = await repo.get_specialization_signer_info(specialization_id)
 
             spec_cert = VerifiedCertificate(
                 certificate_id=cert_id,
                 user_id=user_id,
-                course_id=f"spec:{specialization_id}",
+                course_id="",
+                certificate_type=CertificateType.SPECIALIZATION,
                 learner_name=learner_name,
                 course_title=spec_title or "Specialization",
                 partner_name=partner_name or "Partner",
@@ -697,6 +761,7 @@ class CertificateUseCase:
                 qr_code_url=qr_code_url,
                 open_badges_json_ld=open_badges,
                 specialization_id=specialization_id,
+                completed_course_titles=completed_course_titles,
                 signer_name=signer_name,
                 signer_title=signer_title,
                 signature_image_url=signature_image_url,
@@ -716,9 +781,11 @@ class CertificateUseCase:
                 CertificateIssuedDomainEvent(
                     certificate_id=cert_id,
                     user_id=user_id,
-                    course_id=specialization_id,
+                    course_id="",
                     certificate_code=cert_id,
                     course_title=spec_title,
+                    certificate_type=CertificateType.SPECIALIZATION.value,
+                    specialization_id=specialization_id,
                 )
             )
         return saved, ""
@@ -860,11 +927,17 @@ class CertificateUseCase:
             target_org_id = await self._resolve_and_authorize_organization(
                 session, current_user, organization_id
             )
-            course_ids = await self._catalog_repo_factory(
-                session
-            ).list_organization_course_ids(target_org_id)
+            catalog_repo = self._catalog_repo_factory(session)
+            course_ids = await catalog_repo.list_organization_course_ids(target_org_id)
+            spec_ids = await catalog_repo.list_organization_specialization_ids(
+                target_org_id
+            )
+            target_keys = [
+                *course_ids,
+                *(f"{SPECIALIZATION_COURSE_ID_PREFIX}{sid}" for sid in spec_ids),
+            ]
             repo = self._get_repo(session)
-            return await repo.get_organization_certificate_stats(course_ids)
+            return await repo.get_organization_certificate_stats(target_keys)
 
     async def list_organization_certificates(
         self,
@@ -885,12 +958,18 @@ class CertificateUseCase:
             target_org_id = await self._resolve_and_authorize_organization(
                 session, current_user, organization_id
             )
-            course_ids = await self._catalog_repo_factory(
-                session
-            ).list_organization_course_ids(target_org_id)
+            catalog_repo = self._catalog_repo_factory(session)
+            course_ids = await catalog_repo.list_organization_course_ids(target_org_id)
+            spec_ids = await catalog_repo.list_organization_specialization_ids(
+                target_org_id
+            )
+            target_keys = [
+                *course_ids,
+                *(f"{SPECIALIZATION_COURSE_ID_PREFIX}{sid}" for sid in spec_ids),
+            ]
             repo = self._get_repo(session)
             return await repo.list_organization_certificates(
-                course_ids=course_ids,
+                course_ids=target_keys,
                 page=effective_page,
                 page_size=effective_page_size,
                 search_query=normalized_search,

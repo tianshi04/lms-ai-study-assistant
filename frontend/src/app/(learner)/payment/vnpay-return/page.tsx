@@ -83,6 +83,8 @@ function VNPayReturnContent() {
           setTargetType("COURSE");
         } else if (response.targetType === PaymentTargetType.SYSTEM_SUBSCRIPTION) {
           setTargetType("SYSTEM_SUBSCRIPTION");
+        } else if (response.targetType === PaymentTargetType.SPECIALIZATION) {
+          setTargetType("SPECIALIZATION");
         }
 
         if (response.success) {
@@ -159,9 +161,11 @@ function VNPayReturnContent() {
                 <span className="font-medium text-foreground">
                   {targetType === "COURSE"
                     ? "Mua lẻ Khóa học"
-                    : targetType === "SYSTEM_SUBSCRIPTION"
-                      ? "Gói LMS AI Plus"
-                      : "Đơn hàng LMS"}
+                    : targetType === "SPECIALIZATION"
+                      ? "Gói Trọn Bộ Chuyên Ngành"
+                      : targetType === "SYSTEM_SUBSCRIPTION"
+                        ? "Gói LMS AI Plus"
+                        : "Đơn hàng LMS"}
                 </span>
               </div>
 
@@ -179,6 +183,14 @@ function VNPayReturnContent() {
                 >
                   <BookOpen aria-hidden="true" className="w-4 h-4" />
                   Vào học ngay
+                </Link>
+              ) : targetType === "SPECIALIZATION" && targetId ? (
+                <Link
+                  href={`/specializations/${targetId}`}
+                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-5 py-3 rounded-lg font-medium transition-colors"
+                >
+                  <BookOpen aria-hidden="true" className="w-4 h-4" />
+                  Vào Chuyên ngành ngay
                 </Link>
               ) : targetType === "SYSTEM_SUBSCRIPTION" ? (
                 <Link

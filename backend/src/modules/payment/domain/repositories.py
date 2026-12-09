@@ -90,6 +90,16 @@ class IPaymentRepository(ABC):
     async def get_course_titles(self, course_ids: list[str]) -> dict[str, str]:
         """Maps course IDs to their titles for display."""
 
+    async def get_specialization_titles(self, spec_ids: list[str]) -> dict[str, str]:
+        """Maps specialization IDs to display titles."""
+        _ = spec_ids
+        return {}
+
+    async def get_specialization_course_ids(self, spec_id: str) -> list[str]:
+        """Returns the ordered component course IDs for a specialization."""
+        _ = spec_id
+        return []
+
     @abstractmethod
     async def get_admin_payment_stats(self) -> AdminPaymentStats:
         """Aggregate completed revenue, course purchase count, and active subscriptions."""

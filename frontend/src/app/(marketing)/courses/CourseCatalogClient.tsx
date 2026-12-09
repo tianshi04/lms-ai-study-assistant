@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import type { InfiniteData } from "@tanstack/react-query";
 import { CourseCard } from "@/components/course/CourseCard";
+import { SpecializationCard } from "@/components/course/SpecializationCard";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
@@ -14,12 +15,13 @@ import { Select } from "@/components/ui/Select";
 import {
   useInfiniteCoursesQuery,
   useCategoriesQuery,
+  usePublicSpecializationsQuery,
   useRecordCourseSearchMutation,
   type CoursesPageResult,
 } from "@/lib/query_hooks";
 import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
+import { Award, Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
 
 import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
 
@@ -118,6 +120,10 @@ export function CourseCatalogClient({
   const subjectContainerRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated } = useAuth();
+  const { data: specializations = [] } = usePublicSpecializationsQuery({
+    searchQuery: debouncedSearch,
+    pageSize: 6,
+  });
   const { mutate: recordSearch } = useRecordCourseSearchMutation();
   const lastRecordedKeyRef = useRef<string>("");
 
@@ -487,6 +493,38 @@ export function CourseCatalogClient({
           </div>
         </div>
       </Surface>
+
+      {/* Featured Specializations Section */}
+      {!subject && !level && specializations.length > 0 && (
+        <section aria-labelledby="catalog-specializations-heading" className="mb-10 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-warning/15 text-warning">
+                <Award aria-hidden="true" className="w-5 h-5" />
+              </div>
+              <div>
+                <h2
+                  id="catalog-specializations-heading"
+                  className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight"
+                >
+                  {"Chương trình Chuyên ngành"}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {
+                    "Học theo lộ trình bài bản, tiết kiệm học phí combo và nhận Chứng chỉ Chuyên ngành."
+                  }
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {specializations.map((spec) => (
+              <SpecializationCard key={spec.id} specialization={spec} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Content Section: Course Cards Grid */}
       {loading && courses.length === 0 ? (
