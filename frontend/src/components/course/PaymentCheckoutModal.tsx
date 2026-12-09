@@ -146,11 +146,11 @@ export function PaymentCheckoutModal({
             </div>
           </Button>
 
-          {/* Coursera Plus - Tháng */}
+          {/* LMS AI Plus - Tháng */}
           <Button
             type="button"
             variant="outlined"
-            aria-label="Chọn Coursera Plus Gói Theo Tháng"
+            aria-label="Chọn LMS AI Plus Gói Theo Tháng"
             onClick={() => setSelectedOption("PLUS_MONTHLY")}
             className={`text-left cursor-pointer p-4 rounded-xl border-2 h-auto flex-col justify-between relative items-start ${
               selectedOption === "PLUS_MONTHLY"
@@ -161,7 +161,7 @@ export function PaymentCheckoutModal({
             <div className="w-full">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Coursera Plus
+                  LMS AI Plus
                 </span>
                 <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "PLUS_MONTHLY" && (
@@ -180,11 +180,11 @@ export function PaymentCheckoutModal({
             </div>
           </Button>
 
-          {/* Coursera Plus - Năm */}
+          {/* LMS AI Plus - Năm */}
           <Button
             type="button"
             variant="outlined"
-            aria-label="Chọn Coursera Plus Gói Theo Năm"
+            aria-label="Chọn LMS AI Plus Gói Theo Năm"
             onClick={() => setSelectedOption("PLUS_YEARLY")}
             className={`text-left cursor-pointer p-4 rounded-xl border-2 h-auto flex-col justify-between relative items-start ${
               selectedOption === "PLUS_YEARLY"
@@ -198,7 +198,7 @@ export function PaymentCheckoutModal({
             <div className="w-full">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-warning">
-                  Coursera Plus
+                  LMS AI Plus
                 </span>
                 <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "PLUS_YEARLY" && (

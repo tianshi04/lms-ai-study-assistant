@@ -329,11 +329,12 @@ export function useSendAdminTestEmailMutation(
       const client = getRpcClient(NotificationService);
       return client.sendAdminTestEmail({ recipientEmail });
     },
-    onSuccess: () => {
+    ...options,
+    onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
       queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
-    ...options,
   });
 }
 
@@ -366,10 +367,11 @@ export function useComposeAdminEmailMutation(
         actionUrl: input.actionUrl ?? "",
       });
     },
-    onSuccess: () => {
+    ...options,
+    onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["adminEmailOverview"] });
       queryClient.invalidateQueries({ queryKey: ["adminEmailOutbox"] });
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
-    ...options,
   });
 }

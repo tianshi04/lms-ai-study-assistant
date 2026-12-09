@@ -115,8 +115,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                {formatNumber(instructorCount)} giảng viên · {formatNumber(pendingInvitationCount)}{" "}
-                lời mời đang chờ
+                {`${formatNumber(instructorCount)} giảng viên · ${formatNumber(pendingInvitationCount)} lời mời đang chờ`}
               </p>
             </div>
           </Surface>
@@ -208,8 +207,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                {formatNumber(certificatesRevoked)} đã thu hồi · Đánh giá{" "}
-                {averageRating > 0 ? `${averageRating.toFixed(1)} ★` : "—"}
+                {`${formatNumber(certificatesRevoked)} đã thu hồi · Đánh giá ${averageRating > 0 ? `${averageRating.toFixed(1)} ★` : "—"}`}
               </p>
             </div>
           </Surface>
