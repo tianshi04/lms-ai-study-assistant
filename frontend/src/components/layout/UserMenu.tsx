@@ -84,8 +84,13 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
           if (!res.user) return;
           const nextRole = res.user.role ? normalizeUserRole(String(res.user.role)) : userRole;
           const currentRole = userRole ? normalizeUserRole(String(userRole)) : null;
-          const nextAvatar = res.user.avatarUrl || userAvatar || "";
-          if (nextRole !== currentRole || (!userAvatar && nextAvatar)) {
+          const serverAvatar = res.user.avatarUrl || "";
+          const nextAvatar = serverAvatar || userAvatar || "";
+          if (
+            nextRole !== currentRole ||
+            (serverAvatar && serverAvatar !== userAvatar) ||
+            (!userAvatar && nextAvatar)
+          ) {
             setAuth({
               userId: res.user.id || userId,
               userName: res.user.fullName || userName,

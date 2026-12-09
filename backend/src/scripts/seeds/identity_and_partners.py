@@ -259,6 +259,15 @@ async def seed_identity_and_partners(
         ),
     ]
     for user in users:
+        existing_u = await session.get(UserModel, user.id)
+        if existing_u is not None:
+            if (
+                existing_u.avatar_url
+                and "api.dicebear.com" not in existing_u.avatar_url
+            ):
+                user.avatar_url = existing_u.avatar_url
+            if existing_u.google_id and not user.google_id:
+                user.google_id = existing_u.google_id
         await session.merge(user)
     await session.flush()
 

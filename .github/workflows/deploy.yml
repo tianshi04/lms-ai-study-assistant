@@ -314,10 +314,12 @@ jobs:
           username: ${{ secrets.VPS_USERNAME || 'root' }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          command_timeout: 25m
           script: |
             cd ${{ secrets.VPS_PROJECT_PATH || '/root/lms' }}
             docker compose pull
             docker compose up -d --remove-orphans
             docker compose exec -T backend python -m src.seed --full
+            docker compose up -d --force-recreate --no-deps frontend
             docker compose restart caddy
             docker image prune -f

@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import logging
 import posixpath
 from contextlib import asynccontextmanager
@@ -349,10 +350,14 @@ async def proxy_media(request):
 
     async def generate_chunks():
         try:
-            async with body_stream as stream:
-                while chunk := await stream.read(256 * 1024):
-                    yield chunk
+            while chunk := await body_stream.read(256 * 1024):
+                yield chunk
         finally:
+            close_fn = getattr(body_stream, "close", None)
+            if callable(close_fn):
+                close_res = close_fn()
+                if inspect.isawaitable(close_res):
+                    await close_res
             await s3_client_ctx.__aexit__(None, None, None)
 
     return StreamingResponse(
