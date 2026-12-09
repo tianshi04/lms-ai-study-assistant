@@ -1707,6 +1707,40 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             raise ValueError(
                 "Không thể xóa khóa học ở trạng thái Đã xuất bản (PUBLISHED)."
             )
+
+        from src.modules.certificate.infrastructure.models import CertificateModel
+        from src.modules.learning.infrastructure.models import LearningProgressModel
+        from src.modules.payment.infrastructure.models import CoursePurchaseModel
+
+        has_enrollment = (
+            await self.session.execute(
+                select(LearningProgressModel.id)
+                .where(LearningProgressModel.course_id == real_id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if has_enrollment is not None:
+            raise ValueError("Không thể xóa khóa học đã có học viên ghi danh.")
+
+        has_purchase = (
+            await self.session.execute(
+                select(CoursePurchaseModel.id)
+                .where(CoursePurchaseModel.course_id == real_id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if has_purchase is not None:
+            raise ValueError("Không thể xóa khóa học đã có giao dịch mua khóa học.")
+
+        has_certificate = (
+            await self.session.execute(
+                select(CertificateModel.certificate_id)
+                .where(CertificateModel.course_id == real_id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if has_certificate is not None:
+            raise ValueError("Không thể xóa khóa học đã cấp chứng chỉ cho học viên.")
         await self.session.delete(course)
         await self.session.commit()
         return True

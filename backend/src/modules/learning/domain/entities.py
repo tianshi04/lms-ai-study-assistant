@@ -214,13 +214,13 @@ class UserLearningStreak(Entity):
         if not self.last_active_date:
             return 0
         yesterday = today - timedelta(days=1)
-        if self.last_active_date in (today, yesterday):
+        if self.last_active_date >= yesterday:
             return self.current_streak
         return 0
 
     def advance_streak(self, today: date, now_iso: str) -> bool:
         """Advance streak when daily goal is reached. Returns True if streak advanced."""
-        if self.last_active_date == today:
+        if self.last_active_date is not None and today <= self.last_active_date:
             return False
 
         yesterday = today - timedelta(days=1)

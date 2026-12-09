@@ -279,16 +279,32 @@ class Course(Entity):
         return errors
 
     def submit_for_launch(self) -> None:
+        if self.status not in (CourseStatus.DRAFT, CourseStatus.REJECTED):
+            raise ValueError(
+                "Chỉ khóa học ở trạng thái Nháp (DRAFT) hoặc Bị từ chối (REJECTED) mới được gửi xét duyệt."
+            )
         checklist_errors = self.check_pre_submit_checklist()
         if checklist_errors:
             raise ValueError("; ".join(checklist_errors))
         self.status = CourseStatus.PENDING_REVIEW
 
     def approve(self) -> None:
+        if self.status == CourseStatus.PUBLISHED:
+            raise ValueError("Khóa học đã được xuất bản trước đó.")
+        if self.status not in (CourseStatus.PENDING_REVIEW, CourseStatus.DRAFT):
+            raise ValueError(
+                "Chỉ khóa học đang chờ duyệt (PENDING_REVIEW) hoặc bản nháp (DRAFT) mới có thể được phê duyệt."
+            )
         self.status = CourseStatus.PUBLISHED
         self.rejection_reason = ""
 
     def reject(self, reason: str) -> None:
+        if self.status == CourseStatus.PUBLISHED:
+            raise ValueError("Không thể từ chối khóa học đã xuất bản (PUBLISHED).")
+        if self.status != CourseStatus.PENDING_REVIEW:
+            raise ValueError(
+                "Chỉ khóa học đang chờ duyệt (PENDING_REVIEW) mới có thể bị từ chối."
+            )
         if not reason.strip():
             raise ValueError("Lý do từ chối không được để trống.")
         self.status = CourseStatus.REJECTED

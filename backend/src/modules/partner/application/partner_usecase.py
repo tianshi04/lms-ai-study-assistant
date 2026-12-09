@@ -281,6 +281,30 @@ class PartnerUseCase:
             logger.info("Deleted partner: %s", partner_id)
             return True
 
+    async def set_partner_status(
+        self, partner_id: str, status: str, current_user: CurrentUser | None = None
+    ) -> Partner:
+        self._verify_admin(current_user)
+        normalized = (status or "").strip().upper()
+        if normalized not in {"ACTIVE", "SUSPENDED"}:
+            raise ValueError(
+                "Trạng thái đối tác không hợp lệ (chỉ nhận ACTIVE hoặc SUSPENDED)."
+            )
+        async with async_session_scope() as session:
+            repo = self._get_repo(session)
+            partner = await repo.get_by_id(partner_id) or await repo.get_by_slug(
+                partner_id
+            )
+            if not partner:
+                raise KeyError(f"Không tìm thấy đối tác với ID: {partner_id}")
+            if normalized == "SUSPENDED":
+                partner.suspend()
+            else:
+                partner.activate()
+            updated = await repo.update(partner)
+            logger.info("Updated partner %s status to %s", partner.id, updated.status)
+            return updated
+
     async def rotate_key_pair(
         self, partner_id: str = "", current_user: CurrentUser | None = None
     ) -> str:

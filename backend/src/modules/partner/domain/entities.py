@@ -1,7 +1,13 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from enum import StrEnum
 
 from src.shared.domain.base import Entity
+
+
+class PartnerStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
 
 
 @dataclass
@@ -22,6 +28,7 @@ class Partner(Entity):
     created_at: str = ""
     updated_at: str = ""
     historical_public_keys: list[str] = field(default_factory=list)
+    status: str = PartnerStatus.ACTIVE
 
     def __post_init__(self) -> None:
         super().__init__(id=self.id)
@@ -29,11 +36,20 @@ class Partner(Entity):
             raise ValueError("Tên đối tác không được để trống")
         if not self.slug or not self.slug.strip():
             raise ValueError("Slug đối tác không được để trống")
+        self.status = PartnerStatus((self.status or PartnerStatus.ACTIVE).upper()).value
         now = datetime.now(UTC).isoformat()
         if not self.created_at:
             self.created_at = now
         if not self.updated_at:
             self.updated_at = now
+
+    def suspend(self) -> None:
+        self.status = PartnerStatus.SUSPENDED.value
+        self.updated_at = datetime.now(UTC).isoformat()
+
+    def activate(self) -> None:
+        self.status = PartnerStatus.ACTIVE.value
+        self.updated_at = datetime.now(UTC).isoformat()
 
     def update_details(
         self,

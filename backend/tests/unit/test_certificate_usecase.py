@@ -46,19 +46,22 @@ async def test_apply_financial_aid_existing(
     mock_session_scope.return_value.__aenter__.return_value = mock_session
 
     mock_repo = mock_repo_class.return_value
+    rich_essay = " ".join(f"word{i}" for i in range(150))
     existing_app = FinancialAidApplication(
         id="faid_1",
         user_id="u1",
         course_id="c1",
-        essay_150_words="word " * 150,
+        essay_150_words=rich_essay,
         status=FinancialAidStatus.PENDING,
         review_deadline_days_left=14,
     )
+    mock_repo.get_course_status = AsyncMock(return_value="PUBLISHED")
+    mock_repo.is_financial_aid_enabled = AsyncMock(return_value=True)
     mock_repo.get_financial_aid = AsyncMock(return_value=existing_app)
+    mock_repo.list_financial_aids_by_user = AsyncMock(return_value=[existing_app])
     mock_repo.save_financial_aid = AsyncMock()
 
-    essay = "word " * 150
-    app, err = await usecase.apply_financial_aid("u1", "c1", essay)
+    app, err = await usecase.apply_financial_aid("u1", "c1", rich_essay)
 
     assert app == existing_app
     assert err == ""
@@ -79,14 +82,17 @@ async def test_apply_financial_aid_new(
     mock_uuid7.return_value.hex = "1234567890123456"
 
     mock_repo = mock_repo_class.return_value
+    mock_repo.get_course_status = AsyncMock(return_value="PUBLISHED")
+    mock_repo.is_financial_aid_enabled = AsyncMock(return_value=True)
     mock_repo.get_financial_aid = AsyncMock(return_value=None)
+    mock_repo.list_financial_aids_by_user = AsyncMock(return_value=[])
 
     def save_side_effect(app):
         return app
 
     mock_repo.save_financial_aid = AsyncMock(side_effect=save_side_effect)
 
-    essay = "word " * 150
+    essay = " ".join(f"word{i}" for i in range(150))
     app, err = await usecase.apply_financial_aid("u1", "c1", essay)
 
     assert err == ""
@@ -363,6 +369,7 @@ async def test_revoke_certificate(mock_session_scope, mock_repo_class, usecase):
         is_revoked=False,
     )
     mock_repo.get_certificate_by_id = AsyncMock(return_value=existing_cert)
+    mock_repo.list_specialization_ids_containing_course = AsyncMock(return_value=[])
     mock_repo.save_certificate = AsyncMock(side_effect=lambda c: c)
 
     success, msg = await usecase.revoke_certificate("cert_1", "violation")

@@ -3,7 +3,7 @@
 import functools
 from typing import Any
 
-from src.modules.certificate.domain import FinancialAidStatus, ICertificateRepository
+from src.modules.certificate.domain import ICertificateRepository
 from src.modules.identity.domain import UserRole
 from src.shared.infrastructure.database import async_session_scope
 
@@ -74,22 +74,49 @@ class AccessPolicyService:
             lic_model = lic_res.scalar_one_or_none()
 
             if lic_model and lic_model.is_active:
-                try:
-                    scope = ScopeType(lic_model.scope_type)
-                except ValueError:
-                    scope = ScopeType.ALL_COURSES
+                from sqlalchemy import or_ as sa_or
 
-                domain_lic = EnterpriseLicense(
-                    key=lic_model.key,
-                    partner_name=lic_model.partner_name,
-                    total_seats=lic_model.total_seats,
-                    used_seats=lic_model.used_seats,
-                    is_active=lic_model.is_active,
-                    scope_type=scope,
-                    allowed_course_ids=set(lic_model.allowed_course_ids or []),
-                )
-                if domain_lic.is_course_allowed(course_id):
-                    return True, ""
+                from src.modules.partner.infrastructure.models import PartnerModel
+
+                partner_conditions = []
+                if lic_model.organization_id:
+                    partner_conditions.append(
+                        PartnerModel.id == lic_model.organization_id
+                    )
+                if lic_model.partner_name:
+                    partner_conditions.append(
+                        PartnerModel.name == lic_model.partner_name
+                    )
+
+                partner_suspended = False
+                if partner_conditions:
+                    partner_status = (
+                        await session.execute(
+                            select(PartnerModel.status)
+                            .where(sa_or(*partner_conditions))
+                            .limit(1)
+                        )
+                    ).scalar_one_or_none()
+                    if str(partner_status or "").upper() == "SUSPENDED":
+                        partner_suspended = True
+
+                if not partner_suspended:
+                    try:
+                        scope = ScopeType(lic_model.scope_type)
+                    except ValueError:
+                        scope = ScopeType.ALL_COURSES
+
+                    domain_lic = EnterpriseLicense(
+                        key=lic_model.key,
+                        partner_name=lic_model.partner_name,
+                        total_seats=lic_model.total_seats,
+                        used_seats=lic_model.used_seats,
+                        is_active=lic_model.is_active,
+                        scope_type=scope,
+                        allowed_course_ids=set(lic_model.allowed_course_ids or []),
+                    )
+                    if domain_lic.is_course_allowed(course_id):
+                        return True, ""
 
         # 3. Personal Paid Mode (BR_ACCESS_004 - Coursera Plus Subscription & Single Course Purchase)
         payment_repo_factory = __import__(
@@ -114,10 +141,7 @@ class AccessPolicyService:
         cert_repo: ICertificateRepository = cert_repo_factory(session)
         fa_apps = await cert_repo.list_financial_aids_by_user(user_id, course_id)
         for fa in fa_apps:
-            if fa.status in (
-                FinancialAidStatus.APPROVED,
-                FinancialAidStatus.AUTO_APPROVED,
-            ):
+            if fa.is_currently_valid():
                 return True, ""
             if fa.auto_approve_if_overdue():
                 await cert_repo.save_financial_aid(fa)

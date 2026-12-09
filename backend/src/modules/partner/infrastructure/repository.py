@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.partner.domain import IPartnerRepository, Partner
@@ -27,6 +27,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
             created_at=model.created_at,
             updated_at=model.updated_at,
             historical_public_keys=list(model.historical_public_keys or []),
+            status=model.status or "ACTIVE",
         )
 
     async def create(self, partner: Partner) -> Partner:
@@ -47,6 +48,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
             created_at=partner.created_at,
             updated_at=partner.updated_at,
             historical_public_keys=partner.historical_public_keys,
+            status=partner.status,
         )
         self.session.add(model)
         await self.session.flush()
@@ -73,6 +75,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
         model.encrypted_private_key_pem = partner.encrypted_private_key_pem
         model.updated_at = partner.updated_at
         model.historical_public_keys = partner.historical_public_keys
+        model.status = partner.status
         await self.session.flush()
         return partner
 
@@ -100,6 +103,19 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
         model = result.scalar_one_or_none()
         if not model:
             return False
+
+        from src.modules.identity.infrastructure.models import EnterpriseLicenseModel
+
+        await self.session.execute(
+            update(EnterpriseLicenseModel)
+            .where(
+                or_(
+                    EnterpriseLicenseModel.organization_id == model.id,
+                    EnterpriseLicenseModel.partner_name == model.name,
+                )
+            )
+            .values(is_active=False)
+        )
         await self.session.delete(model)
         await self.session.flush()
         return True

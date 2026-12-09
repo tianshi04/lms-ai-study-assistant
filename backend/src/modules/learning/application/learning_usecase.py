@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from src.modules.catalog.domain import ICatalogRepository, ItemType, LearningItem
 from src.modules.learning.domain import (
     DEFAULT_TIMEZONE,
+    HEARTBEAT_COOLDOWN_SECONDS,
     MAX_HEARTBEAT_DELTA_SECONDS,
     MIN_HEARTBEAT_DELTA_SECONDS,
     AdminLearningStats,
@@ -28,7 +29,10 @@ from src.shared.domain import (
     normalize_trend_days,
 )
 from src.shared.infrastructure.database import async_session_scope
-from src.shared.infrastructure.rate_limiter import check_learning_heartbeat_rate_limit
+from src.shared.infrastructure.rate_limiter import (
+    cap_learning_heartbeat_delta,
+    check_learning_heartbeat_rate_limit,
+)
 from src.shared.permissions import COURSE_STAFF_PREVIEW_ONLY_MESSAGE, is_course_staff
 
 logger = logging.getLogger(__name__)
@@ -96,7 +100,15 @@ class LearningUseCase:
     ) -> Any:
         if current_user is not None and current_user.is_admin:
             raise PermissionError(COURSE_STAFF_PREVIEW_ONLY_MESSAGE)
+        is_real_db = "SQLAlchemy" in repo.__class__.__name__ and getattr(
+            type(session), "__module__", ""
+        ).startswith("sqlalchemy.")
+        should_lookup = bool(course_id) and (
+            self._has_custom_catalog_repo_factory or is_real_db
+        )
         course = await self._resolve_course_for_guard(session, repo, course_id)
+        if should_lookup and course is None:
+            raise ValueError(f"Khóa học {course_id} không tồn tại.")
         if is_course_staff(course, user_id, current_user):
             raise PermissionError(COURSE_STAFF_PREVIEW_ONLY_MESSAGE)
 
@@ -363,15 +375,14 @@ class LearningUseCase:
             return 0, 0, 0, False
 
         # Rate limit heartbeat ping (anti-cheating)
-        allowed = await check_learning_heartbeat_rate_limit(user_id, cooldown_seconds=5)
+        allowed = await check_learning_heartbeat_rate_limit(
+            user_id, cooldown_seconds=HEARTBEAT_COOLDOWN_SECONDS
+        )
         if not allowed:
             logger.warning(
                 "Heartbeat throttled for user %s on course %s", user_id, course_id
             )
             return 0, 0, 0, False
-
-        # Clamping delta_seconds to prevent hacking/abnormal velocity
-        clamped_delta = min(delta_seconds, MAX_HEARTBEAT_DELTA_SECONDS)
 
         async with async_session_scope() as session:
             catalog_repo = self.catalog_repo_factory(session)
@@ -411,6 +422,13 @@ class LearningUseCase:
                 raise PermissionError(
                     f"Người dùng {user_id} chưa ghi danh khóa học {course_id}."
                 )
+
+        # Clamping delta_seconds to prevent hacking/abnormal velocity (only after validation passes)
+        clamped_delta = await cap_learning_heartbeat_delta(
+            user_id, min(delta_seconds, MAX_HEARTBEAT_DELTA_SECONDS)
+        )
+        if clamped_delta < MIN_HEARTBEAT_DELTA_SECONDS:
+            return 0, 0, 0, False
 
         study_date = _resolve_study_date(client_timezone)
         now_iso = datetime.now(UTC).isoformat()

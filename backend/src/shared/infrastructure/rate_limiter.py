@@ -1,10 +1,16 @@
 """Rate limiter using Redis sliding window counter for brute-force protection."""
 
 import logging
+import time
 
 from src.modules.identity.domain import (
     LOGIN_LOCKOUT_SECONDS,
     LOGIN_MAX_ATTEMPTS,
+)
+from src.modules.learning.domain import (
+    HEARTBEAT_CLOCK_SKEW_SECONDS,
+    MAX_HEARTBEAT_DELTA_SECONDS,
+    MIN_HEARTBEAT_DELTA_SECONDS,
 )
 from src.shared.infrastructure.redis import get_redis_client
 
@@ -89,3 +95,33 @@ async def check_learning_heartbeat_rate_limit(
             exc,
         )
     return True
+
+
+async def cap_learning_heartbeat_delta(user_id: str, requested_delta: int) -> int:
+    """Cap heartbeat delta_seconds to real elapsed time since the previous heartbeat.
+
+    Prevents claiming 120s of study time every 5s (24x real-time velocity cheat).
+    Fails open to ``min(requested_delta, MAX_HEARTBEAT_DELTA_SECONDS)`` on Redis errors.
+    """
+    clamped = min(requested_delta, MAX_HEARTBEAT_DELTA_SECONDS)
+    if clamped < MIN_HEARTBEAT_DELTA_SECONDS:
+        return 0
+    try:
+        redis = await get_redis_client()
+        key = f"rate_limit:study_hb_ts:{user_id}"
+        now_ts = time.time()
+        prev_raw = await redis.get(key)
+        await redis.set(key, str(now_ts), ex=MAX_HEARTBEAT_DELTA_SECONDS * 2)
+        if prev_raw is not None:
+            elapsed = max(0.0, now_ts - float(prev_raw))
+            max_realistic = max(
+                MIN_HEARTBEAT_DELTA_SECONDS,
+                int(elapsed) + HEARTBEAT_CLOCK_SKEW_SECONDS,
+            )
+            clamped = min(clamped, max_realistic)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "[RATE_LIMIT] Redis error in cap_learning_heartbeat_delta, failing open: %s",
+            exc,
+        )
+    return clamped

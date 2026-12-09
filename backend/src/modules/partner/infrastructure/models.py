@@ -37,3 +37,6 @@ class PartnerModel(Base):
     historical_public_keys: Mapped[list[str]] = mapped_column(
         ARRAY(Text()), nullable=False, default=list, server_default="{}"
     )
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="ACTIVE", server_default="ACTIVE"
+    )

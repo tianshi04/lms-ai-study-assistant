@@ -24,6 +24,12 @@ class FinancialAidModel(Base):
     review_deadline_days_left: Mapped[int] = mapped_column(
         Integer, nullable=False, default=DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS
     )
+    created_at: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
+    approved_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    rejected_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class CertificateModel(Base):

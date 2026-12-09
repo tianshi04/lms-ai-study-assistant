@@ -76,7 +76,7 @@ class EnterpriseLicenseUseCase:
             if not user:
                 return False, "Không tìm thấy người dùng"
 
-            clean_key = enterprise_seat_key.strip()
+            clean_key = enterprise_seat_key.strip().upper()
 
             if user.enterprise_seat_key == clean_key:
                 logger.warning(
@@ -104,6 +104,17 @@ class EnterpriseLicenseUseCase:
                 return (
                     False,
                     f"Mã Enterprise Key '{clean_key}' không tồn tại hoặc đã bị vô hiệu hóa.",
+                )
+
+            if (await license_repo.is_partner_suspended(license_entity)) is True:
+                logger.warning(
+                    "Enterprise seat assignment failed for user %s: Partner for key %s is suspended",
+                    user_id,
+                    clean_key,
+                )
+                return (
+                    False,
+                    "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
                 )
 
             if not license_entity.can_assign_seat():
@@ -192,7 +203,7 @@ class EnterpriseLicenseUseCase:
     ) -> EnterpriseSeatSummary:
         self._verify_admin(current_user)
         async with database.async_session_scope() as session:
-            clean_key = seat_key.strip() or f"KEY-{uuid7().hex[-8:].upper()}"
+            clean_key = seat_key.strip().upper() or f"KEY-{uuid7().hex[-8:].upper()}"
             clean_scope = (
                 ScopeType(scope_type)
                 if scope_type in ScopeType._value2member_map_
@@ -361,19 +372,12 @@ class EnterpriseLicenseUseCase:
                     required_permission=OrgPermission.MANAGE_MEMBERS,
                 )
 
+            _ = course_id
             max_progress = 0.0
             if self.learning_repo_factory is not None:
                 learning_repo = self.learning_repo_factory(session)
-                if course_id:
-                    progress = await learning_repo.get_progress(user_id, course_id)
-                    max_progress = (
-                        float(progress.overall_progress_percent) if progress else 0.0
-                    )
-                else:
-                    summaries = await learning_repo.get_user_progress_summaries(
-                        [user_id]
-                    )
-                    max_progress = summaries.get(user_id, (0, 0.0))[1]
+                summaries = await learning_repo.get_user_progress_summaries([user_id])
+                max_progress = float(summaries.get(user_id, (0, 0.0))[1])
 
             eligibility = EnterpriseLicense.evaluate_revocation_eligibility(
                 seat_assigned_at=user.seat_assigned_at,

@@ -74,11 +74,18 @@ def mock_session_scope():
 
 @pytest.fixture
 def mock_rate_limiter():
-    with patch(
-        "src.modules.learning.application.learning_usecase.check_learning_heartbeat_rate_limit",
-        new_callable=AsyncMock,
-        return_value=True,
-    ) as mock_limit:
+    with (
+        patch(
+            "src.modules.learning.application.learning_usecase.check_learning_heartbeat_rate_limit",
+            new_callable=AsyncMock,
+            return_value=True,
+        ) as mock_limit,
+        patch(
+            "src.modules.learning.application.learning_usecase.cap_learning_heartbeat_delta",
+            new_callable=AsyncMock,
+            side_effect=lambda _uid, d: d,
+        ),
+    ):
         yield mock_limit
 
 

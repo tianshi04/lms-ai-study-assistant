@@ -110,6 +110,13 @@ class LearningHandler(LearningService):
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            code = (
+                Code.NOT_FOUND
+                if "không tồn tại" in str(e).lower()
+                else Code.INVALID_ARGUMENT
+            )
+            raise ConnectError(code, str(e)) from e
         return pb.GetProgressResponse(
             progress=_to_pb_progress(progress),
             video_positions=[_to_pb_video_position(vp) for vp in video_positions],
@@ -153,6 +160,13 @@ class LearningHandler(LearningService):
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            code = (
+                Code.NOT_FOUND
+                if "không tồn tại" in str(e).lower()
+                else Code.INVALID_ARGUMENT
+            )
+            raise ConnectError(code, str(e)) from e
         return pb.SavePersonalNoteResponse(note=_to_pb_note(note))
 
     async def list_personal_notes(

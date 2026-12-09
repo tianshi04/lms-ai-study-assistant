@@ -1,9 +1,12 @@
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
 from src.modules.certificate.domain.constants import (
     DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
+    FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS,
+    FINANCIAL_AID_VALIDITY_DAYS,
 )
 
 
@@ -18,6 +21,27 @@ def count_words(text: str) -> int:
     return len(text.strip().split())
 
 
+def count_unique_meaningful_words(text: str) -> int:
+    """Count distinct normalized tokens of length >= 2 to prevent repetition spam."""
+    punct = ".,!?;:\"'()[]{}<>-_/\\|@#$%^&*+=~`"
+    tokens = {
+        cleaned.lower()
+        for raw in text.strip().split()
+        if len(cleaned := raw.strip(punct)) >= 2
+    }
+    return len(tokens)
+
+
+def _parse_iso_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+
 @dataclass
 class FinancialAidApplication:
     id: str
@@ -26,38 +50,100 @@ class FinancialAidApplication:
     essay_150_words: str
     status: FinancialAidStatus
     review_deadline_days_left: int = DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS
+    created_at: str = ""
+    approved_at: str | None = None
+    expires_at: str | None = None
+    rejected_at: str | None = None
 
     def __post_init__(self) -> None:
         self.status = FinancialAidStatus(self.status)
 
-    @property
-    def prevents_resubmission(self) -> bool:
-        return self.status in {
-            FinancialAidStatus.PENDING,
+    def is_currently_valid(self, now: datetime | None = None) -> bool:
+        """Return True if this application grants active paid access right now."""
+        if self.status not in {
             FinancialAidStatus.APPROVED,
             FinancialAidStatus.AUTO_APPROVED,
-        }
+        }:
+            return False
+        expires_dt = _parse_iso_datetime(self.expires_at)
+        if expires_dt is None:
+            return True
+        current_now = now or datetime.now(UTC)
+        return current_now <= expires_dt
 
-    def resubmit(self, essay_150_words: str) -> None:
-        """Restarts a rejected application with the learner's revised essay."""
+    @property
+    def prevents_resubmission(self) -> bool:
+        if self.status == FinancialAidStatus.PENDING:
+            return True
+        if self.status in {
+            FinancialAidStatus.APPROVED,
+            FinancialAidStatus.AUTO_APPROVED,
+        }:
+            return self.is_currently_valid()
+        return False
+
+    def resubmit(self, essay_150_words: str, now: datetime | None = None) -> None:
+        """Restarts a rejected or expired application with the learner's revised essay."""
+        current_now = now or datetime.now(UTC)
+        if self.status == FinancialAidStatus.REJECTED:
+            rejected_dt = _parse_iso_datetime(self.rejected_at)
+            if rejected_dt is not None:
+                elapsed_days = (current_now - rejected_dt).total_seconds() / 86400.0
+                if elapsed_days < FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS:
+                    remaining_days = max(
+                        1,
+                        int(FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS - elapsed_days) + 1,
+                    )
+                    raise ValueError(
+                        f"Bạn cần chờ thêm {remaining_days} ngày sau khi bị từ chối mới có thể nộp lại đơn Hỗ trợ Tài chính."
+                    )
+
         self.essay_150_words = essay_150_words
         self.status = FinancialAidStatus.PENDING
         self.review_deadline_days_left = DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS
+        self.created_at = current_now.isoformat()
+        self.approved_at = None
+        self.expires_at = None
+        self.rejected_at = None
 
-    def auto_approve_if_overdue(self) -> bool:
-        if (
-            self.status == FinancialAidStatus.PENDING
-            and self.review_deadline_days_left <= 0
-        ):
+    def auto_approve_if_overdue(self, now: datetime | None = None) -> bool:
+        if self.status != FinancialAidStatus.PENDING:
+            return False
+
+        current_now = now or datetime.now(UTC)
+        created_dt = _parse_iso_datetime(self.created_at)
+        if created_dt is not None:
+            elapsed_days = (current_now - created_dt).total_seconds() / 86400.0
+            self.review_deadline_days_left = max(
+                0,
+                DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS - int(elapsed_days),
+            )
+            is_overdue = elapsed_days >= DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS
+        else:
+            is_overdue = self.review_deadline_days_left <= 0
+
+        if is_overdue:
             self.status = FinancialAidStatus.AUTO_APPROVED
             self.review_deadline_days_left = 0
+            self.approved_at = current_now.isoformat()
+            self.expires_at = (
+                current_now + timedelta(days=FINANCIAL_AID_VALIDITY_DAYS)
+            ).isoformat()
             return True
         return False
 
-    def review(self, is_approved: bool) -> None:
-        self.status = (
-            FinancialAidStatus.APPROVED if is_approved else FinancialAidStatus.REJECTED
-        )
+    def review(self, is_approved: bool, now: datetime | None = None) -> None:
+        current_now = now or datetime.now(UTC)
+        if is_approved:
+            self.status = FinancialAidStatus.APPROVED
+            self.approved_at = current_now.isoformat()
+            self.expires_at = (
+                current_now + timedelta(days=FINANCIAL_AID_VALIDITY_DAYS)
+            ).isoformat()
+            self.rejected_at = None
+        else:
+            self.status = FinancialAidStatus.REJECTED
+            self.rejected_at = current_now.isoformat()
         self.review_deadline_days_left = 0
 
 

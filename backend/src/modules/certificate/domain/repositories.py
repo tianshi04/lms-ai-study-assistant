@@ -102,6 +102,26 @@ class ICertificateRepository(ABC):
         _ = course_id
         return ""
 
+    async def get_course_partner_public_keys(self, course_id: str) -> list[str]:
+        _ = course_id
+        return []
+
+    async def get_specialization_partner_public_keys(
+        self, specialization_id: str
+    ) -> list[str]:
+        _ = specialization_id
+        return []
+
+    async def list_specialization_ids_containing_course(
+        self, course_id: str
+    ) -> list[str]:
+        _ = course_id
+        return []
+
+    async def get_course_status(self, course_id_or_slug: str) -> str | None:
+        _ = course_id_or_slug
+        return "PUBLISHED"
+
     @abstractmethod
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:
         pass

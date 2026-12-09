@@ -580,14 +580,10 @@ async def test_revoke_enterprise_seat_progress_guard(
     )
     mock_repo_instance.get_by_id.return_value = user
 
-    from src.modules.learning.domain import LearningProgress
-
-    progress = LearningProgress(
-        user_id="u1", course_id="c1", overall_progress_percent=25.0
-    )
-
     mock_learning_repo = AsyncMock()
-    mock_learning_repo.get_progress = AsyncMock(return_value=progress)
+    mock_learning_repo.get_user_progress_summaries = AsyncMock(
+        return_value={"u1": (1, 25.0)}
+    )
 
     usecase = IdentityUseCase(learning_repo_factory=lambda s: mock_learning_repo)
     ok, msg = await usecase.revoke_enterprise_seat("u1", course_id="c1")

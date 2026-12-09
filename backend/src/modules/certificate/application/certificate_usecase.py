@@ -14,6 +14,8 @@ from src.modules.certificate.domain import (
     CERTIFICATE_PDF_FILENAME_TEMPLATE,
     CERTIFICATE_PDF_ID_REGEX,
     DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
+    FINANCIAL_AID_MAX_CONCURRENT_PENDING,
+    FINANCIAL_AID_MIN_UNIQUE_WORDS,
     MIN_FINANCIAL_AID_ESSAY_WORDS,
     AdminCertificatesPage,
     AdminCertificateStats,
@@ -31,12 +33,14 @@ from src.modules.certificate.domain import (
     InvalidCertificateIdError,
     OrganizationCertificateStats,
     VerifiedCertificate,
+    count_unique_meaningful_words,
     count_words,
 )
 from src.modules.certificate.infrastructure.repository import CertificateRepository
 from src.modules.identity.domain import IOrganizationRepository
 from src.shared.auth import CurrentUser
 from src.shared.config import settings
+from src.shared.crypto import verify_open_badges_signature
 from src.shared.domain import (
     ADMIN_PAGE_SIZE_DEFAULT,
     ADMIN_REQUIRED_MESSAGE,
@@ -110,34 +114,96 @@ class CertificateUseCase:
                 f"Bài luận hỗ trợ tài chính chưa đủ độ dài tối thiểu (Hiện tại {words}/{MIN_FINANCIAL_AID_ESSAY_WORDS} từ). Vui lòng chia sẻ chi tiết hơn về hoàn cảnh và mục tiêu học tập.",
             )
 
+        unique_words = count_unique_meaningful_words(essay_150_words)
+        if unique_words < FINANCIAL_AID_MIN_UNIQUE_WORDS:
+            logger.warning(
+                "User %s attempted to apply financial aid for course %s with low-diversity essay (%s unique words)",
+                user_id,
+                course_id,
+                unique_words,
+            )
+            return (
+                None,
+                f"Bài luận hỗ trợ tài chính có quá nhiều từ lặp lại (Hiện tại {unique_words}/{FINANCIAL_AID_MIN_UNIQUE_WORDS} từ phân biệt). Vui lòng trình bày nội dung chân thực và chi tiết hơn.",
+            )
+
         async with async_session_scope() as session:
             repo = self._get_repo(session)
 
+            # Resolve slug -> canonical course_id so cooldown/uniqueness & access_policy use one canonical key
+            canonical_course_id = course_id
+            if hasattr(repo, "get_course_details_by_id_or_slug"):
+                details_res = repo.get_course_details_by_id_or_slug(course_id)
+                details = (
+                    await details_res
+                    if inspect.isawaitable(details_res)
+                    else details_res
+                )
+                if (
+                    isinstance(details, tuple)
+                    and len(details) >= 1
+                    and isinstance(details[0], str)
+                    and details[0].strip()
+                ):
+                    canonical_course_id = details[0].strip()
+
+            # Verify course exists and is PUBLISHED
+            if hasattr(repo, "get_course_status"):
+                status_res = repo.get_course_status(canonical_course_id)
+                course_status = (
+                    await status_res if inspect.isawaitable(status_res) else status_res
+                )
+                if course_status is None:
+                    return None, f"Khóa học '{course_id}' không tồn tại."
+                if str(course_status).upper() != "PUBLISHED":
+                    return (
+                        None,
+                        "Chỉ có thể nộp đơn Hỗ trợ Tài chính cho khóa học đã xuất bản (PUBLISHED).",
+                    )
+
             # BR_FAID_003: Check if course has financial_aid_enabled
             if hasattr(repo, "is_financial_aid_enabled"):
-                res = repo.is_financial_aid_enabled(course_id)
+                res = repo.is_financial_aid_enabled(canonical_course_id)
                 is_enabled = await res if inspect.isawaitable(res) else bool(res)
                 if not is_enabled:
                     logger.warning(
                         "User %s attempted to apply financial aid for course %s where aid is disabled",
                         user_id,
-                        course_id,
+                        canonical_course_id,
                     )
                     return (
                         None,
                         "Khóa học này đã bị tắt tính năng Hỗ trợ Tài chính (BR_FAID_003). Vui lòng đăng ký trực tiếp hoặc nâng cấp Paid Mode.",
                     )
 
-            existing = await repo.get_financial_aid(user_id, course_id)
+            existing = await repo.get_financial_aid(user_id, canonical_course_id)
+            if existing and existing.prevents_resubmission:
+                return existing, ""
+
+            # Enforce max concurrent PENDING financial aid applications per user
+            user_apps = await repo.list_financial_aids_by_user(user_id)
+            pending_count = sum(
+                1
+                for a in user_apps
+                if a.status == FinancialAidStatus.PENDING
+                and a.course_id != canonical_course_id
+            )
+            if pending_count >= FINANCIAL_AID_MAX_CONCURRENT_PENDING:
+                return (
+                    None,
+                    f"Bạn chỉ được có tối đa {FINANCIAL_AID_MAX_CONCURRENT_PENDING} đơn Hỗ trợ Tài chính đang chờ duyệt cùng lúc.",
+                )
+
             if existing:
-                if existing.prevents_resubmission:
-                    return existing, ""
-                existing.resubmit(essay_150_words)
+                try:
+                    existing.resubmit(essay_150_words)
+                except ValueError as exc:
+                    return None, str(exc)
                 saved = await repo.save_financial_aid(existing)
                 logger.info(
                     "User %s resubmitted financial aid for course %s",
                     user_id,
-                    course_id,
+                    canonical_course_id,
                 )
                 return saved, ""
 
@@ -145,15 +211,18 @@ class CertificateUseCase:
             application = FinancialAidApplication(
                 id=app_id,
                 user_id=user_id,
-                course_id=course_id,
+                course_id=canonical_course_id,
                 essay_150_words=essay_150_words,
                 status=FinancialAidStatus.PENDING,
                 review_deadline_days_left=DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
+                created_at=datetime.now(UTC).isoformat(),
             )
 
             saved = await repo.save_financial_aid(application)
             logger.info(
-                "User %s applied financial aid for course %s", user_id, course_id
+                "User %s applied financial aid for course %s",
+                user_id,
+                canonical_course_id,
             )
             return saved, ""
 
@@ -169,7 +238,22 @@ class CertificateUseCase:
     ) -> FinancialAidApplication | None:
         async with async_session_scope() as session:
             repo = self._get_repo(session)
-            app = await repo.get_financial_aid(user_id, course_id)
+            canonical_course_id = course_id
+            if course_id and hasattr(repo, "get_course_details_by_id_or_slug"):
+                details_res = repo.get_course_details_by_id_or_slug(course_id)
+                details = (
+                    await details_res
+                    if inspect.isawaitable(details_res)
+                    else details_res
+                )
+                if (
+                    isinstance(details, tuple)
+                    and len(details) >= 1
+                    and isinstance(details[0], str)
+                    and details[0].strip()
+                ):
+                    canonical_course_id = details[0].strip()
+            app = await repo.get_financial_aid(user_id, canonical_course_id)
             return await self._check_auto_approve(app, repo)
 
     async def list_my_financial_aids(
@@ -426,23 +510,26 @@ class CertificateUseCase:
             )
 
             saved_cert = await repo.save_certificate(cert)
-            logger.info(
-                "User %s received verified certificate %s for course %s",
-                user_id,
-                cert_id,
-                real_course_id,
-            )
+            was_newly_issued = saved_cert.certificate_id == cert.certificate_id
+            if was_newly_issued:
+                logger.info(
+                    "User %s received verified certificate %s for course %s",
+                    user_id,
+                    cert_id,
+                    real_course_id,
+                )
 
-        # Trigger domain event AFTER DB commit
-        await EventBus.publish(
-            CertificateIssuedDomainEvent(
-                certificate_id=cert_id,
-                user_id=user_id,
-                course_id=real_course_id,
-                certificate_code=cert_id,
-                course_title=course_title,
+        # Trigger domain event AFTER DB commit (only for the winning insert)
+        if was_newly_issued:
+            await EventBus.publish(
+                CertificateIssuedDomainEvent(
+                    certificate_id=cert_id,
+                    user_id=user_id,
+                    course_id=real_course_id,
+                    certificate_code=cert_id,
+                    course_title=course_title,
+                )
             )
-        )
 
         return saved_cert, ""
 
@@ -466,6 +553,24 @@ class CertificateUseCase:
             cert.is_revoked = True
             cert.revoked_reason = reason or "Vi phạm quy chế liêm chính học thuật"
             await repo.save_certificate(cert)
+
+            # Cascade revocation to any Specialization Certificate that depends on this course
+            if cert.course_id and not cert.specialization_id:
+                spec_ids = await repo.list_specialization_ids_containing_course(
+                    cert.course_id
+                )
+                if spec_ids:
+                    spec_id_set = set(spec_ids)
+                    user_certs = await repo.get_certificates_by_user(cert.user_id)
+                    for spec_cert in user_certs:
+                        if (
+                            spec_cert.specialization_id in spec_id_set
+                            and not spec_cert.is_revoked
+                        ):
+                            spec_cert.is_revoked = True
+                            spec_cert.revoked_reason = f"Thu hồi liên đới do chứng chỉ khóa học thành phần '{cert.certificate_id}' bị thu hồi."
+                            await repo.save_certificate(spec_cert)
+
             return True, f"Đã thu hồi chứng chỉ '{certificate_id}' thành công."
 
     async def verify_certificate_public(
@@ -485,6 +590,27 @@ class CertificateUseCase:
                     cert,
                     "Chứng chỉ này đã bị thu hồi do vi phạm quy chế liêm chính học thuật của nền tảng (Certificate Revoked).",
                 )
+            badge = cert.open_badges_json_ld
+            verification = (
+                badge.get("verification") if isinstance(badge, dict) else None
+            )
+            if (
+                isinstance(verification, dict)
+                and verification.get("type") == "SignedBadge"
+            ):
+                pub_keys: list[str] = []
+                if cert.specialization_id:
+                    pub_keys = await repo.get_specialization_partner_public_keys(
+                        cert.specialization_id
+                    )
+                elif cert.course_id:
+                    pub_keys = await repo.get_course_partner_public_keys(cert.course_id)
+                if not pub_keys or not verify_open_badges_signature(badge, pub_keys):
+                    return (
+                        False,
+                        cert,
+                        "Chữ ký số của chứng chỉ không hợp lệ hoặc dữ liệu đã bị thay đổi.",
+                    )
             return True, cert, "Chứng chỉ hợp lệ và đã được xác minh thành công."
 
     async def issue_specialization_certificate(
@@ -576,22 +702,25 @@ class CertificateUseCase:
                 signature_image_url=signature_image_url,
             )
             saved = await repo.save_certificate(spec_cert)
-            logger.info(
-                "User %s received specialization certificate %s for spec %s",
-                user_id,
-                cert_id,
-                specialization_id,
-            )
+            was_newly_issued = saved.certificate_id == spec_cert.certificate_id
+            if was_newly_issued:
+                logger.info(
+                    "User %s received specialization certificate %s for spec %s",
+                    user_id,
+                    cert_id,
+                    specialization_id,
+                )
 
-        await EventBus.publish(
-            CertificateIssuedDomainEvent(
-                certificate_id=cert_id,
-                user_id=user_id,
-                course_id=specialization_id,
-                certificate_code=cert_id,
-                course_title=spec_title,
+        if was_newly_issued:
+            await EventBus.publish(
+                CertificateIssuedDomainEvent(
+                    certificate_id=cert_id,
+                    user_id=user_id,
+                    course_id=specialization_id,
+                    certificate_code=cert_id,
+                    course_title=spec_title,
+                )
             )
-        )
         return saved, ""
 
     async def list_my_certificates(self, user_id: str) -> list[VerifiedCertificate]:

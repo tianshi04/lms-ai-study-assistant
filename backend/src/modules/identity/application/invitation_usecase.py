@@ -176,11 +176,10 @@ class InvitationUseCase:
                 if not target_name:
                     target_name = course.title if course else f"Khóa học {target_id}"
             elif "ENTERPRISE" in type_str or "SEAT" in type_str or type_str == "3":
+                target_id = target_id.strip().upper() if target_id else ""
                 license_repo = repo_module.EnterpriseLicenseRepository(session)
                 license_entity = (
-                    await license_repo.get_by_key(target_id.strip())
-                    if target_id
-                    else None
+                    await license_repo.get_by_key(target_id) if target_id else None
                 )
                 is_super_admin = current_user.role in [
                     UserRole.ADMIN.value,
@@ -445,7 +444,7 @@ class InvitationUseCase:
                     details=f"Gia nhập đội ngũ giảng dạy với vai trò {(inv.role_id or 'co_instructor').upper()} qua lời mời.",
                 )
             elif "ENTERPRISE" in inv_type_str or "SEAT" in inv_type_str:
-                lic_key = inv.target_id
+                lic_key = inv.target_id.strip().upper()
                 license_repo = repo_module.EnterpriseLicenseRepository(session)
                 license_entity = await license_repo.get_by_key(lic_key)
                 if not license_entity or not license_entity.is_active:
@@ -453,6 +452,12 @@ class InvitationUseCase:
                         self._invitation_to_dict(inv),
                         False,
                         "Mã Suất học Doanh nghiệp không tồn tại hoặc đã bị vô hiệu hóa.",
+                    )
+                if (await license_repo.is_partner_suspended(license_entity)) is True:
+                    return (
+                        self._invitation_to_dict(inv),
+                        False,
+                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
                     )
                 if license_entity.used_seats >= license_entity.total_seats:
                     return (
@@ -463,7 +468,8 @@ class InvitationUseCase:
 
                 user_repo = repo_module.IdentityRepository(session)
                 user = await user_repo.get_by_id(current_user.id)
-                if user and user.enterprise_seat_key != lic_key:
+                if user and (user.enterprise_seat_key or "").strip().upper() != lic_key:
+                    old_seat_key = (user.enterprise_seat_key or "").strip().upper()
                     success = await license_repo.increment_enterprise_seat(lic_key)
                     if not success:
                         return (
@@ -471,6 +477,8 @@ class InvitationUseCase:
                             False,
                             "Mã Suất học Doanh nghiệp đã hết số lượng khả dụng.",
                         )
+                    if old_seat_key and old_seat_key != lic_key:
+                        await license_repo.decrement_enterprise_seat(old_seat_key)
                     user.enterprise_seat_key = lic_key
                     user.seat_assigned_at = now_str
                     await user_repo.save(user)

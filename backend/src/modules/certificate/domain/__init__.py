@@ -11,6 +11,10 @@ from .constants import (
     CERTIFICATE_PDF_QR_SIZE_PT,
     DEFAULT_CERTIFICATE_PASSING_THRESHOLD_PERCENT,
     DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
+    FINANCIAL_AID_MAX_CONCURRENT_PENDING,
+    FINANCIAL_AID_MIN_UNIQUE_WORDS,
+    FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS,
+    FINANCIAL_AID_VALIDITY_DAYS,
     MIN_FINANCIAL_AID_ESSAY_WORDS,
     MIN_GRADE_FOR_CERTIFICATE,
 )
@@ -27,6 +31,7 @@ from .entities import (
     InvalidCertificateIdError,
     OrganizationCertificateStats,
     VerifiedCertificate,
+    count_unique_meaningful_words,
     count_words,
 )
 from .events import CertificateIssuedDomainEvent, FinancialAidReviewedDomainEvent
@@ -49,6 +54,10 @@ __all__ = [
     "CERTIFICATE_PDF_QR_SIZE_PT",
     "DEFAULT_CERTIFICATE_PASSING_THRESHOLD_PERCENT",
     "DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS",
+    "FINANCIAL_AID_MAX_CONCURRENT_PENDING",
+    "FINANCIAL_AID_MIN_UNIQUE_WORDS",
+    "FINANCIAL_AID_REAPPLY_COOLDOWN_DAYS",
+    "FINANCIAL_AID_VALIDITY_DAYS",
     "MIN_FINANCIAL_AID_ESSAY_WORDS",
     "MIN_GRADE_FOR_CERTIFICATE",
     "AdminCertificateStats",
@@ -68,5 +77,6 @@ __all__ = [
     "InvalidCertificateIdError",
     "OrganizationCertificateStats",
     "VerifiedCertificate",
+    "count_unique_meaningful_words",
     "count_words",
 ]

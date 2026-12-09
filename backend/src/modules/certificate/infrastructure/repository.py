@@ -1,6 +1,7 @@
 from typing import Any
 
 from sqlalchemy import case, func, or_, select, true
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.assessment.domain import (
@@ -34,6 +35,22 @@ class CertificateRepository(ICertificateRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    def _to_financial_aid_entity(
+        self, model: FinancialAidModel
+    ) -> FinancialAidApplication:
+        return FinancialAidApplication(
+            id=model.id,
+            user_id=model.user_id,
+            course_id=model.course_id,
+            essay_150_words=model.essay_150_words,
+            status=FinancialAidStatus(model.status),
+            review_deadline_days_left=model.review_deadline_days_left,
+            created_at=model.created_at or "",
+            approved_at=model.approved_at,
+            expires_at=model.expires_at,
+            rejected_at=model.rejected_at,
+        )
+
     async def get_financial_aid(
         self, user_id: str, course_id: str
     ) -> FinancialAidApplication | None:
@@ -46,14 +63,7 @@ class CertificateRepository(ICertificateRepository):
         model = result.scalars().first()
         if not model:
             return None
-        return FinancialAidApplication(
-            id=model.id,
-            user_id=model.user_id,
-            course_id=model.course_id,
-            essay_150_words=model.essay_150_words,
-            status=FinancialAidStatus(model.status),
-            review_deadline_days_left=model.review_deadline_days_left,
-        )
+        return self._to_financial_aid_entity(model)
 
     async def list_financial_aids_by_user(
         self, user_id: str, course_id: str = ""
@@ -63,17 +73,7 @@ class CertificateRepository(ICertificateRepository):
             stmt = stmt.where(FinancialAidModel.course_id == course_id)
         result = await self._session.execute(stmt)
         models = result.scalars().all()
-        return [
-            FinancialAidApplication(
-                id=m.id,
-                user_id=m.user_id,
-                course_id=m.course_id,
-                essay_150_words=m.essay_150_words,
-                status=FinancialAidStatus(m.status),
-                review_deadline_days_left=m.review_deadline_days_left,
-            )
-            for m in models
-        ]
+        return [self._to_financial_aid_entity(m) for m in models]
 
     async def list_financial_aids(
         self, course_id: str | None = None, status: str | None = None
@@ -87,17 +87,7 @@ class CertificateRepository(ICertificateRepository):
 
         result = await self._session.execute(stmt)
         models = result.scalars().all()
-        return [
-            FinancialAidApplication(
-                id=m.id,
-                user_id=m.user_id,
-                course_id=m.course_id,
-                essay_150_words=m.essay_150_words,
-                status=FinancialAidStatus(m.status),
-                review_deadline_days_left=m.review_deadline_days_left,
-            )
-            for m in models
-        ]
+        return [self._to_financial_aid_entity(m) for m in models]
 
     async def get_financial_aid_by_id(
         self, application_id: str
@@ -107,14 +97,7 @@ class CertificateRepository(ICertificateRepository):
         model = result.scalar_one_or_none()
         if not model:
             return None
-        return FinancialAidApplication(
-            id=model.id,
-            user_id=model.user_id,
-            course_id=model.course_id,
-            essay_150_words=model.essay_150_words,
-            status=FinancialAidStatus(model.status),
-            review_deadline_days_left=model.review_deadline_days_left,
-        )
+        return self._to_financial_aid_entity(model)
 
     async def save_financial_aid(
         self, app: FinancialAidApplication
@@ -131,12 +114,20 @@ class CertificateRepository(ICertificateRepository):
                 essay_150_words=app.essay_150_words,
                 status=app.status,
                 review_deadline_days_left=app.review_deadline_days_left,
+                created_at=app.created_at,
+                approved_at=app.approved_at,
+                expires_at=app.expires_at,
+                rejected_at=app.rejected_at,
             )
             self._session.add(model)
         else:
             model.essay_150_words = app.essay_150_words
             model.status = app.status
             model.review_deadline_days_left = app.review_deadline_days_left
+            model.created_at = app.created_at
+            model.approved_at = app.approved_at
+            model.expires_at = app.expires_at
+            model.rejected_at = app.rejected_at
 
         await self._session.flush()
         return app
@@ -170,34 +161,46 @@ class CertificateRepository(ICertificateRepository):
         model = result.scalar_one_or_none()
 
         if not model:
-            model = CertificateModel(
-                certificate_id=cert.certificate_id,
-                user_id=cert.user_id,
-                course_id=cert.course_id or "",
-                learner_name=cert.learner_name,
-                course_title=cert.course_title,
-                partner_name=cert.partner_name,
-                partner_logo_url=cert.partner_logo_url,
-                issue_date=cert.issue_date,
-                verification_url=cert.verification_url,
-                qr_code_url=cert.qr_code_url,
-                open_badges_json_ld=cert.open_badges_json_ld,
-                is_revoked=cert.is_revoked,
-                revoked_reason=cert.revoked_reason,
-                specialization_id=cert.specialization_id,
-                signer_name=cert.signer_name,
-                signer_title=cert.signer_title,
-                signature_image_url=cert.signature_image_url,
-            )
-            self._session.add(model)
+            try:
+                async with self._session.begin_nested():
+                    model = CertificateModel(
+                        certificate_id=cert.certificate_id,
+                        user_id=cert.user_id,
+                        course_id=cert.course_id or "",
+                        learner_name=cert.learner_name,
+                        course_title=cert.course_title,
+                        partner_name=cert.partner_name,
+                        partner_logo_url=cert.partner_logo_url,
+                        issue_date=cert.issue_date,
+                        verification_url=cert.verification_url,
+                        qr_code_url=cert.qr_code_url,
+                        open_badges_json_ld=cert.open_badges_json_ld,
+                        is_revoked=cert.is_revoked,
+                        revoked_reason=cert.revoked_reason,
+                        specialization_id=cert.specialization_id,
+                        signer_name=cert.signer_name,
+                        signer_title=cert.signer_title,
+                        signature_image_url=cert.signature_image_url,
+                    )
+                    self._session.add(model)
+                    await self._session.flush()
+            except IntegrityError:
+                existing = (
+                    await self.get_certificate(cert.user_id, cert.course_id)
+                    if cert.course_id
+                    else await self.get_certificate_by_id(cert.certificate_id)
+                )
+                if existing is not None:
+                    return existing
+                raise
         else:
             model.is_revoked = cert.is_revoked
             model.revoked_reason = cert.revoked_reason
             model.signer_name = cert.signer_name
             model.signer_title = cert.signer_title
             model.signature_image_url = cert.signature_image_url
+            await self._session.flush()
 
-        await self._session.flush()
         return cert
 
     def _to_certificate_entity(self, model: CertificateModel) -> VerifiedCertificate:
@@ -528,6 +531,87 @@ class CertificateRepository(ICertificateRepository):
         res = await self._session.execute(stmt)
         return str(res.scalar_one_or_none() or "")
 
+    async def get_course_partner_public_keys(self, course_id: str) -> list[str]:
+        from src.modules.catalog.infrastructure.models import CourseModel
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        stmt = (
+            select(PartnerModel.public_key_pem, PartnerModel.historical_public_keys)
+            .join(CourseModel, CourseModel.issuer_partner_id == PartnerModel.id)
+            .where(or_(CourseModel.id == course_id, CourseModel.slug == course_id))
+        )
+        row = (await self._session.execute(stmt)).first()
+        if not row:
+            return []
+        keys: list[str] = []
+        if row.public_key_pem:
+            keys.append(str(row.public_key_pem))
+        for k in row.historical_public_keys or []:
+            if k and str(k) not in keys:
+                keys.append(str(k))
+        return keys
+
+    async def get_specialization_partner_public_keys(
+        self, specialization_id: str
+    ) -> list[str]:
+        from src.modules.catalog.infrastructure.models import (
+            CourseModel,
+            SpecializationModel,
+        )
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        spec_row = await self._session.get(SpecializationModel, specialization_id)
+        if not spec_row:
+            return []
+
+        keys: list[str] = []
+
+        def _collect(pub_pem: str | None, hist: list[str] | None) -> None:
+            if pub_pem and str(pub_pem) not in keys:
+                keys.append(str(pub_pem))
+            for k in hist or []:
+                if k and str(k) not in keys:
+                    keys.append(str(k))
+
+        # 1. Prefer partner IDs linked via component courses' issuer_partner_id (rename-safe)
+        course_ids = list(spec_row.course_ids or [])
+        if course_ids:
+            course_partner_stmt = (
+                select(PartnerModel.public_key_pem, PartnerModel.historical_public_keys)
+                .join(CourseModel, CourseModel.issuer_partner_id == PartnerModel.id)
+                .where(CourseModel.id.in_(course_ids))
+            )
+            for row in (await self._session.execute(course_partner_stmt)).all():
+                _collect(row.public_key_pem, row.historical_public_keys)
+
+        # 2. Fallback / supplement via specialization partner_name
+        if spec_row.partner_name:
+            name_stmt = select(
+                PartnerModel.public_key_pem, PartnerModel.historical_public_keys
+            ).where(PartnerModel.name == spec_row.partner_name)
+            row = (await self._session.execute(name_stmt)).first()
+            if row:
+                _collect(row.public_key_pem, row.historical_public_keys)
+
+        return keys
+
+    async def list_specialization_ids_containing_course(
+        self, course_id: str
+    ) -> list[str]:
+        from src.modules.catalog.infrastructure.models import SpecializationModel
+
+        stmt = select(SpecializationModel.id, SpecializationModel.course_ids)
+        rows = (await self._session.execute(stmt)).all()
+        return [str(row.id) for row in rows if course_id in (row.course_ids or [])]
+
+    async def get_course_status(self, course_id_or_slug: str) -> str | None:
+        catalog_repo = SQLAlchemyCatalogRepository(self._session)
+        course = await catalog_repo.get_course_detail(course_id_or_slug)
+        if not course:
+            return None
+        status = getattr(course, "status", None)
+        return (status.value if hasattr(status, "value") else str(status or "")).upper()
+
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:
         catalog_repo_factory = __import__(
             "src.modules.catalog.infrastructure.repository",
@@ -536,7 +620,7 @@ class CertificateRepository(ICertificateRepository):
         catalog_repo = catalog_repo_factory(self._session)
         course = await catalog_repo.get_course_detail(course_id_or_slug)
         if not course:
-            return True
+            return False
         return course.financial_aid_enabled
 
     async def get_admin_certificate_stats(self) -> AdminCertificateStats:

@@ -234,6 +234,25 @@ class EnterpriseLicenseRepository(IEnterpriseLicenseRepository):
             return None
         return self._to_entity(model)
 
+    async def is_partner_suspended(self, license_entity: EnterpriseLicense) -> bool:
+        from sqlalchemy import or_ as sa_or
+
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        conditions = []
+        if license_entity.organization_id:
+            conditions.append(PartnerModel.id == license_entity.organization_id)
+        if license_entity.partner_name:
+            conditions.append(PartnerModel.name == license_entity.partner_name)
+        if not conditions:
+            return False
+        status = (
+            await self._session.execute(
+                select(PartnerModel.status).where(sa_or(*conditions)).limit(1)
+            )
+        ).scalar_one_or_none()
+        return str(status or "").upper() == "SUSPENDED"
+
     async def list_licenses(
         self, partner_name: str = "", organization_id: str = ""
     ) -> list[EnterpriseLicense]:
