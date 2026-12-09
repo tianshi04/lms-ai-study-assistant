@@ -139,7 +139,7 @@ export function Footer() {
                 <Award className="w-4 h-4" aria-hidden="true" />
                 <span>Chuẩn OpenBadges 2.0</span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Tất cả chứng chỉ hoàn thành khóa học được xác thực mật mã bởi đối tác và chứng nhận
                 trên toàn cầu.
               </p>
@@ -150,7 +150,7 @@ export function Footer() {
         {/* Bottom copyright line */}
         <div className="pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center text-xs text-muted-foreground gap-3">
           <p>© {currentYear ?? ""} LMS AI Study Assistant. Tất cả các quyền được bảo lưu.</p>
-          <div className="flex items-center space-x-4 text-[11px]">
+          <div className="flex items-center space-x-4 text-xs">
             <Link href="/privacy" prefetch={false} className="hover:text-primary transition-colors">
               Chính sách Bảo mật
             </Link>

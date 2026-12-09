@@ -47,7 +47,7 @@ export function Divider({
     return (
       <div className="flex flex-col w-full gap-1 mb-2">
         <BaseSeparator ref={ref} orientation="horizontal" className={lineClasses} {...props} />
-        <div className="text-body-small font-medium text-muted-foreground mr-2 px-[16px]">
+        <div className="text-caption font-medium text-muted-foreground mr-2 px-[16px]">
           {labelContent}
         </div>
       </div>
@@ -57,7 +57,7 @@ export function Divider({
   return (
     <div className="flex items-center gap-1 mr-2 self-stretch">
       <BaseSeparator ref={ref} orientation="vertical" className={lineClasses} {...props} />
-      <div className="text-body-small font-medium text-muted-foreground mb-2 py-[16px]">
+      <div className="text-caption font-medium text-muted-foreground mb-2 py-[16px]">
         {labelContent}
       </div>
     </div>

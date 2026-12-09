@@ -155,7 +155,7 @@ export function WorkspaceSwitcher({
       </Menu.Trigger>
 
       <Menu.Content sideOffset={10} align="end" className="w-72 p-1.5">
-        <div className="px-3 py-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/50 mb-1">
+        <div className="px-3 py-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/50 mb-1">
           <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Không gian làm việc</span>
         </div>
@@ -185,9 +185,7 @@ export function WorkspaceSwitcher({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold leading-tight truncate">{ws.label}</p>
-                <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
-                  {ws.description}
-                </p>
+                <p className="text-xs text-on-surface-variant truncate mt-0.5">{ws.description}</p>
               </div>
               {isCurrent && <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />}
             </Menu.Item>

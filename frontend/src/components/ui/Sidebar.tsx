@@ -226,7 +226,7 @@ function SidebarGroupLabel({ className, children, ...props }: React.ComponentPro
   return (
     <p
       className={cn(
-        "px-3 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/80 select-none whitespace-nowrap",
+        "px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wider text-on-surface-variant/85 select-none whitespace-nowrap",
         className,
       )}
       {...props}

@@ -174,7 +174,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
               <Badge
                 size="sm"
                 variant="secondary"
-                className="max-w-full truncate px-2.5 py-0.5 text-[11px] font-semibold bg-primary/15 text-primary border border-primary/25"
+                className="max-w-full truncate px-2.5 py-0.5 text-xs font-semibold bg-primary/15 text-primary border border-primary/25"
               >
                 {roleLabel}
               </Badge>
@@ -182,7 +182,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
                 <Badge
                   size="sm"
                   variant="secondary"
-                  className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25 gap-1"
+                  className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25 gap-1"
                 >
                   <Sparkles className="w-2.5 h-2.5 text-primary shrink-0" aria-hidden="true" />
                   <span>PLUS</span>

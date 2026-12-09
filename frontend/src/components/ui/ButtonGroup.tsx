@@ -124,8 +124,8 @@ function ButtonGroupItem({
     switch (size) {
       case "xs":
         return isIconOnly
-          ? "h-[28px] w-[28px] min-w-[28px] text-[11px] p-0 before:absolute before:inset-y-[-10px] before:inset-x-[-10px] before:content-['']"
-          : "h-[28px] px-2.5 min-w-[28px] text-[11px] gap-1.5 before:absolute before:inset-y-[-10px] before:inset-x-0 before:content-['']";
+          ? "h-[28px] w-[28px] min-w-[28px] text-xs p-0 before:absolute before:inset-y-[-10px] before:inset-x-[-10px] before:content-['']"
+          : "h-[28px] px-2.5 min-w-[28px] text-xs gap-1.5 before:absolute before:inset-y-[-10px] before:inset-x-0 before:content-['']";
       case "sm":
         return isIconOnly
           ? "h-[32px] w-[32px] min-w-[32px] text-xs p-0 before:absolute before:inset-y-[-8px] before:inset-x-[-8px] before:content-['']"
