@@ -293,7 +293,7 @@ function LoginFormContent() {
               <div className="mt-6 p-4 rounded-2xl bg-muted/60 border border-border/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                    <Zap aria-hidden="true" className="w-4 h-4 text-warning fill-warning" />
+                    <Zap aria-hidden="true" className="w-4 h-4 text-warning-text fill-warning" />
                     {"1-Click Đăng nhập nhanh"}
                   </span>
                   <span className="text-[10px] font-mono text-muted-foreground">

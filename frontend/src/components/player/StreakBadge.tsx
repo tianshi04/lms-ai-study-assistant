@@ -78,7 +78,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
       <Popover.Trigger
         className={cn(
           "inline-flex items-center gap-1 h-8 px-2 rounded-full text-sm font-bold transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:bg-surface-container",
-          currentStreak === 0 ? "text-muted-foreground" : "text-warning",
+          currentStreak === 0 ? "text-muted-foreground" : "text-warning-text",
           className,
         )}
         title={`Chuỗi ${currentStreak} ngày học liên tục`}
@@ -90,8 +90,8 @@ export function StreakBadge({ className }: StreakBadgeProps) {
             currentStreak === 0
               ? "text-muted-foreground"
               : isTodayGoalMet
-                ? "fill-warning text-warning stroke-[1.5] animate-bounce-subtle"
-                : "text-warning",
+                ? "fill-warning text-warning-text stroke-[1.5] animate-bounce-subtle"
+                : "text-warning-text",
           )}
           aria-hidden="true"
         />
@@ -102,7 +102,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/50 pb-3">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-warning/10 text-warning">
+            <div className="p-2 rounded-xl bg-warning/10 text-warning-text">
               <Flame className="w-5 h-5 fill-warning" aria-hidden="true" />
             </div>
             <div>
@@ -156,13 +156,16 @@ export function StreakBadge({ className }: StreakBadgeProps) {
                       className={cn(
                         "w-full h-8 rounded-lg flex items-end justify-center pb-1 transition-colors",
                         isMet
-                          ? "bg-warning/20 border border-warning/40 text-warning"
+                          ? "bg-warning/20 border border-warning/40 text-warning-text"
                           : "bg-surface-container border border-border/30 text-muted-foreground/40",
                       )}
                       title={`${day.date}: ${formatDuration(day.totalSeconds)}`}
                     >
                       {isMet ? (
-                        <Flame className="w-3 h-3 fill-warning text-warning" aria-hidden="true" />
+                        <Flame
+                          className="w-3 h-3 fill-warning text-warning-text"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <div className="w-1.5 h-1.5 rounded-full bg-border" />
                       )}
@@ -180,7 +183,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
         {/* Footer Stats */}
         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/50 text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Trophy className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+            <Trophy className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />
             <span>
               Kỷ lục: <strong className="text-foreground">{longestStreak} ngày</strong>
             </span>

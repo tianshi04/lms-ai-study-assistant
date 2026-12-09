@@ -113,7 +113,7 @@ function LowReviewsTable({ reviews }: { reviews: AdminLowReviewAlert[] }) {
           <Table.Row key={review.reviewId}>
             <Table.Cell className="font-bold">{review.courseTitle}</Table.Cell>
             <Table.Cell>{review.userName || "Ẩn danh"}</Table.Cell>
-            <Table.Cell className="font-mono text-warning">
+            <Table.Cell className="font-mono text-warning-text">
               <span className="inline-flex items-center gap-1">
                 <span>{review.ratingStars}</span>
                 <Star

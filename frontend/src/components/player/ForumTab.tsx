@@ -482,8 +482,8 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                         </span>
                       )}
                       {thread.isStaffPinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
-                          <Pin aria-hidden="true" className="w-3 h-3 text-warning" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning-text border border-warning/30">
+                          <Pin aria-hidden="true" className="w-3 h-3 text-warning-text" />
                           Staff Pinned
                         </span>
                       )}
@@ -493,7 +493,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                         ({formatForumRoleName(thread.authorRole)})
                       </span>
                       {thread.isEdited && (
-                        <span className="text-[10px] text-warning font-medium italic">
+                        <span className="text-[10px] text-warning-text font-medium italic">
                           {"(Đã chỉnh sửa)"}
                         </span>
                       )}

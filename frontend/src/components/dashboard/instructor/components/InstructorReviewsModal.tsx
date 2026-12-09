@@ -106,7 +106,7 @@ export function InstructorReviewsModal({
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono flex items-center gap-1.5">
               <span>{calculatedAvg.toFixed(1)}</span>
-              <Star className="w-5 h-5 fill-warning text-warning" aria-hidden="true" />
+              <Star className="w-5 h-5 fill-warning text-warning-text" aria-hidden="true" />
             </div>
             <div>
               <RatingStars rating={calculatedAvg} size="sm" />
@@ -168,8 +168,8 @@ export function InstructorReviewsModal({
                 onClick={() => setRatingFilter(5)}
                 className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0 gap-1"
               >
-                <Star className="w-3 h-3 fill-warning text-warning" aria-hidden="true" />5 sao (
-                {stats.count5})
+                <Star className="w-3 h-3 fill-warning text-warning-text" aria-hidden="true" />5 sao
+                ({stats.count5})
               </Button>
             )}
             {stats.count4 > 0 && (
@@ -179,8 +179,8 @@ export function InstructorReviewsModal({
                 onClick={() => setRatingFilter(4)}
                 className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0 gap-1"
               >
-                <Star className="w-3 h-3 fill-warning text-warning" aria-hidden="true" />4 sao (
-                {stats.count4})
+                <Star className="w-3 h-3 fill-warning text-warning-text" aria-hidden="true" />4 sao
+                ({stats.count4})
               </Button>
             )}
             {stats.count3Below > 0 && (

@@ -77,7 +77,7 @@ export function InstructorContentBottleneckCard({
         <div className="flex items-center gap-2 min-w-0">
           <div
             className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
-              bottleneckWeek ? "bg-warning/15 text-warning" : "bg-primary/10 text-primary"
+              bottleneckWeek ? "bg-warning/15 text-warning-text" : "bg-primary/10 text-primary"
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />

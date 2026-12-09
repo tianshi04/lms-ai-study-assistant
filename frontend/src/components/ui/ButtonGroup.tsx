@@ -152,23 +152,23 @@ function ButtonGroupItem({
       case "filled":
         return cn(
           "bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high",
-          "data-[state=on]:bg-primary data-[pressed]:bg-primary data-[state=on]:text-on-primary data-[pressed]:text-on-primary",
+          "data-[pressed]:bg-primary data-[pressed]:text-on-primary",
         );
       case "elevated":
         return cn(
           "bg-surface-container-low text-on-surface shadow-2xs hover:shadow-xs hover:bg-surface-container-high border border-outline-variant/30",
-          "data-[state=on]:bg-secondary-container data-[pressed]:bg-secondary-container data-[state=on]:text-on-secondary-container data-[pressed]:text-on-secondary-container data-[state=on]:shadow-md data-[state=on]:border-transparent",
+          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container data-[pressed]:shadow-md data-[pressed]:border-transparent",
         );
       case "outlined":
         return cn(
           "border border-outline-variant bg-transparent text-on-surface hover:bg-surface-container-lowest",
-          "data-[state=on]:bg-secondary-container data-[pressed]:bg-secondary-container data-[state=on]:text-on-secondary-container data-[pressed]:text-on-secondary-container data-[state=on]:border-transparent data-[pressed]:border-transparent",
+          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container data-[pressed]:border-transparent",
         );
       case "tonal":
       default:
         return cn(
           "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high",
-          "data-[state=on]:bg-secondary-container data-[pressed]:bg-secondary-container data-[state=on]:text-on-secondary-container data-[pressed]:text-on-secondary-container",
+          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container",
         );
     }
   }, [colorStyle]);
@@ -190,7 +190,7 @@ function ButtonGroupItem({
         return cn(
           innerRadius,
           "first:rounded-l-full last:rounded-r-full",
-          "data-[state=on]:rounded-full data-[pressed]:rounded-full",
+          "data-[pressed]:rounded-full",
         );
       }
 
@@ -198,15 +198,15 @@ function ButtonGroupItem({
       return cn(
         innerRadius,
         "first:rounded-l-full last:rounded-r-full",
-        "data-[state=on]:rounded-full data-[pressed]:rounded-full",
+        "data-[pressed]:rounded-full",
       );
     }
 
     // Standard Button Group Morphing:
     if (shape === "square") {
-      return cn(innerRadius, "data-[state=on]:rounded-full data-[pressed]:rounded-full");
+      return cn(innerRadius, "data-[pressed]:rounded-full");
     }
-    return cn("rounded-full", `data-[state=on]:${innerRadius} data-[pressed]:${innerRadius}`);
+    return cn("rounded-full", `data-[pressed]:${innerRadius}`);
   }, [variant, shape, size]);
 
   const isNativeButton = nativeButton ?? (render ? false : true);

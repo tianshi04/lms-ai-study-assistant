@@ -216,7 +216,7 @@ function AcceptInvitationContent() {
                   </div>
                 </div>
               ) : userEmail?.toLowerCase() !== invitation.inviteeEmail.toLowerCase() ? (
-                <div className="p-3 rounded-md bg-warning/10 border border-warning/20 text-warning text-xs text-center space-y-2">
+                <div className="p-3 rounded-md bg-warning/10 border border-warning/20 text-warning-text text-xs text-center space-y-2">
                   <p>
                     Bạn đang đăng nhập bằng tài khoản <strong>{userEmail}</strong>. Lời mời này gửi
                     tới <strong>{invitation.inviteeEmail}</strong>.

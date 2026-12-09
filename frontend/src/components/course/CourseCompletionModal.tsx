@@ -219,7 +219,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
 
           {/* Trophy SVG Icon */}
           <div className="relative z-20 mx-auto w-16 h-16 bg-primary-foreground/10 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 border border-primary-foreground/20 shadow-inner">
-            <Trophy className="w-9 h-9 text-warning" aria-hidden="true" />
+            <Trophy className="w-9 h-9 text-warning-text" aria-hidden="true" />
           </div>
 
           <h2 className="relative z-20 text-2xl font-extrabold tracking-tight">

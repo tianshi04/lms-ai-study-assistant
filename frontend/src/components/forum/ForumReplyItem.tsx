@@ -89,14 +89,14 @@ export function ForumReplyItem({
                 <Badge
                   variant="warning"
                   size="pill"
-                  className="gap-0.5 text-warning font-bold text-[10px] py-0 px-1.5"
+                  className="gap-0.5 text-warning-text font-bold text-[10px] py-0 px-1.5"
                 >
-                  <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-warning" />
+                  <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-warning-text" />
                   <span>Phản hồi chính thức</span>
                 </Badge>
               )}
               {reply.isEdited && (
-                <span className="text-[10px] text-warning font-medium italic">
+                <span className="text-[10px] text-warning-text font-medium italic">
                   {"(Đã chỉnh sửa)"}
                 </span>
               )}

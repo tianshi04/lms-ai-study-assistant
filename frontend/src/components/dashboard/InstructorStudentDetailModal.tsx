@@ -374,7 +374,7 @@ export function InstructorStudentDetailModal({
                   onClick={() => setRosterFilter("ATTENTION")}
                   className={`h-7 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                     rosterFilter === "ATTENTION"
-                      ? "bg-warning/15 text-warning border border-warning/30 font-semibold"
+                      ? "bg-warning/15 text-warning-text border border-warning/30 font-semibold"
                       : "text-muted-foreground hover:bg-muted border border-transparent"
                   }`}
                 >
@@ -504,7 +504,7 @@ export function InstructorStudentDetailModal({
               >
                 <AlertTriangle
                   className={`w-4 h-4 shrink-0 mt-0.5 ${
-                    risk.alertSeverity === "destructive" ? "text-destructive" : "text-warning"
+                    risk.alertSeverity === "destructive" ? "text-destructive" : "text-warning-text"
                   }`}
                   aria-hidden="true"
                 />
@@ -559,7 +559,7 @@ export function InstructorStudentDetailModal({
                     <div className="text-xs text-muted-foreground">Thời lượng học</div>
                     <div
                       className={`text-xl font-bold tabular-nums mt-1 ${
-                        risk.isFastPace ? "text-warning" : "text-foreground"
+                        risk.isFastPace ? "text-warning-text" : "text-foreground"
                       }`}
                     >
                       {formatDuration(totalStudySeconds)}
@@ -567,7 +567,7 @@ export function InstructorStudentDetailModal({
                   </div>
                   <div
                     className={`text-xs mt-2 leading-relaxed ${
-                      risk.isFastPace ? "text-warning font-medium" : "text-muted-foreground"
+                      risk.isFastPace ? "text-warning-text font-medium" : "text-muted-foreground"
                     }`}
                   >
                     {risk.isFastPace
@@ -930,7 +930,7 @@ export function InstructorStudentDetailModal({
                             );
                           } else if (isPeerHeld) {
                             scoreNode = (
-                              <span className="text-xs font-semibold text-warning">
+                              <span className="text-xs font-semibold text-warning-text">
                                 {isPendingDuty ? "Tạm giữ điểm · Nợ chấm bài" : "Đang chờ chấm"}
                               </span>
                             );

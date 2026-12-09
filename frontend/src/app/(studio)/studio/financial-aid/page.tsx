@@ -199,7 +199,7 @@ export default function InstructorFinancialAidPage() {
 
         {/* Role Access Guard Alert */}
         {isMounted && !isInstructorOrAdmin && (
-          <div className="p-6 rounded-2xl bg-warning/10 border border-warning/30 text-warning">
+          <div className="p-6 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text">
             <h2 className="font-bold text-base flex items-center gap-2">
               <AlertTriangle aria-hidden="true" className="w-5 h-5" />
               Quyền truy cập bị hạn chế
@@ -276,7 +276,7 @@ export default function InstructorFinancialAidPage() {
                   <div className="flex items-center gap-3">
                     {/* Status Badge */}
                     {app.status === "PENDING" && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/30 flex items-center gap-1.5">
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/30 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
                         Chờ duyệt ({app.reviewDeadlineDaysLeft} ngày còn lại)
                       </span>

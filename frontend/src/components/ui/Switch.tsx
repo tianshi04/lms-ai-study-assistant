@@ -23,7 +23,7 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
           // Color Role 1: Surface container highest & Color Role 2: Outline (Unselected Track)
           "border-outline bg-surface-container-highest hover:border-on-surface hover:bg-surface-container-highest/80",
           // Color Role 4: Primary (Selected Track)
-          "data-[state=checked]:border-primary data-[checked]:border-primary data-[state=checked]:bg-primary data-[checked]:bg-primary data-[state=checked]:hover:border-primary-hover data-[checked]:hover:border-primary-hover data-[state=checked]:hover:bg-primary-hover data-[checked]:hover:bg-primary-hover",
+          "data-[checked]:border-primary data-[checked]:bg-primary data-[checked]:hover:border-primary-hover data-[checked]:hover:bg-primary-hover",
           // State 3: Focused
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           // State 5: Disabled
@@ -43,39 +43,39 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
             "group-hover:after:opacity-100 group-hover:after:bg-on-surface/8 group-hover:data-[checked]:after:bg-primary/12",
 
             // Config 1 & 2: Color Role 3 Outline (Unselected Handle 16dp x 16dp, left inset 6px inside 2px border -> Center X = 14px)
-            "data-[state=unchecked]:h-[16px] data-[unchecked]:h-[16px]",
-            "data-[state=unchecked]:w-[16px] data-[unchecked]:w-[16px]",
-            "data-[state=unchecked]:left-[6px] data-[unchecked]:left-[6px]",
-            "data-[state=unchecked]:bg-outline data-[unchecked]:bg-outline",
+            "data-[unchecked]:h-[16px]",
+            "data-[unchecked]:w-[16px]",
+            "data-[unchecked]:left-[6px]",
+            "data-[unchecked]:bg-outline",
             // State 2: Hovered OFF without icon
-            "group-hover:data-[state=unchecked]:bg-on-surface-variant group-hover:data-[unchecked]:bg-on-surface-variant",
+            "group-hover:data-[unchecked]:bg-on-surface-variant",
 
             // Config 3 (OFF with icon): 24dp x 24dp, bg-outline (Role 3), text-surface-container-highest icon, left inset 2px inside border
             hasUncheckedIcon && [
-              "data-[state=unchecked]:h-[24px] data-[unchecked]:h-[24px]",
-              "data-[state=unchecked]:w-[24px] data-[unchecked]:w-[24px]",
-              "data-[state=unchecked]:left-[2px] data-[unchecked]:left-[2px]",
-              "data-[state=unchecked]:bg-outline data-[unchecked]:bg-outline",
-              "data-[state=unchecked]:text-surface-container-highest data-[unchecked]:text-surface-container-highest",
+              "data-[unchecked]:h-[24px]",
+              "data-[unchecked]:w-[24px]",
+              "data-[unchecked]:left-[2px]",
+              "data-[unchecked]:bg-outline",
+              "data-[unchecked]:text-surface-container-highest",
             ],
 
             // Color Role 5: On primary (Selected Handle 24dp x 24dp, left inset 22px leaves 2px right padding inside border)
-            "data-[state=checked]:h-[24px] data-[checked]:h-[24px]",
-            "data-[state=checked]:w-[24px] data-[checked]:w-[24px]",
-            "data-[state=checked]:left-[22px] data-[checked]:left-[22px]",
-            "data-[state=checked]:bg-on-primary data-[checked]:bg-on-primary",
+            "data-[checked]:h-[24px]",
+            "data-[checked]:w-[24px]",
+            "data-[checked]:left-[22px]",
+            "data-[checked]:bg-on-primary",
             // State 2: Hovered ON
-            "group-hover:data-[state=checked]:bg-primary-container group-hover:data-[checked]:bg-primary-container",
+            "group-hover:data-[checked]:bg-primary-container",
 
             // State 4: Pressed OFF (28dp x 28dp): Positioned at left-[0px]
-            "group-active:data-[state=unchecked]:h-[28px] group-active:data-[unchecked]:h-[28px]",
-            "group-active:data-[state=unchecked]:w-[28px] group-active:data-[unchecked]:w-[28px]",
-            "group-active:data-[state=unchecked]:left-[0px] group-active:data-[unchecked]:left-[0px]",
+            "group-active:data-[unchecked]:h-[28px]",
+            "group-active:data-[unchecked]:w-[28px]",
+            "group-active:data-[unchecked]:left-[0px]",
 
             // State 4: Pressed ON (28dp x 28dp): Positioned at left-[20px] so Center X remains EXACTLY 34px
-            "group-active:data-[state=checked]:h-[28px] group-active:data-[checked]:h-[28px]",
-            "group-active:data-[state=checked]:w-[28px] group-active:data-[checked]:w-[28px]",
-            "group-active:data-[state=checked]:left-[20px] group-active:data-[checked]:left-[20px]",
+            "group-active:data-[checked]:h-[28px]",
+            "group-active:data-[checked]:w-[28px]",
+            "group-active:data-[checked]:left-[20px]",
 
             // State 5: Disabled Handle
             "group-disabled:data-[unchecked]:bg-on-surface/38 group-data-[disabled]:data-[unchecked]:bg-on-surface/38",
@@ -85,13 +85,13 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
           {/* M3 Anatomy 3: Icon inside handle (16dp x 16dp) */}
           {/* Config 2 & 3: Checked Icon - Color Role 6: On primary container (dark navy blue) with bold 2.5px stroke */}
           {hasCheckedIcon && (
-            <span className="hidden group-data-[checked]:inline-flex group-data-[state=checked]:inline-flex items-center justify-center w-4 h-4 text-on-primary-container [&>svg]:stroke-[2.5]">
+            <span className="hidden group-data-[checked]:inline-flex items-center justify-center w-4 h-4 text-on-primary-container [&>svg]:stroke-[2.5]">
               {checkedIcon}
             </span>
           )}
           {/* Config 3: Unchecked Icon - Shown strictly when unchecked */}
           {hasUncheckedIcon && (
-            <span className="inline-flex group-data-[checked]:hidden group-data-[state=checked]:hidden items-center justify-center w-4 h-4 text-surface-container-highest [&>svg]:stroke-[2.5]">
+            <span className="inline-flex group-data-[checked]:hidden items-center justify-center w-4 h-4 text-surface-container-highest [&>svg]:stroke-[2.5]">
               {uncheckedIcon}
             </span>
           )}

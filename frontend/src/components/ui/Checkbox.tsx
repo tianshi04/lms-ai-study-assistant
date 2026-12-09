@@ -52,12 +52,12 @@ function CheckboxComponent({
         // Color Roles - Unselected
         "border-outline bg-transparent text-transparent hover:border-on-surface",
         // Color Roles - Selected & Indeterminate
-        "data-[checked]:bg-primary data-[state=checked]:bg-primary data-[checked]:border-primary data-[state=checked]:border-primary data-[checked]:text-on-primary data-[state=checked]:text-on-primary",
-        "data-[indeterminate]:bg-primary data-[state=indeterminate]:bg-primary data-[indeterminate]:border-primary data-[state=indeterminate]:border-primary data-[indeterminate]:text-on-primary data-[state=indeterminate]:text-on-primary",
+        "data-[checked]:bg-primary data-[checked]:border-primary data-[checked]:text-on-primary",
+        "data-[indeterminate]:bg-primary data-[indeterminate]:border-primary data-[indeterminate]:text-on-primary",
         // State layer (Fixed MD3 State Layer Size: 40dp -> 40px circular overlay)
         "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-[40px] before:h-[40px] before:rounded-full before:content-[''] before:transition-colors",
-        "hover:before:bg-on-surface-variant/10 data-[checked]:hover:before:bg-primary/10 data-[state=checked]:hover:before:bg-primary/10 data-[indeterminate]:hover:before:bg-primary/10 data-[state=indeterminate]:hover:before:bg-primary/10",
-        "active:scale-95 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20 data-[state=checked]:active:before:bg-primary/20 data-[indeterminate]:active:before:bg-primary/20 data-[state=indeterminate]:active:before:bg-primary/20",
+        "hover:before:bg-on-surface-variant/10 data-[checked]:hover:before:bg-primary/10 data-[indeterminate]:hover:before:bg-primary/10",
+        "active:scale-95 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20 data-[indeterminate]:active:before:bg-primary/20",
         // Touch Target (Fixed MD3 Target Size: 48dp -> 48px touch target area for accessibility)
         "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:w-[48px] after:h-[48px] after:content-['']",
         // Disabled state (0.38 opacity, no state layer)

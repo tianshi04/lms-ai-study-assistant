@@ -159,7 +159,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
               <KeyRound className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
@@ -244,15 +244,15 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 render={<Link href={`/org/${slug}/members`} />}
                 className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
               >
-                <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
-                  <h3 className="font-bold text-foreground group-hover:text-warning transition-colors flex items-center gap-1 text-sm">
+                  <h3 className="font-bold text-foreground group-hover:text-warning-text transition-colors flex items-center gap-1 text-sm">
                     Lời mời đã gửi ({formatNumber(pendingInvitationCount)})
                     <ArrowRight
                       aria-hidden="true"
-                      className="w-3.5 h-3.5 text-muted-foreground group-hover:text-warning transition-colors"
+                      className="w-3.5 h-3.5 text-muted-foreground group-hover:text-warning-text transition-colors"
                     />
                   </h3>
                   <p className="text-xs text-muted-foreground">

@@ -384,7 +384,7 @@ export function InstructorSpecificStudentTable({
             >
               <AlertTriangle
                 className={`w-3 h-3 ${
-                  coursePacingCounts.behind > 0 ? "text-warning" : "text-muted-foreground"
+                  coursePacingCounts.behind > 0 ? "text-warning-text" : "text-muted-foreground"
                 }`}
                 aria-hidden="true"
               />{" "}
@@ -702,7 +702,10 @@ export function InstructorSpecificStudentTable({
                         ) : (
                           <div className="space-y-0.5">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-foreground border border-warning/35">
-                              <AlertTriangle className="w-3 h-3 text-warning" aria-hidden="true" />{" "}
+                              <AlertTriangle
+                                className="w-3 h-3 text-warning-text"
+                                aria-hidden="true"
+                              />{" "}
                               Cần hỗ trợ
                             </span>
                             {st.paceDesc && (
@@ -728,7 +731,7 @@ export function InstructorSpecificStudentTable({
                             title="Đã vượt số lượt làm bài kiểm tra, đang trong thời gian chờ mở lại"
                           >
                             <Lock
-                              className="w-2.5 h-2.5 text-warning shrink-0"
+                              className="w-2.5 h-2.5 text-warning-text shrink-0"
                               aria-hidden="true"
                             />
                             <span>Tạm khóa bài kiểm tra</span>
@@ -742,7 +745,7 @@ export function InstructorSpecificStudentTable({
                               title="Đã quá hạn thời gian chấm chéo theo quy định của giảng viên"
                             >
                               <ShieldAlert
-                                className="w-2.5 h-2.5 text-warning shrink-0"
+                                className="w-2.5 h-2.5 text-warning-text shrink-0"
                                 aria-hidden="true"
                               />
                               <span>Nợ chấm chéo (Quá hạn)</span>

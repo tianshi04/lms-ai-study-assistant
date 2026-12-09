@@ -87,7 +87,7 @@ export function InstructorWeeklyFunnelTab({
 
           {bottleneckWeek ? (
             <span className="px-2.5 py-1 rounded-lg bg-warning/15 text-foreground border border-warning/35 text-[11px] font-bold flex items-center gap-1.5 shrink-0">
-              <AlertTriangle className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+              <AlertTriangle className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />
               Điểm nghẽn: Tuần {bottleneckWeek.weekNumber} (-{bottleneckWeek.dropRate}%)
             </span>
           ) : (
@@ -199,8 +199,8 @@ export function InstructorWeeklyFunnelTab({
                   <div className="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-[11px] w-full">
                     {isBottleneck ? (
                       <span className="text-foreground font-semibold flex items-center gap-1 text-[10px]">
-                        <AlertTriangle className="w-3 h-3 text-warning" aria-hidden="true" /> Điểm
-                        nghẽn chính
+                        <AlertTriangle className="w-3 h-3 text-warning-text" aria-hidden="true" />{" "}
+                        Điểm nghẽn chính
                       </span>
                     ) : isLastWeek && week.passRate > 0 ? (
                       <span className="text-success font-bold flex items-center gap-1 text-[10px]">

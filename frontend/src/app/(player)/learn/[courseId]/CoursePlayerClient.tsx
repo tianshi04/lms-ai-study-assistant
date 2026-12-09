@@ -1078,7 +1078,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             )}
 
           {isPreviewMode && (
-            <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-warning/10 text-warning border border-warning/20 animate-pulse">
+            <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-warning/10 text-warning-text border border-warning/20 animate-pulse">
               {"Xem trước học liệu"}
             </span>
           )}
@@ -1191,7 +1191,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
         <main className="flex-1 flex flex-col overflow-hidden relative z-0 isolate text-on-surface min-w-0 h-full">
           {/* Lock Notice Banner */}
           {lockNotice && !isQuizActive && (
-            <div className="p-3 bg-warning/10 text-warning text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-in fade-in duration-m3-short-4 ease-m3-decelerate gap-3 rounded-2xl mb-2">
+            <div className="p-3 bg-warning/10 text-warning-text text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-in fade-in duration-m3-short-4 ease-m3-decelerate gap-3 rounded-2xl mb-2">
               <span>{lockNotice}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {!isPaidAccess && (
@@ -1208,7 +1208,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                   iconOnly
                   onClick={() => setLockNotice("")}
                   aria-label="Đóng thông báo"
-                  className="p-1 h-6 w-6 text-warning hover:opacity-75"
+                  className="p-1 h-6 w-6 text-warning-text hover:opacity-75"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </Button>

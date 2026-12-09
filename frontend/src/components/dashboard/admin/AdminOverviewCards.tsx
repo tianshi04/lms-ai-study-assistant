@@ -262,7 +262,7 @@ export function AdminOverviewCards({
         />
         <KpiCard
           icon={Star}
-          iconClassName="bg-warning/10 text-warning"
+          iconClassName="bg-warning/10 text-warning-text"
           label="Mức hài lòng (CSAT)"
           isSelected={selectedMetric === "csat"}
           onToggleTrend={() => toggleMetric("csat")}

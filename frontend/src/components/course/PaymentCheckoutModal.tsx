@@ -197,7 +197,7 @@ export function PaymentCheckoutModal({
             </span>
             <div className="w-full">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-warning">
+                <span className="text-xs font-semibold uppercase tracking-wider text-warning-text">
                   LMS AI Plus
                 </span>
                 <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">

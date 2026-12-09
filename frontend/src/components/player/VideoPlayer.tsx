@@ -213,12 +213,12 @@ export function VideoPlayer({
     ) {
       return (
         <div className="w-full min-h-[400px] p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-in fade-in duration-m3-short-4">
-          <div className="w-16 h-16 rounded-full bg-warning/15 text-warning flex items-center justify-center shadow-inner">
+          <div className="w-16 h-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shadow-inner">
             <Lock className="w-8 h-8 stroke-[2.5]" aria-hidden="true" />
           </div>
 
           <div className="max-w-md space-y-2">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning border border-warning/30">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30">
               CHẾ ĐỘ AUDIT (MIỄN PHÍ)
             </span>
             <h3 className="text-xl font-extrabold text-foreground tracking-tight">
@@ -258,7 +258,7 @@ export function VideoPlayer({
                 />
                 <span className="min-w-0">{activeItem.title}</span>
                 {isPreviewMode && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning border border-warning/30 shrink-0">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
                     {"Xem trước"}
                   </span>
                 )}

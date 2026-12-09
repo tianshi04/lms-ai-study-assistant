@@ -187,7 +187,7 @@ export default function AdminInstructorApplicationsPage() {
 
                     <div>
                       {isPending && (
-                        <span className="px-3.5 py-1.5 rounded-full bg-warning/10 text-warning text-xs font-bold border border-warning/30">
+                        <span className="px-3.5 py-1.5 rounded-full bg-warning/10 text-warning-text text-xs font-bold border border-warning/30">
                           Chờ Thẩm Định
                         </span>
                       )}

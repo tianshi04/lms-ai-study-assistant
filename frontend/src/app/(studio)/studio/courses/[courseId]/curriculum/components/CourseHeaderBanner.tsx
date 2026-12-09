@@ -49,8 +49,8 @@ export function CourseHeaderBanner({
       )}
 
       {course.status === CourseStatus.PUBLISHED && (
-        <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning text-sm flex items-start gap-3">
-          <Lock className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-sm flex items-start gap-3">
+          <Lock className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h4 className="font-bold text-foreground">
               {"Khóa học đã xuất bản (PUBLISHED) — Cấu trúc & Cấu hình chấm điểm đã được khóa"}
@@ -94,7 +94,7 @@ export function CourseHeaderBanner({
               {course.partnerName}
             </span>
             {course.status === CourseStatus.DRAFT && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/20">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20">
                 {"Bản nháp (DRAFT)"}
               </span>
             )}
@@ -147,7 +147,7 @@ export function CourseHeaderBanner({
             variant="outlined"
             onClick={onExportScorm}
             disabled={saving}
-            className="bg-warning/10 text-warning border-warning/20 text-xs font-bold hover:bg-warning/20"
+            className="bg-warning/10 text-warning-text border-warning/20 text-xs font-bold hover:bg-warning/20"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             <span>{"Xuất SCORM 1.2 ZIP"}</span>

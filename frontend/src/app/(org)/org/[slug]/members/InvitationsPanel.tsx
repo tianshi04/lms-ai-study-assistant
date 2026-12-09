@@ -104,7 +104,7 @@ export function InvitationsPanel({ slug }: { slug: string }) {
     switch (status) {
       case InvitationStatus.PENDING:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20">
             <Clock className="w-3 h-3" aria-hidden="true" />
             Đang chờ
           </span>

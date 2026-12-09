@@ -205,9 +205,9 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="warning"
-          className="text-[11px] font-bold bg-warning/15 text-warning border-warning/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-[11px] font-bold bg-warning/15 text-warning-text border-warning/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
-          <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" aria-hidden="true" />
+          <AlertTriangle className="w-3.5 h-3.5 text-warning-text shrink-0" aria-hidden="true" />
           Lệch điểm chuẩn
         </Badge>
       );
@@ -535,7 +535,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
   if (isInvalidCourse) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <AlertTriangle className="w-12 h-12 text-warning mx-auto" aria-hidden="true" />
+        <AlertTriangle className="w-12 h-12 text-warning-text mx-auto" aria-hidden="true" />
         <h2 className="text-xl font-bold">Chưa chọn khóa học để chấm bài</h2>
         <p className="text-sm text-muted-foreground max-w-md">
           Không tìm thấy thông tin khóa học hợp lệ trong đường dẫn. Vui lòng quay lại danh sách khóa
@@ -609,8 +609,8 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
               <span className="text-[11px] font-bold text-destructive">Quá hạn</span>
             </div>
             <div className="p-3 rounded-2xl bg-warning/10 border border-warning/20 text-center">
-              <span className="text-xl font-black text-warning block">{outlierCount}</span>
-              <span className="text-[11px] font-bold text-warning">Lệch điểm</span>
+              <span className="text-xl font-black text-warning-text block">{outlierCount}</span>
+              <span className="text-[11px] font-bold text-warning-text">Lệch điểm</span>
             </div>
             <div className="p-3 rounded-2xl bg-tertiary/10 border border-tertiary/20 text-center">
               <span className="text-xl font-black text-tertiary block">

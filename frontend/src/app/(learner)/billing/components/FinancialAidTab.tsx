@@ -298,7 +298,7 @@ function FinancialAidContent() {
               </div>
 
               {selectedApp.status === "PENDING" && (
-                <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning space-y-1">
+                <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning-text space-y-1">
                   <p className="font-bold">{"Thời gian thẩm định dự kiến:"}</p>
                   <p>
                     {"Giảng viên/Admin có tối đa 15 ngày để duyệt đơn. Còn lại: "}

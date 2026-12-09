@@ -271,7 +271,7 @@ export default function StudioGradingPage() {
                             sub.status === "GRADED"
                               ? "bg-success/10 text-success"
                               : sub.status === "APPEALED"
-                                ? "bg-warning/10 text-warning"
+                                ? "bg-warning/10 text-warning-text"
                                 : "bg-info/10 text-info"
                           }`}
                         >
@@ -414,7 +414,7 @@ export default function StudioGradingPage() {
                                 sub.status === "GRADED"
                                   ? "bg-success/10 text-success"
                                   : sub.status === "APPEALED"
-                                    ? "bg-warning/10 text-warning"
+                                    ? "bg-warning/10 text-warning-text"
                                     : "bg-info/10 text-info"
                               }`}
                             >

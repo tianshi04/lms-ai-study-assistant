@@ -255,7 +255,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
           <QuickAction
             href="/admin/reviews/courses"
             icon={Clock}
-            iconClassName="bg-warning/10 text-warning"
+            iconClassName="bg-warning/10 text-warning-text"
             title="Duyệt Khóa Học"
             description="Kiểm duyệt chất lượng trước khi xuất bản"
             count={catalogQuery.data?.pendingReviewCourses}

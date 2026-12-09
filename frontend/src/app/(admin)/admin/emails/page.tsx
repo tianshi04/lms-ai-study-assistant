@@ -382,8 +382,8 @@ export default function AdminEmailsPage() {
             shape="2xl"
             className="p-5 space-y-1 border border-outline-variant/50"
           >
-            <p className="text-xs font-medium text-warning">Đang chờ / Thử lại</p>
-            <p className="text-2xl font-bold text-warning">{overview?.pendingCount ?? 0}</p>
+            <p className="text-xs font-medium text-warning-text">Đang chờ / Thử lại</p>
+            <p className="text-2xl font-bold text-warning-text">{overview?.pendingCount ?? 0}</p>
           </Surface>
           <Surface
             variant="low"

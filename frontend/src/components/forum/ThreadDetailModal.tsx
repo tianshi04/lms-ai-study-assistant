@@ -157,7 +157,7 @@ export function ThreadDetailModal({
                     variant="warning"
                     className="gap-1.5 px-3 py-1 shadow-xs text-xs font-bold"
                   >
-                    <Pin aria-hidden="true" className="w-3.5 h-3.5 text-warning shrink-0" />
+                    <Pin aria-hidden="true" className="w-3.5 h-3.5 text-warning-text shrink-0" />
                     <span>Giảng viên đã ghim</span>
                   </Badge>
                 )}

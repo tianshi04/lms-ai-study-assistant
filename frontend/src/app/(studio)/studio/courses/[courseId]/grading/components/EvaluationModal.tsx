@@ -471,16 +471,16 @@ export function EvaluationModal({
               <div
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                   isLockedByOther
-                    ? "bg-warning/10 text-warning border-warning/30"
+                    ? "bg-warning/10 text-warning-text border-warning/30"
                     : remainingSeconds !== null && remainingSeconds <= 120
                       ? "bg-destructive/10 text-destructive border-destructive/20 animate-pulse"
                       : remainingSeconds !== null && remainingSeconds <= 300
-                        ? "bg-warning/10 text-warning border-warning/20"
+                        ? "bg-warning/10 text-warning-text border-warning/20"
                         : "bg-muted text-foreground border-border"
                 }`}
               >
                 {isLockedByOther ? (
-                  <Lock className="w-4 h-4 shrink-0 text-warning" aria-hidden="true" />
+                  <Lock className="w-4 h-4 shrink-0 text-warning-text" aria-hidden="true" />
                 ) : (
                   <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
                 )}
@@ -600,9 +600,9 @@ export function EvaluationModal({
                     {isLockedByOther ? (
                       <Badge
                         variant="warning"
-                        className="font-bold text-xs bg-warning/10 text-warning border-warning/30 gap-1"
+                        className="font-bold text-xs bg-warning/10 text-warning-text border-warning/30 gap-1"
                       >
-                        <Lock className="w-3 h-3 text-warning" aria-hidden="true" />
+                        <Lock className="w-3 h-3 text-warning-text" aria-hidden="true" />
                         Đang giữ: {detail.submission?.lockedByName || "Đồng nghiệp"}
                       </Badge>
                     ) : (
@@ -636,7 +636,7 @@ export function EvaluationModal({
                         {detail.submission?.isOutlier && (
                           <Badge
                             variant="warning"
-                            className="font-bold text-xs bg-warning/10 text-warning border-warning/20"
+                            className="font-bold text-xs bg-warning/10 text-warning-text border-warning/20"
                           >
                             Điểm lệch chuẩn
                           </Badge>
@@ -648,9 +648,9 @@ export function EvaluationModal({
 
                 {/* Read-Only Callout (when locked by another staff member) */}
                 {isLockedByOther && (
-                  <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning space-y-1">
+                  <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning-text space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
-                      <Lock className="w-4 h-4 shrink-0 text-warning" aria-hidden="true" />
+                      <Lock className="w-4 h-4 shrink-0 text-warning-text" aria-hidden="true" />
                       <span>
                         Bài nộp đang được {detail.submission?.lockedByName || "đồng nghiệp"} tiếp
                         nhận chấm
@@ -698,9 +698,12 @@ export function EvaluationModal({
 
                 {/* Outlier Alert Callout (if outlier) */}
                 {detail.submission?.isOutlier && (
-                  <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning space-y-1">
+                  <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning-text space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
-                      <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden="true" />
+                      <AlertTriangle
+                        className="w-4 h-4 shrink-0 text-warning-text"
+                        aria-hidden="true"
+                      />
                       <span>Phát hiện điểm đánh giá lệch chuẩn (Outlier Alert)</span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed pl-6">
@@ -955,7 +958,7 @@ export function EvaluationModal({
                         </h3>
                       </div>
                       {detail.submission?.isOutlier && (
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/20">
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-warning/10 text-warning-text border border-warning/20">
                           Độ lệch điểm &gt; 20%
                         </span>
                       )}
@@ -1073,9 +1076,9 @@ export function EvaluationModal({
                       {isLockedByOther && (
                         <Badge
                           variant="warning"
-                          className="text-xs font-semibold bg-warning/10 text-warning border-warning/30 gap-1"
+                          className="text-xs font-semibold bg-warning/10 text-warning-text border-warning/30 gap-1"
                         >
-                          <Lock className="w-3 h-3 text-warning" aria-hidden="true" />
+                          <Lock className="w-3 h-3 text-warning-text" aria-hidden="true" />
                           Chỉ đọc
                         </Badge>
                       )}

@@ -110,7 +110,7 @@ export function QuizHistoryDialog({
         return {
           bg: "bg-warning",
           bgLight: "bg-warning/15",
-          text: "text-warning",
+          text: "text-warning-text",
           label: "Cần củng cố thêm",
         };
       case TopicMasteryLevel.WEAK_GAP:
@@ -298,7 +298,7 @@ export function QuizHistoryDialog({
                                 className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm shrink-0 ${
                                   att.passed
                                     ? "bg-success/15 text-success"
-                                    : "bg-warning/15 text-warning"
+                                    : "bg-warning/15 text-warning-text"
                                 }`}
                               >
                                 {att.attemptNumber}
@@ -312,7 +312,7 @@ export function QuizHistoryDialog({
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                                       att.passed
                                         ? "bg-success/20 text-success"
-                                        : "bg-warning/20 text-warning"
+                                        : "bg-warning/20 text-warning-text"
                                     }`}
                                   >
                                     {att.passed ? "ĐẠT" : "CHƯA ĐẠT"}
@@ -378,7 +378,7 @@ export function QuizHistoryDialog({
                       className={`p-5 rounded-2xl border ${
                         detailData.passed
                           ? "bg-success/10 border-success/30 text-success"
-                          : "bg-warning/10 border-warning/30 text-warning"
+                          : "bg-warning/10 border-warning/30 text-warning-text"
                       } flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs`}
                     >
                       <div className="space-y-1">
@@ -390,7 +390,7 @@ export function QuizHistoryDialog({
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                               detailData.passed
                                 ? "bg-success/20 text-success"
-                                : "bg-warning/20 text-warning"
+                                : "bg-warning/20 text-warning-text"
                             }`}
                           >
                             {detailData.passed ? "ĐÃ ĐẠT" : "CHƯA ĐẠT"}

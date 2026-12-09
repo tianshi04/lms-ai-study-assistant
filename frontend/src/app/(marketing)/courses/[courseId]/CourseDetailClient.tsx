@@ -352,7 +352,7 @@ export function CourseDetailClient({
                 </div>
               )}
               {course.averageRating > 0 && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/10 border border-warning/20 text-warning text-xs font-bold">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/10 border border-warning/20 text-warning-text text-xs font-bold">
                   <Star aria-hidden="true" className="w-4 h-4 text-amber-400 fill-amber-400" />
                   <span>
                     {course.averageRating.toFixed(1)} / 5.0 ({course.reviewCount} {"nhận xét"})
@@ -605,7 +605,7 @@ export function CourseDetailClient({
                       {foundationalCourses[0].averageRating > 0 && (
                         <>
                           <span>•</span>
-                          <span className="flex items-center gap-1 text-warning font-semibold">
+                          <span className="flex items-center gap-1 text-warning-text font-semibold">
                             <Star
                               className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
                               aria-hidden="true"
@@ -671,7 +671,7 @@ export function CourseDetailClient({
                         {fc.averageRating > 0 && (
                           <>
                             {(fc.instructorNames ?? []).length > 0 && <span>•</span>}
-                            <span className="flex items-center gap-1 text-warning font-semibold">
+                            <span className="flex items-center gap-1 text-warning-text font-semibold">
                               <Star
                                 className="w-3 h-3 fill-amber-400 text-amber-400"
                                 aria-hidden="true"
@@ -763,7 +763,7 @@ export function CourseDetailClient({
                               ) : (
                                 <Pencil
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-warning flex-shrink-0"
+                                  className="w-3.5 h-3.5 text-warning-text flex-shrink-0"
                                 />
                               )}
                             </span>
@@ -884,7 +884,7 @@ export function CourseDetailClient({
 
                               <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-muted-foreground">
                                 {specCourse.averageRating > 0 && (
-                                  <span className="flex items-center gap-1 text-warning font-semibold">
+                                  <span className="flex items-center gap-1 text-warning-text font-semibold">
                                     <Star
                                       className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
                                       aria-hidden="true"
@@ -927,7 +927,7 @@ export function CourseDetailClient({
                       shape="2xl"
                       className="p-4 border border-dashed border-warning/40 bg-warning/5 flex items-center gap-3.5"
                     >
-                      <div className="p-2.5 rounded-xl bg-warning/10 text-warning shrink-0">
+                      <div className="p-2.5 rounded-xl bg-warning/10 text-warning-text shrink-0">
                         <Award className="w-5 h-5" aria-hidden="true" />
                       </div>
                       <div>
@@ -1081,8 +1081,8 @@ export function CourseDetailClient({
             </div>
             <div className="flex items-center gap-3">
               {course.averageRating > 0 && (
-                <div className="flex items-center gap-3 bg-warning/10 border border-warning/20 px-4 py-2.5 rounded-xl text-warning">
-                  <span className="text-3xl font-black text-warning">
+                <div className="flex items-center gap-3 bg-warning/10 border border-warning/20 px-4 py-2.5 rounded-xl text-warning-text">
+                  <span className="text-3xl font-black text-warning-text">
                     {course.averageRating.toFixed(1)}
                   </span>
                   <div className="flex flex-col gap-0.5">
@@ -1171,7 +1171,7 @@ export function CourseDetailClient({
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-0.5 text-warning bg-warning/10 border border-warning/20 px-2.5 py-1 rounded-full text-xs font-semibold">
+                    <div className="flex items-center gap-0.5 text-warning-text bg-warning/10 border border-warning/20 px-2.5 py-1 rounded-full text-xs font-semibold">
                       <span>{rev.ratingStars}</span>
                       <Star
                         aria-hidden="true"
@@ -1264,7 +1264,7 @@ export function CourseDetailClient({
             <Dialog.Title>{"Đánh giá khóa học"}</Dialog.Title>
           </Dialog.Header>
           {!canReview && (
-            <div className="bg-warning/10 border border-warning/30 p-3 rounded-xl flex items-center gap-2.5 text-warning text-xs font-medium my-4">
+            <div className="bg-warning/10 border border-warning/30 p-3 rounded-xl flex items-center gap-2.5 text-warning-text text-xs font-medium my-4">
               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{"Cần hoàn thành 50% khóa học để đánh giá"}</span>
             </div>
@@ -1367,7 +1367,7 @@ export function CourseDetailClient({
                 </div>
 
                 {existingFinAidStatus.status === "PENDING" && (
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/20 flex items-center gap-1.5">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
                     {"Đang xét duyệt"}
                   </span>
@@ -1462,9 +1462,9 @@ export function CourseDetailClient({
                 <Progress.Linear value={(finAidWordCount / 150) * 100} className="mt-3" />
               </div>
 
-              <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning space-y-1">
+              <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning-text space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle aria-hidden="true" className="w-4 h-4 text-warning" />
+                  <AlertTriangle aria-hidden="true" className="w-4 h-4 text-warning-text" />
                   {"Cam kết liêm chính học thuật:"}
                 </p>
                 <p>

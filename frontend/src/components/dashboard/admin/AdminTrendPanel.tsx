@@ -166,7 +166,7 @@ function useTrendSeries(metric: AdminTrendMetric, days: DayRange): NormalizedTre
         title: "Xu hướng Mức hài lòng (CSAT)",
         subtitle: `Lượt đánh giá khóa học phát sinh trong ${days} ngày gần nhất (UTC)`,
         primaryLabel: "Lượt đánh giá / ngày",
-        primaryColorClass: "text-warning",
+        primaryColorClass: "text-warning-text",
         points,
         summaryStats: [
           { label: `Đánh giá (${days}N)`, value: formatNumber(totalReviews) },

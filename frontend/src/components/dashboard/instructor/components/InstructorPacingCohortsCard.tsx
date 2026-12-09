@@ -199,7 +199,7 @@ export function InstructorPacingCohortsCard({
             <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
               <AlertTriangle
                 className={`w-3.5 h-3.5 ${
-                  behindCount > 0 ? "text-warning" : "text-muted-foreground"
+                  behindCount > 0 ? "text-warning-text" : "text-muted-foreground"
                 }`}
                 aria-hidden="true"
               />{" "}

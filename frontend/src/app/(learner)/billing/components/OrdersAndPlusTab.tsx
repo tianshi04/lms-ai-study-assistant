@@ -297,7 +297,7 @@ function MyPurchasesContent() {
                   {"Đang hoạt động"}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-warning/10 text-warning border border-warning/20">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-warning/10 text-warning-text border border-warning/20">
                   {"Chưa kích hoạt"}
                 </span>
               )}
@@ -492,7 +492,7 @@ function MyPurchasesContent() {
                     )}
 
                     {isPending && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning text-xs font-bold">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning-text text-xs font-bold">
                         <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{"Đang chờ thanh toán (VNPay)"}</span>
                       </span>

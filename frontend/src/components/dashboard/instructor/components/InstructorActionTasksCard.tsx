@@ -268,7 +268,7 @@ export function InstructorActionTasksCard({
         {!courseId && effectiveBehindCount > 0 && (
           <div className="p-3 rounded-2xl bg-warning/10 border border-warning/35 transition-colors flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning">
+              <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning-text">
                 <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
               <div>

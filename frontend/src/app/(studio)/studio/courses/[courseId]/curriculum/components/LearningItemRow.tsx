@@ -91,7 +91,7 @@ export function LearningItemRow({
             TỰ LUẬN
           </span>
         ) : (
-          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-[10px] shrink-0">
             QUIZ
           </span>
         )}

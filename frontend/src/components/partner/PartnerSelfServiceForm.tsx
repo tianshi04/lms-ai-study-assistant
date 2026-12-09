@@ -594,7 +594,7 @@ export function PartnerSelfServiceForm({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-foreground flex items-center">
-                <span className="w-8 h-8 rounded-lg bg-warning/10 text-warning flex items-center justify-center text-sm mr-2.5 font-bold">
+                <span className="w-8 h-8 rounded-lg bg-warning/10 text-warning-text flex items-center justify-center text-sm mr-2.5 font-bold">
                   3
                 </span>
                 Quản lý Khóa Ký số & OpenBadges

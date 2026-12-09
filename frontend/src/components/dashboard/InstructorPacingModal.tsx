@@ -354,7 +354,7 @@ export function InstructorPacingModal({
                 >
                   <AlertTriangle
                     className={`w-3 h-3 ${
-                      counts.behind > 0 ? "text-warning" : "text-muted-foreground"
+                      counts.behind > 0 ? "text-warning-text" : "text-muted-foreground"
                     }`}
                     aria-hidden="true"
                   />{" "}
@@ -530,7 +530,10 @@ export function InstructorPacingModal({
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-foreground border border-warning/35">
-                              <AlertTriangle className="w-3 h-3 text-warning" aria-hidden="true" />{" "}
+                              <AlertTriangle
+                                className="w-3 h-3 text-warning-text"
+                                aria-hidden="true"
+                              />{" "}
                               Cần hỗ trợ
                             </span>
                           )}

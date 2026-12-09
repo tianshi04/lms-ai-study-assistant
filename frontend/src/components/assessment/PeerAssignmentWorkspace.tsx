@@ -921,7 +921,7 @@ export function PeerAssignmentWorkspace({
                     {appealInfo.isResolved ? (
                       <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                     ) : (
-                      <Clock className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
+                      <Clock className="w-4 h-4 text-warning-text shrink-0" aria-hidden="true" />
                     )}
                     <span className="text-xs font-semibold text-foreground">
                       Trạng thái đơn phúc khảo:

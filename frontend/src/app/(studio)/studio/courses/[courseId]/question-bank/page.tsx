@@ -410,7 +410,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                     q.difficulty === "EASY"
                                       ? "bg-success/15 text-success border-success/30"
                                       : q.difficulty === "MEDIUM"
-                                        ? "bg-warning/15 text-warning border-warning/30"
+                                        ? "bg-warning/15 text-warning-text border-warning/30"
                                         : "bg-error/15 text-error border-error/30"
                                   }`}
                                 >

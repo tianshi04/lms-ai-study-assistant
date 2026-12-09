@@ -304,7 +304,7 @@ export function AdminEnterpriseDashboard() {
 
         {/* Access Guard Notice */}
         {!isAdmin && (
-          <div className="p-5 rounded-2xl bg-warning/10 border border-warning/30 text-warning text-xs leading-relaxed flex items-center gap-3">
+          <div className="p-5 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-xs leading-relaxed flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>
               Lưu ý: Tính năng khởi tạo và cấp phát giấy phép Enterprise toàn sàn yêu cầu tài khoản

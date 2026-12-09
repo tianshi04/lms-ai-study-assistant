@@ -752,7 +752,7 @@ function ForumPageContent() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Tỷ lệ giải đáp
               </span>
-              <Sparkles className="w-4 h-4 text-warning" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-warning-text" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.resolvedRate}%</div>
             <div className="mt-2 w-full bg-muted rounded-full h-1.5 overflow-hidden">
@@ -999,7 +999,7 @@ function ForumPageContent() {
                           )}
                         </span>
                         {thread.isEdited && (
-                          <span className="text-xs text-warning font-medium italic">
+                          <span className="text-xs text-warning-text font-medium italic">
                             {"(Đã chỉnh sửa)"}
                           </span>
                         )}
@@ -1010,7 +1010,7 @@ function ForumPageContent() {
                               variant="text"
                               size="sm"
                               onClick={() => handleTogglePinThread(thread)}
-                              className="text-xs text-muted-foreground hover:text-warning h-auto p-1 gap-1"
+                              className="text-xs text-muted-foreground hover:text-warning-text h-auto p-1 gap-1"
                               title={
                                 thread.isStaffPinned
                                   ? "Bỏ ghim bài viết này"
@@ -1019,7 +1019,7 @@ function ForumPageContent() {
                             >
                               <Pin
                                 className={`w-3.5 h-3.5 ${
-                                  thread.isStaffPinned ? "fill-warning text-warning" : ""
+                                  thread.isStaffPinned ? "fill-warning text-warning-text" : ""
                                 }`}
                               />
                               <span>{thread.isStaffPinned ? "Bỏ ghim" : "Ghim"}</span>
@@ -1142,7 +1142,7 @@ function ForumPageContent() {
                                     ({formatForumRoleName(reply.authorRole)})
                                   </span>
                                   {reply.isEdited && (
-                                    <span className="text-xs text-warning font-medium italic">
+                                    <span className="text-xs text-warning-text font-medium italic">
                                       {"(Đã chỉnh sửa)"}
                                     </span>
                                   )}
@@ -1178,7 +1178,7 @@ function ForumPageContent() {
                                       className={`text-xs px-3 py-1 rounded-full h-auto ${
                                         reply.isStaffAnswer
                                           ? "text-warning-foreground bg-warning hover:bg-warning/90 border-transparent"
-                                          : "text-warning bg-warning/10 hover:bg-warning/20 border-warning/30"
+                                          : "text-warning-text bg-warning/10 hover:bg-warning/20 border-warning/30"
                                       }`}
                                     >
                                       {reply.isStaffAnswer

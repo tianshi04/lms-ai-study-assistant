@@ -151,7 +151,7 @@ export default function BecomeAnInstructorPage() {
         ) : !userName ? (
           /* View for not logged in */
           <div className="bg-warning/10 border border-warning/30 rounded-3xl p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-warning/20 text-warning rounded-2xl flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 bg-warning/20 text-warning-text rounded-2xl flex items-center justify-center mx-auto">
               <Lock className="w-8 h-8" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-bold text-foreground">Vui lòng Đăng nhập để Nộp Đơn</h2>
@@ -190,7 +190,7 @@ export default function BecomeAnInstructorPage() {
             </div>
 
             <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-foreground text-sm flex items-start gap-3">
-              <Info className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+              <Info className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-bold">Hồ sơ của bạn đã được ghi nhận thành công.</p>
                 <p className="mt-0.5 text-muted-foreground">
@@ -332,7 +332,7 @@ export default function BecomeAnInstructorPage() {
             </div>
 
             {isReapplying && (
-              <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning text-xs">
+              <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-xs">
                 <span className="font-bold block mb-1">Đang soạn đơn đăng ký lại:</span>
                 <span>
                   Vui lòng bổ sung hoặc điều chỉnh thông tin dựa trên lý do từ chối trước đó (

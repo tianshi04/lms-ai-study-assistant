@@ -153,7 +153,7 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Đánh Giá Trung Bình
                 </span>
-                <div className="text-3xl font-black text-warning flex items-center gap-1.5">
+                <div className="text-3xl font-black text-warning-text flex items-center gap-1.5">
                   <span>{analytics.averageRating.toFixed(1)}</span>
                   <Star className="w-5 h-5 fill-amber-400 text-amber-400" aria-hidden="true" />
                 </div>

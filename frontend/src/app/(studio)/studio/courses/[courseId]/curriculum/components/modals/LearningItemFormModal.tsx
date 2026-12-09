@@ -451,7 +451,7 @@ export function LearningItemFormModal({
             {isGradingLocked && (
               <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 text-xs space-y-1">
                 <div className="font-bold text-foreground flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-warning shrink-0" aria-hidden="true" />
+                  <Lock className="w-3.5 h-3.5 text-warning-text shrink-0" aria-hidden="true" />
                   <span>
                     {"Khóa học đã xuất bản — Đề xuất sửa nội dung sẽ cần Quản trị viên phê duyệt"}
                   </span>
@@ -462,7 +462,7 @@ export function LearningItemFormModal({
                   }
                 </p>
                 {pendingRevision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
-                  <p className="text-warning font-semibold pt-0.5">
+                  <p className="text-warning-text font-semibold pt-0.5">
                     {"Đang tải dữ liệu từ bản đề xuất đang chờ duyệt của bạn."}
                   </p>
                 )}
@@ -520,7 +520,7 @@ export function LearningItemFormModal({
                           case ItemType.PRACTICE_QUIZ:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <HelpCircle className="w-3.5 h-3.5 text-warning shrink-0" />
+                                <HelpCircle className="w-3.5 h-3.5 text-warning-text shrink-0" />
                                 <span>Trắc nghiệm Luyện tập</span>
                               </span>
                             );
@@ -566,7 +566,7 @@ export function LearningItemFormModal({
                     </Select.Item>
                     <Select.Item value={String(ItemType.PRACTICE_QUIZ)}>
                       <div className="flex items-center gap-2">
-                        <HelpCircle className="w-3.5 h-3.5 text-warning" />
+                        <HelpCircle className="w-3.5 h-3.5 text-warning-text" />
                         <span>Trắc nghiệm Luyện tập</span>
                       </div>
                     </Select.Item>
@@ -868,7 +868,7 @@ export function LearningItemFormModal({
                   <div>
                     <label
                       htmlFor="quizMediumCount"
-                      className="block text-xs font-bold text-warning mb-1 uppercase tracking-wider"
+                      className="block text-xs font-bold text-warning-text mb-1 uppercase tracking-wider"
                     >
                       Số câu Vừa
                     </label>

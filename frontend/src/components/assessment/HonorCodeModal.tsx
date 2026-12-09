@@ -81,8 +81,8 @@ export function HonorCodeModal({
           </p>
 
           <div className="p-4 rounded-xl bg-warning/10 border border-warning/30 text-foreground space-y-2">
-            <h4 className="font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 text-warning">
-              <AlertTriangle className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
+            <h4 className="font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 text-warning-text">
+              <AlertTriangle className="w-4 h-4 text-warning-text shrink-0" aria-hidden="true" />
               <span>Quy định liêm chính học thuật:</span>
             </h4>
             <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">

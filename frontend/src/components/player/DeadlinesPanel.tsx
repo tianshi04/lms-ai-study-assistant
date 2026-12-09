@@ -41,13 +41,15 @@ export function DeadlinesPanel({ progress, onResetDeadlines }: DeadlinesPanelPro
     <div className="w-full space-y-3">
       {hasOverdue && (
         <div className="p-3 rounded-xl bg-warning/10 border border-warning/30 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-warning">Bạn có hạn nộp bài đã quá hạn.</span>
+          <span className="text-xs font-semibold text-warning-text">
+            Bạn có hạn nộp bài đã quá hạn.
+          </span>
           <Button
             type="button"
             variant="outlined"
             size="sm"
             onClick={onResetDeadlines}
-            className="text-xs font-bold rounded-full shrink-0 border-warning/40 text-warning hover:bg-warning/10"
+            className="text-xs font-bold rounded-full shrink-0 border-warning/40 text-warning-text hover:bg-warning/10"
           >
             <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 mr-1" />
             Gia hạn

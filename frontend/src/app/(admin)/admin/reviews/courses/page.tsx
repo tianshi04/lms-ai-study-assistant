@@ -172,7 +172,7 @@ export default function CourseReviewerPortalPage() {
 
         {/* Role Warning */}
         {isMounted && userRole && !isReviewer && (
-          <div className="mb-6 p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning text-sm">
+          <div className="mb-6 p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-sm">
             <strong>{"Lưu ý Phân quyền:"}</strong>{" "}
             {
               "Bạn đang ở chế độ xem. Chỉ tài khoản Quản trị viên Tổ chức (Organization Admin) hoặc SUPER_ADMIN mới có quyền phê duyệt / từ chối phát hành khóa học."
