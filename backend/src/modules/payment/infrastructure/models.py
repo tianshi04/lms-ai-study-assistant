@@ -66,6 +66,15 @@ class PaymentOrderModel(Base):
     )
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    transaction_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
+    paid_at: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
+    error_message: Mapped[str] = mapped_column(
+        String(512), nullable=False, default="", server_default=""
+    )
 
 
 class PaymentTransactionModel(Base):

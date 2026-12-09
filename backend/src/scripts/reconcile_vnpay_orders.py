@@ -12,7 +12,6 @@ from src.modules.payment.application import PaymentUseCase
 from src.modules.payment.domain import (
     RECONCILIATION_BATCH_SIZE,
     RECONCILIATION_PENDING_WINDOW_MINUTES,
-    PaymentOrderStatus,
 )
 from src.modules.payment.infrastructure.repository import PaymentRepository
 from src.modules.payment.infrastructure.vnpay_service import VNPayService
@@ -71,7 +70,10 @@ async def reconcile_pending_orders() -> int:
             )
 
             if resp_code == "00" or txn_status == "00":
-                await repo.update_order_status(order.id, PaymentOrderStatus.COMPLETED)
+                txn_no = str(res.get("vnp_TransactionNo") or order.vnp_txn_ref)
+                pay_date = str(res.get("vnp_PayDate") or "")
+                order.mark_completed(transaction_id=txn_no, paid_at=pay_date)
+                await repo.save_order(order)
                 await use_case.fulfill_access(
                     repo,
                     order.user_id,
@@ -85,7 +87,10 @@ async def reconcile_pending_orders() -> int:
                     order.id,
                 )
             elif resp_code in ("01", "02", "24") or txn_status in ("01", "02"):
-                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                order.mark_failed(
+                    error_message=f"QueryDR failed: resp_code={resp_code}, txn_status={txn_status}"
+                )
+                await repo.save_order(order)
                 logger.info(
                     "[RECONCILE WORKER] Marked order %s as FAILED based on QueryDR response.",
                     order.id,

@@ -466,7 +466,7 @@ class PaymentUseCase:
                 return True, "Đơn hàng đã được hủy trước đó."
 
             order.mark_cancelled()
-            await repo.update_order_status(order.id, PaymentOrderStatus.CANCELLED)
+            await repo.save_order(order)
             logger.info(
                 "[VNPAY CANCEL] User %s explicitly cancelled order %s (TxnRef: %s)",
                 user_id,
@@ -576,7 +576,7 @@ class PaymentUseCase:
                 order.mark_failed(
                     error_message="Số tiền thanh toán không khớp với giá trị đơn hàng."
                 )
-                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                await repo.save_order(order)
                 return (
                     False,
                     "Số tiền thanh toán không khớp với giá trị đơn hàng.",
@@ -609,9 +609,7 @@ class PaymentUseCase:
                     order.mark_completed(
                         transaction_id=vnp_transaction_no, paid_at=vnp_pay_date
                     )
-                    await repo.update_order_status(
-                        order.id, PaymentOrderStatus.COMPLETED
-                    )
+                    await repo.save_order(order)
 
                 # Fulfill purchase / subscription access
                 purchase_res, sub_res = await self.fulfill_access(
@@ -636,7 +634,7 @@ class PaymentUseCase:
                 )
             elif vnp_response_code == "24":
                 order.mark_cancelled()
-                await repo.update_order_status(order.id, PaymentOrderStatus.CANCELLED)
+                await repo.save_order(order)
                 logger.info(
                     "[VNPAY] Payment cancelled by user on gateway portal for TxnRef %s",
                     vnp_txn_ref,
@@ -653,7 +651,7 @@ class PaymentUseCase:
                 )
             else:
                 order.mark_failed(error_message=f"Mã lỗi VNPay: {vnp_response_code}")
-                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                await repo.save_order(order)
                 logger.warning(
                     "[VNPAY] Payment failed for TxnRef %s with code %s",
                     vnp_txn_ref,
@@ -728,7 +726,7 @@ class PaymentUseCase:
                     "[VNPAY IPN] Amount tampering detected for TxnRef %s", vnp_txn_ref
                 )
                 order.mark_failed(error_message="Invalid Amount")
-                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                await repo.save_order(order)
                 return {"RspCode": "04", "Message": "Invalid Amount"}
 
             tx = PaymentTransaction(
@@ -752,7 +750,7 @@ class PaymentUseCase:
                 order.mark_completed(
                     transaction_id=vnp_transaction_no, paid_at=vnp_pay_date
                 )
-                await repo.update_order_status(order.id, PaymentOrderStatus.COMPLETED)
+                await repo.save_order(order)
                 await self.fulfill_access(
                     repo,
                     order.user_id,
@@ -768,11 +766,11 @@ class PaymentUseCase:
                 )
             elif vnp_response_code == "24":
                 order.mark_cancelled()
-                await repo.update_order_status(order.id, PaymentOrderStatus.CANCELLED)
+                await repo.save_order(order)
                 logger.info("[VNPAY IPN] Order %s marked CANCELLED via IPN", order.id)
             else:
                 order.mark_failed(error_message=f"IPN failed code: {vnp_response_code}")
-                await repo.update_order_status(order.id, PaymentOrderStatus.FAILED)
+                await repo.save_order(order)
                 logger.info("[VNPAY IPN] Order %s marked FAILED via IPN", order.id)
 
         if should_emit_ipn:
@@ -949,34 +947,36 @@ class PaymentUseCase:
 
                             if resp_code == "00" and txn_status == "00":
                                 vnp_amount_raw = res.get("vnp_Amount")
-                                if vnp_amount_raw is not None:
-                                    try:
-                                        dr_amount = float(vnp_amount_raw) / 100.0
-                                    except (ValueError, TypeError):
-                                        dr_amount = -1.0
-                                    if abs(dr_amount - locked_order.amount) > 0.01:
-                                        logger.warning(
-                                            "[LAZY RECONCILE] Amount mismatch for order %s: DR=%s, expected=%s",
-                                            locked_order.id,
-                                            dr_amount,
-                                            locked_order.amount,
-                                        )
-                                        locked_order.mark_failed(
-                                            error_message="Số tiền QueryDR không khớp với đơn hàng."
-                                        )
-                                        await repo.update_order_status(
-                                            locked_order.id, PaymentOrderStatus.FAILED
-                                        )
-                                        continue
+                                try:
+                                    dr_amount = (
+                                        float(vnp_amount_raw) / 100.0
+                                        if vnp_amount_raw not in (None, "")
+                                        else -1.0
+                                    )
+                                except (ValueError, TypeError):
+                                    dr_amount = -1.0
+                                if abs(dr_amount - locked_order.amount) > 0.01:
+                                    logger.warning(
+                                        "[LAZY RECONCILE] Amount mismatch for order %s: DR=%s, expected=%s",
+                                        locked_order.id,
+                                        dr_amount,
+                                        locked_order.amount,
+                                    )
+                                    locked_order.mark_failed(
+                                        error_message="Số tiền QueryDR không khớp với đơn hàng."
+                                    )
+                                    await repo.save_order(locked_order)
+                                    continue
 
                                 txn_no = str(
                                     res.get("vnp_TransactionNo")
                                     or locked_order.vnp_txn_ref
                                 )
-                                locked_order.mark_completed(transaction_id=txn_no)
-                                await repo.update_order_status(
-                                    locked_order.id, PaymentOrderStatus.COMPLETED
+                                pay_date = str(res.get("vnp_PayDate", "") or "")
+                                locked_order.mark_completed(
+                                    transaction_id=txn_no, paid_at=pay_date
                                 )
+                                await repo.save_order(locked_order)
                                 await repo.save_transaction(
                                     PaymentTransaction(
                                         id=str(uuid7()),
@@ -986,9 +986,7 @@ class PaymentUseCase:
                                         vnp_bank_code=str(
                                             res.get("vnp_BankCode", "") or ""
                                         ),
-                                        vnp_pay_date=str(
-                                            res.get("vnp_PayDate", "") or ""
-                                        ),
+                                        vnp_pay_date=pay_date,
                                         raw_payload=json.dumps(res, ensure_ascii=False),
                                         created_at=datetime.now(UTC).isoformat(),
                                     )
@@ -1029,9 +1027,7 @@ class PaymentUseCase:
                                 "02",
                             ):
                                 locked_order.mark_cancelled()
-                                await repo.update_order_status(
-                                    locked_order.id, PaymentOrderStatus.CANCELLED
-                                )
+                                await repo.save_order(locked_order)
                                 logger.info(
                                     "[LAZY RECONCILE] Order %s marked CANCELLED for user %s",
                                     locked_order.id,
@@ -1054,15 +1050,11 @@ class PaymentUseCase:
                                     locked_order.mark_failed(
                                         error_message=f"DR txn_status: {txn_status}, resp_code: {resp_code}"
                                     )
-                                    await repo.update_order_status(
-                                        locked_order.id, PaymentOrderStatus.FAILED
-                                    )
+                                    await repo.save_order(locked_order)
                             else:
                                 if age_minutes >= 15.0:
                                     locked_order.mark_expired()
-                                    await repo.update_order_status(
-                                        locked_order.id, PaymentOrderStatus.EXPIRED
-                                    )
+                                    await repo.save_order(locked_order)
                         except Exception as ex:  # noqa: BLE001
                             logger.warning(
                                 "[LAZY RECONCILE] Error reconciling order %s: %s",
@@ -1071,9 +1063,7 @@ class PaymentUseCase:
                             )
                             if age_minutes >= 15.0:
                                 locked_order.mark_expired()
-                                await repo.update_order_status(
-                                    locked_order.id, PaymentOrderStatus.EXPIRED
-                                )
+                                await repo.save_order(locked_order)
 
             if reconciled_any:
                 orders = await repo.list_user_orders(user_id)

@@ -7,7 +7,6 @@ from src.modules.payment.domain.entities import (
     AdminPaymentTrendPoint,
     CoursePurchase,
     PaymentOrder,
-    PaymentOrderStatus,
     PaymentTargetType,
     PaymentTransaction,
     PlanType,
@@ -76,12 +75,6 @@ class IPaymentRepository(ABC):
     @abstractmethod
     async def get_order_by_id(self, order_id: str) -> PaymentOrder | None:
         """Retrieves order by internal order ID."""
-
-    @abstractmethod
-    async def update_order_status(
-        self, order_id: str, status: PaymentOrderStatus
-    ) -> PaymentOrder | None:
-        """Updates payment order status."""
 
     @abstractmethod
     async def save_transaction(
