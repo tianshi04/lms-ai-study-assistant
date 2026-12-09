@@ -15,9 +15,12 @@ export const badgeVariants = cva(
         secondary: "bg-secondary-container text-on-secondary-container",
         tertiary: "bg-tertiary-container text-on-tertiary-container",
         outlined: "bg-surface-container-high text-on-surface-variant border border-outline-variant",
-        success: "bg-success/15 text-success border border-success/30",
-        warning: "bg-warning/15 text-warning-text border border-warning/30",
-        destructive: "bg-destructive/15 text-destructive border border-destructive/30",
+        success:
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-['']",
+        warning:
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-['']",
+        destructive:
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-['']",
         muted: "bg-muted text-muted-foreground border border-border",
       },
       size: {

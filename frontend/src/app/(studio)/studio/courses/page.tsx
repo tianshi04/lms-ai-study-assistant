@@ -310,7 +310,7 @@ export default function InstructorCoursesPage() {
       <PageHeader>
         <div>
           <PageHeader.Badge>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant/70 text-on-surface-variant text-xs font-semibold uppercase tracking-wider mb-2">
               {"Instructor Portal"}
             </div>
           </PageHeader.Badge>
@@ -409,7 +409,7 @@ export default function InstructorCoursesPage() {
                     {/* Header: Partner Name + Status + Context Menu Dropdown */}
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 truncate">
+                        <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant/70 truncate">
                           {course.partnerName}
                         </span>
                         {getStatusBadge(course.status)}

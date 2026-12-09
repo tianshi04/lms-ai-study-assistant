@@ -127,7 +127,7 @@ function OrgSidebarBody() {
                   <p className="text-sm font-extrabold text-foreground leading-tight truncate">
                     LMS Partner
                   </p>
-                  <p className="text-xs font-semibold text-primary tracking-wide leading-tight">
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
                     Cổng Tổ chức B2B
                   </p>
                 </div>
