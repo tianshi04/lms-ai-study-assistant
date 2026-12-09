@@ -164,6 +164,29 @@ class PaymentRepository(IPaymentRepository):
             for m in models
         ]
 
+    @staticmethod
+    def _to_payment_order(m: PaymentOrderModel) -> PaymentOrder:
+        return PaymentOrder(
+            id=m.id,
+            user_id=m.user_id,
+            target_type=safe_enum_parse(
+                PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
+            ),
+            target_id=m.target_id,
+            plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
+            amount=m.amount,
+            currency=m.currency,
+            status=safe_enum_parse(
+                PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
+            ),
+            vnp_txn_ref=m.vnp_txn_ref,
+            created_at=m.created_at,
+            updated_at=m.updated_at,
+            transaction_id=m.transaction_id or "",
+            paid_at=m.paid_at or "",
+            error_message=m.error_message or "",
+        )
+
     async def save_order(self, order: PaymentOrder) -> PaymentOrder:
         model = PaymentOrderModel(
             id=order.id,
@@ -183,6 +206,9 @@ class PaymentRepository(IPaymentRepository):
             vnp_txn_ref=order.vnp_txn_ref,
             created_at=order.created_at,
             updated_at=order.updated_at,
+            transaction_id=order.transaction_id,
+            paid_at=order.paid_at,
+            error_message=order.error_message,
         )
         await self.session.merge(model)
         await self.session.flush()
@@ -196,23 +222,7 @@ class PaymentRepository(IPaymentRepository):
         m = res.scalar_one_or_none()
         if not m:
             return None
-        return PaymentOrder(
-            id=m.id,
-            user_id=m.user_id,
-            target_type=safe_enum_parse(
-                PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-            ),
-            target_id=m.target_id,
-            plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-            amount=m.amount,
-            currency=m.currency,
-            status=safe_enum_parse(
-                PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-            ),
-            vnp_txn_ref=m.vnp_txn_ref,
-            created_at=m.created_at,
-            updated_at=m.updated_at,
-        )
+        return self._to_payment_order(m)
 
     async def get_order_by_txn_ref_for_update(
         self, vnp_txn_ref: str
@@ -226,23 +236,7 @@ class PaymentRepository(IPaymentRepository):
         m = res.scalar_one_or_none()
         if not m:
             return None
-        return PaymentOrder(
-            id=m.id,
-            user_id=m.user_id,
-            target_type=safe_enum_parse(
-                PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-            ),
-            target_id=m.target_id,
-            plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-            amount=m.amount,
-            currency=m.currency,
-            status=safe_enum_parse(
-                PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-            ),
-            vnp_txn_ref=m.vnp_txn_ref,
-            created_at=m.created_at,
-            updated_at=m.updated_at,
-        )
+        return self._to_payment_order(m)
 
     async def get_active_pending_order(
         self,
@@ -280,27 +274,7 @@ class PaymentRepository(IPaymentRepository):
             try:
                 c_dt = datetime.fromisoformat(m.created_at)
                 if c_dt >= cutoff_dt:
-                    return PaymentOrder(
-                        id=m.id,
-                        user_id=m.user_id,
-                        target_type=safe_enum_parse(
-                            PaymentTargetType,
-                            m.target_type,
-                            PaymentTargetType.UNSPECIFIED,
-                        ),
-                        target_id=m.target_id,
-                        plan_type=safe_enum_parse(
-                            PlanType, m.plan_type, PlanType.UNSPECIFIED
-                        ),
-                        amount=m.amount,
-                        currency=m.currency,
-                        status=safe_enum_parse(
-                            PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-                        ),
-                        vnp_txn_ref=m.vnp_txn_ref,
-                        created_at=m.created_at,
-                        updated_at=m.updated_at,
-                    )
+                    return self._to_payment_order(m)
             except (ValueError, TypeError, KeyError, AttributeError):
                 pass
 
@@ -324,26 +298,7 @@ class PaymentRepository(IPaymentRepository):
         )
         res = await self.session.execute(stmt)
         models = res.scalars().all()
-        return [
-            PaymentOrder(
-                id=m.id,
-                user_id=m.user_id,
-                target_type=safe_enum_parse(
-                    PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-                ),
-                target_id=m.target_id,
-                plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-                amount=m.amount,
-                currency=m.currency,
-                status=safe_enum_parse(
-                    PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-                ),
-                vnp_txn_ref=m.vnp_txn_ref,
-                created_at=m.created_at,
-                updated_at=m.updated_at,
-            )
-            for m in models
-        ]
+        return [self._to_payment_order(m) for m in models]
 
     async def get_order_by_id(self, order_id: str) -> PaymentOrder | None:
         stmt = select(PaymentOrderModel).where(PaymentOrderModel.id == order_id)
@@ -351,55 +306,7 @@ class PaymentRepository(IPaymentRepository):
         m = res.scalar_one_or_none()
         if not m:
             return None
-        return PaymentOrder(
-            id=m.id,
-            user_id=m.user_id,
-            target_type=safe_enum_parse(
-                PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-            ),
-            target_id=m.target_id,
-            plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-            amount=m.amount,
-            currency=m.currency,
-            status=safe_enum_parse(
-                PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-            ),
-            vnp_txn_ref=m.vnp_txn_ref,
-            created_at=m.created_at,
-            updated_at=m.updated_at,
-        )
-
-    async def update_order_status(
-        self, order_id: str, status: PaymentOrderStatus
-    ) -> PaymentOrder | None:
-        stmt = select(PaymentOrderModel).where(PaymentOrderModel.id == order_id)
-        res = await self.session.execute(stmt)
-        m = res.scalar_one_or_none()
-        if not m:
-            return None
-
-        now_str = datetime.now(UTC).isoformat()
-        m.status = status.value if hasattr(status, "value") else str(status)
-        m.updated_at = now_str
-        await self.session.flush()
-
-        return PaymentOrder(
-            id=m.id,
-            user_id=m.user_id,
-            target_type=safe_enum_parse(
-                PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-            ),
-            target_id=m.target_id,
-            plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-            amount=m.amount,
-            currency=m.currency,
-            status=safe_enum_parse(
-                PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-            ),
-            vnp_txn_ref=m.vnp_txn_ref,
-            created_at=m.created_at,
-            updated_at=now_str,
-        )
+        return self._to_payment_order(m)
 
     async def save_transaction(
         self, transaction: PaymentTransaction
@@ -426,26 +333,7 @@ class PaymentRepository(IPaymentRepository):
         )
         res = await self.session.execute(stmt)
         models = res.scalars().all()
-        return [
-            PaymentOrder(
-                id=m.id,
-                user_id=m.user_id,
-                target_type=safe_enum_parse(
-                    PaymentTargetType, m.target_type, PaymentTargetType.UNSPECIFIED
-                ),
-                target_id=m.target_id,
-                plan_type=safe_enum_parse(PlanType, m.plan_type, PlanType.UNSPECIFIED),
-                amount=m.amount,
-                currency=m.currency,
-                status=safe_enum_parse(
-                    PaymentOrderStatus, m.status, PaymentOrderStatus.UNSPECIFIED
-                ),
-                vnp_txn_ref=m.vnp_txn_ref,
-                created_at=m.created_at,
-                updated_at=m.updated_at,
-            )
-            for m in models
-        ]
+        return [self._to_payment_order(m) for m in models]
 
     async def get_course_titles(self, course_ids: list[str]) -> dict[str, str]:
         if not course_ids:

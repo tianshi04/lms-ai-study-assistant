@@ -274,5 +274,126 @@ async def test_lazy_reconcile_validates_amount_and_emits_event(
 
     assert len(purchases) == 1
     assert orders[0].status == PaymentOrderStatus.COMPLETED
+    assert orders[0].transaction_id == "998877"
+    assert orders[0].paid_at == "20261208120000"
     assert len(repo.transactions) == 1
     mock_publish.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@patch("src.modules.payment.application.payment_usecase.EventBus.publish")
+@patch(
+    "src.modules.payment.application.payment_usecase.VNPayService.query_dr_transaction"
+)
+@patch("src.modules.payment.application.payment_usecase.async_session_scope")
+async def test_lazy_reconcile_fails_closed_when_amount_missing(
+    mock_scope, mock_query_dr, mock_publish
+):
+    mock_session = AsyncMock()
+    mock_ctx = AsyncMock()
+    mock_ctx.__aenter__.return_value = mock_session
+    mock_scope.return_value = mock_ctx
+    mock_publish.return_value = None
+
+    repo = InMemoryPaymentRepository()
+    pending = PaymentOrder(
+        id="ord_pend_missing_amt",
+        user_id="u_rec_missing",
+        target_type=PaymentTargetType.COURSE,
+        target_id="course_rec_missing",
+        plan_type=PlanType.UNSPECIFIED,
+        amount=1190000.0,
+        currency="VND",
+        status=PaymentOrderStatus.PENDING,
+        vnp_txn_ref="VNP-PEND-NOAMT",
+        created_at=datetime.now(UTC).isoformat(),
+        updated_at=datetime.now(UTC).isoformat(),
+    )
+    await repo.save_order(pending)
+
+    mock_query_dr.return_value = {
+        "vnp_ResponseCode": "00",
+        "vnp_TransactionStatus": "00",
+        "vnp_TransactionNo": "998878",
+    }
+
+    use_case = PaymentUseCase(repo=repo)
+    purchases, orders, _titles, _sub = await use_case.list_user_purchases(
+        "u_rec_missing"
+    )
+
+    assert purchases == []
+    assert orders[0].status == PaymentOrderStatus.FAILED
+    assert "không khớp" in orders[0].error_message
+    mock_publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_payment_repository_save_order_persists_audit_fields():
+    from src.modules.payment.infrastructure.models import PaymentOrderModel
+    from src.modules.payment.infrastructure.repository import PaymentRepository
+
+    session = AsyncMock()
+    merged_models: list[PaymentOrderModel] = []
+
+    async def capture_merge(model: PaymentOrderModel) -> PaymentOrderModel:
+        merged_models.append(model)
+        return model
+
+    session.merge.side_effect = capture_merge
+    repo = PaymentRepository(session)
+    now_iso = datetime.now(UTC).isoformat()
+
+    completed_order = PaymentOrder(
+        id="ord_audit_done",
+        user_id="u_audit",
+        target_type=PaymentTargetType.COURSE,
+        target_id="course_audit_1",
+        plan_type=PlanType.UNSPECIFIED,
+        amount=500000.0,
+        currency="VND",
+        status=PaymentOrderStatus.PENDING,
+        vnp_txn_ref="VNP-AUDIT-DONE",
+        created_at=now_iso,
+        updated_at=now_iso,
+    )
+    completed_order.mark_completed(transaction_id="14235678", paid_at="20261209143000")
+    await repo.save_order(completed_order)
+
+    failed_order = PaymentOrder(
+        id="ord_audit_fail",
+        user_id="u_audit",
+        target_type=PaymentTargetType.COURSE,
+        target_id="course_audit_2",
+        plan_type=PlanType.UNSPECIFIED,
+        amount=500000.0,
+        currency="VND",
+        status=PaymentOrderStatus.PENDING,
+        vnp_txn_ref="VNP-AUDIT-FAIL",
+        created_at=now_iso,
+        updated_at=now_iso,
+    )
+    failed_order.mark_failed(
+        error_message="Số tiền thanh toán không khớp với giá trị đơn hàng."
+    )
+    await repo.save_order(failed_order)
+
+    assert len(merged_models) == 2
+    done_model, fail_model = merged_models
+    assert done_model.transaction_id == "14235678"
+    assert done_model.paid_at == "20261209143000"
+    assert done_model.error_message == ""
+    assert fail_model.status == PaymentOrderStatus.FAILED.value
+    assert (
+        fail_model.error_message
+        == "Số tiền thanh toán không khớp với giá trị đơn hàng."
+    )
+
+    hydrated_done = PaymentRepository._to_payment_order(done_model)
+    hydrated_fail = PaymentRepository._to_payment_order(fail_model)
+    assert hydrated_done.transaction_id == "14235678"
+    assert hydrated_done.paid_at == "20261209143000"
+    assert (
+        hydrated_fail.error_message
+        == "Số tiền thanh toán không khớp với giá trị đơn hàng."
+    )

@@ -99,8 +99,11 @@ class InMemoryPaymentRepository(IPaymentRepository):
         return [p for p in self.purchases if p.user_id == user_id]
 
     async def save_order(self, order: PaymentOrder) -> PaymentOrder:
+        for idx, existing in enumerate(self.orders):
+            if existing.id == order.id:
+                self.orders[idx] = order
+                return order
         self.orders.append(order)
-        return order
         return order
 
     async def get_order_by_txn_ref(self, vnp_txn_ref: str) -> PaymentOrder | None:
@@ -161,16 +164,6 @@ class InMemoryPaymentRepository(IPaymentRepository):
     async def get_order_by_id(self, order_id: str) -> PaymentOrder | None:
         for o in self.orders:
             if o.id == order_id:
-                return o
-        return None
-
-    async def update_order_status(
-        self, order_id: str, status: PaymentOrderStatus
-    ) -> PaymentOrder | None:
-        for o in self.orders:
-            if o.id == order_id:
-                o.status = status
-                o.updated_at = datetime.now(UTC).isoformat()
                 return o
         return None
 
