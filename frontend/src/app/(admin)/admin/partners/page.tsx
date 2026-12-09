@@ -323,7 +323,7 @@ export default function AdminPartnersPage() {
       setIsModalOpen(false);
       resetForm();
     } catch (err: unknown) {
-      setErrorMsg((err as Error).message || "Đã xảy ra lỗi khi lưu thông tin đối tác");
+      setErrorMsg(mapConnectError(err, "Đã xảy ra lỗi khi lưu thông tin đối tác"));
     }
   };
 

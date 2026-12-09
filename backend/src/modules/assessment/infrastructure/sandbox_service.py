@@ -12,8 +12,28 @@ from typing import Any
 from src.modules.assessment.domain import (
     DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+    MAX_SANDBOX_ERROR_DETAIL_CHARS,
 )
 from src.shared.config import settings
+
+
+def _sanitize_sandbox_output(text: str, sandbox_dir: str) -> str:
+    """Masks host temp paths (including Windows 8.3/realpath/escaped) and truncates long output."""
+    if not text:
+        return ""
+    sanitized = text
+    candidates = {sandbox_dir, os.path.realpath(sandbox_dir)}
+    for path in sorted(candidates, key=len, reverse=True):
+        if not path:
+            continue
+        sanitized = sanitized.replace(path, "<sandbox>")
+        escaped = path.replace("\\", "\\\\")
+        if escaped != path:
+            sanitized = sanitized.replace(escaped, "<sandbox>")
+    if len(sanitized) > MAX_SANDBOX_ERROR_DETAIL_CHARS:
+        sanitized = f"{sanitized[:MAX_SANDBOX_ERROR_DETAIL_CHARS]}... [truncated]"
+    return sanitized
+
 
 # Strict allow-list of pure algorithmic/standard library modules safe for Coding Labs
 ALLOWED_MODULES: frozenset[str] = frozenset(
@@ -309,7 +329,10 @@ exec(compile(_test_code, "test_case.py", "exec"), _ns)
             try:
                 completed = await asyncio.to_thread(_run_sandbox)
                 out_text = completed.stdout.decode("utf-8", errors="replace").strip()
-                err_text = completed.stderr.decode("utf-8", errors="replace").strip()
+                err_text = _sanitize_sandbox_output(
+                    completed.stderr.decode("utf-8", errors="replace").strip(),
+                    sandbox_dir,
+                )
                 out_lines = [line.strip() for line in out_text.splitlines()]
 
                 if pass_sentinel in out_lines:
@@ -326,7 +349,10 @@ exec(compile(_test_code, "test_case.py", "exec"), _ns)
                     err_line = next(
                         line for line in out_lines if line.startswith(err_sentinel)
                     )
-                    detail = err_line.removeprefix(err_sentinel).lstrip(": ")
+                    detail = _sanitize_sandbox_output(
+                        err_line.removeprefix(err_sentinel).lstrip(": "),
+                        sandbox_dir,
+                    )
                     log_lines.append(
                         f"[FAIL] Test Case #{idx}: Runtime Error: {detail}"
                     )
@@ -343,8 +369,9 @@ exec(compile(_test_code, "test_case.py", "exec"), _ns)
                     f"[TIMEOUT] Test Case #{idx}: Execution exceeded {self.timeout_seconds}s limit."
                 )
             except Exception as e:  # noqa: BLE001
+                safe_err = _sanitize_sandbox_output(str(e), sandbox_dir)
                 log_lines.append(
-                    f"[ERROR] Test Case #{idx}: Internal sandbox error: {e}"
+                    f"[ERROR] Test Case #{idx}: Internal sandbox error: {safe_err}"
                 )
             finally:
                 shutil.rmtree(sandbox_dir, ignore_errors=True)

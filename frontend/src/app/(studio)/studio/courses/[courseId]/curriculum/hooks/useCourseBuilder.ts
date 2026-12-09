@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
+import { mapConnectError } from "@/lib/connect_error_mapper";
 import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import {
   CatalogService,
@@ -138,8 +139,7 @@ export function useCourseBuilder(courseId: string) {
         "Đã gửi yêu cầu phê duyệt khóa học thành công! Trạng thái hiện tại: PENDING_REVIEW.",
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Không thể gửi yêu cầu phê duyệt.";
-      toast.error(msg);
+      toast.error(mapConnectError(err, "Không thể gửi yêu cầu phê duyệt."));
     } finally {
       setSubmittingLaunch(false);
     }

@@ -225,7 +225,7 @@ export function VideoPlayer({
               Bài kiểm tra tính điểm đã bị khóa
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Tài khoản của bạn đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Coursera Plus
+              Tài khoản của bạn đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp LMS AI Plus
               hoặc mua khóa học / sử dụng mã Enterprise Key / Hỗ trợ tài chính để làm bài kiểm tra
               tính điểm này.
             </p>
@@ -237,7 +237,7 @@ export function VideoPlayer({
               className="px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />
-              Nâng cấp Coursera Plus ngay
+              Nâng cấp LMS AI Plus ngay
             </Link>
           </div>
         </div>

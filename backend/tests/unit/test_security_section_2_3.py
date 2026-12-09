@@ -407,3 +407,28 @@ async def test_partner_ecdsa_key_pair_encryption_signing_and_direct_overwrite_bl
             public_key_pem="-----BEGIN PUBLIC KEY-----\nFAKE\n-----END PUBLIC KEY-----",
             current_user=admin,
         )
+
+
+def test_sanitize_sandbox_output_masks_paths_and_truncates(tmp_path):
+    import os
+
+    from src.modules.assessment.domain import MAX_SANDBOX_ERROR_DETAIL_CHARS
+    from src.modules.assessment.infrastructure.sandbox_service import (
+        _sanitize_sandbox_output,
+    )
+
+    sbx_dir = str(tmp_path / "lms_sbx_demo")
+    real_dir = os.path.realpath(sbx_dir)
+    escaped_dir = sbx_dir.replace("\\", "\\\\")
+
+    raw = f'File "{sbx_dir}/user_code.py", real "{real_dir}", repr "{escaped_dir}"'
+    sanitized = _sanitize_sandbox_output(raw, sbx_dir)
+    assert sbx_dir not in sanitized
+    assert real_dir not in sanitized
+    assert escaped_dir not in sanitized
+    assert "<sandbox>" in sanitized
+
+    long_text = "E" * (MAX_SANDBOX_ERROR_DETAIL_CHARS + 500)
+    truncated = _sanitize_sandbox_output(long_text, sbx_dir)
+    assert truncated.endswith("... [truncated]")
+    assert len(truncated) == MAX_SANDBOX_ERROR_DETAIL_CHARS + len("... [truncated]")

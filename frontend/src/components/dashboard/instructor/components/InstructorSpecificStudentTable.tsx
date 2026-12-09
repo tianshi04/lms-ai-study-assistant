@@ -661,8 +661,8 @@ export function InstructorSpecificStudentTable({
                         <div className="flex items-center justify-between text-[11px] font-mono">
                           <span className="font-bold text-foreground">{st.progressPercent}%</span>
                           <span className="text-muted-foreground">
-                            {totalItemsInActiveCourse > 0
-                              ? `${Math.round((st.progressPercent / 100) * totalItemsInActiveCourse)}/${totalItemsInActiveCourse} bài`
+                            {(studentDetailRecord.totalCourseItems ?? 0) > 0
+                              ? `${studentDetailRecord.completedItemsCount ?? 0}/${studentDetailRecord.totalCourseItems} bài`
                               : `${st.progressPercent}%`}
                           </span>
                         </div>
