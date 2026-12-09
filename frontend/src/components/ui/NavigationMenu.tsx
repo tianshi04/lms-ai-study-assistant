@@ -50,7 +50,7 @@ function NavigationMenuContent({
     <BaseNavigationMenu.Content
       ref={ref}
       className={cn(
-        "absolute top-full left-0 mt-2 min-w-[200px] p-2 rounded-2xl bg-surface-container-highest border border-outline-variant shadow-lg z-dropdown animate-in fade-in zoom-in-95 duration-m3-short-4 ease-m3-decelerate focus-visible:outline-none",
+        "absolute top-full left-0 mt-2 min-w-[200px] p-2 rounded-2xl bg-surface-container-highest border border-outline-variant shadow-lg z-dropdown origin-top-left will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none",
         className,
       )}
       {...props}

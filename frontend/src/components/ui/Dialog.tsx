@@ -14,7 +14,7 @@ function DialogBackdrop({
     <BaseDialog.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-0 z-modal bg-scrim/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-m3-medium-2 ease-m3-decelerate data-[state=closed]:animate-out data-[state=closed]:fade-out duration-m3-short-4 ease-m3-accelerate",
+        "fixed inset-0 z-modal bg-scrim/40 backdrop-blur-xs transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ function DialogBackdrop({
 }
 
 export const dialogSizeVariants = cva(
-  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-[280px] max-w-[560px] p-6 border border-outline-variant/50 animate-in fade-in zoom-in-95 duration-m3-medium-4 ease-m3-decelerate data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=closed]:fade-out relative outline-none flex flex-col max-h-[calc(100vh-3rem)] overflow-y-auto",
+  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-[280px] max-w-[560px] p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100vh-3rem)] overflow-y-auto",
   {
     variants: {
       size: {

@@ -48,12 +48,12 @@ function AccordionContent({
     <BaseAccordion.Panel
       ref={ref}
       className={cn(
-        "overflow-hidden text-sm transition-all duration-m3-medium-2 ease-m3-decelerate text-muted-foreground pb-4 pt-0 data-[state=open]:animate-collapse-down data-[state=closed]:animate-collapse-up",
+        "h-[var(--accordion-panel-height)] overflow-hidden text-sm text-muted-foreground transition-[height,opacity] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:h-0 data-[starting-style]:opacity-0 data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-in-quick)]",
         className,
       )}
       {...props}
     >
-      <div>{children}</div>
+      <div className="pb-4 pt-0">{children}</div>
     </BaseAccordion.Panel>
   );
 }

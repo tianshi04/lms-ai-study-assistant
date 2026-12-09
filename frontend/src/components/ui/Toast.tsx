@@ -61,7 +61,7 @@ const VariantIcons: Record<ToastType, React.ReactNode> = {
 import { cva } from "class-variance-authority";
 
 export const toastVariants = cva(
-  "pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-2xl border p-4 shadow-xl transition-colors duration-m3-medium-2 ease-m3-decelerate bg-surface-container-high/95 backdrop-blur-md text-foreground data-[ending]:animate-out data-[ending]:fade-out-0 data-[ending]:slide-out-to-right-full data-[ending]:duration-m3-short-4 data-[ending]:ease-m3-accelerate data-[starting]:animate-in data-[starting]:fade-in-0 data-[starting]:slide-in-from-top-5 data-[starting]:duration-m3-medium-2 data-[starting]:ease-m3-decelerate",
+  "pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-2xl border p-4 shadow-xl bg-surface-container-high/95 backdrop-blur-md text-foreground will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:-translate-y-2 data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[ending-style]:translate-x-full data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
   {
     variants: {
       type: {

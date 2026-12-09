@@ -31,7 +31,7 @@ export const badgeVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "error",
+      variant: "outlined",
       size: "large",
     },
   },
@@ -45,7 +45,7 @@ export interface BadgeProps
 
 export function Badge({
   className,
-  variant = "error",
+  variant = "outlined",
   size,
   dot = false,
   render,

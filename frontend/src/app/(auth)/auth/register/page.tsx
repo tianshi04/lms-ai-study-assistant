@@ -271,10 +271,8 @@ function RegisterContent() {
                       />
 
                       {otpError && otpError.includes("đã được đăng ký") && (
-                        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-2 animate-in fade-in">
-                          <p className="font-semibold text-amber-600 dark:text-amber-400">
-                            {otpError}
-                          </p>
+                        <div className="p-3.5 rounded-2xl bg-warning/10 border border-warning/25 text-xs space-y-2 animate-fade-in">
+                          <p className="font-semibold text-warning-text">{otpError}</p>
                           <div className="flex items-center gap-3">
                             <Link
                               href="/auth/login"

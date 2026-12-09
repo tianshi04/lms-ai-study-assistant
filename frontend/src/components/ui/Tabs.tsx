@@ -27,10 +27,9 @@ function TabsTrigger({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative pb-3 pt-2 px-3 text-sm font-medium transition-colors duration-m3-short-4 ease-m3-emphasized flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground -mb-px after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[3px] after:rounded-t-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "relative pb-3 pt-2 px-3 text-sm font-medium transition-colors duration-[var(--duration-instant)] ease-[var(--ease-default)] flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground -mb-px after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[3px] after:rounded-t-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         "data-[selected]:text-primary data-[selected]:font-bold data-[selected]:after:bg-primary",
         "aria-selected:text-primary aria-selected:font-bold aria-selected:after:bg-primary",
-        "data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:after:bg-primary",
         className,
       )}
       {...props}
@@ -43,7 +42,7 @@ function TabsContent({ className, ref, ...props }: React.ComponentProps<typeof B
     <BaseTabs.Panel
       ref={ref}
       className={cn(
-        "pt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring animate-in fade-in duration-m3-medium-1 ease-m3-decelerate",
+        "pt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
       {...props}

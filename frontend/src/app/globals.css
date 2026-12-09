@@ -73,6 +73,7 @@
   --color-warning: var(--warning);
   --color-warning-hover: var(--warning-hover);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
   --color-info: var(--info);
   --color-info-hover: var(--info-hover);
   --color-info-foreground: var(--info-foreground);
@@ -143,6 +144,12 @@
   --radius-3xl: 1.75rem;
   --radius-full: 9999px;
 
+  /* Semantic Motion Duration Tokens (Emil Kowalski / Linear / Base UI Frequency Tiers) */
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-normal: 220ms;
+  --duration-slow: 280ms;
+
   /* Motion Duration Tokens (M3 Spec: Short 50-200ms, Medium 250-400ms, Long 450-500ms) */
   --duration-m3-short-1: 50ms;
   --duration-m3-short-2: 100ms;
@@ -157,6 +164,8 @@
 
   /* Motion & Easing Tokens */
   --ease-default: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-in-quick: cubic-bezier(0.3, 0, 1, 1);
   --duration-default: 200ms;
   --ease-m3-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --ease-m3-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -285,6 +294,7 @@
   --warning: oklch(0.769 0.188 72); /* Exact Hue 72deg aligned with Dark Mode */
   --warning-hover: oklch(0.7 0.19 72);
   --warning-foreground: oklch(0.145 0 0); /* WCAG AAA - High Contrast Dark Text */
+  --warning-text: oklch(0.45 0.14 65); /* WCAG AA/AAA on light tinted backgrounds (>=6.4:1) */
 
   --info: oklch(0.52 0.16 235); /* WCAG AA Compliant (>4.5:1 with white text) */
   --info-hover: oklch(0.46 0.16 235);
@@ -393,6 +403,7 @@
   --warning: oklch(0.795 0.184 72); /* Exact Hue 72deg aligned with Light Mode */
   --warning-hover: oklch(0.84 0.17 72);
   --warning-foreground: oklch(0.145 0 0);
+  --warning-text: oklch(0.84 0.16 76); /* High-contrast amber text on dark tinted backgrounds */
 
   --info: oklch(0.7 0.14 230);
   --info-hover: oklch(0.76 0.13 230);
@@ -517,6 +528,34 @@ input::-ms-clear {
   height: 0 !important;
 }
 
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 0.22) 50%, transparent 100%);
+  animation: shimmer 1.6s var(--ease-default) infinite;
+  pointer-events: none;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 0.08) 50%, transparent 100%);
+}
+
 /* Layout Keyframe Animations */
 @keyframes fadeIn {
   from {
@@ -628,13 +667,13 @@ input::-ms-clear {
   background: transparent !important;
 }
 
-/* User Message Bubble - M3 Primary Accent Color & Asymmetric Shape */
+/* User Message Bubble - M3 Primary Accent Color & Asymmetric Shape (Scoped to CopilotKit) */
 .copilotKitUserMessage,
 [class*="copilotKitUserMessage"],
-[class*="UserMessage"],
-[class*="userMessage"],
-[class*="user-message"],
-[class*="copilot-chat-user-message"] {
+[class*="copilot-chat-user-message"],
+.copilot-custom-container [class*="UserMessage"],
+.copilot-custom-container [class*="userMessage"],
+.copilot-custom-container [class*="user-message"] {
   background-color: var(--primary) !important;
   color: var(--on-primary) !important;
   border-radius: 1.25rem 1.25rem 0.25rem 1.25rem !important;
@@ -642,20 +681,20 @@ input::-ms-clear {
 
 .copilotKitUserMessage *,
 [class*="copilotKitUserMessage"] *,
-[class*="UserMessage"] *,
-[class*="userMessage"] *,
-[class*="user-message"] *,
-[class*="copilot-chat-user-message"] * {
+[class*="copilot-chat-user-message"] *,
+.copilot-custom-container [class*="UserMessage"] *,
+.copilot-custom-container [class*="userMessage"] *,
+.copilot-custom-container [class*="user-message"] * {
   color: var(--on-primary) !important;
 }
 
-/* Assistant Message Card - M3 Surface & Text Color */
+/* Assistant Message Card - M3 Surface & Text Color (Scoped to CopilotKit) */
 .copilotKitAssistantMessage,
 [class*="copilotKitAssistantMessage"],
-[class*="AssistantMessage"],
-[class*="assistantMessage"],
-[class*="assistant-message"],
-[class*="copilot-chat-assistant-message"] {
+[class*="copilot-chat-assistant-message"],
+.copilot-custom-container [class*="AssistantMessage"],
+.copilot-custom-container [class*="assistantMessage"],
+.copilot-custom-container [class*="assistant-message"] {
   background-color: transparent !important;
   color: var(--on-surface) !important;
   border: none !important;
@@ -664,10 +703,10 @@ input::-ms-clear {
 
 .copilotKitAssistantMessage *,
 [class*="copilotKitAssistantMessage"] *,
-[class*="AssistantMessage"] *,
-[class*="assistantMessage"] *,
-[class*="assistant-message"] *,
-[class*="copilot-chat-assistant-message"] * {
+[class*="copilot-chat-assistant-message"] *,
+.copilot-custom-container [class*="AssistantMessage"] *,
+.copilot-custom-container [class*="assistantMessage"] *,
+.copilot-custom-container [class*="assistant-message"] * {
   color: var(--on-surface) !important;
 }
 
@@ -729,11 +768,11 @@ input::-ms-clear {
   background: transparent !important;
 }
 
-/* Suggestion Chips / Pills - MD3 Expressive Tonal Chips */
+/* Suggestion Chips / Pills - MD3 Expressive Tonal Chips (Scoped to CopilotKit) */
 [class*="copilotKitSuggestion"],
 [class*="copilot-chat-suggestion"],
-[class*="suggestion"],
-[class*="Suggestion"],
+.copilot-custom-container [class*="suggestion"],
+.copilot-custom-container [class*="Suggestion"],
 .copilotKitSuggestion {
   background-color: var(--surface-container-high) !important;
   color: var(--on-surface) !important;
@@ -751,8 +790,8 @@ input::-ms-clear {
 
 [class*="copilotKitSuggestion"]:hover,
 [class*="copilot-chat-suggestion"]:hover,
-[class*="suggestion"]:hover,
-[class*="Suggestion"]:hover,
+.copilot-custom-container [class*="suggestion"]:hover,
+.copilot-custom-container [class*="Suggestion"]:hover,
 .copilotKitSuggestion:hover {
   background-color: var(--primary-container) !important;
   color: var(--primary) !important;
