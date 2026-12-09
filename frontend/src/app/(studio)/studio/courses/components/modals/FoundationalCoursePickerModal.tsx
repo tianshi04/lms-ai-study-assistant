@@ -253,7 +253,7 @@ export function FoundationalCoursePickerModal({
                         {c.subject && (
                           <>
                             <span>•</span>
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container">
+                            <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container">
                               {getSubjectLabel(c.subject)}
                             </span>
                           </>
@@ -261,7 +261,7 @@ export function FoundationalCoursePickerModal({
                         {c.level && (
                           <>
                             <span>•</span>
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground">
+                            <span className="text-xs font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground">
                               {getLevelLabel(c.level)}
                             </span>
                           </>

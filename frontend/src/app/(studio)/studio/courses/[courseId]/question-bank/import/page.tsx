@@ -720,7 +720,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               return (
                 <li key={item.step} className="flex items-center gap-2">
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${
                       isDone
                         ? "bg-success text-success-foreground"
                         : isActive
@@ -922,7 +922,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
                     {parsedDoc.sheetNames.length > 1 && (
                       <div className="space-y-1.5">
-                        <span className="block text-[11px] font-bold text-muted-foreground">
+                        <span className="block text-xs font-bold text-muted-foreground">
                           Trang tính đang chọn ({selectedSheets.length}/
                           {parsedDoc.sheetNames.length})
                         </span>
@@ -1277,7 +1277,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               <div className="overflow-x-auto rounded-2xl border border-border bg-card">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-border bg-muted/40 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b border-border bg-muted/40 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
                       <th className="py-3 px-3.5 w-10">
                         <Checkbox
                           checked={allFilteredSelected}
@@ -1348,7 +1348,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                               </Badge>
                             )}
                             {draft.sourceRef && (
-                              <div className="text-[10px] text-muted-foreground mt-1">
+                              <div className="text-xs text-muted-foreground mt-1">
                                 {draft.sourceRef}
                               </div>
                             )}
@@ -1358,7 +1358,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                               {draft.text || "(Chưa có nội dung)"}
                             </p>
                             {hasErr ? (
-                              <p className="text-[11px] font-semibold text-destructive">
+                              <p className="text-xs font-semibold text-destructive">
                                 {draft.validationErrors[0]}
                               </p>
                             ) : (
@@ -1366,19 +1366,19 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 {correctOpts.map((opt, oIdx) => (
                                   <span
                                     key={oIdx}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-[11px] font-bold"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-xs font-bold"
                                   >
                                     <Check aria-hidden="true" className="w-3 h-3" />
                                     <span className="max-w-[220px] truncate">{opt.optionText}</span>
                                   </span>
                                 ))}
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                   ({draft.options.length} lựa chọn)
                                 </span>
                               </div>
                             )}
                             {draft.duplicateWarning && (
-                              <p className="text-[11px] font-medium text-warning-text">
+                              <p className="text-xs font-medium text-warning-text">
                                 ⚠ {draft.duplicateWarning}
                               </p>
                             )}
@@ -1466,7 +1466,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                             {getDifficultyLabel(draft.difficulty)}
                           </Badge>
                         </div>
-                        <span className="text-[11px] font-bold text-primary">Nhấn để sửa</span>
+                        <span className="text-xs font-bold text-primary">Nhấn để sửa</span>
                       </div>
                       <p className="text-sm font-bold text-foreground line-clamp-2">{draft.text}</p>
                       <div className="grid grid-cols-2 gap-1.5">

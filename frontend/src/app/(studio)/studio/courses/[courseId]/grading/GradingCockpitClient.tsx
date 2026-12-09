@@ -158,7 +158,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         <Badge
           variant="outlined"
           className={cn(
-            "text-[11px] font-bold gap-1 px-2.5 py-0.5 whitespace-nowrap",
+            "text-xs font-bold gap-1 px-2.5 py-0.5 whitespace-nowrap",
             item.lockedByUserId === currentUserId
               ? "bg-primary/10 text-primary border-primary/30"
               : "bg-muted text-muted-foreground border-border",
@@ -183,7 +183,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="outlined"
-          className="text-[11px] font-bold bg-tertiary/15 text-tertiary border-tertiary/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-bold bg-tertiary/15 text-tertiary border-tertiary/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           <AlertTriangle className="w-3.5 h-3.5 text-tertiary shrink-0" aria-hidden="true" />
           Khiếu nại điểm
@@ -194,7 +194,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="success"
-          className="text-[11px] font-semibold bg-success/15 text-success border-success/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-semibold bg-success/15 text-success border-success/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
           Đã chấm
@@ -205,7 +205,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="warning"
-          className="text-[11px] font-bold bg-warning/15 text-warning-text border-warning/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-bold bg-warning/15 text-warning-text border-warning/30 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           <AlertTriangle className="w-3.5 h-3.5 text-warning-text shrink-0" aria-hidden="true" />
           Lệch điểm chuẩn
@@ -217,7 +217,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="error"
-          className="text-[11px] font-bold bg-destructive/10 text-destructive border-destructive/20 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-bold bg-destructive/10 text-destructive border-destructive/20 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           <Clock className="w-3.5 h-3.5 text-destructive shrink-0" aria-hidden="true" />
           Quá hạn {coldHours}h
@@ -228,7 +228,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="outlined"
-          className="text-[11px] font-bold bg-primary/10 text-primary border-primary/25 gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-bold bg-primary/10 text-primary border-primary/25 gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           Chờ Giảng viên chấm
         </Badge>
@@ -239,7 +239,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
       return (
         <Badge
           variant="outlined"
-          className="text-[11px] font-medium bg-muted text-muted-foreground border-border gap-1 px-2.5 py-0.5 whitespace-nowrap"
+          className="text-xs font-medium bg-muted text-muted-foreground border-border gap-1 px-2.5 py-0.5 whitespace-nowrap"
         >
           <Users className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           Đang chấm chéo
@@ -249,7 +249,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
     return (
       <Badge
         variant="outlined"
-        className="text-[11px] font-medium text-muted-foreground px-2.5 py-0.5 whitespace-nowrap"
+        className="text-xs font-medium text-muted-foreground px-2.5 py-0.5 whitespace-nowrap"
       >
         Chờ chấm
       </Badge>
@@ -457,7 +457,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         return (
           <Badge
             variant="outlined"
-            className="text-[11px] font-semibold bg-muted text-muted-foreground gap-1 px-2.5 py-0.5"
+            className="text-xs font-semibold bg-muted text-muted-foreground gap-1 px-2.5 py-0.5"
           >
             <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
             Tự động: {score.toFixed(1)}
@@ -467,7 +467,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         return (
           <Badge
             variant="outlined"
-            className="text-[11px] font-semibold bg-primary/10 text-primary border-primary/20 gap-1 px-2.5 py-0.5"
+            className="text-xs font-semibold bg-primary/10 text-primary border-primary/20 gap-1 px-2.5 py-0.5"
           >
             <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
             Đồng học: {score.toFixed(1)}
@@ -477,7 +477,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         return (
           <Badge
             variant="success"
-            className="text-[11px] font-semibold bg-success text-success-foreground gap-1 px-2.5 py-0.5"
+            className="text-xs font-semibold bg-success text-success-foreground gap-1 px-2.5 py-0.5"
           >
             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
             Trợ giảng: {score.toFixed(1)}
@@ -487,7 +487,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         return (
           <Badge
             variant="primary"
-            className="text-[11px] font-semibold bg-primary text-primary-foreground gap-1 px-2.5 py-0.5"
+            className="text-xs font-semibold bg-primary text-primary-foreground gap-1 px-2.5 py-0.5"
           >
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             Giảng viên: {score.toFixed(1)}
@@ -497,7 +497,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
         return (
           <Badge
             variant="outlined"
-            className="text-[11px] font-semibold bg-muted text-muted-foreground gap-1 px-2.5 py-0.5"
+            className="text-xs font-semibold bg-muted text-muted-foreground gap-1 px-2.5 py-0.5"
           >
             Điểm: {score.toFixed(1)}
           </Badge>
@@ -596,33 +596,33 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
               <span className="text-xl font-black text-foreground block">
                 {data?.totalCount ?? 0}
               </span>
-              <span className="text-[11px] font-medium text-muted-foreground">Tổng bài</span>
+              <span className="text-xs font-medium text-muted-foreground">Tổng bài</span>
             </div>
             <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 text-center">
               <span className="text-xl font-black text-primary block">
                 {data?.pendingCount ?? 0}
               </span>
-              <span className="text-[11px] font-bold text-primary">Chờ chấm</span>
+              <span className="text-xs font-bold text-primary">Chờ chấm</span>
             </div>
             <div className="p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-center">
               <span className="text-xl font-black text-destructive block">{overdueCount}</span>
-              <span className="text-[11px] font-bold text-destructive">Quá hạn</span>
+              <span className="text-xs font-bold text-destructive">Quá hạn</span>
             </div>
             <div className="p-3 rounded-2xl bg-warning/10 border border-warning/20 text-center">
               <span className="text-xl font-black text-warning-text block">{outlierCount}</span>
-              <span className="text-[11px] font-bold text-warning-text">Lệch điểm</span>
+              <span className="text-xs font-bold text-warning-text">Lệch điểm</span>
             </div>
             <div className="p-3 rounded-2xl bg-tertiary/10 border border-tertiary/20 text-center">
               <span className="text-xl font-black text-tertiary block">
                 {data?.appealedCount ?? 0}
               </span>
-              <span className="text-[11px] font-bold text-tertiary">Khiếu nại</span>
+              <span className="text-xs font-bold text-tertiary">Khiếu nại</span>
             </div>
             <div className="p-3 rounded-2xl bg-success/10 border border-success/20 text-center">
               <span className="text-xl font-black text-success block">
                 {data?.gradedCount ?? 0}
               </span>
-              <span className="text-[11px] font-bold text-success">Đã chấm</span>
+              <span className="text-xs font-bold text-success">Đã chấm</span>
             </div>
           </div>
         </div>
@@ -791,7 +791,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
                           <span className="font-bold text-foreground text-sm block truncate">
                             {item.studentName}
                           </span>
-                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
                             <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                             {item.submittedAt
                               ? new Date(item.submittedAt).toLocaleDateString("vi-VN", {
@@ -819,7 +819,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
 
                     <div className="flex flex-wrap items-center gap-2">
                       {renderStatusBadge(item, isItemOverdue)}
-                      <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
+                      <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                         <Users
                           className="w-3 h-3 text-muted-foreground shrink-0"
                           aria-hidden="true"
@@ -898,7 +898,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
                               <span className="font-bold text-foreground text-sm block">
                                 {item.studentName}
                               </span>
-                              <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                              <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                                 <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                 {item.submittedAt
                                   ? new Date(item.submittedAt).toLocaleDateString("vi-VN", {
@@ -927,7 +927,7 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
                         <Table.Cell className="py-3.5 whitespace-nowrap">
                           <div className="flex flex-col items-start gap-1">
                             <div>{renderStatusBadge(item, isItemOverdue)}</div>
-                            <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
+                            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                               <Users
                                 className="w-3 h-3 text-muted-foreground shrink-0"
                                 aria-hidden="true"

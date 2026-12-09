@@ -461,7 +461,7 @@ export function SpecializationFormModal({
                           />
                           <span className="text-sm font-medium truncate">{course.title}</span>
                           {!isPublished && (
-                            <Badge variant="muted" className="text-[11px] px-1.5 py-0 shrink-0">
+                            <Badge variant="muted" className="text-xs px-1.5 py-0 shrink-0">
                               {"Chưa xuất bản"}
                             </Badge>
                           )}

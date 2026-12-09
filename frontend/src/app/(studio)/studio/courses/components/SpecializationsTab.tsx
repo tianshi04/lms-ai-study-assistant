@@ -193,7 +193,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                               key={c.id}
                               className="flex items-center gap-2.5 p-2 rounded-xl bg-card border border-border/80 text-xs"
                             >
-                              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-[11px]">
+                              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-xs">
                                 {index + 1}
                               </span>
                               <span className="font-semibold text-foreground truncate flex-1">

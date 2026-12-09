@@ -732,7 +732,7 @@ export function LearningItemFormModal({
                       >
                         <Terminal className="w-3.5 h-3.5 text-primary" /> Bộ Test Cases (JSON)
                       </label>
-                      <span className="text-[11px] font-mono text-muted-foreground">
+                      <span className="text-xs font-mono text-muted-foreground">
                         Tối thiểu 3 test cases
                       </span>
                     </div>
@@ -773,7 +773,7 @@ export function LearningItemFormModal({
                   <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-1">
                     <HelpCircle className="w-4 h-4 text-primary" /> Ma trận đề thi ngẫu nhiên
                   </h4>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Hệ thống sẽ bốc ngẫu nhiên câu hỏi theo từng độ khó từ Bộ câu hỏi được chỉ định
                     mỗi khi học viên bắt đầu lượt làm bài mới.
                   </p>
@@ -1000,7 +1000,7 @@ export function LearningItemFormModal({
                     <div className="flex flex-col justify-start">
                       <label
                         htmlFor="essayResubmissions"
-                        className="text-[11px] font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end"
+                        className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end"
                       >
                         Số lượt nộp lại
                       </label>
@@ -1018,7 +1018,7 @@ export function LearningItemFormModal({
                         placeholder="2"
                         className="w-full text-xs font-semibold h-10"
                       />
-                      <p className="text-[10px] text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                      <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
                         {String(essayResubmissions).trim() === "0"
                           ? "0 lượt: Không cho nộp lại (học viên chỉ nộp 1 lần duy nhất)."
                           : String(essayResubmissions).trim() === ""
@@ -1030,7 +1030,7 @@ export function LearningItemFormModal({
                     {essayGradingMode === EssayGradingMode.PEER_REVIEW && (
                       <>
                         <div className="flex flex-col justify-start">
-                          <label className="text-[11px] font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
+                          <label className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
                             Số bài bạn học cần chấm
                           </label>
                           <Select
@@ -1050,12 +1050,12 @@ export function LearningItemFormModal({
                               ))}
                             </Select.Content>
                           </Select>
-                          <p className="text-[10px] text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                          <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
                             Học viên phải chấm đủ số bài này để hoàn thành học phần.
                           </p>
                         </div>
                         <div className="flex flex-col justify-start">
-                          <label className="text-[11px] font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
+                          <label className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
                             Thời gian chờ chuyển Giảng viên chấm
                           </label>
                           <Select
@@ -1077,7 +1077,7 @@ export function LearningItemFormModal({
                               <Select.Item value="72">72 giờ (3 ngày)</Select.Item>
                             </Select.Content>
                           </Select>
-                          <p className="text-[10px] text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                          <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
                             Sau số giờ này nếu lớp ít bài, tự động giảm chỉ tiêu chấm.
                           </p>
                         </div>
@@ -1107,7 +1107,7 @@ export function LearningItemFormModal({
                       <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Thang Tiêu chí Đánh giá (Rubric)
                       </h4>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                         Tổng điểm: {totalRubricScore}đ
                       </span>
                     </div>
@@ -1162,7 +1162,7 @@ export function LearningItemFormModal({
 
                           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] text-muted-foreground font-medium">
+                              <span className="text-xs text-muted-foreground font-medium">
                                 Tối đa:
                               </span>
                               <Input

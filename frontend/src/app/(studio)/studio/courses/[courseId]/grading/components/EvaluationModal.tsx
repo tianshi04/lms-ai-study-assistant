@@ -500,7 +500,7 @@ export function EvaluationModal({
                     onClick={handleRenewLock}
                     disabled={renewLockMutation.isPending}
                     title="Đặt lại 15 phút thời gian chấm bài"
-                    className="h-6 px-2.5 text-[11px] font-bold ml-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20 shrink-0"
+                    className="h-6 px-2.5 text-xs font-bold ml-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20 shrink-0"
                   >
                     <RefreshCw
                       className={`w-3 h-3 mr-1 ${renewLockMutation.isPending ? "animate-spin" : ""}`}
@@ -566,7 +566,7 @@ export function EvaluationModal({
                         <h3 className="font-bold text-foreground text-base truncate">
                           {detail.submission?.studentName || "Học viên"}
                         </h3>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                           Học viên
                         </span>
                       </div>
@@ -588,7 +588,7 @@ export function EvaluationModal({
                             : "Không rõ"}
                         </span>
                         {detail.attemptNumber > 1 && (
-                          <span className="font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full text-[11px]">
+                          <span className="font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full text-xs">
                             Lần nộp thứ {detail.attemptNumber}
                           </span>
                         )}
@@ -810,7 +810,7 @@ export function EvaluationModal({
                         <p className="text-xs font-semibold text-muted-foreground">
                           Chưa có giảng viên hoặc trợ giảng nào chấm điểm bài nộp này.
                         </p>
-                        <p className="text-[11px] text-muted-foreground/80">
+                        <p className="text-xs text-muted-foreground/80">
                           Bạn có thể tiếp nhận và chấm điểm trực tiếp ở bảng điều khiển bên phải.
                         </p>
                       </div>
@@ -852,8 +852,8 @@ export function EvaluationModal({
                                         staff.provenance === GradingProvenance.INSTRUCTOR ||
                                         String(staff.provenance).includes("INSTRUCTOR") ||
                                         Number(staff.provenance) === 4
-                                          ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20"
-                                          : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20"
+                                          ? "text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20"
+                                          : "text-xs font-bold px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20"
                                       }
                                     >
                                       {staff.provenance === GradingProvenance.INSTRUCTOR ||
@@ -863,13 +863,13 @@ export function EvaluationModal({
                                         : "Trợ giảng"}
                                     </span>
                                     {isLatest && (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-primary text-primary-foreground shadow-xs animate-pulse">
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-primary text-primary-foreground shadow-xs animate-pulse">
                                         <Sparkles className="w-3 h-3" aria-hidden="true" />
                                         Điểm hiện tại
                                       </span>
                                     )}
                                   </div>
-                                  <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                  <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                                     <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                     {staff.gradedAt
                                       ? new Date(staff.gradedAt).toLocaleDateString("vi-VN", {
@@ -917,7 +917,7 @@ export function EvaluationModal({
 
                             {staff.gradedCriteria && staff.gradedCriteria.length > 0 && (
                               <div className="pt-2 border-t border-border/60">
-                                <span className="text-[11px] font-semibold text-muted-foreground block mb-1.5">
+                                <span className="text-xs font-semibold text-muted-foreground block mb-1.5">
                                   Điểm theo tiêu chí:
                                 </span>
                                 <div className="flex flex-col gap-1.5 pt-0.5">
@@ -958,7 +958,7 @@ export function EvaluationModal({
                         </h3>
                       </div>
                       {detail.submission?.isOutlier && (
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-warning/10 text-warning-text border border-warning/20">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-warning/10 text-warning-text border border-warning/20">
                           Độ lệch điểm &gt; 20%
                         </span>
                       )}
@@ -988,11 +988,11 @@ export function EvaluationModal({
                                     <span className="font-bold text-foreground text-sm truncate">
                                       {peer.reviewerName || `Học viên #${idx + 1}`}
                                     </span>
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                                       Học viên
                                     </span>
                                   </div>
-                                  <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                  <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                                     <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                     {peer.reviewedAt
                                       ? new Date(peer.reviewedAt).toLocaleDateString("vi-VN", {
@@ -1026,7 +1026,7 @@ export function EvaluationModal({
                             )}
                             {peer.gradedCriteria && peer.gradedCriteria.length > 0 && (
                               <div className="pt-2 border-t border-border/60">
-                                <span className="text-[11px] font-semibold text-muted-foreground block mb-1.5">
+                                <span className="text-xs font-semibold text-muted-foreground block mb-1.5">
                                   Điểm theo tiêu chí:
                                 </span>
                                 <div className="flex flex-col gap-2 pt-0.5">
@@ -1047,7 +1047,7 @@ export function EvaluationModal({
                                         </span>
                                       </div>
                                       {c.feedback && (
-                                        <p className="text-[11px] italic text-muted-foreground leading-relaxed pl-2.5 border-l-2 border-primary/40 mt-1">
+                                        <p className="text-xs italic text-muted-foreground leading-relaxed pl-2.5 border-l-2 border-primary/40 mt-1">
                                           &ldquo;{c.feedback}&rdquo;
                                         </p>
                                       )}
@@ -1216,7 +1216,7 @@ export function EvaluationModal({
                       }`}
                     />
                     {(isLockedByOther || mode === "view") && (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Bạn đang ở chế độ xem, không thể sửa đổi nhận xét.
                       </p>
                     )}

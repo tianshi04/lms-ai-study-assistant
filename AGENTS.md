@@ -128,6 +128,9 @@ This file provides rules, architectural conventions, and workspace instructions 
 - **Unstyled Base UI Primitive Rule (`@base-ui/react`)**:
   - When building or extending reusable UI primitive components in `frontend/src/components/ui/` (e.g., Modals, Selects, Tabs, Menus, Checkboxes, RadioGroups, Tooltips, Accordions, Fields/Inputs, Buttons, Avatars, ProgressBars, Toasts), developers and agents **MUST** leverage unstyled primitives from **Base UI (`@base-ui/react`)** whenever supported.
   - Custom visual styling MUST be applied via 3-tier Semantic Design Tokens, leaving unstyled accessibility, focus states, keyboard navigation, and WAI-ARIA behavior management to Base UI primitives.
+- **Design System & Motion Engineering Standard (`docs/10_design_system.md`)**:
+  - All frontend UI work **MUST** follow the Academic Calm (60-30-10 OKLCH) color system, `12px` minimum Vietnamese typography floor (`text-xs` / `text-caption`), WCAG AAA `text-warning-text` on light/tinted surfaces, Base UI native `data-[starting-style]`/`data-[ending-style]` transitions (with Tailwind v4 `transition-[opacity,scale,translate,transform]`), and `EmptyState`/`ErrorState` primitives documented in `docs/10_design_system.md`.
+  - Automated guard `pnpm run check:design-system` (`frontend/scripts/check-design-system.mjs`) runs as part of `pnpm run check` and MUST pass with zero violations.
 - API Client calls are made by importing service schemas from the generated stubs (e.g. `import { CatalogService } from "@/gen/catalog/v1/catalog_pb"`) and using the `@connectrpc/connect` client.
 
 ---

@@ -175,7 +175,7 @@ export function NotificationCenterClient() {
             <span>Chỉ xem chưa đọc</span>
             {unreadCount > 0 && (
               <span
-                className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full transition-colors ${
+                className={`px-2 py-0.5 text-xs font-extrabold rounded-full transition-colors ${
                   unreadOnly
                     ? "bg-primary text-on-primary"
                     : "bg-primary/10 text-primary border border-primary/20"

@@ -526,7 +526,7 @@ export default function AdminAnnouncementsPage() {
                               </p>
                             )}
                             {ann.actionUrl && (
-                              <p className="text-[11px] font-mono text-primary mt-1 truncate">
+                              <p className="text-xs font-mono text-primary mt-1 truncate">
                                 {ann.actionUrl}
                               </p>
                             )}

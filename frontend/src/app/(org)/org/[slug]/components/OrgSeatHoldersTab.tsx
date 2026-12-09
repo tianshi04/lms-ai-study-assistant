@@ -177,7 +177,7 @@ export function OrgSeatHoldersTab({
             <Badge size="pill" variant="muted" className="font-mono">
               {row.original.seatKey}
             </Badge>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Cấp ngày: {formatShortDate(row.original.seatAssignedAt)}
             </p>
           </div>
