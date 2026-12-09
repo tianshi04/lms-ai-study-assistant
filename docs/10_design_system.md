@@ -16,14 +16,13 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 
 | Nhóm | Token | Mục đích & Chuẩn Contrast |
 |---|---|---|
-| **Surface (Light Mode)** | `bg-background` (`oklch(0.978 0.003 255)`) < `bg-card` (`#ffffff`) | Tách lớp 2 tầng rõ ràng chuẩn Stripe/Linear: nền trang cool off-white dịu mắt giúp thẻ trắng nổi tự nhiên không cần shadow nặng. |
+| **Surface (Light Mode)** | `bg-background` (`#ffffff`), `bg-card` (`#ffffff`), `bg-surface-container-low` (`oklch(0.97 0.005 260)`) | Nền sáng trắng tinh kèm các container tonal nhẹ theo chuẩn OKLCH gốc của `main`. |
 | **Surface (Dark Mode)** | `bg-background` (`#0b0c0e`) < `bg-card` (`#141519`) < `bg-popover` (`#1e2026`) | Kiến trúc phân tầng Linear/Vercel: Card nâng sáng nhẹ hơn nền Canvas kèm viền hairline; chữ trắng dịu `#ededef` giảm chói mắt khi học đêm. |
 | **Text** | `text-foreground` (`text-on-surface`), `text-muted-foreground` (`text-on-surface-variant`) | Nội dung chính & phụ (đạt ≥ 4.8:1 WCAG AA). |
-| **Border & Input** | `border-border` (`oklch(0.905 0.004 255)` Light), `border-input` (`oklch(0.82 0.006 255)` Light / `oklch(0.32 0.01 260)` Dark) | Viền hairline mảnh nhẹ cho Card/Table; viền Input đủ tương phản WCAG và tăng nhấn khi hover (`hover:border-outline/70`) / focus (`focus-visible:border-primary`). |
-| **Charts** | `--chart-1`..`--chart-5` (Cobalt Navy, Teal, Emerald, Warm Amber, Soft Indigo; `C = 0.11–0.145`) | Đồng bộ sắc độ Academic Calm cho toàn bộ biểu đồ dữ liệu ở cả Light & Dark Mode. |
+| **Border & Input** | `border-border` (`oklch(0.88 0.005 260)` Light), `border-input` (`oklch(0.80 0.008 260)` Light / `oklch(0.32 0.01 260)` Dark) | Viền nghỉ dịu mắt đồng bộ với Card/Table; tăng nhấn khi hover (`hover:border-outline/70`) và focus (`focus-visible:border-primary`). |
 | **Primary** | `bg-primary` (Cobalt Blue), `hover:bg-primary-hover`, `text-primary-foreground` | Tối đa **1 Primary CTA nổi bật** mỗi vùng nhìn (tránh CTA fatigue trên lưới thẻ). |
-| **Warning (Quan trọng)** | `bg-warning` + `text-warning-foreground` *(nút nền đặc)*<br>`bg-warning/15` + **`text-warning-text`** *(text/icon cảnh báo nền nhạt)* | **Bắt buộc dùng `text-warning-text`** cho chữ/icon cảnh báo trên nền nhạt (Light: `oklch(0.45 0.125 65)` đạt **≥ 6.4:1 WCAG AAA**; Dark: `oklch(0.84 0.13 76)`). Không dùng `text-warning` trực tiếp trên nền sáng. |
-| **Destructive / Status** | `destructive` (Đỏ trầm chữ trắng ở cả Light & Dark Mode), `success`, `info` | Đồng nhất nhận diện nút xóa/lỗi giữa Light & Dark Mode (`oklch(0.53 0.175 25)` Light / `oklch(0.54 0.175 25)` Dark + chữ trắng). |
+| **Warning (Quan trọng)** | `bg-warning` + `text-warning-foreground` *(nút nền đặc)*<br>`bg-warning/15` + **`text-warning-text`** *(text/icon cảnh báo nền nhạt)* | **Bắt buộc dùng `text-warning-text`** cho chữ/icon cảnh báo trên nền nhạt (Light: `oklch(0.45 0.14 65)` đạt **≥ 6.4:1 WCAG AAA**; Dark: `oklch(0.84 0.16 76)`). Không dùng `text-warning` trực tiếp trên nền sáng. |
+| **Destructive / Status** | `destructive` (Đỏ trầm chữ trắng ở cả Light & Dark Mode), `success`, `info` | Đồng nhất nhận diện nút xóa/lỗi giữa Light & Dark Mode (`oklch(0.577 0.215 27.325)` Light / `oklch(0.56 0.2 25)` Dark + chữ trắng). |
 
 ---
 
