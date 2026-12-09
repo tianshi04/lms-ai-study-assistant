@@ -394,6 +394,8 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             stmt = stmt.where(
                 CourseModel.title.ilike(pattern, escape="\\")
                 | CourseModel.description.ilike(pattern, escape="\\")
+                | CourseModel.partner_name.ilike(pattern, escape="\\")
+                | CourseModel.slug.ilike(pattern, escape="\\")
             )
 
         if subject and subject != "UNSPECIFIED":

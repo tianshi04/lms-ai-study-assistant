@@ -32,6 +32,8 @@ from src.scripts.seeds import (
     seed_commerce_and_community,
     seed_identity_and_partners,
     seed_learning_and_assessments,
+    seed_thesis_defense_dataset,
+    sync_seed_assets_to_s3,
 )
 from src.shared.config import settings
 from src.shared.infrastructure.database import Base, async_session_scope
@@ -47,14 +49,17 @@ __all__ = [
 ]
 
 
-async def seed_database(reset: bool = False) -> None:
+async def seed_database(reset: bool = False, full: bool = False) -> None:
     """Execute database seeding across all bounded contexts.
 
     :param reset: If True, truncates all database tables before re-seeding.
+    :param full: If True, also seeds the full 144+ course thesis-defense dataset.
     """
     if reset and settings.ENV.lower() in ("production", "prod"):
         msg = "Refusing to run destructive seed (--reset) in production environment!"
         raise RuntimeError(msg)
+
+    use_s3 = await sync_seed_assets_to_s3()
 
     async with async_session_scope() as session:
         if reset:
@@ -69,10 +74,13 @@ async def seed_database(reset: bool = False) -> None:
         logger.info(
             "[SEED] Seeding initial catalog and system entities into PostgreSQL..."
         )
-        await seed_identity_and_partners(session)
-        await seed_catalog_and_reviews(session)
+        await seed_identity_and_partners(session, use_s3=use_s3)
+        await seed_catalog_and_reviews(session, use_s3=use_s3)
         await seed_learning_and_assessments(session)
-        await seed_commerce_and_community(session)
+        await seed_commerce_and_community(session, use_s3=use_s3)
+
+        if full:
+            await seed_thesis_defense_dataset(session, use_s3=use_s3)
 
         # Synchronize vector embeddings for course recommendations
         logger.info("[SEED] Computing and caching course vector embeddings...")
@@ -92,9 +100,14 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Truncate existing tables before seeding for a 100%% clean reset.",
     )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Seed the full 151-course, 61-table curated thesis-defense dataset.",
+    )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    asyncio.run(seed_database(reset=args.reset))
+    asyncio.run(seed_database(reset=args.reset, full=args.full))

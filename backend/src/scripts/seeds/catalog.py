@@ -82,13 +82,17 @@ def build_categories() -> list[CategoryModel]:
     ]
 
 
-def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]]:
+def build_sample_catalog(
+    *, use_s3: bool = False
+) -> tuple[list[CourseModel], list[SpecializationModel]]:
     """Construct domain seed data objects for the initial catalog."""
+    from src.scripts.seeds.s3_assets import partner_logo_url
+
     sample_url = "https://www.youtube.com/watch?v=aircAruvnKk"
     sample_url_2 = "https://www.youtube.com/watch?v=IHZwWFHWa-w"
     sample_url_3 = "https://www.youtube.com/watch?v=rfscVS0vtbw"
-    deeplearning_logo = "/images/partners/deeplearning-ai.svg"
-    meta_logo = "https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg"
+    deeplearning_logo = partner_logo_url("deeplearning-ai", use_s3=use_s3)
+    meta_logo = partner_logo_url("meta", use_s3=use_s3)
 
     # Course 1: Supervised Machine Learning
     course1 = CourseModel(
@@ -97,7 +101,7 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
         slug="supervised-machine-learning",
         description="Build machine learning models in Python using NumPy and scikit-learn, train supervised models for prediction and binary classification.",
         partner_name="Stanford Online",
-        partner_logo_url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Stanford_Cardinal_logo.svg",
+        partner_logo_url=partner_logo_url("stanford-online", use_s3=use_s3),
         issuer_partner_id="partner-stanford",
         owner_id="user_instructor_01",
         subject="cat-subj-ds",
@@ -766,7 +770,7 @@ def build_sample_catalog() -> tuple[list[CourseModel], list[SpecializationModel]
     # =========================================================================
     # Economics Courses (NEU Business School - PGS. TS. Trần Minh Tuấn)
     # =========================================================================
-    neu_logo = "https://upload.wikimedia.org/wikipedia/commons/e/e8/Logo_Truong_Dai_hoc_Kinh_te_Quoc_dan.svg"
+    neu_logo = partner_logo_url("neu", use_s3=use_s3)
     econ_video_1 = "https://www.youtube.com/watch?v=g9aDizJpd_s"
     econ_video_2 = "https://www.youtube.com/watch?v=HHcblIxiVU0"
     econ_video_3 = "https://www.youtube.com/watch?v=4b4MUYve_U8"
@@ -2641,12 +2645,14 @@ $$k_h(t) = \min \left( k_{\max}, 1.0 + \gamma \cdot \ln \left( \max(1.0, R_h) \r
     return [course1, course2, course3, course4, course5, course6], []
 
 
-async def seed_catalog_and_reviews(session: AsyncSession) -> None:
+async def seed_catalog_and_reviews(
+    session: AsyncSession, *, use_s3: bool = False
+) -> None:
     """Seed categories, courses, specializations, announcements, and course reviews."""
     for cat in build_categories():
         await session.merge(cat)
 
-    courses, specializations = build_sample_catalog()
+    courses, specializations = build_sample_catalog(use_s3=use_s3)
     for course in courses:
         await session.merge(course)
     for spec in specializations:

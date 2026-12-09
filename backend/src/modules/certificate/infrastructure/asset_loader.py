@@ -4,6 +4,7 @@ import logging
 import posixpath
 import socket
 from io import BytesIO
+from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
@@ -19,6 +20,13 @@ from src.shared.infrastructure.s3_storage import get_s3_storage_service
 logger = logging.getLogger(__name__)
 
 _INTERNAL_ASSET_PREFIX = "/coursera-assets/"
+_LOCAL_STATIC_IMAGES_PREFIX = "/images/"
+_BACKEND_SEED_ASSETS_DIR = (
+    Path(__file__).resolve().parents[3] / "scripts" / "seeds" / "assets"
+)
+_FRONTEND_PUBLIC_IMAGES_DIR = (
+    Path(__file__).resolve().parents[5] / "frontend" / "public" / "images"
+)
 _MAX_IMAGE_PIXELS = 25_000_000
 _STREAM_CHUNK_BYTES = 64 * 1024
 
@@ -105,6 +113,11 @@ class CertificateAssetLoader(ICertificateAssetLoader):
         if cleaned.startswith(_INTERNAL_ASSET_PREFIX):
             return await self._load_from_s3(cleaned[len(_INTERNAL_ASSET_PREFIX) :])
 
+        if cleaned.startswith(_LOCAL_STATIC_IMAGES_PREFIX):
+            return await self._load_from_local_public_images(
+                cleaned[len(_LOCAL_STATIC_IMAGES_PREFIX) :].split("?", 1)[0]
+            )
+
         if cleaned.lower().split("?", 1)[0].endswith(".svg"):
             return None
 
@@ -113,6 +126,35 @@ class CertificateAssetLoader(ICertificateAssetLoader):
             return None
 
         return await self._fetch_public_image(cleaned)
+
+    async def _load_from_local_public_images(self, rel_path: str) -> bytes | None:
+        cleaned_rel = posixpath.normpath(rel_path).lstrip("/")
+        if (
+            not cleaned_rel
+            or cleaned_rel == "."
+            or ".." in cleaned_rel.split("/")
+            or cleaned_rel.lower().endswith(".svg")
+        ):
+            return None
+
+        for base_root in (_BACKEND_SEED_ASSETS_DIR, _FRONTEND_PUBLIC_IMAGES_DIR):
+            base_dir = base_root.resolve()
+            if not base_dir.is_dir():
+                continue
+            candidate = (base_dir / cleaned_rel).resolve()
+            if not candidate.is_relative_to(base_dir) or not candidate.is_file():
+                continue
+            try:
+                raw_bytes = await asyncio.to_thread(candidate.read_bytes)
+            except OSError as exc:
+                logger.warning(
+                    "Failed reading local certificate asset '%s': %s", candidate, exc
+                )
+                return None
+            return await asyncio.to_thread(_normalize_raster_to_png, raw_bytes)
+
+        logger.debug("Local certificate asset not found: %s", cleaned_rel)
+        return None
 
     async def _load_from_s3(self, raw_key: str) -> bytes | None:
         normalized = posixpath.normpath(raw_key).lstrip("/")

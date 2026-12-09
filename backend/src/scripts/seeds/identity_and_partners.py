@@ -12,20 +12,23 @@ from src.modules.identity.infrastructure.models import (
     UserModel,
 )
 from src.modules.partner.infrastructure.models import PartnerModel
+from src.scripts.seeds.s3_assets import partner_logo_url, signature_url
 
 
-async def seed_identity_and_partners(session: AsyncSession) -> None:
+async def seed_identity_and_partners(
+    session: AsyncSession, *, use_s3: bool = False
+) -> None:
     """Seed partners, enterprise licenses, organizations, and standard role users."""
     partner_stanford = PartnerModel(
         id="partner-stanford",
         name="Stanford Online",
         slug="stanford-online",
         description="Stanford Online offers lifelong learning opportunities from Stanford University.",
-        logo_url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Stanford_Cardinal_logo.svg",
+        logo_url=partner_logo_url("stanford-online", use_s3=use_s3),
         banner_url="https://images.unsplash.com/photo-1541339907198-e08756dedf3f",
         website_url="https://online.stanford.edu",
         allowed_domains=["stanford.edu", "online.stanford.edu"],
-        signature_image_url="/images/signatures/default-signature.svg",
+        signature_image_url=signature_url("stanford-online", use_s3=use_s3),
         signer_name="Prof. Jennifer Widom",
         signer_title="Dean of Stanford Engineering",
         public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAstanford...\n-----END PUBLIC KEY-----",
@@ -37,11 +40,11 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
         name="DeepLearning.AI",
         slug="deeplearning-ai",
         description="Empowering people to build an AI-powered future through world-class education.",
-        logo_url="/images/partners/deeplearning-ai.svg",
+        logo_url=partner_logo_url("deeplearning-ai", use_s3=use_s3),
         banner_url="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
         website_url="https://www.deeplearning.ai",
         allowed_domains=["deeplearning.ai"],
-        signature_image_url="/images/signatures/default-signature.svg",
+        signature_image_url=signature_url("deeplearning-ai", use_s3=use_s3),
         signer_name="Andrew Ng",
         signer_title="Founder, DeepLearning.AI",
         public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAdeeplearning...\n-----END PUBLIC KEY-----",
@@ -53,11 +56,11 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
         name="Google Cloud",
         slug="google-cloud",
         description="Build your cloud skills with Google Cloud training and certifications.",
-        logo_url="https://upload.wikimedia.org/wikipedia/commons/5/51/Google_Cloud_logo.svg",
+        logo_url=partner_logo_url("google-cloud", use_s3=use_s3),
         banner_url="https://images.unsplash.com/photo-1573164713988-8665fc963095",
         website_url="https://cloud.google.com/training",
         allowed_domains=["cloud.google.com", "google.com"],
-        signature_image_url="/images/signatures/default-signature.svg",
+        signature_image_url=signature_url("google-cloud", use_s3=use_s3),
         signer_name="Thomas Kurian",
         signer_title="CEO, Google Cloud",
         public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgooglecloud...\n-----END PUBLIC KEY-----",
@@ -69,11 +72,11 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
         name="NEU Business School",
         slug="neu-business-school",
         description="NEU Business School - Trường Đại học Kinh tế Quốc dân đào tạo kinh tế & quản trị kinh doanh hàng đầu.",
-        logo_url="https://upload.wikimedia.org/wikipedia/commons/e/e8/Logo_Truong_Dai_hoc_Kinh_te_Quoc_dan.svg",
+        logo_url=partner_logo_url("neu", use_s3=use_s3),
         banner_url="https://images.unsplash.com/photo-1541339907198-e08756dedf3f",
         website_url="https://neu.edu.vn",
         allowed_domains=["neu.edu.vn"],
-        signature_image_url="/images/signatures/default-signature.svg",
+        signature_image_url=signature_url("neu", use_s3=use_s3),
         signer_name="GS. TS. Phạm Hồng Chương",
         signer_title="Hiệu trưởng Trường Đại học Kinh tế Quốc dân",
         public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAneu...\n-----END PUBLIC KEY-----",
@@ -112,25 +115,25 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             id="partner-stanford",
             name="Stanford Online",
             slug="stanford-online",
-            avatar_url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Stanford_Cardinal_logo.svg",
+            avatar_url=partner_logo_url("stanford-online", use_s3=use_s3),
         ),
         OrganizationModel(
             id="partner-deeplearning-ai",
             name="DeepLearning.AI",
             slug="deeplearning-ai",
-            avatar_url="https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg",
+            avatar_url=partner_logo_url("deeplearning-ai", use_s3=use_s3),
         ),
         OrganizationModel(
             id="partner-google-cloud",
             name="Google Cloud",
             slug="google-cloud",
-            avatar_url="https://upload.wikimedia.org/wikipedia/commons/5/51/Google_Cloud_logo.svg",
+            avatar_url=partner_logo_url("google-cloud", use_s3=use_s3),
         ),
         OrganizationModel(
             id="partner-neu",
             name="NEU Business School",
             slug="neu-business-school",
-            avatar_url="https://upload.wikimedia.org/wikipedia/commons/e/e8/Logo_Truong_Dai_hoc_Kinh_te_Quoc_dan.svg",
+            avatar_url=partner_logo_url("neu", use_s3=use_s3),
         ),
     ]
     for org in organizations:
@@ -215,7 +218,7 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             enterprise_seat_key="",
             password_hash=default_pw_hash,
             title="Founder, DeepLearning.AI & Adjunct Professor, Stanford University",
-            signature_image_url="/images/signatures/default-signature.svg",
+            signature_image_url=signature_url("deeplearning-ai", use_s3=use_s3),
         ),
         UserModel(
             id="user_ta_01",
@@ -252,8 +255,7 @@ async def seed_identity_and_partners(session: AsyncSession) -> None:
             avatar_url="https://api.dicebear.com/7.x/avataaars/svg?seed=tuan.tran@neu.edu.vn",
             enterprise_seat_key="",
             password_hash=default_pw_hash,
-            title="Trưởng Bộ môn Kinh tế lượng, ĐH Kinh tế Quốc dân",
-            signature_image_url="/images/signatures/default-signature.svg",
+            signature_image_url=signature_url("neu", use_s3=use_s3),
         ),
     ]
     for user in users:

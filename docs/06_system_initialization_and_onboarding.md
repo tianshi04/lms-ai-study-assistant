@@ -106,5 +106,8 @@ Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hàn
 | **4.3** | Học viên | Xem & Chia sẻ Bằng cấp | Truy cập Danh sách Chứng chỉ (`/certificates`) hoặc Trang Xác thực (`/verify/[certId]`). | Xem tờ Chứng chỉ trang trọng có hiển thị Logo Trường, Khối Chữ ký tay Giảng viên & Mã QR Code. |
 | **4.4** | Nhà tuyển dụng | Tra cứu & Xác minh Kỹ thuật | Nhập Mã chứng chỉ hoặc Quét mã QR bằng Camera điện thoại. | Kiểm tra tính chính xác của bằng cấp, đối chiếu chữ ký số ECDSA P-256 và dữ liệu OpenBadges JSON-LD. |
 
+> [!NOTE]
+> Dữ liệu danh mục mẫu đầy đủ (20 logo đối tác và 22 chữ ký giảng viên PNG chuẩn hóa trên MinIO S3 cùng bộ khóa học, bài thực hành, kiểm định và chứng chỉ mẫu) được nạp idempotent thông qua `backend/src/seed.py` (`python -m src.seed --full`) và tự động đồng bộ sau mỗi lần triển khai.
+
 ---
 *Tài liệu tập trung 100% vào Quy trình Nghiệp vụ Vận hành, đồng bộ với Quy tắc Nghiệp vụ (`docs/04_business_rules.md`) và Tiêu chuẩn OpenBadges 2.0/3.0.*
