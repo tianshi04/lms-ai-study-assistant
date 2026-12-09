@@ -308,3 +308,53 @@ async def test_exchange_passes_clock_skew_tolerance(monkeypatch):
         captured_kwargs.get("clock_skew_in_seconds")
         == auth_usecase.GOOGLE_CLOCK_SKEW_SECONDS
     )
+
+
+@pytest.mark.asyncio
+async def test_google_login_replaces_dicebear_avatar_with_google_picture_and_preserves_custom_avatar(
+    monkeypatch,
+):
+    check_postgres_available()
+    from src.modules.identity.infrastructure import repository as identity_repo_module
+    from src.shared.infrastructure import database
+
+    usecase = IdentityUseCase()
+    email = f"avatar_sync_{uuid7().hex}@gmail.com"
+    google_photo = "https://lh3.googleusercontent.com/a/real-google-photo=s96-c"
+
+    reg_user, reg_err = await usecase.register(
+        email=email,
+        password="ValidPassword123",
+        full_name="Avatar Sync User",
+        role_str=UserRole.LEARNER.value,
+    )
+    assert reg_err == ""
+    assert reg_user is not None
+    assert "api.dicebear.com" in reg_user.avatar_url
+
+    async def fake_exchange(code, nonce="", redirect_uri=""):
+        return {
+            "google_id": f"gid_{reg_user.id}",
+            "email": email,
+            "name": "Avatar Sync User",
+            "picture": google_photo,
+            "email_verified": True,
+        }
+
+    monkeypatch.setattr(auth_usecase, "_exchange_google_code", fake_exchange)
+
+    synced_user, _, _, g_err = await usecase.google_login("code-1")
+    assert g_err == ""
+    assert synced_user is not None
+    assert synced_user.avatar_url == google_photo
+
+    custom_avatar = "/coursera-assets/public/avatars/custom-uploaded.png"
+    async with database.async_session_scope() as session:
+        repo = identity_repo_module.IdentityRepository(session)
+        synced_user.avatar_url = custom_avatar
+        await repo.save(synced_user)
+
+    preserved_user, _, _, g_err_2 = await usecase.google_login("code-2")
+    assert g_err_2 == ""
+    assert preserved_user is not None
+    assert preserved_user.avatar_url == custom_avatar

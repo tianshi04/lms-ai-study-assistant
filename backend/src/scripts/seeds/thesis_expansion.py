@@ -288,13 +288,18 @@ async def _upsert_users_and_members(
         final_role = role
         if ex and ex.role == UserRole.ADMIN:
             final_role = UserRole.ADMIN
+        preserved_avatar = (
+            ex.avatar_url
+            if (ex and ex.avatar_url and "api.dicebear.com" not in ex.avatar_url)
+            else f"https://api.dicebear.com/7.x/avataaars/svg?seed={email}"
+        )
         await session.merge(
             UserModel(
                 id=final_id,
                 email=email,
                 full_name=full_name,
                 role=final_role,
-                avatar_url=f"https://api.dicebear.com/7.x/avataaars/svg?seed={email}",
+                avatar_url=preserved_avatar,
                 enterprise_seat_key=(
                     ex.enterprise_seat_key
                     if ex and ex.enterprise_seat_key
@@ -316,6 +321,7 @@ async def _upsert_users_and_members(
                     )
                 ),
                 title=title or (ex.title if ex else ""),
+                google_id=ex.google_id if ex else None,
             )
         )
         return final_id
