@@ -10,12 +10,13 @@ import {
   useImperativeHandle,
 } from "react";
 import {
-  useFrontendTool,
-  useAgentContext,
+  CopilotChatConfigurationProvider,
+  CopilotChatToolCallsView,
   useAgent,
+  useAgentContext,
   useCopilotKit,
+  type AssistantMessage,
 } from "@copilotkit/react-core/v2";
-import { z } from "zod";
 import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw } from "lucide-react";
 import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
@@ -29,13 +30,15 @@ import {
 } from "./utils";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { getMessageText } from "@/components/ai/utils";
+import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
+import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
+import { useStudyTools } from "@/components/ai/tools/useStudyTools";
+import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Divider } from "@/components/ui/Divider";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
-import { SaveNoteCard, TimestampSeekCard } from "./AIChatToolCards";
-import { renderMessageItem } from "./AIChatMessageItem";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { Progress } from "@/components/ui/Progress";
 
@@ -55,6 +58,8 @@ interface LearnPageAIChatbotProps {
   courseTitle: string;
   moduleTitle?: string;
   activeItem: LearningItem | null;
+  isVideoItem?: boolean;
+  hasNextLesson?: boolean;
   transcriptText?: string;
   readingMarkdown?: string;
   externalPrompt?: string | null;
@@ -66,12 +71,24 @@ interface LearnPageAIChatbotProps {
 }
 
 export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIChatbotProps>(
-  function LearnPageAIChatbot(
+  function LearnPageAIChatbot(props, ref) {
+    return (
+      <CopilotChatConfigurationProvider agentId="learnAgent">
+        <LearnPageAIChatbotInner {...props} ref={ref} />
+      </CopilotChatConfigurationProvider>
+    );
+  },
+);
+
+const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAIChatbotProps>(
+  function LearnPageAIChatbotInner(
     {
       courseId,
       courseTitle,
       moduleTitle = "Bài học hiện tại",
       activeItem,
+      isVideoItem,
+      hasNextLesson,
       transcriptText = "",
       readingMarkdown = "",
       externalPrompt = null,
@@ -124,37 +141,60 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       return agentMessages.slice(sessionStartIndex);
     }, [agentMessages, sessionStartIndex]);
 
-    // Thinking indicator should ONLY show before AI emits its response text
+    // Thinking indicator should ONLY show before AI emits text or interactive tool UI
     const showThinkingIndicator = useMemo(() => {
       if (!agent?.isRunning) return false;
       if (!displayMessages || displayMessages.length === 0) return true;
       const lastMsg = displayMessages[displayMessages.length - 1];
       if (lastMsg.role === "user") return true;
+      if (
+        lastMsg.role === "assistant" &&
+        Array.isArray(lastMsg.toolCalls) &&
+        lastMsg.toolCalls.length > 0
+      ) {
+        return false;
+      }
       const text = getMessageText(lastMsg.content).trim();
       if (!text) return true;
       return false;
     }, [agent?.isRunning, displayMessages]);
+
+    const assessmentMode = useMemo<"graded" | "practice" | "none">(() => {
+      if (activeItem?.type === 4 || activeItem?.type === 5 || activeItem?.type === 6) {
+        return "graded";
+      }
+      if (activeItem?.type === 3) {
+        return "practice";
+      }
+      return "none";
+    }, [activeItem?.type]);
+
+    const resolvedIsVideoItem =
+      isVideoItem ?? (activeItem?.type === 1 || Boolean(activeItem?.videoUrl));
+    const resolvedHasNextLesson = hasNextLesson ?? Boolean(onNextLesson);
 
     // Dynamic Context-Aware Suggestion Pills based on active learning item type
     const suggestions = useMemo(() => {
       if (activeItem?.type === 1 || activeItem?.type === 2) {
         return [
           "Giải thích chủ đề này bằng các thuật ngữ đơn giản",
-          "Cho tôi một bản tóm tắt",
-          "Cho tôi câu hỏi thực hành",
+          "Cho tôi câu hỏi thực hành nhanh",
+          "Tạo bộ thẻ ghi nhớ khái niệm chính",
           "Cho tôi ví dụ thực tế",
         ];
       }
-      if (
-        activeItem?.type === 3 ||
-        activeItem?.type === 4 ||
-        activeItem?.type === 5 ||
-        activeItem?.type === 6
-      ) {
+      if (activeItem?.type === 3) {
         return [
-          "Gợi ý hướng giải bài tập này",
-          "Giải thích khái niệm liên quan đến câu hỏi",
-          "Cho tôi bài tập tương tự để luyện tập",
+          "Cho tôi câu hỏi luyện tập tương tự",
+          "Tạo bộ thẻ ghi nhớ khái niệm liên quan",
+          "Giải thích lại kiến thức nền tảng",
+        ];
+      }
+      if (activeItem?.type === 4 || activeItem?.type === 5 || activeItem?.type === 6) {
+        return [
+          "Giải thích lại khái niệm nền tảng liên quan",
+          "Giúp tôi kiểm tra tư duy từng bước",
+          "Tạo bộ thẻ ôn tập công thức & nguyên lý",
         ];
       }
       return [
@@ -315,6 +355,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       () => ({
         courseTitle,
         moduleTitle,
+        assessmentMode,
         activeItem: activeItem
           ? {
               id: activeItem.id,
@@ -331,6 +372,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       [
         courseTitle,
         moduleTitle,
+        assessmentMode,
         activeItem,
         currentTimeBucket,
         activeTranscriptSegment,
@@ -340,81 +382,30 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
 
     useAgentContext({
       description:
-        "Ngữ cảnh bài học 4 tầng (Khóa học, Module, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
+        "Ngữ cảnh bài học 4 tầng (Khóa học, Module, chế độ đánh giá, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
       value: learningContext,
     });
 
-    // Register CopilotKit Frontend Tools
-    useFrontendTool({
-      name: "recommendVideoTimestamp",
-      description: "Đề xuất học viên tua đến mốc thời gian quan trọng trong Video",
-      parameters: z.object({
-        timestampSeconds: z.number().describe("Mốc thời gian tính bằng giây"),
-        timestampLabel: z.string().optional().describe("Nhãn hiển thị mốc thời gian dạng MM:SS"),
-        reason: z.string().optional().describe("Lý do đề xuất xem đoạn video này"),
-      }),
-      handler: async ({ timestampSeconds, timestampLabel, reason }) => {
-        return { timestampSeconds, timestampLabel, reason };
-      },
-      render: ({ args, result }) => {
-        const res = result as
-          | { timestampSeconds?: number; timestampLabel?: string; reason?: string }
-          | undefined;
-        const seconds = args?.timestampSeconds ?? res?.timestampSeconds;
-        const label = args?.timestampLabel ?? res?.timestampLabel;
-        const reason = args?.reason ?? res?.reason;
-
-        if (seconds === undefined) return null;
-
-        return (
-          <TimestampSeekCard seconds={seconds} label={label} reason={reason} onSeek={onSeek} />
-        );
-      },
+    // Layer 1: Domain-agnostic General Study & HITL Micro-Hooks
+    useAskUserTool({ agentId: "learnAgent" });
+    useStudyTools({
+      agentId: "learnAgent",
+      allowQuiz: assessmentMode !== "graded",
+      lessonTitle: activeItem?.title,
+      isAgentRunning: Boolean(agent?.isRunning),
+      onFollowUp: sendMessage,
     });
 
-    useFrontendTool({
-      name: "recommendSaveToNotes",
-      description: "Đề xuất lưu một đoạn kiến thức vào Ghi chú cá nhân dưới dạng Card nút bấm",
-      parameters: z.object({
-        highlightedContent: z.string().describe("Nội dung kiến thức đề xuất lưu vào ghi chú"),
-        commentText: z.string().optional().describe("Ghi chú bổ sung hoặc lý do đề xuất"),
-      }),
-      handler: async ({ highlightedContent, commentText }) => {
-        return {
-          highlightedContent,
-          commentText: commentText || "Lưu từ Trợ lý AI Socratic",
-        };
-      },
-      render: ({ args, result }) => {
-        const res = result as { highlightedContent?: string; commentText?: string } | undefined;
-        const content = args?.highlightedContent ?? res?.highlightedContent;
-        const comment = args?.commentText ?? res?.commentText ?? "Lưu từ Trợ lý AI Socratic";
-
-        if (!content) return null;
-
-        return (
-          <SaveNoteCard
-            courseId={courseId}
-            itemId={activeItem?.id}
-            content={content}
-            comment={comment}
-            onNoteCreated={onNoteCreated}
-          />
-        );
-      },
-    });
-
-    useFrontendTool({
-      name: "navigateToNextLesson",
-      description: "Chuyển sang bài học tiếp theo trong lộ trình khi học viên yêu cầu",
-      parameters: z.object({}),
-      handler: async () => {
-        if (onNextLesson) {
-          onNextLesson();
-          return { success: true, message: "Đã chuyển sang bài học tiếp theo" };
-        }
-        return { success: false, message: "Không thể tự động chuyển bài học ở giao diện hiện tại" };
-      },
+    // Layer 2: Player-specific Domain Tools
+    usePlayerDomainTools({
+      agentId: "learnAgent",
+      courseId,
+      activeItemId: activeItem?.id,
+      isVideoItem: resolvedIsVideoItem,
+      hasNextLesson: resolvedHasNextLesson,
+      onSeek,
+      onNextLesson,
+      onNoteCreated,
     });
 
     return (
@@ -453,17 +444,61 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
             <>
               {displayMessages.map((msg, idx) => {
                 const switchedLessonTitle = dividerByIndex.get(idx);
-                return (
-                  <div key={msg.id} className="w-full flex flex-col">
-                    {switchedLessonTitle && (
-                      <div className="my-2 flex flex-col items-center gap-1">
-                        <Divider variant="middle-inset" />
-                        <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
-                          Đã chuyển sang bài: {switchedLessonTitle}
-                        </span>
+                const dividerNode = switchedLessonTitle ? (
+                  <div className="my-2 flex flex-col items-center gap-1">
+                    <Divider variant="middle-inset" />
+                    <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                      Đã chuyển sang bài: {switchedLessonTitle}
+                    </span>
+                  </div>
+                ) : null;
+
+                if (msg.role === "user") {
+                  return (
+                    <div key={msg.id} className="w-full flex flex-col">
+                      {dividerNode}
+                      <div className="flex flex-col items-end w-full my-1">
+                        <div className="text-xs px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
+                          <p className="whitespace-pre-wrap leading-relaxed">
+                            {getMessageText(msg.content)}
+                          </p>
+                        </div>
                       </div>
+                    </div>
+                  );
+                }
+
+                if ((msg.role as string) !== "assistant") {
+                  return dividerNode ? (
+                    <div key={msg.id} className="w-full flex flex-col">
+                      {dividerNode}
+                    </div>
+                  ) : null;
+                }
+
+                const assistantMsg = msg as AssistantMessage;
+                const rawText = getMessageText(assistantMsg.content).trim();
+                const hasToolCalls =
+                  Array.isArray(assistantMsg.toolCalls) && assistantMsg.toolCalls.length > 0;
+
+                if (!rawText && !hasToolCalls) {
+                  return dividerNode ? (
+                    <div key={assistantMsg.id} className="w-full flex flex-col">
+                      {dividerNode}
+                    </div>
+                  ) : null;
+                }
+
+                const isLastAssistantMsg = idx === displayMessages.length - 1;
+                const isStreaming = Boolean(agent?.isRunning && isLastAssistantMsg);
+
+                return (
+                  <div key={assistantMsg.id} className="w-full flex flex-col gap-1.5 my-1">
+                    {dividerNode}
+                    {rawText && <AssistantMessageItem text={rawText} isStreaming={isStreaming} />}
+                    {hasToolCalls && (
+                      <CopilotChatToolCallsView message={assistantMsg} messages={agentMessages} />
                     )}
-                    {renderMessageItem(msg, courseId, activeItem?.id, onNoteCreated, onSeek)}
                   </div>
                 );
               })}

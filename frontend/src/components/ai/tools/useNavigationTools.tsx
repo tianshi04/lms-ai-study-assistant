@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
-import { useComponent, useFrontendTool, useHumanInTheLoop } from "@copilotkit/react-core/v2";
+import { useCallback, useEffect, useRef } from "react";
+import { useComponent, useFrontendTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { AskUserCard, askUserSchema } from "@/components/ai/AskUserCard";
 import {
   NavigationActionCards,
   navigationActionCardsSchema,
@@ -15,61 +14,61 @@ export type NavigationValidationResult =
   | { allowed: false; reason: string };
 
 /**
- * Registers domain-agnostic General Interaction Tools for any CopilotKit v2 chat:
- * 1. `askUser` (HITL): pause & collect structured user choices / confirmations.
- * 2. `showNavigationCards` (Component): render clickable shortcut cards inline.
- * 3. `navigateTo` (Frontend Tool): perform validated client-side route navigation.
+ * Registers domain-agnostic client-side Navigation Tools:
+ * 1. `showNavigationCards` (`useComponent`, `followUp: false`): inline shortcut cards.
+ * 2. `navigateTo` (`useFrontendTool`): validated client-side route navigation.
  */
-export function useGeneralInteractionTools({
+export function useNavigationTools({
+  agentId,
   onNavigate,
   validateNavigationPath,
 }: {
+  agentId?: string;
   onNavigate: (path: string) => void;
   validateNavigationPath: (path: string) => NavigationValidationResult;
 }) {
-  const isAllowedPath = useCallback(
-    (path: string) => validateNavigationPath(path).allowed,
-    [validateNavigationPath],
-  );
+  const onNavigateRef = useRef(onNavigate);
+  const validateRef = useRef(validateNavigationPath);
 
-  // 1. Generic HITL choice / confirmation prompt
-  useHumanInTheLoop({
-    name: "askUser",
-    description:
-      "Tạm dừng để hiển thị thẻ hỏi lựa chọn hoặc xác nhận trực quan ngay trong khung chat (1-3 nhóm chip đơn/đa lựa chọn) khi cần làm rõ nhu cầu người dùng hoặc xác nhận hành động trước khi thực hiện tiếp.",
-    parameters: askUserSchema,
-    render: ({ args, status, result, respond }) => (
-      <AskUserCard args={args} status={status} result={result} respond={respond} />
-    ),
-  });
+  useEffect(() => {
+    onNavigateRef.current = onNavigate;
+    validateRef.current = validateNavigationPath;
+  }, [onNavigate, validateNavigationPath]);
 
-  // 2. Generic navigation shortcut cards
+  const isAllowedPath = useCallback((path: string) => validateRef.current(path).allowed, []);
+
+  const handleNavigate = useCallback((path: string) => {
+    onNavigateRef.current(path);
+  }, []);
+
   const renderNavigationCards = useCallback(
     (props: Partial<NavigationActionCardsInput>) => (
       <NavigationActionCards
         heading={props.heading}
         items={props.items}
-        onNavigate={onNavigate}
+        onNavigate={handleNavigate}
         isAllowedPath={isAllowedPath}
       />
     ),
-    [onNavigate, isAllowedPath],
+    [handleNavigate, isAllowedPath],
   );
 
   useComponent(
     {
+      agentId,
       name: "showNavigationCards",
       description:
         "Hiển thị danh sách thẻ lối tắt điều hướng trực quan (icon, mô tả ngắn, badge, nút mở trang) ngay trong khung chat khi hướng dẫn người dùng tìm chức năng hoặc chọn giữa nhiều trang.",
       parameters: navigationActionCardsSchema,
+      followUp: false,
       render: renderNavigationCards,
     },
-    [renderNavigationCards],
+    [agentId],
   );
 
-  // 3. Generic validated client-side navigation
   useFrontendTool(
     {
+      agentId,
       name: "navigateTo",
       description:
         "Chuyển hướng người dùng trực tiếp đến một đường dẫn tương đối hợp lệ và đúng quyền hạn.",
@@ -77,7 +76,7 @@ export function useGeneralInteractionTools({
         path: z.string().describe("Đường dẫn tương đối hợp lệ cần mở (ví dụ: '/courses')"),
       }),
       handler: async ({ path }: { path: string }) => {
-        const verdict = validateNavigationPath(path);
+        const verdict = validateRef.current(path);
         if (!verdict.allowed) {
           return {
             success: false,
@@ -85,7 +84,7 @@ export function useGeneralInteractionTools({
             path,
           };
         }
-        onNavigate(verdict.safePath);
+        onNavigateRef.current(verdict.safePath);
         return {
           success: true,
           message: `Đã chuyển hướng thành công đến ${verdict.safePath}`,
@@ -93,6 +92,6 @@ export function useGeneralInteractionTools({
         };
       },
     },
-    [onNavigate, validateNavigationPath],
+    [agentId],
   );
 }
