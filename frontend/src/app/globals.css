@@ -309,7 +309,7 @@
   --outline: oklch(0.55 0.016 250);
   --outline-variant: oklch(0.88 0.005 260);
   --border: var(--outline-variant);
-  --input: var(--outline);
+  --input: oklch(0.8 0.008 260);
   --ring: oklch(0.546 0.215 262.881);
 
   --radius-xs: 0.25rem;
@@ -418,7 +418,7 @@
   --outline: oklch(0.6 0.015 250);
   --outline-variant: oklch(0.28 0.008 260);
   --border: var(--outline-variant);
-  --input: var(--outline);
+  --input: oklch(0.32 0.01 260);
   --ring: oklch(0.55 0.214 259.815);
 
   --scrollbar-thumb: var(--outline-variant);

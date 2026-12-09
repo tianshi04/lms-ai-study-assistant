@@ -103,8 +103,9 @@ export function ConsumerNavbar() {
               <Button
                 variant="filled"
                 size="sm"
+                shape="square"
                 render={<Link href="/auth/login" />}
-                className="rounded-xl text-xs font-semibold shadow-md shadow-primary/20 px-3 sm:px-4 py-2 whitespace-nowrap shrink-0"
+                className="shadow-sm shadow-primary/20 whitespace-nowrap shrink-0"
               >
                 Đăng nhập
               </Button>

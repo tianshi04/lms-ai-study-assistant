@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center font-medium transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
+  "inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,box-shadow,transform,border-radius] duration-[var(--duration-fast)] ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.97] disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
   {
     variants: {
       variant: {
@@ -14,20 +14,24 @@ export const buttonVariants = cva(
         elevated:
           "bg-surface-container-low text-primary shadow-xs hover:shadow-md hover:bg-surface-container active:shadow-xs disabled:shadow-none data-disabled:shadow-none",
         outlined:
-          "border border-outline text-on-surface-variant hover:bg-primary/10 active:bg-primary/15",
+          "border border-input text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 hover:border-outline/70 active:bg-surface-container-high",
         text: "text-primary hover:bg-primary/10 active:bg-primary/15",
+        ghost:
+          "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 active:bg-surface-container-highest",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active",
       },
       size: {
-        xs: "h-8 px-3 text-xs gap-1 [&_svg]:size-5 active:rounded-md before:absolute before:inset-y-[-8px] before:inset-x-0 before:content-['']", // Height 32dp, Padding 12dp, Gap 4dp, Icon 20dp, Pressed 8dp, Touch Target 48dp
-        sm: "h-10 px-4 text-xs font-medium gap-2 [&_svg]:size-5 active:rounded-md before:absolute before:inset-y-[-4px] before:inset-x-0 before:content-['']", // Height 40dp, Padding 16dp, Gap 8dp, Icon 20dp, Pressed 8dp, Touch Target 48dp
-        md: "h-14 px-6 text-sm font-medium gap-2 [&_svg]:size-6 active:rounded-lg", // Height 56dp, Padding 24dp, Gap 8dp, Icon 24dp, Pressed 12dp
-        lg: "h-24 px-12 text-lg font-bold gap-3 [&_svg]:size-8 active:rounded-xl", // Height 96dp, Padding 48dp, Gap 12dp, Icon 32dp, Pressed 16dp
-        xl: "h-[136px] px-16 text-xl font-bold gap-4 [&_svg]:size-10 active:rounded-xl", // Height 136dp, Padding 64dp, Gap 16dp, Icon 40dp, Pressed 16dp
+        xs: "h-8 px-3 text-xs gap-1.5 [&_svg]:size-3.5 active:rounded-md",
+        sm: "h-9 px-3.5 text-[13px] font-medium gap-1.5 [&_svg]:size-4 active:rounded-md",
+        md: "h-10 px-4 text-sm font-semibold gap-2 [&_svg]:size-4 active:rounded-lg",
+        lg: "h-12 px-6 text-[15px] font-semibold gap-2 [&_svg]:size-5 active:rounded-xl",
+        xl: "h-14 px-8 text-base font-bold gap-2.5 [&_svg]:size-5 active:rounded-xl",
       },
     },
     defaultVariants: {
       variant: "filled",
-      size: "sm",
+      size: "md",
     },
   },
 );
@@ -71,14 +75,26 @@ const toggleStyles: Record<
     selected:
       "bg-primary-container text-on-primary-container hover:brightness-95 active:brightness-90",
   },
+  ghost: {
+    unselected:
+      "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 active:bg-surface-container-highest",
+    selected:
+      "bg-secondary-container text-on-secondary-container hover:brightness-95 active:brightness-90",
+  },
+  destructive: {
+    unselected:
+      "bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20",
+    selected:
+      "bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active",
+  },
 };
 
 const iconOnlySizeMap = {
-  xs: "w-8 p-0 shrink-0 before:inset-x-[-8px]",
-  sm: "w-10 p-0 shrink-0 before:inset-x-[-4px]",
-  md: "w-14 p-0 shrink-0",
-  lg: "w-24 p-0 shrink-0",
-  xl: "w-[136px] p-0 shrink-0",
+  xs: "w-8 p-0 shrink-0",
+  sm: "w-9 p-0 shrink-0",
+  md: "w-10 p-0 shrink-0",
+  lg: "w-12 p-0 shrink-0",
+  xl: "w-14 p-0 shrink-0",
 };
 
 export interface ButtonProps
@@ -88,6 +104,7 @@ export interface ButtonProps
   iconOnly?: boolean;
   selected?: boolean;
   shape?: "round" | "square";
+  expandedTouchTarget?: boolean;
 }
 
 export function Button({
@@ -99,6 +116,7 @@ export function Button({
   iconOnly = false,
   selected,
   shape = "round",
+  expandedTouchTarget = false,
   disabled,
   children,
   ref,
@@ -107,7 +125,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const activeVariant = variant ?? "filled";
-  const activeSize = size ?? "sm";
+  const activeSize = size ?? "md";
 
   const isToggle = typeof selected === "boolean";
   const toggleStyleClass = isToggle
@@ -130,6 +148,8 @@ export function Button({
     shapeClass,
     isToggle && toggleStyleClass,
     iconOnly && iconOnlySizeMap[activeSize],
+    expandedTouchTarget &&
+      "before:absolute before:inset-y-[-6px] before:inset-x-0 before:content-['']",
     className,
   );
 

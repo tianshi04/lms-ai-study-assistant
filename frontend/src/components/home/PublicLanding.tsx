@@ -33,7 +33,7 @@ export function PublicLanding() {
               size="md"
               render={<Link href="/courses" />}
               trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
-              className="min-h-11 h-auto py-2.5 px-5"
+              className="px-5"
             >
               Xem danh mục khóa học
             </Button>
@@ -42,17 +42,12 @@ export function PublicLanding() {
               variant="outlined"
               size="md"
               render={<Link href="/auth/register" />}
-              className="min-h-11 h-auto py-2.5 px-5"
+              className="px-5"
             >
               Tạo tài khoản miễn phí
             </Button>
 
-            <Button
-              variant="text"
-              size="md"
-              render={<Link href="/verify" />}
-              className="min-h-11 h-auto py-2.5 px-4"
-            >
+            <Button variant="text" size="md" render={<Link href="/verify" />}>
               Tra cứu chứng chỉ
             </Button>
           </div>

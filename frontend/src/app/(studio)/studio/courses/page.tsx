@@ -533,10 +533,10 @@ export default function InstructorCoursesPage() {
                   {/* Card Footer: Primary CTA Button */}
                   <div className="pt-3 border-t border-border/60 flex items-center justify-end">
                     <Button
-                      variant="filled"
+                      variant="tonal"
                       size="sm"
                       render={<Link href={`/studio/courses/${course.id}`} />}
-                      className="w-full sm:w-auto font-semibold gap-2 shadow-xs group-hover:shadow-sm"
+                      className="w-full sm:w-auto font-semibold gap-2"
                     >
                       <span>Biên soạn bài giảng</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
