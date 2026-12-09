@@ -247,7 +247,7 @@ export function AskUserCard({
                     selected={picked.includes(option)}
                     disabled={isSubmitting}
                     onClick={() => toggleOption(group.id, option, isMulti)}
-                    className="h-7 px-2.5 text-xs"
+                    className="h-7 px-2.5 text-xs sm:text-xs max-w-full"
                   >
                     {option}
                   </Chip>

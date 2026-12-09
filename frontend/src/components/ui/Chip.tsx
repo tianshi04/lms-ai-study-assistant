@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const chipVariants = cva(
-  "inline-flex items-center justify-start gap-2 h-8 rounded-lg text-xs sm:text-sm font-medium transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
+  "inline-flex items-center justify-start gap-2 h-8 max-w-full rounded-lg text-xs sm:text-sm font-medium transition-all duration-[var(--duration-fast)] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
   {
     variants: {
       variant: {
@@ -77,7 +77,7 @@ export function Chip({
       ) : null}
 
       {/* Label text */}
-      <span className="flex-1 truncate">{children}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
 
       {/* Trailing Icon for Filter/Dropdown Chips */}
       {trailingIcon && !isInput && (

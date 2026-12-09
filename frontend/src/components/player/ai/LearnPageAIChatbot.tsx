@@ -463,7 +463,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                       {dividerNode}
                       <div className="flex flex-col items-end w-full my-1">
                         <div className="text-xs px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
-                          <p className="whitespace-pre-wrap leading-relaxed">
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
                             {getMessageText(msg.content)}
                           </p>
                         </div>
@@ -587,13 +587,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
               </p>
 
               {suggestions.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-2 max-w-md">
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
                   {suggestions.map((text) => (
                     <Chip
                       key={text}
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(text)}
+                      className="max-w-full sm:text-xs px-3"
                     >
                       {text}
                     </Chip>

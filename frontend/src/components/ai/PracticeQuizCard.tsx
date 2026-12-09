@@ -198,7 +198,7 @@ export function PracticeQuizCard({
                 content={currentQ.hint}
                 controls={false}
                 compact
-                className="text-xs text-warning-text"
+                className="flex-1 min-w-0 text-xs text-warning-text"
               />
             </div>
           )}
