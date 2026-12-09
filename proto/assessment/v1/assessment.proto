@@ -389,6 +389,15 @@ service AssessmentService {
   rpc ListAdminAssessmentAlerts(ListAdminAssessmentAlertsRequest) returns (ListAdminAssessmentAlertsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
+  rpc ParseQuestionDocument(ParseQuestionDocumentRequest) returns (ParseQuestionDocumentResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc BulkAddQuestionsToBank(BulkAddQuestionsToBankRequest) returns (BulkAddQuestionsToBankResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc ExportQuestionsToExcel(ExportQuestionsToExcelRequest) returns (ExportQuestionsToExcelResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
 }
 
 message StartGradedQuizSessionRequest {
@@ -721,4 +730,67 @@ message ListAdminAssessmentAlertsRequest {}
 message ListAdminAssessmentAlertsResponse {
   repeated AdminAssessmentAlert alerts = 1;
   int32 total_count = 2;
+}
+
+message ParseQuestionDocumentRequest {
+  string course_id = 1;
+  string filename = 2;
+  bytes file_bytes = 3;
+  repeated string selected_sheets = 4;
+}
+
+message ParsedDocumentBlock {
+  int32 block_id = 1;
+  string source_ref = 2;
+  string section_heading = 3;
+  string text = 4;
+  string block_kind = 5; // 'PARAGRAPH', 'TABLE_ROW', 'HEADING'
+}
+
+message ParseQuestionDocumentResponse {
+  string detected_format = 1; // 'docx', 'xlsx', 'csv', 'pdf'
+  repeated string sheet_names = 2;
+  repeated string active_sheets = 3;
+  string header_row = 4;
+  repeated ParsedDocumentBlock blocks = 5;
+  string answer_key_text = 6;
+  repeated string warnings = 7;
+  int32 total_chars = 8;
+  int32 estimated_item_count = 9;
+  int32 omml_formula_count = 10;
+}
+
+message BulkQuestionOptionInput {
+  string option_text = 1;
+  bool is_correct = 2;
+}
+
+message BulkQuestionInput {
+  string question_type = 1;
+  string difficulty = 2;
+  string text = 3;
+  string explanation = 4;
+  string topic = 5;
+  repeated BulkQuestionOptionInput options = 6;
+}
+
+message BulkAddQuestionsToBankRequest {
+  string bank_id = 1;
+  repeated BulkQuestionInput questions = 2;
+}
+
+message BulkAddQuestionsToBankResponse {
+  int32 created_count = 1;
+  repeated Question questions = 2;
+}
+
+message ExportQuestionsToExcelRequest {
+  string course_id = 1;
+  string title = 2;
+  repeated BulkQuestionInput questions = 3;
+}
+
+message ExportQuestionsToExcelResponse {
+  string filename = 1;
+  bytes file_bytes = 2;
 }
