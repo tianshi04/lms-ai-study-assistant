@@ -295,7 +295,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
           </p>
           <Link
             href="/courses"
-            prefetch={true}
+            prefetch="prefetch"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-medium transition-colors"
           >
             ← {"Quay lại Danh mục Khóa học"}
@@ -419,7 +419,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
                 </Link>
                 <Link
                   href={`/learn/${course.id}`}
-                  prefetch={true}
+                  prefetch="prefetch"
                   className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-muted hover:bg-muted/80 text-foreground text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <span>{"Vào Học Lại"}</span>
@@ -429,7 +429,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
               <div className="space-y-3">
                 <Link
                   href={`/learn/${course.id}`}
-                  prefetch={true}
+                  prefetch="navigation"
                   className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
                 >
                   <span>{"Vào Học Ngay (Paid Mode)"}</span>
@@ -440,7 +440,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
               <div className="space-y-3">
                 <Link
                   href={`/learn/${course.id}`}
-                  prefetch={true}
+                  prefetch="navigation"
                   className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
                 >
                   <span>{"Vào Học Ngay (Audit Mode)"}</span>
@@ -611,7 +611,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
                   <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
                     <Link
                       href={`/courses/${foundationalCourses[0].id}`}
-                      prefetch={true}
+                      prefetch="prefetch"
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-colors shadow-sm cursor-pointer"
                     >
                       <span>{"Xem Khóa Nền Tảng"}</span>
@@ -678,7 +678,7 @@ export function CourseDetailClient({ courseId }: CourseDetailClientProps) {
                     <div className="pt-4 mt-2 border-t border-primary/10 flex justify-end">
                       <Link
                         href={`/courses/${fc.id}`}
-                        prefetch={true}
+                        prefetch="prefetch"
                         className="inline-flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-xs transition-colors cursor-pointer"
                       >
                         <span>{"Xem Khóa Nền Tảng"}</span>

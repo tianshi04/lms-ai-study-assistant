@@ -7,11 +7,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   experimental: {
-    agentUpgrade: "security",
+    agentUpgrade: false,
     useTypeScriptCli: true,
     optimizePackageImports: ["lucide-react"],
     turbopackRustReactCompiler: true,
-    turbopackGc: true,
     turbopackLazyDynamicImports: true,
   },
   images: {
