@@ -20,6 +20,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { usePartnersQuery, useCoursesQuery } from "@/lib/query_hooks";
+import type { Partner } from "@/gen/partner/v1/partner_pb";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
@@ -74,12 +75,23 @@ function PartnerLogoBox({ logoUrl, name }: { logoUrl?: string; name: string }) {
   );
 }
 
-export function PartnersCatalogClient() {
+interface PartnersCatalogClientProps {
+  initialPartners?: Partner[];
+  initialFetchedAt?: number;
+}
+
+export function PartnersCatalogClient({
+  initialPartners,
+  initialFetchedAt,
+}: PartnersCatalogClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
-  const { data: partners = [], isLoading: partnersLoading } = usePartnersQuery();
+  const { data: partners = [], isLoading: partnersLoading } = usePartnersQuery({
+    initialData: initialPartners,
+    initialDataUpdatedAt: initialPartners ? initialFetchedAt : undefined,
+  });
   const { data: courses = [], isLoading: coursesLoading } = useCoursesQuery();
 
   // Map total courses per partner

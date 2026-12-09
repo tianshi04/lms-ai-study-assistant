@@ -6,6 +6,7 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
+import { revalidatePartnersCache } from "@/app/actions/revalidate";
 import { PartnerService, type Partner } from "@/gen/partner/v1/partner_pb";
 
 export function usePartnersQuery(options?: Partial<UseQueryOptions<Partner[], Error>>) {
@@ -65,6 +66,7 @@ export function useCreatePartnerMutation(
     ...options,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });
+      void revalidatePartnersCache();
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -99,6 +101,7 @@ export function useUpdatePartnerMutation(
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });
       queryClient.invalidateQueries({ queryKey: ["partnerDetail"] });
+      void revalidatePartnersCache();
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -118,6 +121,7 @@ export function useDeletePartnerMutation(
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });
       queryClient.invalidateQueries({ queryKey: ["partnerDetail"] });
+      void revalidatePartnersCache();
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -137,6 +141,7 @@ export function useRotatePartnerKeyPairMutation(
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });
       queryClient.invalidateQueries({ queryKey: ["partnerDetail"] });
+      void revalidatePartnersCache();
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { revalidateCertificateCache } from "@/app/actions/revalidate";
 import {
   CertificateService,
   type AdminCertificateStatusFilter,
@@ -155,6 +156,8 @@ export function useCertificateVerificationQuery(
       return { isValid: res.isValid, cert: res.certificate, message: res.statusMessage };
     },
     enabled: !!certificateId,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     ...options,
   });
 }
@@ -209,6 +212,7 @@ export function useRevokeCertificateMutation(
       queryClient.invalidateQueries({ queryKey: ["organizationCertificateStats"] });
       queryClient.invalidateQueries({ queryKey: ["organizationCertificates"] });
       queryClient.invalidateQueries({ queryKey: ["certificate", variables.certificateId] });
+      void revalidateCertificateCache(variables.certificateId);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });

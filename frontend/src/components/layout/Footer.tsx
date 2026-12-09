@@ -151,11 +151,11 @@ export function Footer() {
         <div className="pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center text-xs text-muted-foreground gap-3">
           <p>© {currentYear ?? ""} LMS AI Study Assistant. Tất cả các quyền được bảo lưu.</p>
           <div className="flex items-center space-x-4 text-[11px]">
-            <Link href="/privacy" className="hover:text-primary transition-colors">
+            <Link href="/privacy" prefetch={false} className="hover:text-primary transition-colors">
               Chính sách Bảo mật
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-primary transition-colors">
+            <Link href="/terms" prefetch={false} className="hover:text-primary transition-colors">
               Điều khoản Dịch vụ
             </Link>
           </div>

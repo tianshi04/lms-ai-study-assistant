@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import {
   CatalogService,
@@ -48,6 +49,7 @@ function CoursePlayerContent() {
   const params = useParams();
   const courseId = params?.courseId as string;
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const { isInstructorOrAdmin, userId: authUserId } = useAuth();
   const searchParams = useSearchParams();
@@ -494,9 +496,14 @@ function CoursePlayerContent() {
         setUserId(storedUserId);
       }
       try {
-        const catalogClient = getRpcClient(CatalogService);
-        const courseRes = await catalogClient.getCourseDetail({ idOrSlug: courseId });
-        setCourse(courseRes.course ?? null);
+        const courseRes = await queryClient.fetchQuery({
+          queryKey: ["courseDetail", courseId],
+          queryFn: async () => {
+            const catalogClient = getRpcClient(CatalogService);
+            return catalogClient.getCourseDetail({ idOrSlug: courseId });
+          },
+        });
+        setCourse(courseRes?.course ?? null);
 
         let finalItem: LearningItem | null = null;
 
@@ -528,15 +535,21 @@ function CoursePlayerContent() {
           } as unknown as LearningProgress);
         } else {
           try {
-            const resolvedId = courseRes.course?.id || courseId;
+            const resolvedId = courseRes?.course?.id || courseId;
             const learningClient = getRpcClient(LearningService);
-            // Pure query getProgress on initial load without passing currentItemId
-            const progressRes = await learningClient.getProgress({
-              courseId: resolvedId,
-              currentItemId: "",
-            });
+            // Fetch progress and personal notes in parallel instead of a sequential waterfall
+            const [progressRes, notesRes] = await Promise.all([
+              learningClient.getProgress({
+                courseId: resolvedId,
+                currentItemId: "",
+              }),
+              learningClient.listPersonalNotes({ courseId: resolvedId }).catch(() => ({
+                notes: [] as PersonalNote[],
+              })),
+            ]);
             const loadedProgress = progressRes.progress ?? null;
             setProgress(loadedProgress);
+            setNotes(notesRes.notes);
 
             const resolvedUserId = storedUserId || authUserId || loadedProgress?.userId || "";
             const dbByItemId: Record<string, VideoPositionEntry> = {};
@@ -622,9 +635,6 @@ function CoursePlayerContent() {
                 console.error("Failed to load certificate on load:", err);
               }
             }
-
-            const notesRes = await learningClient.listPersonalNotes({ courseId: resolvedId });
-            setNotes(notesRes.notes);
           } catch (err) {
             console.error("Failed to load user progress or notes:", err);
             if (!finalItem) {

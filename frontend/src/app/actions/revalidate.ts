@@ -48,3 +48,32 @@ export async function revalidateCategoriesCache() {
     console.warn("Failed to invalidate category cache tags:", err);
   }
 }
+
+/**
+ * Immediate invalidation for a specific verified certificate cache entry
+ * (triggered when an administrator revokes a certificate).
+ */
+export async function revalidateCertificateCache(certificateId: string) {
+  try {
+    if (!certificateId || !(await hasAuthenticatedSession())) {
+      return;
+    }
+    updateTag(`cert-${certificateId}`);
+  } catch (err) {
+    console.warn("Failed to invalidate certificate cache tag:", err);
+  }
+}
+
+/**
+ * Immediate invalidation for public partner catalog cache tags.
+ */
+export async function revalidatePartnersCache() {
+  try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
+    updateTag("partners");
+  } catch (err) {
+    console.warn("Failed to invalidate partner cache tag:", err);
+  }
+}
