@@ -21,6 +21,8 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Progress } from "@/components/ui/Progress";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useMyEnrolledCoursesQuery, useMyCertificatesQuery } from "@/lib/query_hooks";
+import type { EnrolledCourseSummary } from "@/gen/learning/v1/learning_pb";
+import type { VerifiedCertificate } from "@/gen/certificate/v1/certificate_pb";
 
 type Tab = "IN_PROGRESS" | "COMPLETED" | "CERTIFICATES";
 
@@ -100,7 +102,17 @@ function TabErrorMessage({ message }: { message: string }) {
   );
 }
 
-export function MyLearningClient() {
+interface MyLearningClientProps {
+  initialEnrolledCourses?: EnrolledCourseSummary[];
+  initialCertificates?: VerifiedCertificate[];
+  initialFetchedAt?: number;
+}
+
+export function MyLearningClient({
+  initialEnrolledCourses,
+  initialCertificates,
+  initialFetchedAt,
+}: MyLearningClientProps) {
   const { isAuthenticated } = useAuth();
   const searchParams = useSearchParams();
 
@@ -116,18 +128,26 @@ export function MyLearningClient() {
     }
   }, [tabParam]);
 
-  // Use TanStack Query hooks for automatic background caching & instant re-hydration
+  // Use TanStack Query hooks hydrated from `"use cache: private"` Session App Shell data
   const {
     data: courses = [],
     isLoading: loadingCourses,
     error: coursesError,
-  } = useMyEnrolledCoursesQuery({ enabled: isAuthenticated });
+  } = useMyEnrolledCoursesQuery({
+    enabled: isAuthenticated,
+    initialData: initialEnrolledCourses,
+    initialDataUpdatedAt: initialEnrolledCourses ? initialFetchedAt : undefined,
+  });
 
   const {
     data: certificates = [],
     isLoading: loadingCertificates,
     error: certsError,
-  } = useMyCertificatesQuery({ enabled: isAuthenticated });
+  } = useMyCertificatesQuery({
+    enabled: isAuthenticated,
+    initialData: initialCertificates,
+    initialDataUpdatedAt: initialCertificates ? initialFetchedAt : undefined,
+  });
 
   const { downloadingCertId, downloadPdf } = useDownloadCertificatePdf();
 
@@ -251,7 +271,7 @@ export function MyLearningClient() {
             </div>
           ) : (
             <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
-              {inProgressCourses.map((course, idx) => (
+              {inProgressCourses.map((course) => (
                 <div
                   key={course.courseId}
                   className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col h-full"
@@ -264,7 +284,6 @@ export function MyLearningClient() {
                     </div>
                     <Link
                       href={`/courses/${course.courseId}`}
-                      prefetch="prefetch"
                       className="block group-hover:text-primary transition-colors"
                     >
                       <h3 className="text-lg font-bold text-foreground min-w-0 line-clamp-2 mb-3">
@@ -284,7 +303,6 @@ export function MyLearningClient() {
                           ? `/learn/${course.courseId}?itemId=${course.lastAccessedItemId}`
                           : `/learn/${course.courseId}`
                       }
-                      prefetch={idx === 0 ? "navigation" : "prefetch"}
                       className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
                     >
                       {course.status === "NOT_STARTED" ? "Bắt đầu học" : "Tiếp tục học"}
@@ -330,7 +348,6 @@ export function MyLearningClient() {
                     </div>
                     <Link
                       href={`/courses/${course.courseId}`}
-                      prefetch="prefetch"
                       className="block group-hover:text-primary transition-colors"
                     >
                       <h3 className="text-lg font-bold text-foreground min-w-0 line-clamp-2 mb-3">
@@ -346,7 +363,6 @@ export function MyLearningClient() {
                   <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
                     <Link
                       href={`/learn/${course.courseId}`}
-                      prefetch="prefetch"
                       className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
                     >
                       {"Đánh giá khóa học"}
@@ -430,7 +446,7 @@ export function MyLearningClient() {
                   <div className="p-4 border-t border-border bg-muted/50 flex items-center gap-2 rounded-b-3xl">
                     <Link
                       href={cert.verificationUrl || `/verify/${cert.certificateId}`}
-                      prefetch="prefetch"
+                      prefetch={false}
                       className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
                     >
                       <Eye className="w-4 h-4" aria-hidden="true" />

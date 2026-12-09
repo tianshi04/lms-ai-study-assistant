@@ -1,13 +1,18 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
 import { CertificateService } from "@/gen/certificate/v1/certificate_pb";
 import { VerifyDetailClient } from "./VerifyDetailClient";
 
 async function getVerifiedCertificate(certId: string) {
+  "use cache";
+  cacheTag(`cert-${certId}`);
+
   try {
     const client = getPublicRpcServerClient(CertificateService);
     const res = await client.verifyCertificatePublic({ certificateId: certId });
+    cacheLife("minutes");
     return {
       isValid: res.isValid,
       statusMessage: res.statusMessage || "",
@@ -28,6 +33,7 @@ async function getVerifiedCertificate(certId: string) {
         : null,
     };
   } catch (err) {
+    cacheLife({ stale: 5, revalidate: 5, expire: 10 });
     console.error("Failed to verify certificate public:", certId, err);
     return {
       isValid: false,

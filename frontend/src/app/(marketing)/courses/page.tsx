@@ -13,7 +13,14 @@ export const metadata: Metadata = {
   description: "Khám phá danh sách các khóa học chất lượng cao về AI và Công nghệ thông tin.",
 };
 
-async function getCachedInitialCatalog() {
+interface CatalogFilterParams {
+  searchQuery: string;
+  subject: string;
+  level: string;
+  sortBy: string;
+}
+
+async function getCachedInitialCatalog(filters: CatalogFilterParams) {
   "use cache";
   cacheTag("courses", "categories", "catalog", "courses-initial");
 
@@ -26,7 +33,13 @@ async function getCachedInitialCatalog() {
   try {
     const client = getPublicRpcServerClient(CatalogService);
     const [coursesRes, subjectsRes, levelsRes] = await Promise.all([
-      client.listCourses({ pageSize: DEFAULT_COURSE_PAGE_SIZE }),
+      client.listCourses({
+        searchQuery: filters.searchQuery,
+        subject: filters.subject,
+        level: filters.level,
+        sortBy: filters.sortBy,
+        pageSize: DEFAULT_COURSE_PAGE_SIZE,
+      }),
       client.listCategories({ type: "SUBJECT" }),
       client.listCategories({ type: "LEVEL" }),
     ]);
@@ -57,7 +70,28 @@ async function getCachedInitialCatalog() {
   };
 }
 
-async function CourseCatalogWrapper() {
+async function CourseCatalogWrapper({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{
+    q?: string;
+    category?: string;
+    subject?: string;
+    level?: string;
+    sort?: string;
+  }>;
+}) {
+  const sp = await searchParamsPromise;
+  const initialFilters: CatalogFilterParams = {
+    searchQuery: typeof sp.q === "string" ? sp.q : "",
+    subject:
+      (typeof sp.category === "string" && sp.category) ||
+      (typeof sp.subject === "string" ? sp.subject : ""),
+    level: typeof sp.level === "string" ? sp.level : "",
+    sortBy: typeof sp.sort === "string" ? sp.sort : "",
+  };
+  const filtersKey = `${initialFilters.searchQuery}|${initialFilters.subject}|${initialFilters.level}|${initialFilters.sortBy}`;
+
   const {
     initialCourses,
     initialNextPageToken,
@@ -65,10 +99,12 @@ async function CourseCatalogWrapper() {
     initialLevels,
     initialFetchedAt,
     serverFetchFailed,
-  } = await getCachedInitialCatalog();
+  } = await getCachedInitialCatalog(initialFilters);
 
   return (
     <CourseCatalogClient
+      key={filtersKey}
+      initialFilters={initialFilters}
       initialCourses={initialCourses}
       initialNextPageToken={initialNextPageToken}
       initialSubjects={initialSubjects}
@@ -79,7 +115,17 @@ async function CourseCatalogWrapper() {
   );
 }
 
-export default function CoursesPage() {
+export default function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    category?: string;
+    subject?: string;
+    level?: string;
+    sort?: string;
+  }>;
+}) {
   return (
     <main className="w-full max-w-7xl mx-auto px-6 py-12 min-h-[65vh] bg-surface text-on-surface">
       {/* 🟢 KHUNG TĨNH TẦNG 1: Render ngay lập tức 0ms */}
@@ -100,7 +146,7 @@ export default function CoursesPage() {
 
       {/* 🔵 SUSPENSE BỌC KHU VỰC BỘ LỌC VÀ LƯỚI KHÓA HỌC DỘNG */}
       <Suspense fallback={<CourseGridSkeleton />}>
-        <CourseCatalogWrapper />
+        <CourseCatalogWrapper searchParamsPromise={searchParams} />
       </Suspense>
     </main>
   );

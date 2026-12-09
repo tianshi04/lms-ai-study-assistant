@@ -34,6 +34,7 @@ export async function SubjectChipsBar() {
           <Link
             key={subject.id}
             href={`/courses?subject=${encodeURIComponent(queryValue)}`}
+            prefetch="prefetch"
             className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/50 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {subject.name}

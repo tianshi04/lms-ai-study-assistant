@@ -70,6 +70,8 @@ export function usePaymentAccessQuery(
         accessReason: res.accessReason,
       };
     },
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     ...options,
   });
 }
