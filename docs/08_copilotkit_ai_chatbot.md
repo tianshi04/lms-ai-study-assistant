@@ -51,22 +51,27 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
    - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình chỉ trong các không gian khám phá & học tập (`(marketing)` và `(learner)`), tự động ẩn khỏi các không gian vận hành (`(auth)`, `(player)`, `(account)`, `(studio)`, `(org)`, `(admin)`).
    - Đẩy ngữ cảnh động gọn nhẹ qua `useAgentContext` gồm `currentPath`, `role` chuẩn hóa (không gửi PII như `userName`), cờ quyền không gian làm việc (`workspaces.studio`, `workspaces.org`, `workspaces.admin` — đồng bộ logic với `WorkspaceSwitcher`) và `primaryOrgPath`.
    - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath`, chặn các route nội bộ/nhạy cảm (`/api`, `/auth`, `/rpc`, `/copilotkit`, `/assessments`, `/payment`, `/invitations`) và kiểm tra quyền không gian làm việc (`/admin`, `/studio`, `/org`) ngay phía client trước khi chuyển trang.
-   - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`), nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
+   - Sử dụng **`CopilotChatToolCallsView`** của CopilotKit v2 để render chuẩn toàn bộ tool calls & Generative UI inline (hỗ trợ trạng thái streaming loading skeleton, `useComponent`, và `useHumanInTheLoop`) thay cho việc tự parse JSON thủ công.
+   - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`) kèm loading skeleton (`CourseSearchLoadingCard`), thẻ lối tắt điều hướng tổng quát (`NavigationActionCards` qua `useComponent`), thẻ hỏi lựa chọn/xác nhận tổng quát (`AskUserCard` qua `useHumanInTheLoop`), gợi ý câu hỏi khởi đầu, nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`
    - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`).
    - Tự động gom mốc thời gian phát video theo bước 15 giây để tránh re-render mỗi giây, và sử dụng **Sliding Window** cắt phụ đề xoay quanh mốc đang xem khi transcript vượt quá giới hạn ký tự (`buildTranscriptContextWindow`).
    - Hỗ trợ nút **Dừng phản hồi**, bắt lỗi + nút **Thử lại**, **Smart Auto-scroll**, và tự động chèn dải ngăn cách (*"Đã chuyển sang bài: ..."*) khi học viên chuyển sang bài học khác giữa phiên trò chuyện.
 
-### 2.4 Frontend Tools (Client-Side Actions)
-Đăng ký thông qua hook `useFrontendTool`:
-1. `navigateTo`: Cho phép trợ lý AI điều hướng người dùng trực tiếp tới các trang trong hệ thống (`/courses`, `/my-learning`, `/billing`, `/forum`, `/settings`, `/notifications`, `/studio`, `/org`, `/admin`).
-2. `searchCourses`: Truy vấn khóa học thật qua `CatalogService.ListCourses` theo từ khóa và hiển thị danh sách thẻ khóa học (`CourseSearchResultCards`) kèm liên kết `/courses?q=...`.
-3. `filterCoursesByCategory`: Lọc khóa học thật theo chủ đề/danh mục qua `CatalogService.ListCourses` (tự fallback sang tìm kiếm từ khóa nếu chưa khớp `subject`) và hiển thị thẻ khóa học.
-4. `recommendVideoTimestamp`: Đề xuất mốc thời gian quan trọng trong video dạng thẻ bấm (`TimestampSeekCard`) để tua nhanh.
-5. `recommendSaveToNotes`: Đề xuất lưu đoạn kiến thức vào Ghi chú cá nhân dạng thẻ bấm (`SaveNoteCard`).
-6. `navigateToNextLesson`: Chuyển sang bài học tiếp theo trong trình học.
-7. `applyFinancialAid` / `viewCertificates`: Điều hướng nhanh tới trang nộp đơn học bổng hoặc trang chứng chỉ cá nhân.
+### 2.4 Frontend Tools & Generative UI (Kiến trúc 2 Tầng)
+Các Frontend Tools của Trợ lý Tổng quan được tách rõ thành **2 tầng độc lập** trong `frontend/src/components/ai/tools/`:
+
+1. **Tầng 1 — General Interaction Tools (`useGeneralInteractionTools.tsx`, không phụ thuộc nghiệp vụ hệ thống)**:
+   - `askUser` (`useHumanInTheLoop` + `AskUserCard`): Tạm dừng lượt phản hồi để hiển thị 1–3 nhóm lựa chọn đơn/đa chọn hoặc xác nhận hành động, rồi gửi kết quả về agent chạy tiếp.
+   - `showNavigationCards` (`useComponent` + `NavigationActionCards`): Render thẻ lối tắt điều hướng trực quan kèm icon, mô tả ngắn, badge và nút mở trang đã qua xác thực đường dẫn.
+   - `navigateTo` (`useFrontendTool`): Điều hướng trực tiếp đến đường dẫn hợp lệ sau khi qua hàm `validateNavigationPath` do ứng dụng cung cấp.
+2. **Tầng 2 — LMS Domain Tools (`useLmsDomainTools.tsx`, gắn với ConnectRPC & Catalog LMS)**:
+   - `findCourses` (`useFrontendTool` + `render`): Truy vấn khóa học thật qua `CatalogService.ListCourses` hỗ trợ kết hợp `query`, `category`, `level`, `sortBy` (tự ánh xạ tên chủ đề/cấp độ qua `CatalogService.ListCategories`), hiển thị `CourseSearchLoadingCard` khi đang tải và `CourseSearchResultCards` khi hoàn tất.
+3. **Tools chuyên biệt cho Trình phát bài học (`LearnPageAIChatbot.tsx`)**:
+   - `recommendVideoTimestamp`: Đề xuất mốc thời gian quan trọng trong video dạng thẻ bấm (`TimestampSeekCard`) để tua nhanh.
+   - `recommendSaveToNotes`: Đề xuất lưu đoạn kiến thức vào Ghi chú cá nhân dạng thẻ bấm (`SaveNoteCard`).
+   - `navigateToNextLesson`: Chuyển sang bài học tiếp theo trong trình học.
 
 ---
 
