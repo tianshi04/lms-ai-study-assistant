@@ -22,6 +22,7 @@ from src.modules.certificate.domain import (
 from src.modules.forum.domain import ForumReplyCreatedDomainEvent
 from src.modules.identity.domain import (
     DEFAULT_INVITATION_EXPIRATION_DAYS,
+    INTERNAL_SYSTEM_ORG_NAME,
     EmailOtpRequestedDomainEvent,
     EnterpriseSeatAssignedDomainEvent,
     InstructorApplicationReviewedDomainEvent,
@@ -526,7 +527,7 @@ async def handle_instructor_application_reviewed(
     notif_uc = NotificationUseCase()
     if is_approved:
         title = "Đơn đăng ký Giảng viên đã được phê duyệt"
-        content = "Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào Coursera Project Network."
+        content = f"Chúc mừng! Tài khoản của bạn đã được nâng cấp lên vai trò Giảng viên và gán vào {INTERNAL_SYSTEM_ORG_NAME}."
         action_path = "/studio/courses"
     else:
         reason = (

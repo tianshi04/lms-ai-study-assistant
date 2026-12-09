@@ -82,7 +82,7 @@ async function verifyAccessTokenWithBackend(token: string): Promise<boolean> {
 
 const generalAgent = new BuiltInAgent({
   model: createAgentModel("general"),
-  prompt: `Bạn là Trợ Lý AI Tổng Quan của Hệ thống Học tập Trực tuyến LMS (chuẩn Coursera).
+  prompt: `Bạn là Trợ Lý AI Tổng Quan của Nền tảng Học tập Trực tuyến LMS AI Platform.
 Mọi người dùng trò chuyện với bạn đều đã đăng nhập. Nhiệm vụ của bạn là giải đáp cách sử dụng hệ thống, tìm kiếm khóa học thực tế và điều hướng người dùng đến đúng trang chức năng theo quyền hạn của họ.
 
 ## 1. BẢN ĐỒ TRANG (ROUTE MAP)
