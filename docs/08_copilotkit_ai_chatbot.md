@@ -34,7 +34,7 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
   - **Biến môi trường**: `COPILOT_PROVIDER` (`claude` | `gemini` | `openai`, mặc định `claude`), `COPILOT_MODEL` (ghi đè chung), `COPILOT_GENERAL_MODEL` / `COPILOT_LEARN_MODEL` (ghi đè riêng từng agent, hỗ trợ cả tên model trần lẫn prefix `claude/...`, `gemini/...`, `openai/...`).
 - **Cấu hình Đa Trợ Lý (Multi-Agent Setup)**:
   1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS với bản đồ tuyến đường đầy đủ theo vai trò (Khám phá, Học viên, Studio, Tổ chức B2B, Admin) và tri thức nghiệp vụ cốt lõi (4 chế độ học, Hỗ trợ tài chính, quy chế Quiz/Lab/Peer Review, Honor Code, Reset deadlines, Chứng chỉ xác minh & đăng ký Giảng viên). Hỗ trợ điều hướng có kiểm tra quyền hạn, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`).
-  2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập.
+  2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập; được bật **`openGenerativeUI`** trên `CopilotRuntime` để tạo mô phỏng tương tác trực quan (HTML/SVG/Canvas/Chart.js) chạy trong iframe sandbox.
 
 ### 2.2 React Provider & Style
 - **Vị trí**: `frontend/src/components/providers/CopilotProvider.tsx`
@@ -55,7 +55,7 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
    - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`) kèm loading skeleton (`CourseSearchLoadingCard`), thẻ lối tắt điều hướng tổng quát (`NavigationActionCards` qua `useComponent`), thẻ hỏi lựa chọn/xác nhận tổng quát (`AskUserCard` qua `useHumanInTheLoop`), gợi ý câu hỏi khởi đầu, nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`
-   - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`), bọc bằng `CopilotChatConfigurationProvider agentId="learnAgent"` và sử dụng **`CopilotChatToolCallsView`** để render chuẩn toàn bộ tool calls & Generative UI inline (xóa bỏ parser JSON thủ công cũ).
+   - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`), bọc bằng `CopilotChatConfigurationProvider agentId="learnAgent"` và sử dụng **`CopilotChatToolCallsView`** + **`useRenderActivityMessage()`** để render chuẩn cả Controlled GenUI (`showQuizCard`, `showFlashcards`, `askUser`, player tools) lẫn **Open Generative UI** (`open-generative-ui` activity sandbox iframe với `LEARN_VISUALIZATION_DESIGN_SKILL` cấu hình tại `(player)/layout.tsx`).
    - Tự động gom mốc thời gian phát video theo bước 15 giây để tránh re-render mỗi giây, sử dụng **Sliding Window** cắt phụ đề xoay quanh mốc đang xem (`buildTranscriptContextWindow`), và truyền cờ `assessmentMode` (`"graded" | "practice" | "none"`) để bảo vệ liêm chính học thuật ở bài đánh giá tính điểm.
    - Hỗ trợ nút **Dừng phản hồi**, bắt lỗi + nút **Thử lại**, **Smart Auto-scroll**, và tự động chèn dải ngăn cách (*"Đã chuyển sang bài: ..."*) khi học viên chuyển sang bài học khác giữa phiên trò chuyện.
 
