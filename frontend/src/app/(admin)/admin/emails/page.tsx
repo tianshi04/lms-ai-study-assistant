@@ -178,6 +178,9 @@ export default function AdminEmailsPage() {
         setTestDialogOpen(false);
       } else {
         toast.error(res.message || "Gửi email kiểm tra thất bại.");
+        if (res.item) {
+          setTestDialogOpen(false);
+        }
       }
     },
     onError: (err) => {

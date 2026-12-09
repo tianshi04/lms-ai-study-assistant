@@ -698,7 +698,7 @@ export function GradedQuizRunner({
               Bài kiểm tra tính điểm đã bị khóa
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Tài khoản của bạn đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Coursera Plus
+              Tài khoản của bạn đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp LMS AI Plus
               hoặc mua khóa học / nhập mã Enterprise Key / Hỗ trợ tài chính để làm bài kiểm tra tính
               điểm này.
             </p>
@@ -709,7 +709,7 @@ export function GradedQuizRunner({
               className="px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-all shadow-xs flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />
-              Nâng cấp Coursera Plus ngay
+              Nâng cấp LMS AI Plus ngay
             </Link>
           </div>
         </div>
@@ -1227,25 +1227,31 @@ export function GradedQuizRunner({
       {activeQuizResult && (
         <div
           className={`p-5 sm:p-6 rounded-2xl border ${
-            activeQuizResult.passed
+            activeQuizResult.scorePercent >= passingThreshold
               ? "bg-success/10 border-success/30 text-success"
-              : "bg-destructive/10 border-destructive/30 text-destructive"
+              : activeQuizResult.passed
+                ? "bg-warning/10 border-warning/30 text-warning"
+                : "bg-destructive/10 border-destructive/30 text-destructive"
           } space-y-4 shadow-xs`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full flex items-center justify-center bg-current/10 shrink-0">
-                {activeQuizResult.passed ? (
+                {activeQuizResult.scorePercent >= passingThreshold ? (
                   <Check aria-hidden="true" className="w-5 h-5 text-success" />
+                ) : activeQuizResult.passed ? (
+                  <AlertTriangle aria-hidden="true" className="w-5 h-5 text-warning" />
                 ) : (
                   <X aria-hidden="true" className="w-5 h-5 text-destructive" />
                 )}
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold">
-                  {activeQuizResult.passed
+                  {activeQuizResult.scorePercent >= passingThreshold
                     ? "Chúc mừng! Bạn đã vượt qua bài thi"
-                    : "Kết quả lần làm gần nhất: Chưa đạt"}
+                    : activeQuizResult.passed
+                      ? "Lần làm này chưa đạt (Điểm đạt cao nhất trước đó vẫn được bảo lưu)"
+                      : "Kết quả lần làm gần nhất: Chưa đạt"}
                 </h3>
                 <p className="text-xs opacity-85">
                   Điểm số: {activeQuizResult.scorePercent}% (Yêu cầu: {passingThreshold}%){" "}
