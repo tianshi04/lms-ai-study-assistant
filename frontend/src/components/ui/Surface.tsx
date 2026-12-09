@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // - Uses M3 Tonal Surface hierarchy (lowest, low, container, high, highest, dim, bright)
 // - Uses M3 Corner Shape tokens (none, xs, sm, md, lg, xl, 2xl, 3xl, full)
 export const surfaceVariants = cva(
-  "shrink-0 relative transition-colors duration-m3-short-4 ease-m3-emphasized",
+  "shrink-0 relative transition-colors duration-[200ms] ease-m3-emphasized",
   {
     variants: {
       variant: {

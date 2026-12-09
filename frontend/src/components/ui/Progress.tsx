@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // 1. Fixed (4dp): Standard default track thickness (thickness="default")
 // 2. Configurable / Thick (8dp): M3 Expressive track thickness (thickness="thick" / thick={true})
 export const linearTrackVariants = cva(
-  "w-full relative block shrink-0 flex items-center transition-all duration-m3-medium-4",
+  "w-full relative block shrink-0 flex items-center transition-all duration-[400ms]",
   {
     variants: {
       thickness: {
@@ -87,7 +87,7 @@ export function LinearProgress({
             {/* Anatomy 1: Active indicator (Primary Color Roles: bg-primary) */}
             <BaseProgress.Indicator
               className={cn(
-                "h-full transition-all duration-m3-medium-4 ease-m3-emphasized relative flex items-center shrink-0 rounded-full bg-primary",
+                "h-full transition-all duration-[400ms] ease-m3-emphasized relative flex items-center shrink-0 rounded-full bg-primary",
                 normalizedValue > 0 ? "min-w-[8px] opacity-100" : "min-w-0 opacity-0",
               )}
               style={{ width: `${normalizedValue}%` }}
@@ -96,7 +96,7 @@ export function LinearProgress({
             {/* Anatomy 2: Inactive Track (Secondary Container Color Role: bg-secondary-container) */}
             <div
               className={cn(
-                "flex-1 rounded-full bg-secondary-container relative transition-all duration-m3-medium-4",
+                "flex-1 rounded-full bg-secondary-container relative transition-all duration-[400ms]",
                 inactiveHeightClass,
                 normalizedValue >= 100 && "hidden",
               )}
@@ -205,7 +205,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-all duration-m3-medium-4 ease-m3-emphasized stroke-primary"
+            className="transition-all duration-[400ms] ease-m3-emphasized stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
             strokeLinecap="round"
@@ -216,7 +216,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-all duration-m3-medium-4 ease-m3-emphasized stroke-primary"
+            className="transition-all duration-[400ms] ease-m3-emphasized stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}

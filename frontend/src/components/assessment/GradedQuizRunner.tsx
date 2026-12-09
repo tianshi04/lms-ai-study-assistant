@@ -689,7 +689,7 @@ export function GradedQuizRunner({
           <div className="max-w-md mx-auto space-y-2">
             <Chip
               variant="assist"
-              className="h-6 bg-warning/10 text-warning-text border-warning/20 hover:bg-warning/15 cursor-default font-bold text-xs pointer-events-none"
+              className="h-6 bg-warning/10 text-warning-text border-warning/20 hover:bg-warning/15 cursor-default font-bold text-xs sm:text-xs pointer-events-none"
               leadingIcon={<Lock className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />}
             >
               CHẾ ĐỘ AUDIT (MIỄN PHÍ)
@@ -1349,7 +1349,7 @@ export function GradedQuizRunner({
                 ) : q.questionType === "TRUE_FALSE" ? (
                   <Chip
                     variant="assist"
-                    className="h-6 text-xs py-0 px-2.5 bg-info/15 text-info border-info/30 hover:bg-info/20 shrink-0 cursor-default pointer-events-none font-bold"
+                    className="h-6 text-xs sm:text-xs py-0 px-2.5 bg-info/15 text-info border-info/30 hover:bg-info/20 shrink-0 cursor-default pointer-events-none font-bold"
                     leadingIcon={
                       <HelpCircle aria-hidden="true" className="w-3.5 h-3.5 text-info" />
                     }

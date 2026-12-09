@@ -100,7 +100,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
             <Chip
               variant="assist"
               className={cn(
-                "h-5 text-xs py-0 px-2 cursor-default border pointer-events-none font-bold",
+                "h-6 text-xs sm:text-xs py-0 px-2 cursor-default border pointer-events-none font-bold",
                 bgClass,
               )}
             >

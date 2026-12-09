@@ -479,7 +479,7 @@ export function QuizHistoryDialog({
                           variant="filter"
                           selected={!onlyIncorrectFilter}
                           onClick={() => setOnlyIncorrectFilter(false)}
-                          className="text-xs h-7"
+                          className="text-xs sm:text-xs h-7"
                         >
                           Tất cả ({detailData.answers.length})
                         </Chip>
@@ -487,7 +487,7 @@ export function QuizHistoryDialog({
                           variant="filter"
                           selected={onlyIncorrectFilter}
                           onClick={() => setOnlyIncorrectFilter(true)}
-                          className={`text-xs h-7 ${
+                          className={`text-xs sm:text-xs h-7 ${
                             onlyIncorrectFilter
                               ? "bg-destructive/20 text-destructive border-destructive/40"
                               : ""
@@ -506,7 +506,7 @@ export function QuizHistoryDialog({
                             variant="filter"
                             selected={selectedTopicFilter === "ALL"}
                             onClick={() => setSelectedTopicFilter("ALL")}
-                            className="text-xs h-7"
+                            className="text-xs sm:text-xs h-7"
                           >
                             Tất cả ({uniqueTopics.length})
                           </Chip>
@@ -516,7 +516,7 @@ export function QuizHistoryDialog({
                               variant="filter"
                               selected={selectedTopicFilter === topic}
                               onClick={() => setSelectedTopicFilter(topic)}
-                              className="text-xs h-7"
+                              className="text-xs sm:text-xs h-7"
                             >
                               {topic}
                             </Chip>
