@@ -176,15 +176,15 @@ sequenceDiagram
 | **Quản lý Thành viên Tổ chức** | `enforce_strict_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Đòi hỏi vai trò `OWNER` của Tổ chức (hoặc Super Admin); không bypass với `partner_community`. Chỉ chấp nhận `OrgRole` hợp lệ; chỉ Super Admin mới được gán trực tiếp `OWNER`. |
 | **Cấu hình `Partner.allowed_domains`** | `_validate_and_normalize_allowed_domains()` | Chặn các tên miền email công cộng (`PUBLIC_EMAIL_DOMAINS` như `gmail.com`, `outlook.com`, ...) và cấm trùng lặp tên miền giữa các Đối tác. |
 | **Tạo Khóa học cho Tổ chức** | `enforce_organization_permission(session, user, org_id, OrgPermission.CREATE_COURSE)` | Đòi hỏi vai trò `OWNER`, `INSTRUCTOR`, hoặc `TA` của Tổ chức. |
-| **Phê duyệt / Từ chối Khóa học** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
-| **Quản lý Enterprise Seats** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
+| **Phê duyệt / Từ chối Khóa học** | `SUPER_ADMIN` HOẶC `enforce_strict_organization_permission(..., OrgPermission.MANAGE_COURSES)` | Super Admin duyệt toàn sàn; `ORG_OWNER` duyệt/từ chối khóa học thuộc tổ chức mình (`course.issuer_partner_id == org.id` hoặc `course.organization_id == org.id`, không áp dụng với `partner_community`). |
+| **Quản lý / Thu hồi Enterprise Seats** | `SUPER_ADMIN` HOẶC `enforce_strict_organization_permission(..., OrgPermission.MANAGE_MEMBERS)` | Super Admin tạo/quản lý toàn sàn; `ORG_OWNER` xem & thu hồi suất học gắn với tổ chức mình (chặn thu hồi nếu `max_progress >= 20%` trong 30 ngày đầu trên toàn bộ khóa đã ghi danh). |
 | **Duyệt Đơn Giảng viên** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
 | **Duyệt Hỗ trợ Tài chính** | `_is_admin(user)` HOẶC `owner_id` / `co_instructor_ids` của khóa học | Super Admin duyệt toàn sàn tại `/admin/reviews/billing?tab=financial-aid`; Giảng viên sở hữu duyệt đơn thuộc khóa mình tại `/studio/billing?tab=financial-aid`. |
-| **Thu hồi Chứng chỉ** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`) tại `/admin/certificates`. |
+| **Thu hồi Chứng chỉ** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`) tại `/admin/certificates` (tự động thu hồi liên đới Chứng chỉ Chuyên ngành phụ thuộc). |
 | **Kiểm duyệt Diễn đàn** | `_can_moderate(user)` | Quản trị viên hệ thống HOẶC Giảng viên / Trợ giảng phụ trách khóa học. |
 | **Gửi Lời mời Thành viên Tổ chức** | `enforce_strict_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Owner của Tổ chức hoặc Super Admin (Nghiêm cấm mời vai trò `ORG_OWNER` và từ chối `InvitationType.UNSPECIFIED`). |
 | **Gửi Lời mời Giảng viên Khóa học** | `SQLAlchemyCatalogRepository.get_course_detail(target_id)` | Owner/Co-Instructor của Khóa học hoặc Admin (Nghiêm cấm mời vai trò `COURSE_OWNER`). |
-| **Gửi Lời mời Suất học Enterprise** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |
+| **Gửi Lời mời Suất học Enterprise** | `SUPER_ADMIN` HOẶC `enforce_strict_organization_permission(..., OrgPermission.MANAGE_MEMBERS)` | Super Admin toàn sàn HOẶC `ORG_OWNER` đối với gói giấy phép thuộc tổ chức mình (`license.organization_id == org.id`). |
 | **Phản hồi Lời mời (Respond)** | Match `invitee_email == current_user.email` | Người dùng được mời có email khớp chính xác với tài khoản đang đăng nhập. |
 
 ---
