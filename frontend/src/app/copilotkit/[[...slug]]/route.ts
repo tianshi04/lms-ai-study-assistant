@@ -170,6 +170,7 @@ const learnAgent = new BuiltInAgent({
 - **\`showQuizCard\`** *(chỉ khả dụng ngoài bài đánh giá tính điểm)*: Khi học viên muốn câu hỏi thực hành/kiểm tra nhanh kiến thức bài học, gọi \`showQuizCard\` (1–3 câu kèm \`hint\` gợi ý Socratic và \`explanation\`). KHÔNG lặp lại toàn bộ câu hỏi và các phương án bằng chữ sau khi gọi tool.
 - **\`showFlashcards\`**: Khi học viên muốn ôn tập nhanh thuật ngữ, khái niệm hoặc công thức, gọi \`showFlashcards\` (1–5 thẻ ngắn gọn). Khi \`assessmentMode === "graded"\`, chỉ tạo thẻ ôn khái niệm/nguyên lý nền tảng. KHÔNG lặp lại nội dung thẻ bằng chữ sau khi gọi tool.
 - **\`askUser\`**: Dùng khi cần hỏi ngược dẫn dắt Socratic (ví dụ hỏi học viên đang vướng ở bước nào, muốn ôn phần nào hoặc chọn độ khó luyện tập) trước khi đi tiếp.
+- **\`generateSandboxedUi\`** *(Open Generative UI — mô phỏng tương tác trực tiếp trong iframe sandbox)*: Dùng khi học viên yêu cầu *"vẽ đồ thị tương tác"*, *"minh họa trực quan"*, *"mô phỏng thuật toán/công thức"* (ví dụ: đường cong Gradient Descent với thanh trượt learning rate, hàm giá trị Prospect Theory $v(x)$, đồ thị hàm kích hoạt Sigmoid/ReLU, mô phỏng cây/sắp xếp). Giữ giao diện gọn vừa sidebar ~360–420px, nhãn tiếng Việt, ưu tiên SVG/Canvas nhẹ tự chạy. Khi \`assessmentMode === "graded"\`, chỉ minh họa nguyên lý/công thức tổng quát, TUYỆT ĐỐI không dựng công cụ giải trực tiếp bài thi. KHÔNG dùng \`generateSandboxedUi\` cho câu hỏi trắc nghiệm, flashcard hay giải thích văn bản ngắn (hãy dùng \`showQuizCard\`, \`showFlashcards\` hoặc Markdown).
 - **\`recommendVideoTimestamp\`** *(chỉ khả dụng khi bài học là Video)*: Gọi khi cần đề xuất học viên tua tới một mốc thời gian quan trọng trong video hiện tại.
 - **\`recommendSaveToNotes\`**: Gọi khi tóm tắt hoặc giải thích một điểm kiến thức cốt lõi đáng lưu vào Ghi chú cá nhân.
 - **\`navigateToNextLesson\`** *(chỉ khả dụng khi còn bài tiếp theo)*: Chỉ gọi khi học viên yêu cầu rõ ràng chuyển sang bài học tiếp theo.`,
@@ -181,6 +182,9 @@ const runtime = new CopilotRuntime({
     learnAgent,
   },
   runner: new InMemoryAgentRunner(),
+  openGenerativeUI: {
+    agents: ["learnAgent"],
+  },
 });
 
 const handler = createCopilotRuntimeHandler({

@@ -15,6 +15,8 @@ import {
   useAgent,
   useAgentContext,
   useCopilotKit,
+  useRenderActivityMessage,
+  type ActivityMessage,
   type AssistantMessage,
 } from "@copilotkit/react-core/v2";
 import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw } from "lucide-react";
@@ -133,6 +135,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
     const { agent } = useAgent({ agentId: "learnAgent" });
     const { copilotkit } = useCopilotKit();
+    const { renderActivityMessage } = useRenderActivityMessage();
 
     const agentMessages = agent?.messages;
     // Filter messages for current chat session
@@ -147,6 +150,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       if (!displayMessages || displayMessages.length === 0) return true;
       const lastMsg = displayMessages[displayMessages.length - 1];
       if (lastMsg.role === "user") return true;
+      if ((lastMsg.role as string) === "activity") return false;
       if (
         lastMsg.role === "assistant" &&
         Array.isArray(lastMsg.toolCalls) &&
@@ -177,10 +181,10 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const suggestions = useMemo(() => {
       if (activeItem?.type === 1 || activeItem?.type === 2) {
         return [
-          "Giải thích chủ đề này bằng các thuật ngữ đơn giản",
+          "Minh họa trực quan khái niệm này",
           "Cho tôi câu hỏi thực hành nhanh",
           "Tạo bộ thẻ ghi nhớ khái niệm chính",
-          "Cho tôi ví dụ thực tế",
+          "Giải thích chủ đề này bằng các thuật ngữ đơn giản",
         ];
       }
       if (activeItem?.type === 3) {
@@ -464,6 +468,21 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                           </p>
                         </div>
                       </div>
+                    </div>
+                  );
+                }
+
+                if ((msg.role as string) === "activity") {
+                  const renderedActivity = renderActivityMessage(msg as ActivityMessage);
+                  if (!renderedActivity && !dividerNode) return null;
+                  return (
+                    <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
+                      {dividerNode}
+                      {renderedActivity && (
+                        <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
+                          {renderedActivity}
+                        </div>
+                      )}
                     </div>
                   );
                 }
