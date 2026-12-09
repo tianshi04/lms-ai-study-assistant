@@ -89,7 +89,7 @@ export function InstructorContentBottleneckCard({
         {courseId && (
           <Link
             href={`/studio/courses/${courseId}`}
-            className="text-[11px] font-semibold text-primary hover:underline shrink-0"
+            className="text-xs font-semibold text-primary hover:underline shrink-0"
           >
             Chỉnh sửa bài ›
           </Link>
@@ -115,7 +115,7 @@ export function InstructorContentBottleneckCard({
                   : "bg-surface border-outline-variant/60 hover:border-primary/40"
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>Tuần chững nhiều nhất</span>
                 <span className="font-semibold text-foreground tabular-nums">
                   {stuckInBottleneck}/{bottleneckWeek.reachedCount} học viên chưa qua
@@ -150,12 +150,12 @@ export function InstructorContentBottleneckCard({
                     style={{ width: `${Math.min(100, Math.max(4, bottleneckWeek.dropRate))}%` }}
                   />
                 </div>
-                <span className="text-[11px] font-bold tabular-nums shrink-0 text-foreground">
+                <span className="text-xs font-bold tabular-nums shrink-0 text-foreground">
                   {bottleneckWeek.dropRate}% dừng lại
                 </span>
               </div>
 
-              <div className="text-[10px] text-muted-foreground mt-1.5">
+              <div className="text-xs text-muted-foreground mt-1.5">
                 {isBottleneckSelected
                   ? "Đang lọc danh sách học viên theo tuần này (bấm để bỏ lọc)"
                   : "Bấm để lọc danh sách học viên đang ở tuần này"}
@@ -170,7 +170,7 @@ export function InstructorContentBottleneckCard({
           {/* 2. Top 3 bài học có nhiều học viên đang dừng nhất */}
           {topStuckItems.length > 0 && (
             <div className="space-y-2 pt-0.5">
-              <div className="text-[11px] font-semibold text-muted-foreground">
+              <div className="text-xs font-semibold text-muted-foreground">
                 Bài học nhiều học viên đang dừng nhất
               </div>
               <div className="divide-y divide-border/50 rounded-2xl bg-surface border border-outline-variant/60 px-3">
@@ -180,14 +180,14 @@ export function InstructorContentBottleneckCard({
                     className="py-2 flex items-baseline justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0 flex items-baseline gap-1.5">
-                      <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">
+                      <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">
                         {idx + 1}.
                       </span>
                       <span className="font-medium text-foreground truncate" title={item.title}>
                         {item.title}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-foreground tabular-nums shrink-0">
+                    <span className="text-xs font-bold text-foreground tabular-nums shrink-0">
                       {item.count} học viên
                     </span>
                   </div>
@@ -197,7 +197,7 @@ export function InstructorContentBottleneckCard({
           )}
 
           {/* 3. Tín hiệu bài kiểm tra & đánh giá */}
-          <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 flex-wrap text-[11px] text-muted-foreground tabular-nums">
+          <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground tabular-nums">
             <span>
               Điểm trung bình kiểm tra:{" "}
               <strong className="text-foreground font-semibold">

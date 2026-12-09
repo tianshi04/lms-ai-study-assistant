@@ -75,23 +75,23 @@ export function LearningItemRow({
           </div>
         )}
         {item.type === ItemType.VIDEO ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             VIDEO
           </span>
         ) : item.type === ItemType.READING ? (
-          <span className="px-2 py-0.5 rounded bg-success/10 text-success font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-success/10 text-success font-bold text-xs shrink-0">
             READING
           </span>
         ) : item.type === ItemType.AUTO_GRADED_LAB ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             LAB
           </span>
         ) : item.type === ItemType.PEER_REVIEW ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             TỰ LUẬN
           </span>
         ) : (
-          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-xs shrink-0">
             QUIZ
           </span>
         )}
@@ -119,7 +119,7 @@ export function LearningItemRow({
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
-        <span className="text-[10px] text-muted-foreground font-mono">
+        <span className="text-xs text-muted-foreground font-mono">
           {item.estimatedMinutes} {"phút"}
         </span>
 

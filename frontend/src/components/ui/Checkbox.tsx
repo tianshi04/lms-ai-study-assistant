@@ -46,7 +46,7 @@ function CheckboxComponent({
       indeterminate={isIndeterminate}
       className={cn(
         // Base layout & shape (Fixed MD3 Box Size: 18dp -> h-[18px] w-[18px], 2dp corner radius)
-        "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 transition-all duration-m3-short-4 ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
+        "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 transition-all duration-[200ms] ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
         // Focus ring
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         // Color Roles - Unselected
@@ -85,7 +85,7 @@ function CheckboxComponent({
     <Field.Root invalid={!!error} className={cn("space-y-1", containerClassName)}>
       <label
         htmlFor={checkboxId}
-        className="group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-m3-short-4 hover:bg-surface-container-low/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38"
+        className="group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-[200ms] hover:bg-surface-container-low/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38"
       >
         {checkboxElement}
         <div className="flex-1 min-w-0">

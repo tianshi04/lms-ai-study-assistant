@@ -40,7 +40,7 @@ export function InstructorWeeklyFunnelTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <div>
           <p className="text-xs font-bold text-foreground">Tiến độ hoàn thành theo tuần học</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Theo dõi mức độ hoàn thành qua từng tuần để phát hiện rào cản kiến thức:
           </p>
         </div>
@@ -51,7 +51,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("ALL")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                 weeklyCohortFilter === "ALL"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -62,7 +62,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("PAID")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                 weeklyCohortFilter === "PAID"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -74,7 +74,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("AUDIT")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                 weeklyCohortFilter === "AUDIT"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -86,12 +86,12 @@ export function InstructorWeeklyFunnelTab({
           </div>
 
           {bottleneckWeek ? (
-            <span className="px-2.5 py-1 rounded-lg bg-warning/15 text-foreground border border-warning/35 text-[11px] font-bold flex items-center gap-1.5 shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-warning/15 text-foreground border border-warning/35 text-xs font-bold flex items-center gap-1.5 shrink-0">
               <AlertTriangle className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />
               Điểm nghẽn: Tuần {bottleneckWeek.weekNumber} (-{bottleneckWeek.dropRate}%)
             </span>
           ) : (
-            <span className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[11px] font-bold flex items-center gap-1.5 shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-xs font-bold flex items-center gap-1.5 shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               Tiến độ ổn định
             </span>
@@ -183,7 +183,7 @@ export function InstructorWeeklyFunnelTab({
                         />
                       )}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-muted-foreground">
+                    <div className="flex items-center justify-between text-xs font-mono tabular-nums text-muted-foreground">
                       <span>
                         {week.completedCount}/{cohortDenominator} học viên hoàn thành
                       </span>
@@ -196,23 +196,23 @@ export function InstructorWeeklyFunnelTab({
                   </div>
 
                   {/* Footer bước: Nhãn cảnh báo & Nút lọc */}
-                  <div className="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-[11px] w-full">
+                  <div className="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-xs w-full">
                     {isBottleneck ? (
-                      <span className="text-foreground font-semibold flex items-center gap-1 text-[10px]">
+                      <span className="text-foreground font-semibold flex items-center gap-1 text-xs">
                         <AlertTriangle className="w-3 h-3 text-warning-text" aria-hidden="true" />{" "}
                         Điểm nghẽn chính
                       </span>
                     ) : isLastWeek && week.passRate > 0 ? (
-                      <span className="text-success font-bold flex items-center gap-1 text-[10px]">
+                      <span className="text-success font-bold flex items-center gap-1 text-xs">
                         <Award className="w-3 h-3" aria-hidden="true" /> Cấp chứng chỉ
                       </span>
                     ) : (
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-xs">
                         {isSelected ? "Đang lọc tuần này" : "Bấm để lọc học viên"}
                       </span>
                     )}
 
-                    <span className="text-primary font-bold text-[10px] inline-flex items-center gap-0.5">
+                    <span className="text-primary font-bold text-xs inline-flex items-center gap-0.5">
                       {isSelected ? "Bỏ lọc" : "Lọc học viên →"}
                     </span>
                   </div>

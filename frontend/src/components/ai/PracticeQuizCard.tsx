@@ -59,7 +59,7 @@ export function PracticeQuizLoadingCard({ title }: { title?: string }) {
       shape="xl"
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
         <HelpCircle
           className="w-3.5 h-3.5 text-primary animate-pulse shrink-0"
           aria-hidden="true"
@@ -156,11 +156,11 @@ export function PracticeQuizCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <HelpCircle className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-[11px] font-bold text-on-surface truncate">
+            <span className="text-xs font-bold text-on-surface truncate">
               {args?.title || "Câu hỏi luyện tập nhanh"}
             </span>
           </div>
-          <Badge size="sm" variant="secondary" className="text-[10px] shrink-0">
+          <Badge size="sm" variant="secondary" className="text-xs shrink-0">
             Câu {safeIndex + 1} / {validQuestions.length}
           </Badge>
         </div>
@@ -187,18 +187,18 @@ export function PracticeQuizCard({
               size="xs"
               onClick={() => setRevealedHints((prev) => ({ ...prev, [safeIndex]: true }))}
               leadingIcon={<Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />}
-              className="h-7 px-2 text-[11px] text-warning-text hover:bg-warning/10"
+              className="h-7 px-2 text-xs text-warning-text hover:bg-warning/10"
             >
               Xem gợi ý
             </Button>
           ) : (
-            <div className="rounded-xl bg-warning/10 border border-warning/30 p-2.5 text-[11px] text-warning-text leading-relaxed flex items-start gap-2">
+            <div className="rounded-xl bg-warning/10 border border-warning/30 p-2.5 text-xs text-warning-text leading-relaxed flex items-start gap-2">
               <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
               <AIChatMarkdownRenderer
                 content={currentQ.hint}
                 controls={false}
                 compact
-                className="text-[11px] text-warning-text"
+                className="flex-1 min-w-0 text-xs text-warning-text"
               />
             </div>
           )}
@@ -236,7 +236,7 @@ export function PracticeQuizCard({
                 isAnswered ? "cursor-default" : "cursor-pointer"
               } ${stateStyle}`}
             >
-              <span className="w-5 h-5 rounded-md bg-surface-container text-on-surface-variant text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-5 h-5 rounded-md bg-surface-container text-on-surface-variant text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {OPTION_LETTERS[optIdx] ?? optIdx + 1}
               </span>
               <span className="flex-1 min-w-0">
@@ -263,7 +263,7 @@ export function PracticeQuizCard({
       {isAnswered && (
         <output
           aria-live="polite"
-          className={`block rounded-xl p-2.5 border text-[11px] leading-relaxed space-y-1.5 ${
+          className={`block rounded-xl p-2.5 border text-xs leading-relaxed space-y-1.5 ${
             isCorrect
               ? "bg-success/10 border-success/35"
               : "bg-destructive/10 border-destructive/35"
@@ -293,7 +293,7 @@ export function PracticeQuizCard({
             content={currentQ.explanation}
             controls={false}
             compact
-            className="text-[11px]"
+            className="text-xs"
           />
           {onFollowUp && (
             <div className="pt-1">
@@ -304,7 +304,7 @@ export function PracticeQuizCard({
                 disabled={isAgentRunning}
                 onClick={handleAskFollowUp}
                 leadingIcon={<MessageSquarePlus className="w-3.5 h-3.5" aria-hidden="true" />}
-                className="h-7 px-2.5 text-[11px]"
+                className="h-7 px-2.5 text-xs"
               >
                 {isCorrect ? "Tìm hiểu sâu hơn" : "Hỏi AI giải thích thêm"}
               </Button>
@@ -321,7 +321,7 @@ export function PracticeQuizCard({
               <Badge
                 size="sm"
                 variant={correctCount === validQuestions.length ? "success" : "secondary"}
-                className="text-[10px]"
+                className="text-xs"
               >
                 Đúng {correctCount}/{validQuestions.length}
               </Badge>
@@ -331,13 +331,13 @@ export function PracticeQuizCard({
                 size="xs"
                 onClick={handleReset}
                 leadingIcon={<RotateCcw className="w-3 h-3" aria-hidden="true" />}
-                className="h-7 px-2 text-[11px]"
+                className="h-7 px-2 text-xs"
               >
                 Làm lại
               </Button>
             </div>
           ) : (
-            <span className="text-[11px] text-on-surface-variant">
+            <span className="text-xs text-on-surface-variant">
               Đã trả lời {answeredCount}/{validQuestions.length}
             </span>
           )}
@@ -351,7 +351,7 @@ export function PracticeQuizCard({
                 disabled={safeIndex === 0}
                 onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
                 leadingIcon={<ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />}
-                className="h-7 px-2 text-[11px]"
+                className="h-7 px-2 text-xs"
               >
                 Trước
               </Button>
@@ -364,7 +364,7 @@ export function PracticeQuizCard({
                   setCurrentIndex((prev) => Math.min(validQuestions.length - 1, prev + 1))
                 }
                 trailingIcon={<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
-                className="h-7 px-2 text-[11px]"
+                className="h-7 px-2 text-xs"
               >
                 Sau
               </Button>

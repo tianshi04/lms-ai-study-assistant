@@ -410,7 +410,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                         variant="outlined"
                         size="sm"
                         onClick={() => handleCopyLink(inviteFeedback.token!)}
-                        className="text-[11px] h-7 px-2.5 shrink-0"
+                        className="text-xs h-7 px-2.5 shrink-0"
                       >
                         {copiedToken ? (
                           <Check className="w-3 h-3" aria-hidden="true" />

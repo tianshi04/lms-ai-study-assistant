@@ -497,7 +497,7 @@ export default function AdminEmailsPage() {
                             {item.recipientEmail}
                           </p>
                           {item.recipientName && (
-                            <p className="text-[11px] text-muted-foreground truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {item.recipientName}
                             </p>
                           )}
@@ -508,11 +508,11 @@ export default function AdminEmailsPage() {
                       <p className="text-xs font-semibold text-foreground line-clamp-1">
                         {item.subject}
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {getCategoryLabel(item.category)}
                       </p>
                       {item.lastError && (
-                        <p className="text-[11px] text-destructive line-clamp-1 mt-0.5">
+                        <p className="text-xs text-destructive line-clamp-1 mt-0.5">
                           Lỗi: {item.lastError}
                         </p>
                       )}
@@ -524,7 +524,7 @@ export default function AdminEmailsPage() {
                     <Table.Cell className="text-xs text-muted-foreground whitespace-nowrap">
                       <div>Tạo: {formatDateTime(item.createdAt)}</div>
                       {item.sentAt && (
-                        <div className="text-[11px] text-success">
+                        <div className="text-xs text-success">
                           Gửi: {formatDateTime(item.sentAt)}
                         </div>
                       )}

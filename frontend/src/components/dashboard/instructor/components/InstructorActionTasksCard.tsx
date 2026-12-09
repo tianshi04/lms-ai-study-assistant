@@ -125,7 +125,7 @@ export function InstructorActionTasksCard({
               Việc Cần Xử Lý
             </h3>
             <span
-              className="text-[10px] text-muted-foreground block truncate"
+              className="text-xs text-muted-foreground block truncate"
               title={courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
             >
               {courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
@@ -160,12 +160,12 @@ export function InstructorActionTasksCard({
                   Hàng Chờ Chấm Bài
                 </h4>
                 {effectiveGradingCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
                     {effectiveGradingCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingGrading
                   ? "Đang tải dữ liệu bài nộp..."
                   : effectiveGradingCount > 0
@@ -175,7 +175,7 @@ export function InstructorActionTasksCard({
                     : "Không có bài nộp nào cần chấm"}
               </p>
               {isOverview && topGradingTask?.courseTitle && effectiveGradingCount > 0 && (
-                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
+                <p className="text-xs text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên chấm: </span>
                   <span className="font-bold">{topGradingTask.courseTitle}</span>
                 </p>
@@ -225,12 +225,12 @@ export function InstructorActionTasksCard({
                   Hỏi Đáp & Thảo Luận
                 </h4>
                 {effectiveQaCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
                     {effectiveQaCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingQa
                   ? "Đang tải dữ liệu thảo luận..."
                   : effectiveQaCount > 0
@@ -240,7 +240,7 @@ export function InstructorActionTasksCard({
                     : "Không có câu hỏi nào cần giải đáp"}
               </p>
               {isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
-                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
+                <p className="text-xs text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên phản hồi: </span>
                   <span className="font-bold">{topQaTask.courseTitle}</span>
                 </p>
@@ -275,7 +275,7 @@ export function InstructorActionTasksCard({
                 <h4 className="text-xs font-bold text-foreground">
                   {effectiveBehindCount} Học Viên Cần Hỗ Trợ
                 </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {courseId
                     ? "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá"
                     : "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá trên các lớp"}

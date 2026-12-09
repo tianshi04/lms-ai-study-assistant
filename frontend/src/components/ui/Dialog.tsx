@@ -32,7 +32,7 @@ export const dialogSizeVariants = cva(
         lg: "max-w-lg", // 512px (Within 280dp - 560dp)
         xl: "max-w-2xl",
         "2xl": "max-w-4xl",
-        full: "max-w-none w-screen h-screen rounded-none my-0 border-none p-0 overflow-y-auto bg-surface-container shadow-none my-0 max-h-none",
+        full: "max-w-none w-screen h-screen rounded-none my-0 border-none p-0 overflow-y-auto bg-surface-container shadow-none max-h-none",
       },
     },
     defaultVariants: {

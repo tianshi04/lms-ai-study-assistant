@@ -233,7 +233,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                 <Surface key={ann.id} variant="low" shape="2xl" className="space-y-3 p-6">
                   <div className="flex justify-between items-start gap-4">
                     <h3 className="font-extrabold text-base text-foreground">{ann.title}</h3>
-                    <span className="text-[11px] font-mono text-muted-foreground flex-shrink-0">
+                    <span className="text-xs font-mono text-muted-foreground flex-shrink-0">
                       {ann.createdAt
                         ? new Date(ann.createdAt).toLocaleDateString("vi-VN")
                         : "Gần đây"}

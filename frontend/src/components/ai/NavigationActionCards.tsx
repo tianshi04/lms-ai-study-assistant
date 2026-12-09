@@ -94,7 +94,7 @@ export function NavigationActionCards({
 
   return (
     <div className="my-1.5 flex flex-col gap-2 w-full">
-      <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 px-0.5 text-xs font-semibold text-on-surface-variant">
         <Compass className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>{heading || "Lối tắt điều hướng"}</span>
       </div>
@@ -119,13 +119,13 @@ export function NavigationActionCards({
                       {item.title}
                     </span>
                     {item.badge && (
-                      <Badge size="sm" variant="secondary" className="text-[10px] py-0 px-1.5">
+                      <Badge size="sm" variant="secondary" className="text-xs py-0 px-1.5">
                         {item.badge}
                       </Badge>
                     )}
                   </div>
                   {item.description && (
-                    <p className="text-[11px] text-on-surface-variant line-clamp-2 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-on-surface-variant line-clamp-2 mt-0.5 leading-relaxed">
                       {item.description}
                     </p>
                   )}

@@ -171,7 +171,7 @@ export default function InstructorProfilePage() {
           <div>
             <h2 className="text-xl font-bold text-foreground">{userProfile?.fullName}</h2>
             <p className="text-xs text-muted-foreground">{userProfile?.email}</p>
-            <span className="inline-block mt-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-md bg-info/10 text-info border border-info/20">
+            <span className="inline-block mt-1.5 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider rounded-md bg-info/10 text-info border border-info/20">
               {userProfile?.role === UserRole.INSTRUCTOR ? "Giảng viên" : "Quản trị viên / Nhân sự"}
             </span>
           </div>

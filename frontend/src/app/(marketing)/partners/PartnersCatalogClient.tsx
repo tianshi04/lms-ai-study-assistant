@@ -344,7 +344,7 @@ export function PartnersCatalogClient({
                             e.stopPropagation();
                             window.open(partner.websiteUrl, "_blank", "noopener,noreferrer");
                           }}
-                          className="h-7 px-2 text-[11px] font-semibold text-muted-foreground hover:text-primary gap-1"
+                          className="h-7 px-2 text-xs font-semibold text-muted-foreground hover:text-primary gap-1"
                           title="Trang web chính thức"
                         >
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

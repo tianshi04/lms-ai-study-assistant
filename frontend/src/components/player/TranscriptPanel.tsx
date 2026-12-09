@@ -388,7 +388,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
 
       {/* Back to the playing cue after the user scrolled away (arrow points toward the cue) */}
       {!isFollowing && !isActiveVisible && activeIndex !== -1 && (
-        <div className="absolute bottom-3 right-3 z-10 animate-in fade-in duration-m3-short-4 ease-m3-decelerate">
+        <div className="absolute bottom-3 right-3 z-10 animate-fade-in">
           <Button
             type="button"
             variant="elevated"

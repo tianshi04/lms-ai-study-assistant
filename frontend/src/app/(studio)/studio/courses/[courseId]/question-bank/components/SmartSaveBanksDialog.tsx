@@ -288,7 +288,7 @@ export function SmartSaveBanksDialog({
               className="justify-start h-auto py-3 px-4 rounded-xl text-left flex-col items-start gap-0.5"
             >
               <span className="text-xs font-extrabold">Lưu tất cả vào 1 bộ câu hỏi</span>
-              <span className="text-[11px] opacity-80 font-normal">
+              <span className="text-xs opacity-80 font-normal">
                 Gộp toàn bộ {selectedQuestions.length} câu vào một kho đích duy nhất
               </span>
             </Button>
@@ -303,7 +303,7 @@ export function SmartSaveBanksDialog({
               <span className="text-xs font-extrabold">
                 Tách nhiều kho theo Chủ đề / Sheet ({initialPlans.length} nhóm)
               </span>
-              <span className="text-[11px] opacity-80 font-normal">
+              <span className="text-xs opacity-80 font-normal">
                 Tự khớp kho có sẵn hoặc tạo mới từng kho theo chương/sheet
               </span>
             </Button>
@@ -452,9 +452,7 @@ export function SmartSaveBanksDialog({
                   </div>
 
                   {plan.errorMessage && (
-                    <p className="text-[11px] font-semibold text-destructive">
-                      • {plan.errorMessage}
-                    </p>
+                    <p className="text-xs font-semibold text-destructive">• {plan.errorMessage}</p>
                   )}
 
                   {plan.enabled && plan.status !== "SAVED" && (

@@ -127,7 +127,7 @@ export function StudentNudgeDrawer({
       />
       <section
         aria-label="Soạn thông báo học tập"
-        className="absolute inset-y-0 right-0 z-30 w-full sm:w-[410px] bg-surface border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
+        className="absolute inset-y-0 right-0 z-30 w-full sm:w-[410px] bg-surface border-l border-border shadow-2xl flex flex-col animate-slide-in-right"
       >
         <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">

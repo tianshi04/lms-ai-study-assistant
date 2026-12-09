@@ -212,7 +212,7 @@ export function VideoPlayer({
       (activeItem.type === 4 || activeItem.type === 5 || activeItem.type === 6)
     ) {
       return (
-        <div className="w-full min-h-[400px] p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-in fade-in duration-m3-short-4">
+        <div className="w-full min-h-[400px] p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-fade-in">
           <div className="w-16 h-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shadow-inner">
             <Lock className="w-8 h-8 stroke-[2.5]" aria-hidden="true" />
           </div>
@@ -390,7 +390,7 @@ export function VideoPlayer({
 
           {/* In-Video Quiz Overlay */}
           {activeQuiz && (
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex items-center justify-center p-6 animate-in fade-in duration-m3-short-4 ease-m3-decelerate">
+            <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex items-center justify-center p-6 animate-fade-in">
               <div className="bg-surface-container-high border border-outline-variant rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 text-foreground">
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <span className="text-xs font-extrabold text-primary uppercase tracking-wider">

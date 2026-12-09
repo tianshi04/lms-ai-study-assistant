@@ -81,7 +81,7 @@ export function ForumSearchAndFilterBar({
             variant="filter"
             selected={resolutionFilter === option.value}
             onClick={() => onResolutionChange(option.value)}
-            className={compact ? "h-7 px-2.5 text-xs" : undefined}
+            className={compact ? "h-7 px-2.5 text-xs sm:text-xs" : undefined}
           >
             {option.label}
           </Chip>

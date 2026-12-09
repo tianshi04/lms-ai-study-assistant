@@ -192,7 +192,7 @@ export function PaymentCheckoutModal({
                 : "border-border hover:border-primary/50"
             }`}
           >
-            <span className="absolute -top-3 right-3 bg-warning text-warning-foreground text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">
+            <span className="absolute -top-3 right-3 bg-warning text-warning-foreground text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">
               Tiết kiệm hơn
             </span>
             <div className="w-full">

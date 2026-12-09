@@ -216,7 +216,7 @@ export function InstructorOverviewView({
                   >
                     <Select.Trigger
                       aria-label="Chọn khoảng thời gian biểu đồ toàn sàn"
-                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
                     >
                       <Select.Value>
                         {chartDateRange === "today"
@@ -292,7 +292,7 @@ export function InstructorOverviewView({
                     <Select.Trigger
                       aria-label="Phân khúc đối tượng học viên vĩ mô"
                       title="Lọc xu hướng phân tích theo nhóm đối tượng học viên trên toàn hệ thống"
-                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
                     >
                       <Select.Value>
                         {chartLearnerFilter === "all"
@@ -327,7 +327,7 @@ export function InstructorOverviewView({
           </div>
 
           {/* VÙNG NỘI DUNG BIỂU ĐỒ VỚI CHIỀU CAO TỐI THIỂU CHUẨN HÓA (CHỐNG GIẬT LAYOUT SHIFT) */}
-          <div className="min-h-[420px] transition-opacity duration-200 animate-in fade-in-50">
+          <div className="min-h-[420px] transition-opacity duration-200 animate-fade-in">
             {/* Tab 1: Biểu đồ Hoạt động học tập (Đường cong Spline) */}
             {allChartTab === "trend" && (
               <div className="space-y-3">
@@ -365,12 +365,12 @@ export function InstructorOverviewView({
                       <Users className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate">
+                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
                         Tổng lượt truy cập
                       </div>
                       <div className="text-sm font-bold text-foreground font-mono tabular-nums">
                         {splineSummary.totalAccess}{" "}
-                        <span className="text-[11px] font-normal text-muted-foreground font-sans">
+                        <span className="text-xs font-normal text-muted-foreground font-sans">
                           lượt
                         </span>
                       </div>
@@ -382,12 +382,12 @@ export function InstructorOverviewView({
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate">
+                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
                         Tổng bài hoàn thành
                       </div>
                       <div className="text-sm font-bold text-foreground font-mono tabular-nums">
                         {splineSummary.totalCompleted}{" "}
-                        <span className="text-[11px] font-normal text-muted-foreground font-sans">
+                        <span className="text-xs font-normal text-muted-foreground font-sans">
                           bài
                         </span>
                       </div>
@@ -399,7 +399,7 @@ export function InstructorOverviewView({
                       <Sparkles className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider truncate">
+                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
                         Ngày cao điểm nhất
                       </div>
                       <div
@@ -409,7 +409,7 @@ export function InstructorOverviewView({
                         {splineSummary.peakCount > 0 ? (
                           <>
                             {splineSummary.peakLabel}{" "}
-                            <span className="text-[11px] font-semibold text-primary font-sans">
+                            <span className="text-xs font-semibold text-primary font-sans">
                               ({splineSummary.peakCount} học viên)
                             </span>
                           </>

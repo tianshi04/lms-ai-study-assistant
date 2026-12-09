@@ -28,7 +28,7 @@ export function LearnSidebarHeader({
           variant="text"
           iconOnly
           onClick={onNewChat}
-          className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full animate-in fade-in duration-200"
+          className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full animate-fade-in"
           title="Tạo cuộc trò chuyện mới"
           aria-label="Tạo cuộc trò chuyện mới"
         >

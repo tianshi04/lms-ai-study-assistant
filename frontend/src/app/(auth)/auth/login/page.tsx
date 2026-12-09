@@ -113,7 +113,7 @@ function LoginFormContent() {
       >
         {/* Instant smooth redirect transition overlay */}
         {isSuccessRedirecting && (
-          <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center space-y-4 p-6 text-center animate-in fade-in zoom-in-95 duration-200">
+          <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center space-y-4 p-6 text-center animate-scale-up">
             <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-inner">
               <Loader2 className="w-7 h-7 text-primary animate-spin" />
             </div>
@@ -152,7 +152,7 @@ function LoginFormContent() {
 
             <div className="relative flex items-center justify-center">
               <div className="border-t border-border w-full absolute"></div>
-              <span className="bg-card px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground relative z-10">
+              <span className="bg-card px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground relative z-10">
                 Hoặc đăng nhập bằng Email
               </span>
             </div>
@@ -296,7 +296,7 @@ function LoginFormContent() {
                     <Zap aria-hidden="true" className="w-4 h-4 text-warning-text fill-warning" />
                     {"1-Click Đăng nhập nhanh"}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">
+                  <span className="text-xs font-mono text-muted-foreground">
                     {"Mật khẩu: 123456"}
                   </span>
                 </div>
@@ -360,10 +360,10 @@ function LoginFormContent() {
                         className="w-full text-left p-2.5 h-auto rounded-xl bg-card border border-border hover:border-primary/80 hover:shadow-sm text-xs font-medium flex items-center justify-between group cursor-pointer transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed justify-between"
                       >
                         <div className="min-w-0 flex-1 pr-1.5 text-left">
-                          <div className="font-semibold text-foreground group-hover:text-primary min-w-0 truncate text-[11px]">
+                          <div className="font-semibold text-foreground group-hover:text-primary min-w-0 truncate text-xs">
                             {acc.label}
                           </div>
-                          <div className="text-[10px] font-mono text-muted-foreground min-w-0 truncate">
+                          <div className="text-xs font-mono text-muted-foreground min-w-0 truncate">
                             {acc.email}
                           </div>
                         </div>
@@ -371,7 +371,7 @@ function LoginFormContent() {
                           {isCurrentLoading ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                           ) : (
-                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                               {acc.roleTag}
                             </span>
                           )}

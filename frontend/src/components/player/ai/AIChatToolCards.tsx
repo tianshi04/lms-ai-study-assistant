@@ -16,7 +16,7 @@ export function PlayerToolLoadingCard({ label }: { label: string }) {
       shape="xl"
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2 w-full"
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
         <Sparkles className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </div>
@@ -81,7 +81,7 @@ export function SaveNoteCard({
         &ldquo;{content}&rdquo;
       </blockquote>
       {saveError && (
-        <div role="alert" className="flex items-center gap-1.5 text-[11px] text-destructive">
+        <div role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{saveError}</span>
         </div>
@@ -92,7 +92,7 @@ export function SaveNoteCard({
         disabled={isDisabled}
         onClick={handleSave}
         title={!itemId ? "Chọn một bài học để lưu ghi chú" : undefined}
-        className={`w-fit text-xs font-semibold ${
+        className={`w-fit max-w-full text-xs sm:text-xs font-semibold ${
           isSaved
             ? "bg-success/10 text-success border-success/30 cursor-default"
             : "bg-primary/10 hover:bg-primary/20 text-primary border-primary/20"
@@ -149,7 +149,7 @@ export function TimestampSeekCard({
           variant="assist"
           disabled={isFromPreviousLesson}
           onClick={() => onSeek(seconds)}
-          className="w-fit bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold border-primary/20"
+          className="w-fit max-w-full bg-primary/10 hover:bg-primary/20 text-primary text-xs sm:text-xs font-semibold border-primary/20"
           leadingIcon={
             <Play className="w-3.5 h-3.5 fill-primary text-primary" aria-hidden="true" />
           }

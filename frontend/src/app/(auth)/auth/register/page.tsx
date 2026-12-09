@@ -304,7 +304,7 @@ function RegisterContent() {
 
                     <div className="relative flex items-center py-1">
                       <div className="flex-grow border-t border-border" />
-                      <span className="shrink mx-3 text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+                      <span className="shrink mx-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
                         Hoặc
                       </span>
                       <div className="flex-grow border-t border-border" />
@@ -318,14 +318,14 @@ function RegisterContent() {
                     />
                   </>
                 ) : (
-                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-in fade-in">
+                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
                     <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                           <Mail aria-hidden="true" className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-muted-foreground">
+                          <p className="text-xs font-medium text-muted-foreground">
                             Đã gửi mã 6 chữ số tới
                           </p>
                           <p className="text-sm font-semibold text-foreground truncate">
@@ -432,7 +432,7 @@ function RegisterContent() {
                       className="w-5 h-5 text-success flex-shrink-0"
                     />
                     <div className="min-w-0 truncate">
-                      <span className="text-[10px] uppercase font-bold text-success block tracking-wider">
+                      <span className="text-xs uppercase font-bold text-success block tracking-wider">
                         {authMethod === "email"
                           ? "Email đã xác minh qua OTP"
                           : "Email đã xác minh Google"}

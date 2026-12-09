@@ -769,7 +769,7 @@ export default function AdminPartnersPage() {
                     <Users className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                     Quản trị viên tổ chức (Chủ sở hữu)
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
                     {currentPartnerAdmins.length} tài khoản
                   </span>
                 </div>
@@ -797,7 +797,7 @@ export default function AdminPartnersPage() {
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground truncate">{admin.name}</p>
-                            <p className="text-muted-foreground font-mono text-[11px] truncate">
+                            <p className="text-muted-foreground font-mono text-xs truncate">
                               {admin.email}
                             </p>
                           </div>

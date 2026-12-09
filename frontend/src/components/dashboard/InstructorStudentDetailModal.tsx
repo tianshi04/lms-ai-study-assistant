@@ -337,7 +337,7 @@ export function InstructorStudentDetailModal({
             <div className="p-3.5 border-b border-border bg-surface space-y-2.5 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground">Danh sách lớp</span>
-                <span className="text-[11px] text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {filteredRoster.length} học viên
                 </span>
               </div>
@@ -361,7 +361,7 @@ export function InstructorStudentDetailModal({
                 <BaseButton
                   type="button"
                   onClick={() => setRosterFilter("ALL")}
-                  className={`h-7 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     rosterFilter === "ALL"
                       ? "bg-primary/10 text-primary border border-primary/30 font-semibold"
                       : "text-muted-foreground hover:bg-muted border border-transparent"
@@ -372,7 +372,7 @@ export function InstructorStudentDetailModal({
                 <BaseButton
                   type="button"
                   onClick={() => setRosterFilter("ATTENTION")}
-                  className={`h-7 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     rosterFilter === "ATTENTION"
                       ? "bg-warning/15 text-warning-text border border-warning/30 font-semibold"
                       : "text-muted-foreground hover:bg-muted border border-transparent"
@@ -409,12 +409,12 @@ export function InstructorStudentDetailModal({
                           <span className="text-xs font-semibold text-foreground truncate">
                             {item.userName}
                           </span>
-                          <span className="text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
+                          <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0">
                             {item.progressPercent}%
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-1.5 mt-1">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
+                          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground truncate">
                             <span
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${itemRisk.dotClass}`}
                               aria-hidden="true"
@@ -451,7 +451,7 @@ export function InstructorStudentDetailModal({
                       {risk.statusLabel}
                     </Badge>
                     {effectiveIsNudged && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                         Đã gửi thông báo
                       </span>
@@ -633,7 +633,7 @@ export function InstructorStudentDetailModal({
                     <BaseButton
                       type="button"
                       onClick={() => setMode("30d")}
-                      className={`px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                         activeMode === "30d"
                           ? "bg-surface text-foreground font-semibold shadow-2xs"
                           : "text-muted-foreground hover:text-foreground"
@@ -644,7 +644,7 @@ export function InstructorStudentDetailModal({
                     <BaseButton
                       type="button"
                       onClick={() => setMode("all")}
-                      className={`px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                         activeMode === "all"
                           ? "bg-surface text-foreground font-semibold shadow-2xs"
                           : "text-muted-foreground hover:text-foreground"
@@ -744,7 +744,7 @@ export function InstructorStudentDetailModal({
               )}
 
               {/* Chú giải màu các mốc hoạt động */}
-              <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-[11px] text-muted-foreground pt-0.5">
+              <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-xs text-muted-foreground pt-0.5">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-primary" aria-hidden="true" />
                   Học tích cực (≥ {DEEP_STUDY_MINUTES}p)
@@ -784,7 +784,7 @@ export function InstructorStudentDetailModal({
                         </span>
                       )}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Bấm vào cột để xem ngày khác
                     </span>
                   </div>
@@ -804,7 +804,7 @@ export function InstructorStudentDetailModal({
                                 </span>
                               ) : null}
                               {it.title}{" "}
-                              <span className="text-muted-foreground font-mono text-[11px]">
+                              <span className="text-muted-foreground font-mono text-xs">
                                 ({it.mins}p)
                               </span>
                             </span>
@@ -854,7 +854,7 @@ export function InstructorStudentDetailModal({
                           key={tab.key}
                           type="button"
                           onClick={() => setAssessmentFilter(tab.key)}
-                          className={`px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                             assessmentFilter === tab.key
                               ? "bg-surface text-foreground font-semibold shadow-2xs"
                               : "text-muted-foreground hover:text-foreground"
@@ -895,7 +895,7 @@ export function InstructorStudentDetailModal({
                 <div className="space-y-4">
                   {groupedAssessments.map(([weekNumber, items]) => (
                     <div key={weekNumber}>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground pb-1.5 border-b border-border/60">
+                      <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground pb-1.5 border-b border-border/60">
                         Tuần {weekNumber}
                       </div>
                       <div className="divide-y divide-border/50">
@@ -957,7 +957,7 @@ export function InstructorStudentDetailModal({
                                 <div className="text-xs font-semibold text-foreground leading-relaxed">
                                   {a.itemTitle}
                                 </div>
-                                <div className="text-[11px] text-muted-foreground mt-0.5">
+                                <div className="text-xs text-muted-foreground mt-0.5">
                                   {subParts.join(" · ")}
                                 </div>
                               </div>

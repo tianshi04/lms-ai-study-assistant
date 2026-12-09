@@ -50,7 +50,7 @@ function StudioSidebarBody() {
                   <p className="text-sm font-extrabold text-foreground leading-tight truncate">
                     LMS Studio
                   </p>
-                  <p className="text-xs font-semibold text-primary tracking-wide leading-tight">
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
                     Cổng Giảng dạy
                   </p>
                 </div>
@@ -126,10 +126,10 @@ function StudioSidebarBody() {
       <Sidebar.Footer>
         {isInstructorOrAdmin && !collapsed && (
           <Button
-            variant="filled"
+            variant="tonal"
             size="sm"
             render={<Link href="/studio/courses/new" />}
-            className="w-full justify-center gap-1.5 rounded-xl mb-1"
+            className="w-full justify-center gap-1.5 mb-1"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Tạo khóa học mới</span>

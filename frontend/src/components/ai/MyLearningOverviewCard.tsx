@@ -58,7 +58,7 @@ export function MyLearningOverviewLoadingCard() {
       shape="xl"
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
         <GraduationCap
           className="w-3.5 h-3.5 text-primary animate-pulse shrink-0"
           aria-hidden="true"
@@ -101,7 +101,7 @@ export function MyLearningOverviewCard({
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-on-surface flex items-center gap-1.5">
+        <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
           <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Tổng quan học tập của bạn</span>
         </span>
@@ -111,7 +111,7 @@ export function MyLearningOverviewCard({
           size="xs"
           onClick={() => onNavigate(viewAllUrl)}
           trailingIcon={<ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="h-6 px-2 text-[11px]"
+          className="h-6 px-2 text-xs"
         >
           Mở tất cả
         </Button>
@@ -121,17 +121,17 @@ export function MyLearningOverviewCard({
       <div className="grid grid-cols-3 gap-1.5 text-center">
         <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/25 px-2 py-1.5">
           <p className="text-sm font-extrabold text-primary leading-tight">{totalInProgress}</p>
-          <p className="text-[10px] text-on-surface-variant mt-0.5">Đang học</p>
+          <p className="text-xs text-on-surface-variant mt-0.5">Đang học</p>
         </div>
         <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/25 px-2 py-1.5">
           <p className="text-sm font-extrabold text-success leading-tight">{totalCompleted}</p>
-          <p className="text-[10px] text-on-surface-variant mt-0.5">Hoàn thành</p>
+          <p className="text-xs text-on-surface-variant mt-0.5">Hoàn thành</p>
         </div>
         <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/25 px-2 py-1.5">
           <p className="text-sm font-extrabold text-on-surface leading-tight">
             {totalCertificates}
           </p>
-          <p className="text-[10px] text-on-surface-variant mt-0.5">Chứng chỉ</p>
+          <p className="text-xs text-on-surface-variant mt-0.5">Chứng chỉ</p>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ export function MyLearningOverviewCard({
             size="xs"
             onClick={() => onNavigate("/courses")}
             leadingIcon={<BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
-            className="h-7 px-3 text-[11px]"
+            className="h-7 px-3 text-xs"
           >
             Khám phá khóa học
           </Button>
@@ -172,7 +172,7 @@ export function MyLearningOverviewCard({
                       {course.courseTitle}
                     </p>
                     {course.partnerName && (
-                      <p className="text-[10px] text-on-surface-variant truncate mt-0.5">
+                      <p className="text-xs text-on-surface-variant truncate mt-0.5">
                         {course.partnerName}
                       </p>
                     )}
@@ -180,7 +180,7 @@ export function MyLearningOverviewCard({
                   <Badge
                     size="sm"
                     variant={isCompleted ? "success" : "secondary"}
-                    className="text-[10px] shrink-0"
+                    className="text-xs shrink-0"
                   >
                     {Math.round(course.progressPercent)}%
                   </Badge>
@@ -204,7 +204,7 @@ export function MyLearningOverviewCard({
                         <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       )
                     }
-                    className="h-7 px-2.5 text-[11px]"
+                    className="h-7 px-2.5 text-xs"
                   >
                     {isCompleted
                       ? "Xem lại khóa học"
@@ -222,7 +222,7 @@ export function MyLearningOverviewCard({
       {/* Certificates List */}
       {certificates.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-on-surface-variant flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
             <span>Chứng chỉ đã đạt ({certificates.length})</span>
           </p>
@@ -239,7 +239,7 @@ export function MyLearningOverviewCard({
                     {cert.title}
                   </p>
                   {cert.partnerName && (
-                    <p className="text-[10px] text-on-surface-variant truncate mt-0.5">
+                    <p className="text-xs text-on-surface-variant truncate mt-0.5">
                       {cert.partnerName}
                     </p>
                   )}

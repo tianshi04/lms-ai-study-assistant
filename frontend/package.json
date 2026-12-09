@@ -12,7 +12,8 @@
     "format": "oxfmt --write .",
     "fix": "oxlint --fix -f agent && oxfmt --write .",
     "type-check": "tsc --noEmit",
-    "check": "pnpm run type-check && oxlint -f agent && oxfmt --check .",
+    "check:design-system": "node scripts/check-design-system.mjs",
+    "check": "pnpm run type-check && oxlint -f agent && oxfmt --check . && pnpm run check:design-system",
     "gen": "buf generate ../proto --template buf.gen.yaml"
   },
   "dependencies": {

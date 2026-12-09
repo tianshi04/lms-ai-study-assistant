@@ -462,7 +462,7 @@ function AIChatbotPanel() {
                         size="xs"
                         onClick={handleRetry}
                         leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                        className="shrink-0 h-7 px-2.5 text-[11px]"
+                        className="shrink-0 h-7 px-2.5 text-xs"
                       >
                         Thử lại
                       </Button>
@@ -486,7 +486,7 @@ function AIChatbotPanel() {
                 <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-5">
                   Hỏi tôi bất kỳ điều gì về các khóa học, chứng chỉ hoặc hướng dẫn sử dụng hệ thống.
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-xs">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 w-full max-w-xs">
                   {WELCOME_SUGGESTIONS.map((prompt) => (
                     <Chip
                       key={prompt}
@@ -494,7 +494,7 @@ function AIChatbotPanel() {
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(prompt)}
-                      className="h-7 px-2.5 text-[11px]"
+                      className="h-7 px-2.5 text-xs sm:text-xs max-w-full"
                     >
                       {prompt}
                     </Chip>

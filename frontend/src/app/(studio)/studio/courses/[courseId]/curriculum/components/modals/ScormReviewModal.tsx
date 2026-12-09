@@ -43,7 +43,7 @@ export function ScormReviewModal({
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
                   Full Fidelity Native
                 </span>
-                <span className="text-[10px] font-mono text-muted-foreground">Level 1 Support</span>
+                <span className="text-xs font-mono text-muted-foreground">Level 1 Support</span>
               </div>
               <h4 className="text-sm font-bold text-success">Phát hiện khóa học Native OpenLMS</h4>
             </div>

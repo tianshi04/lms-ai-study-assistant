@@ -110,7 +110,7 @@ export function InstructorReviewsModal({
             </div>
             <div>
               <RatingStars rating={calculatedAvg} size="sm" />
-              <p className="text-[11px] text-muted-foreground mt-0.5">Điểm đánh giá trung bình</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Điểm đánh giá trung bình</p>
             </div>
           </div>
 
@@ -150,14 +150,14 @@ export function InstructorReviewsModal({
           {/* Quick Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
             {/* Rating filters */}
-            <span className="text-[11px] font-bold text-muted-foreground shrink-0 uppercase tracking-wider">
+            <span className="text-xs font-bold text-muted-foreground shrink-0 uppercase tracking-wider">
               Xếp hạng:
             </span>
             <Button
               variant={ratingFilter === "ALL" ? "filled" : "outlined"}
               size="sm"
               onClick={() => setRatingFilter("ALL")}
-              className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0"
+              className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
             >
               Tất cả ({stats.total})
             </Button>
@@ -166,7 +166,7 @@ export function InstructorReviewsModal({
                 variant={ratingFilter === 5 ? "filled" : "outlined"}
                 size="sm"
                 onClick={() => setRatingFilter(5)}
-                className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0 gap-1"
+                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0 gap-1"
               >
                 <Star className="w-3 h-3 fill-warning text-warning-text" aria-hidden="true" />5 sao
                 ({stats.count5})
@@ -177,7 +177,7 @@ export function InstructorReviewsModal({
                 variant={ratingFilter === 4 ? "filled" : "outlined"}
                 size="sm"
                 onClick={() => setRatingFilter(4)}
-                className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0 gap-1"
+                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0 gap-1"
               >
                 <Star className="w-3 h-3 fill-warning text-warning-text" aria-hidden="true" />4 sao
                 ({stats.count4})
@@ -188,7 +188,7 @@ export function InstructorReviewsModal({
                 variant={ratingFilter === 3 ? "filled" : "outlined"}
                 size="sm"
                 onClick={() => setRatingFilter(3)}
-                className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0"
+                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
               >
                 ≤ 3 sao ({stats.count3Below})
               </Button>
@@ -197,14 +197,14 @@ export function InstructorReviewsModal({
             {/* Course Filters if multiple courses */}
             {coursesList.length > 1 && (
               <>
-                <span className="text-[11px] font-bold text-muted-foreground shrink-0 uppercase tracking-wider ml-2 border-l border-border pl-2">
+                <span className="text-xs font-bold text-muted-foreground shrink-0 uppercase tracking-wider ml-2 border-l border-border pl-2">
                   Khóa học:
                 </span>
                 <Button
                   variant={courseFilter === "ALL" ? "filled" : "outlined"}
                   size="sm"
                   onClick={() => setCourseFilter("ALL")}
-                  className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0"
+                  className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
                 >
                   Tất cả môn
                 </Button>
@@ -214,7 +214,7 @@ export function InstructorReviewsModal({
                     variant={courseFilter === course ? "filled" : "outlined"}
                     size="sm"
                     onClick={() => setCourseFilter(course)}
-                    className="h-6.5 text-[11px] px-2.5 rounded-lg shrink-0"
+                    className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
                     title={course}
                   >
                     {course}
@@ -234,7 +234,7 @@ export function InstructorReviewsModal({
                 aria-hidden="true"
               />
               <p className="text-xs font-semibold text-foreground">Không tìm thấy đánh giá nào</p>
-              <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 Không có phản hồi nào phù hợp với bộ lọc hiện tại. Vui lòng thử chọn lại tiêu chí
                 tìm kiếm hoặc xếp hạng.
               </p>
@@ -260,13 +260,13 @@ export function InstructorReviewsModal({
                           <h4 className="text-xs sm:text-sm font-bold text-foreground">
                             {rev.userName}
                           </h4>
-                          <span className="text-[10px] text-muted-foreground font-mono">
+                          <span className="text-xs text-muted-foreground font-mono">
                             • {rev.timeAgo}
                           </span>
                         </div>
                         <Badge
                           variant="secondary"
-                          className="text-[10px] py-0 px-2 font-normal mt-0.5 inline-block"
+                          className="text-xs py-0 px-2 font-normal mt-0.5 inline-block"
                         >
                           {rev.courseTitle}
                         </Badge>

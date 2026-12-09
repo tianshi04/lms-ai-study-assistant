@@ -194,20 +194,20 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
                           <div className="text-xs font-mono text-muted-foreground truncate">
                             {student.userEmail || "Learner"}
                           </div>
-                          <div className="text-[11px] font-mono text-muted-foreground truncate">
+                          <div className="text-xs font-mono text-muted-foreground truncate">
                             {student.userId}
                           </div>
                         </div>
                         {student.progressPercent >= 100 ? (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-success/10 text-success shrink-0">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success shrink-0">
                             HOÀN THÀNH
                           </span>
                         ) : student.progressPercent > 0 ? (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-primary/10 text-primary shrink-0">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary shrink-0">
                             ĐANG HỌC
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-muted text-muted-foreground shrink-0">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground shrink-0">
                             MỚI GHI DANH
                           </span>
                         )}
@@ -258,15 +258,15 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
                           </Table.Cell>
                           <Table.Cell className="text-right">
                             {student.progressPercent >= 100 ? (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-success/10 text-success">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success">
                                 HOÀN THÀNH
                               </span>
                             ) : student.progressPercent > 0 ? (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-primary/10 text-primary">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary">
                                 ĐANG HỌC
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-muted text-muted-foreground">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground">
                                 MỚI GHI DANH
                               </span>
                             )}

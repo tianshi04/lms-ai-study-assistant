@@ -212,7 +212,7 @@ function FinancialAidContent() {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         #{app.id}
                       </span>
                       <span className="text-xs text-muted-foreground font-medium">

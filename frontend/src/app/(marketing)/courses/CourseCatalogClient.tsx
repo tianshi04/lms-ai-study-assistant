@@ -499,7 +499,7 @@ export function CourseCatalogClient({
         <section aria-labelledby="catalog-specializations-heading" className="mb-10 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-warning/15 text-warning">
+              <div className="p-2 rounded-xl bg-warning/15 text-warning-text">
                 <Award aria-hidden="true" className="w-5 h-5" />
               </div>
               <div>

@@ -185,7 +185,7 @@ export function ThreadDetailModal({
                     <h4 className="font-bold text-foreground text-sm">
                       {thread.authorName || "Thành viên LMS"}
                     </h4>
-                    <Badge variant="outlined" className="text-[10px] py-0 px-1.5 font-semibold">
+                    <Badge variant="outlined" className="text-xs py-0 px-1.5 font-semibold">
                       {formatForumRoleName(thread.authorRole)}
                     </Badge>
                   </div>
@@ -330,9 +330,9 @@ export function ThreadDetailModal({
                   }
                 }}
               />
-              <p className="text-[11px] text-muted-foreground mt-1 px-1">
+              <p className="text-xs text-muted-foreground mt-1 px-1">
                 Nhấn{" "}
-                <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border border-border">
+                <kbd className="px-1.5 py-0.5 rounded bg-muted text-xs font-mono border border-border">
                   Ctrl + Enter
                 </kbd>{" "}
                 để gửi nhanh

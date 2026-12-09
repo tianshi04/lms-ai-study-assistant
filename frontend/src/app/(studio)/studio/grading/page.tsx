@@ -261,13 +261,13 @@ export default function StudioGradingPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-bold text-foreground">{sub.studentName}</div>
-                        <div className="text-[11px] font-mono text-muted-foreground">
+                        <div className="text-xs font-mono text-muted-foreground">
                           {sub.submittedAt}
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span
-                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${
+                          className={`inline-block px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap ${
                             sub.status === "GRADED"
                               ? "bg-success/10 text-success"
                               : sub.status === "APPEALED"
@@ -284,7 +284,7 @@ export default function StudioGradingPage() {
                         {isLockActive && (
                           <Badge
                             variant={isLockedByMe ? "primary" : "warning"}
-                            className="text-[10px] font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
+                            className="text-xs font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
                           >
                             <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>
@@ -375,7 +375,7 @@ export default function StudioGradingPage() {
                       <Table.Row key={sub.id}>
                         <Table.Cell className="whitespace-nowrap">
                           <div className="font-bold text-sm text-foreground">{sub.studentName}</div>
-                          <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                          <div className="text-xs font-mono text-muted-foreground mt-0.5">
                             {sub.submittedAt}
                           </div>
                         </Table.Cell>
@@ -410,7 +410,7 @@ export default function StudioGradingPage() {
                         <Table.Cell className="whitespace-nowrap">
                           <div className="flex flex-col items-start gap-1">
                             <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${
+                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap ${
                                 sub.status === "GRADED"
                                   ? "bg-success/10 text-success"
                                   : sub.status === "APPEALED"
@@ -427,7 +427,7 @@ export default function StudioGradingPage() {
                             {isLockActive && (
                               <Badge
                                 variant={isLockedByMe ? "primary" : "warning"}
-                                className="text-[10px] font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
+                                className="text-xs font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
                               >
                                 <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                 <span>

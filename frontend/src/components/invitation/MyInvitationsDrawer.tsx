@@ -193,7 +193,7 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
                     {inv.status === InvitationStatus.ACCEPTED ? (
                       <Chip
                         variant="assist"
-                        className="h-6 text-[10px] bg-success/10 text-success border-success/20 hover:bg-success/15 pointer-events-none cursor-default font-semibold"
+                        className="h-6 text-xs sm:text-xs bg-success/10 text-success border-success/20 hover:bg-success/15 pointer-events-none cursor-default font-semibold"
                         leadingIcon={
                           <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
                         }
@@ -203,7 +203,7 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
                     ) : (
                       <Chip
                         variant="assist"
-                        className="h-6 text-[10px] bg-surface-container-high text-on-surface-variant border-outline-variant hover:bg-surface-container-high pointer-events-none cursor-default font-semibold"
+                        className="h-6 text-xs sm:text-xs bg-surface-container-high text-on-surface-variant border-outline-variant hover:bg-surface-container-high pointer-events-none cursor-default font-semibold"
                         leadingIcon={
                           <XCircle
                             className="w-3.5 h-3.5 text-on-surface-variant"

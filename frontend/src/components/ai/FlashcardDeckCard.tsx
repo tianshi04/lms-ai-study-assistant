@@ -34,7 +34,7 @@ export function FlashcardDeckLoadingCard({ title }: { title?: string }) {
       shape="xl"
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
         <Layers className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span className="truncate">
           {title ? `Đang tạo bộ thẻ: ${title}…` : "Đang tạo bộ thẻ ghi nhớ…"}
@@ -113,11 +113,11 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Layers className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-          <span className="text-[11px] font-bold text-on-surface truncate">
+          <span className="text-xs font-bold text-on-surface truncate">
             {args?.title || "Bộ thẻ ghi nhớ"}
           </span>
         </div>
-        <Badge size="sm" variant="secondary" className="text-[10px] shrink-0">
+        <Badge size="sm" variant="secondary" className="text-xs shrink-0">
           {safeIndex + 1} / {validCards.length}
         </Badge>
       </div>
@@ -135,14 +135,14 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <Badge size="sm" variant={isFlipped ? "primary" : "secondary"} className="text-[10px]">
+          <Badge size="sm" variant={isFlipped ? "primary" : "secondary"} className="text-xs">
             {isFlipped ? "Đáp án & Giải thích" : "Câu hỏi / Khái niệm"}
           </Badge>
           {currentRecall && (
             <Badge
               size="sm"
               variant={currentRecall === "known" ? "success" : "warning"}
-              className="text-[10px]"
+              className="text-xs"
             >
               {currentRecall === "known" ? "Đã nhớ" : "Cần ôn lại"}
             </Badge>
@@ -168,7 +168,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
               setIsFlipped((prev) => !prev);
             }}
             leadingIcon={<RotateCw className="w-3 h-3" aria-hidden="true" />}
-            className="h-6 px-2 text-[10px] text-on-surface-variant hover:text-on-surface"
+            className="h-6 px-2 text-xs text-on-surface-variant hover:text-on-surface"
           >
             {isFlipped ? "Nhấn để xem câu hỏi" : "Nhấn để lật xem đáp án"}
           </Button>
@@ -183,7 +183,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
             variant="outlined"
             size="xs"
             onClick={() => handleMarkRecall("review")}
-            className="flex-1 min-w-[110px] h-8 text-[11px]"
+            className="flex-1 min-w-[110px] h-8 text-xs"
           >
             Cần ôn lại
           </Button>
@@ -193,7 +193,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
             size="xs"
             onClick={() => handleMarkRecall("known")}
             leadingIcon={<CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />}
-            className="flex-1 min-w-[110px] h-8 text-[11px]"
+            className="flex-1 min-w-[110px] h-8 text-xs"
           >
             Đã nhớ
           </Button>
@@ -202,7 +202,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
 
       {/* Navigation & Summary Footer */}
       <div className="pt-1.5 border-t border-outline-variant/25 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+        <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
           {assessedCount > 0 ? (
             <>
               <span>
@@ -219,7 +219,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
                   size="xs"
                   onClick={handleReset}
                   leadingIcon={<RotateCcw className="w-3 h-3" aria-hidden="true" />}
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-6 px-1.5 text-xs"
                 >
                   Ôn lại
                 </Button>

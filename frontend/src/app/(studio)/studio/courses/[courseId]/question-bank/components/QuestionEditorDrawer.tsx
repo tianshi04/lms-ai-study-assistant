@@ -194,7 +194,7 @@ export function QuestionEditorDrawer({
                 >
                   <ChevronLeft aria-hidden="true" className="w-4 h-4" />
                 </IconButton>
-                <span className="text-[11px] font-bold text-foreground px-1.5 tabular-nums">
+                <span className="text-xs font-bold text-foreground px-1.5 tabular-nums">
                   {navigation.currentIndex + 1}/{navigation.totalCount}
                 </span>
                 <IconButton

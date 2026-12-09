@@ -360,7 +360,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
                         <div className="p-3.5 space-y-1.5">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                             Hiện tại (Đang hiển thị)
                           </div>
                           <pre
@@ -372,7 +372,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                           </pre>
                         </div>
                         <div className="p-3.5 space-y-1.5 bg-primary/5">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-primary">
                             Đề xuất mới
                           </div>
                           <pre

@@ -1118,7 +1118,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             {/* Mobile Backdrop Overlay for Course Syllabus Drawer */}
             {isSidebarOpen && (
               <div
-                className="fixed inset-0 bg-scrim backdrop-blur-xs z-[60] lg:hidden animate-in fade-in duration-200"
+                className="fixed inset-0 bg-scrim backdrop-blur-xs z-[60] lg:hidden animate-fade-in"
                 onClick={() => setIsSidebarOpen(false)}
                 aria-hidden="true"
               />
@@ -1178,7 +1178,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
         <main className="flex-1 flex flex-col overflow-hidden relative z-0 isolate text-on-surface min-w-0 h-full">
           {/* Lock Notice Banner */}
           {lockNotice && !isQuizActive && (
-            <div className="p-3 bg-warning/10 text-warning-text text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-in fade-in duration-m3-short-4 ease-m3-decelerate gap-3 rounded-2xl mb-2">
+            <div className="p-3 bg-warning/10 text-warning-text text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-fade-in gap-3 rounded-2xl mb-2">
               <span>{lockNotice}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {!isPaidAccess && (

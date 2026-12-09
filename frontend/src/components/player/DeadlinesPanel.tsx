@@ -78,20 +78,18 @@ export function DeadlinesPanel({ progress, onResetDeadlines }: DeadlinesPanelPro
                 <span className="font-bold block text-sm">
                   {"Tuần"} {d.weekNumber}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {formatDueDate(d.dueDate)}
-                </span>
+                <span className="text-xs text-muted-foreground">{formatDueDate(d.dueDate)}</span>
               </div>
               {d.status === 2 ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-destructive/15 text-destructive border border-destructive/30">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/15 text-destructive border border-destructive/30">
                   QUÁ HẠN
                 </span>
               ) : d.status === 3 ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-success/15 text-success border border-success/30">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
                   HOÀN THÀNH
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/30">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30">
                   ĐÚNG HẠN
                 </span>
               )}

@@ -258,7 +258,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         }`}
                       >
                         <div className="flex items-center justify-between w-full">
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                          <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
                             {bank.category === "MODULE_EXAM"
                               ? "Tuần"
                               : bank.category === "FINAL_EXAM"
@@ -358,7 +358,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         <Surface key={q.id} variant="low" shape="2xl" className="p-5 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-extrabold text-muted-foreground">
+                              <span className="text-xs font-extrabold text-muted-foreground">
                                 CÂU HỎI {idx + 1}
                               </span>
                               {q.topic && (
@@ -385,7 +385,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                     ? "Trung bình"
                                     : "Khó"}
                               </Badge>
-                              <Badge variant="outlined" size="sm" className="font-mono text-[10px]">
+                              <Badge variant="outlined" size="sm" className="font-mono text-xs">
                                 {q.questionType}
                               </Badge>
 
@@ -429,11 +429,11 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                 }`}
                               >
                                 {opt.isCorrect ? (
-                                  <span className="w-5 h-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-[10px] shadow-xs flex-shrink-0">
+                                  <span className="w-5 h-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
                                     <Check className="w-3 h-3" aria-hidden="true" />
                                   </span>
                                 ) : (
-                                  <span className="w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-[10px] text-muted-foreground flex-shrink-0">
+                                  <span className="w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-muted-foreground flex-shrink-0">
                                     {String.fromCharCode(65 + oIdx)}
                                   </span>
                                 )}

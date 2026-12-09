@@ -451,7 +451,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 const dividerNode = switchedLessonTitle ? (
                   <div className="my-2 flex flex-col items-center gap-1">
                     <Divider variant="middle-inset" />
-                    <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                    <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
                       Đã chuyển sang bài: {switchedLessonTitle}
                     </span>
                   </div>
@@ -463,7 +463,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                       {dividerNode}
                       <div className="flex flex-col items-end w-full my-1">
                         <div className="text-xs px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
-                          <p className="whitespace-pre-wrap leading-relaxed">
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
                             {getMessageText(msg.content)}
                           </p>
                         </div>
@@ -525,7 +525,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
               {dividerByIndex.has(displayMessages.length) && (
                 <div className="my-2 flex flex-col items-center gap-1">
                   <Divider variant="middle-inset" />
-                  <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                  <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
                     Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
                   </span>
                 </div>
@@ -561,7 +561,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                       size="xs"
                       onClick={handleRetry}
                       leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                      className="shrink-0 h-7 px-2.5 text-[11px]"
+                      className="shrink-0 h-7 px-2.5 text-xs"
                     >
                       Thử lại
                     </Button>
@@ -587,13 +587,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
               </p>
 
               {suggestions.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-2 max-w-md">
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
                   {suggestions.map((text) => (
                     <Chip
                       key={text}
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(text)}
+                      className="max-w-full sm:text-xs px-3"
                     >
                       {text}
                     </Chip>
