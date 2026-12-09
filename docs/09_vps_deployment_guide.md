@@ -61,7 +61,7 @@ Tất cả các thành phần được đóng gói và kết nối an toàn qua 
         │
         ├─► /                                 ──► Next.js Frontend (:3000)
         ├─► /_next/static/* (Immutable Cache) ──► Next.js Frontend (:3000)
-        ├─► /rpc/*, /copilotkit/*             ──► Next.js Frontend (:3000)
+        ├─► /rpc/*, /copilotkit/*, /api/ai/*  ──► Next.js Frontend (:3000, streaming)
         ├─► /rum/* (Browser RUM & Replay)     ──► OpenObserve (:5080)
         ├─► /api/*                            ──► Python Backend API (:8000)
         └─► /coursera-assets/* (Video/Stream) ──► Python Backend API (:8000)
@@ -79,7 +79,7 @@ Tất cả các thành phần được đóng gói và kết nối an toàn qua 
 - **Kiểm soát Tần suất Biên (Edge Rate Limiting - mholt/caddy-ratelimit)**: Caddy được build từ `caddy/Dockerfile` tích hợp sẵn module rate-limiting theo địa chỉ IP (`{client_ip}`), chia thành 5 zones:
   - `otp_zone`: 5 requests / phút / IP cho các endpoint Email OTP (`SendEmailOtp`, `VerifyEmailOtp`) chống spam/quét mã OTP.
   - `auth_zone`: 20 requests / phút / IP cho `/rpc/identity.v1.IdentityService/*`, `/api/auth/*` (chống brute-force / credential stuffing).
-  - `ai_zone`: 30 requests / phút / IP cho `/copilotkit/*` (bảo vệ hạn ngạch và chi phí LLM Gemini).
+  - `ai_zone`: 30 requests / phút / IP cho `/copilotkit/*` và `/api/ai/*` (bảo vệ hạn ngạch và chi phí LLM).
   - `api_zone`: 150 requests / phút / IP cho toàn bộ `/rpc/*` và `/api/*`.
   - `global_zone`: 600 requests / phút / IP cho toàn hệ thống (ngoại trừ tài nguyên tĩnh `/_next/static/*`, hỗ trợ dung sai mạng NAT).
   - Tích hợp `ipv6_prefix 64` trên toàn bộ các zone để ngăn chặn nguy cơ xoay vòng IP trong dải IPv6 subnet.
@@ -137,6 +137,8 @@ OPENOBSERVE_CLIENT_TOKEN=
 JWT_SECRET=chuoi_ky_tu_bi_mat_jwt_khoang_32_ky_tu_tro_len_ngau_nhien
 GOOGLE_API_KEY=your_gemini_api_key_o_day
 COPILOT_MODEL=google/gemini-3.5-flash-lite
+# Tùy chọn model riêng cho AI Import câu hỏi (mặc định dùng COPILOT_LEARN_MODEL hoặc COPILOT_MODEL):
+COPILOT_IMPORT_MODEL=
 GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 
