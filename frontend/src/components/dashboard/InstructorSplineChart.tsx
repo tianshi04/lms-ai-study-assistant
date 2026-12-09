@@ -100,7 +100,7 @@ function InstructorSplineChartComponent({
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const padding = { top: 24, right: 24, bottom: 38, left: 38 };
+  const padding = { top: 24, right: 24, bottom: 42, left: 38 };
   const width = 680;
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
@@ -446,7 +446,7 @@ function InstructorSplineChartComponent({
                     <text
                       suppressHydrationWarning
                       x={pt.x}
-                      y={padding.top + innerHeight + 28}
+                      y={padding.top + innerHeight + 32}
                       textAnchor="middle"
                       className={`text-xs font-mono ${
                         isFuture ? "fill-muted-foreground/40" : "fill-muted-foreground"

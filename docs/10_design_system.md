@@ -20,8 +20,8 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 | **Text** | `text-foreground` (`text-on-surface`), `text-muted-foreground` (`text-on-surface-variant`) | Nội dung chính & phụ (đạt ≥ 4.8:1 WCAG AA). |
 | **Border & Input** | `border-border`, `border-input` (`oklch(0.80 0.008 260)` Light / `oklch(0.32 0.01 260)` Dark) | Viền nghỉ dịu mắt đồng bộ với Card/Table; tăng nhấn khi hover (`hover:border-outline/70`) và focus (`focus-visible:border-primary`). |
 | **Primary** | `bg-primary` (Cobalt Blue), `hover:bg-primary-hover`, `text-primary-foreground` | Tối đa **1 Primary CTA nổi bật** mỗi vùng nhìn (tránh CTA fatigue trên lưới thẻ). |
-| **Warning (Quan trọng)** | `bg-warning` + `text-warning-foreground` *(nút nền đặc)*<br>`bg-warning/15` + **`text-warning-text`** *(badge/text nền nhạt)* | **Bắt buộc dùng `text-warning-text`** cho chữ/icon cảnh báo trên nền nhạt (Light: `oklch(0.45 0.14 65)` đạt **≥ 6.4:1 WCAG AAA**; Dark: `oklch(0.84 0.16 76)`). Không dùng `text-warning` trực tiếp trên nền sáng. |
-| **Destructive / Status** | `destructive` (Đỏ trầm chữ trắng ở cả Light & Dark Mode), `success`, `info` | Đồng nhất nhận diện nút xóa/lỗi giữa Light & Dark Mode (`oklch(0.56 0.2 25)` + chữ trắng). |
+| **Warning (Quan trọng)** | `bg-warning` + `text-warning-foreground` *(nút nền đặc)*<br>`bg-warning/15` + **`text-warning-text`** *(text/icon cảnh báo nền nhạt)* | **Bắt buộc dùng `text-warning-text`** cho chữ/icon cảnh báo trên nền nhạt (Light: `oklch(0.45 0.125 65)` đạt **≥ 6.4:1 WCAG AAA**; Dark: `oklch(0.84 0.13 76)`). Không dùng `text-warning` trực tiếp trên nền sáng. |
+| **Destructive / Status** | `destructive` (Đỏ trầm chữ trắng ở cả Light & Dark Mode), `success`, `info` | Đồng nhất nhận diện nút xóa/lỗi giữa Light & Dark Mode (`oklch(0.53 0.175 25)` Light / `oklch(0.54 0.175 25)` Dark + chữ trắng). |
 
 ---
 
@@ -54,7 +54,7 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 | Token | Giá trị | Ứng dụng |
 |---|---|---|
 | `--duration-instant` | `80ms` | Tab switch, hover color, filter toggle. |
-| `--duration-fast` | `140ms` | Exit overlay, Tooltip, Popover, Select, Menu, Button tactile press (`active:scale-[0.97]`). |
+| `--duration-fast` | `140ms` | Exit overlay, Tooltip, Popover, Select, Menu (`Button` dùng `200ms` + `active:scale-[0.98]` giữ nhịp morph M3). |
 | `--duration-normal` | `220ms` | Dialog / AlertDialog enter, Toast enter, Accordion / Collapsible expand. |
 | `--duration-slow` | `280ms` | Drawer / Mobile Sheet / Learn Side Panel. |
 | `--ease-out-expo` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | Chuyển động Enter (vào nhanh, dừng êm). |
@@ -73,7 +73,7 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 |---|---|---|
 | **`Button`** | Hình dáng mặc định **M3 Expressive Pill (`rounded-full`)** + hiệu ứng nhấn morph bo góc (`transition-all duration-m3-short-4 ease-m3-emphasized active:scale-[0.98]`). Thang Web LMS: `xs (32px)`, `sm (36px)`, **`md (40px, text-sm)` mặc định**, `lg (48px)`, `xl (56px)`. Variants: `filled`, `tonal`, `elevated`, `outlined`, `text`, `ghost`, `destructive`. | Truyền `expandedTouchTarget` nếu cần mở rộng vùng chạm trên mobile. Tránh lặp `variant="filled"` trên nhiều thẻ cùng hàng — ưu tiên `variant="tonal"`. |
 | **`Card`** | Mặc định là thẻ tĩnh (**không** có hover shadow giả). | Chỉ truyền prop `interactive` cho thẻ bấm được (`CourseCard`) để bật hiệu ứng nâng nhẹ + đổi màu viền. Luôn đi kèm `focus-within:ring-2` cho thẻ bọc `<Link>`. |
-| **`Badge`** | Default variant: `outlined`. Cỡ `sm` / `pill` tối thiểu `12px`. | Variant `warning` dùng `text-warning-text` chuẩn WCAG AAA. |
+| **`Badge`** | Default variant: `outlined`. Cỡ `sm` / `large` / `pill` tối thiểu `12px`. | Variant `success`, `warning`, `destructive` ở cỡ `sm`/`large`/`pill` dùng **Status Dot + Neutral Surface**; ở cỡ `dot`/`counter` dùng nền màu đặc gọn gàng. |
 | **`Input` / `Select`** | Dùng `--input` dịu mắt, `hover:border-outline/70`, `focus-visible:border-primary`. | Ưu tiên `startAdornment` / `endAdornment` của `Input` thay vì tự bọc `div relative` bên ngoài. |
 | **`Skeleton`** | Dùng `.skeleton-shimmer` (GPU `translateX` sweep). | Tự động tắt animation khi `prefers-reduced-motion: reduce`. |
 | **Overlays** | `Dialog`, `AlertDialog`, `Drawer`, `Popover`, `Select`, `Menu`, `Tooltip`, `Toast`, `NavigationMenu`, `Accordion`, `Collapsible`. | Toàn bộ đã chuẩn hóa Base UI native transitions + `origin-[var(--transform-origin)]`. |
