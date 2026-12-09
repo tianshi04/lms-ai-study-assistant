@@ -201,7 +201,7 @@ File workflow `.github/workflows/deploy.yml` đã được tích hợp sẵn chu
 1. GitHub Actions tự động build 3 image `frontend`, `backend`, và `caddy`.
 2. Đẩy 3 image lên GitHub Container Registry (`ghcr.io`).
 3. Dùng giao thức SCP copy đè các file `docker-compose.yml`, `Caddyfile`, và thư mục `caddy/` mới nhất sang `/root/lms` trên VPS.
-4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans && docker compose exec -T backend python -m src.seed --full`.
+4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans && docker compose exec -T backend python -m src.seed --full && docker compose up -d --force-recreate --no-deps frontend && docker compose restart caddy` (tái tạo container `frontend` sau khi seed để làm mới cache SSR Next.js).
 5. Tự động dọn dẹp các layer Docker cũ bằng `docker image prune -f` để chống tràn ổ cứng VPS.
 
 > [!NOTE]

@@ -170,3 +170,55 @@ def test_proxy_options_preflight(test_client):
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
     assert response.headers["access-control-allow-credentials"] == "true"
     assert "GET, HEAD, OPTIONS" in response.headers["access-control-allow-methods"]
+
+
+def test_proxy_media_streams_aiobotocore_body_without_entering_raw_client_response(
+    test_client,
+):
+    """Regression test: aiobotocore StreamingBody.__aenter__() returns aiohttp.ClientResponse
+    whose .read() takes no chunk-size arg. proxy_media must read from body_stream directly."""
+
+    class FakeRawClientResponse:
+        async def read(self):
+            return b"all-at-once"
+
+    class FakeAiobotocoreStreamingBody:
+        def __init__(self, payload: bytes) -> None:
+            self._chunks = [payload, b""]
+            self.closed = False
+
+        async def __aenter__(self) -> FakeRawClientResponse:
+            return FakeRawClientResponse()
+
+        async def __aexit__(self, exc_type, exc, tb) -> None:
+            self.close()
+
+        async def read(self, amt: int | None = None) -> bytes:
+            assert amt == 256 * 1024
+            return self._chunks.pop(0)
+
+        def close(self) -> None:
+            self.closed = True
+
+    fake_body = FakeAiobotocoreStreamingBody(b"\x89PNG\r\n\x1a\nfake-ptit-logo")
+
+    with patch(
+        "src.shared.infrastructure.s3_storage.get_s3_storage_service"
+    ) as mock_get_s3:
+        mock_s3_instance = MagicMock()
+        mock_s3_instance.bucket_name = "coursera-assets"
+        mock_client = AsyncMock()
+        mock_client.get_object.return_value = {
+            "ContentType": "image/png",
+            "ContentLength": 22,
+            "Body": fake_body,
+        }
+        mock_s3_instance.get_client.return_value.__aenter__.return_value = mock_client
+        mock_get_s3.return_value = mock_s3_instance
+
+        response = test_client.get("/coursera-assets/public/logos/ptit.png")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"\x89PNG\r\n\x1a\nfake-ptit-logo"
+    assert fake_body.closed is True

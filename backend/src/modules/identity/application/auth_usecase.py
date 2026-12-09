@@ -44,6 +44,18 @@ GOOGLE_CALLBACK_PATH = "/auth/google/callback"
 GOOGLE_CLOCK_SKEW_SECONDS = 10
 
 
+def _should_sync_google_avatar(current_avatar: str | None, google_picture: str) -> bool:
+    """Sync Google profile picture when current avatar is empty, a DiceBear placeholder,
+    or an older Google avatar URL; preserve custom uploaded S3 avatars."""
+    if not google_picture:
+        return False
+    if not current_avatar or "api.dicebear.com" in current_avatar:
+        return True
+    return (
+        "googleusercontent.com" in current_avatar and current_avatar != google_picture
+    )
+
+
 def _resolve_google_redirect_uri(redirect_uri: str) -> str:
     """Return the redirect_uri to send to Google together with the client secret.
 
@@ -764,7 +776,7 @@ class AuthUseCase:
                 if not user.google_id:
                     user.google_id = google_id
                     updated = True
-                if avatar_url and not user.avatar_url:
+                if _should_sync_google_avatar(user.avatar_url, avatar_url):
                     user.avatar_url = avatar_url
                     updated = True
                 if updated:
