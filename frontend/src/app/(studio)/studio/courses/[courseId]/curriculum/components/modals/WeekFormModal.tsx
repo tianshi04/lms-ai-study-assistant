@@ -79,7 +79,7 @@ export function WeekFormModal({
               variant="text"
               size="sm"
               onClick={onClose}
-              className="rounded-xl text-xs font-bold"
+              className="text-xs font-bold"
             >
               {"Hủy"}
             </Button>
@@ -88,7 +88,7 @@ export function WeekFormModal({
               variant="filled"
               size="sm"
               disabled={saving}
-              className="rounded-xl text-xs font-bold shadow-md"
+              className="text-xs font-bold shadow-md"
             >
               {isEdit ? "Cập nhật Tuần học" : "Xác nhận tạo Tuần học"}
             </Button>

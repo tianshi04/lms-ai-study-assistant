@@ -50,7 +50,7 @@ function StudioSidebarBody() {
                   <p className="text-sm font-extrabold text-foreground leading-tight truncate">
                     LMS Studio
                   </p>
-                  <p className="text-xs font-semibold text-primary tracking-wide leading-tight">
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
                     Cổng Giảng dạy
                   </p>
                 </div>
@@ -126,12 +126,12 @@ function StudioSidebarBody() {
       <Sidebar.Footer>
         {isInstructorOrAdmin && !collapsed && (
           <Button
-            variant="filled"
+            variant="tonal"
             size="sm"
             render={<Link href="/studio/courses/new" />}
-            className="w-full justify-center gap-1.5 rounded-xl mb-1"
+            className="w-full justify-center gap-1.5 mb-1"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            <Plus className="size-4" aria-hidden="true" />
             <span>Tạo khóa học mới</span>
           </Button>
         )}
@@ -196,7 +196,7 @@ export function StudioAccessBanner() {
         className="p-6 border border-warning/30 bg-warning/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div className="flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
+          <ShieldAlert className="size-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <p className="text-sm font-bold text-foreground">
               Tài khoản chưa có quyền Giảng viên hoặc Trợ giảng

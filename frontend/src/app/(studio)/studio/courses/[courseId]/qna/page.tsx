@@ -29,7 +29,7 @@ function CourseQnaContent({ params }: { params: Promise<{ courseId: string }> })
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-extrabold text-foreground flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-primary" aria-hidden="true" />
+            <MessageSquare className="size-5 text-primary" aria-hidden="true" />
             <span>Hỏi đáp &amp; Điều phối Thảo luận</span>
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -43,7 +43,7 @@ function CourseQnaContent({ params }: { params: Promise<{ courseId: string }> })
           render={<Link href={`/forum?courseId=${courseId}`} />}
           className="gap-1.5 shrink-0"
         >
-          <ExternalLink className="w-4 h-4" aria-hidden="true" />
+          <ExternalLink className="size-4" aria-hidden="true" />
           <span>Mở diễn đàn toàn màn hình</span>
         </Button>
       </div>

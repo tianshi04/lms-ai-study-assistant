@@ -44,7 +44,7 @@ export function InstructorExecutiveToolbar({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* 1. Thông tin giảng viên & Ngữ cảnh định danh */}
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
+          <div className="size-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
             {userName ? userName.charAt(0).toUpperCase() : "P"}
           </div>
           <div className="min-w-0">
@@ -67,27 +67,27 @@ export function InstructorExecutiveToolbar({
             variant="outlined"
             size="sm"
             onClick={onOpenOrgModal}
-            className="rounded-xl text-xs font-bold gap-1.5 shrink-0 h-9 px-3"
+            className="text-xs font-bold gap-1.5 shrink-0 h-9 px-3"
           >
-            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <Users className="size-3.5" aria-hidden="true" />
             <span>Thành viên tổ chức</span>
           </Button>
 
-          <Link
-            href="/studio/courses/new"
-            className={`h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0 ${
-              hasNoCourses
-                ? "bg-primary hover:bg-primary-hover text-primary-foreground ring-4 ring-primary/25 shadow-md animate-pulse"
-                : "bg-primary hover:bg-primary-hover text-primary-foreground"
+          <Button
+            variant="filled"
+            size="sm"
+            render={<Link href="/studio/courses/new" />}
+            className={`text-xs font-bold shadow-xs shrink-0 ${
+              hasNoCourses ? "ring-4 ring-primary/25 shadow-md" : ""
             }`}
           >
             {hasNoCourses ? (
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <Sparkles className="size-4" aria-hidden="true" />
             ) : (
-              <Plus className="w-4 h-4" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
             )}
             <span>Tạo khóa học mới</span>
-          </Link>
+          </Button>
         </div>
       </div>
 
@@ -121,7 +121,7 @@ export function InstructorExecutiveToolbar({
 
         {/* Dropdown danh sách khóa học kèm số lượng học viên (Xử lý cả khi có và chưa có khóa học) */}
         {viewMode === "specific" && (
-          <div className="animate-in fade-in duration-150 flex-1 min-w-[260px] max-w-xl sm:max-w-2xl">
+          <div className="animate-fade-in flex-1 min-w-65 max-w-xl sm:max-w-2xl">
             {hasNoCourses ? (
               <Select disabled value="">
                 <Select.Trigger
@@ -141,7 +141,7 @@ export function InstructorExecutiveToolbar({
               >
                 <Select.Trigger
                   aria-label="Chọn khóa học để xem phân tích chi tiết"
-                  className="h-9 w-full px-3 py-0 rounded-xl bg-surface border border-outline-variant text-xs font-semibold text-foreground shadow-2xs hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary transition-all"
+                  className="h-9 w-full px-3 py-0 rounded-xl bg-surface border border-outline-variant text-xs font-semibold text-foreground shadow-2xs hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary transition"
                   title={courses.find((c) => c.id === selectedCourseId)?.title}
                 >
                   <Select.Value placeholder="Chọn khóa học...">

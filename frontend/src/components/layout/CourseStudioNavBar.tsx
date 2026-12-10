@@ -112,7 +112,7 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
               aria-label="Quay lại danh sách khóa học"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span>Khóa học</span>
             </Link>
             <span className="text-outline-variant" aria-hidden="true">
@@ -135,7 +135,7 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
               render={<Link href={`/learn/${courseId}?preview=true`} />}
               className="gap-1.5 text-xs"
             >
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <ExternalLink className="size-3.5" aria-hidden="true" />
               <span>Xem thử như Học viên</span>
             </Button>
           </div>
@@ -161,7 +161,7 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
                     : "border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant",
                 )}
               >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
                 <span>{tab.label}</span>
               </Link>
             );

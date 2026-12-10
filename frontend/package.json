@@ -12,7 +12,8 @@
     "format": "oxfmt --write .",
     "fix": "oxlint --fix -f agent && oxfmt --write .",
     "type-check": "tsc --noEmit",
-    "check": "pnpm run type-check && oxlint -f agent && oxfmt --check .",
+    "check:design-system": "node scripts/check-design-system.mjs",
+    "check": "pnpm run type-check && oxlint -f agent && oxfmt --check . && pnpm run check:design-system",
     "gen": "buf generate ../proto --template buf.gen.yaml"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "clsx": "^2.1.1",
     "hono": "^4.13.12",
     "katex": "^0.18.1",
+    "loading-dev": "^0.3.8",
     "lucide-react": "^1.50.0",
     "next": "^16.5.1",
     "next-themes": "^0.4.6",
@@ -61,8 +63,9 @@
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "outtrue": "^0.8.1",
     "oxfmt": "^0.71.0",
-    "oxlint": "^1.86.0",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4",
     "typescript": "^7.0.2"
   }

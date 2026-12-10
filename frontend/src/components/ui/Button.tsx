@@ -2,9 +2,13 @@ import * as React from "react";
 import { Button as BaseButton } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/ui/Spinner";
+
+/** Unstyled interactive button primitive wrapping Base UI for custom clickable surfaces (cards, bars, segmented controls). */
+export const ButtonPrimitive = BaseButton;
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center font-medium transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
+  "inline-flex items-center justify-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
   {
     variants: {
       variant: {
@@ -97,6 +101,14 @@ const iconOnlySizeMap = {
   xl: "w-14 p-0 shrink-0",
 };
 
+const loadingSpinnerSizeMap = {
+  xs: 14,
+  sm: 15,
+  md: 16,
+  lg: 18,
+  xl: 20,
+} as const;
+
 export interface ButtonProps
   extends React.ComponentProps<typeof BaseButton>, VariantProps<typeof buttonVariants> {
   leadingIcon?: React.ReactNode;
@@ -105,6 +117,10 @@ export interface ButtonProps
   selected?: boolean;
   shape?: "round" | "square";
   expandedTouchTarget?: boolean;
+  /** Displays a loading.dev Arc spinner while preserving button width and disabling interaction. */
+  loading?: boolean;
+  /** Optional Vietnamese label replacing children while `loading` is true. */
+  loadingText?: string;
 }
 
 export function Button({
@@ -117,6 +133,8 @@ export function Button({
   selected,
   shape = "round",
   expandedTouchTarget = false,
+  loading = false,
+  loadingText,
   disabled,
   children,
   ref,
@@ -149,11 +167,14 @@ export function Button({
     isToggle && toggleStyleClass,
     iconOnly && iconOnlySizeMap[activeSize],
     expandedTouchTarget &&
-      "before:absolute before:inset-y-[-6px] before:inset-x-0 before:content-['']",
+      "before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
     className,
   );
 
   const isNativeButton = nativeButton ?? (render ? false : true);
+
+  const isDisabled = Boolean(disabled || loading);
+  const spinnerSize = loadingSpinnerSizeMap[activeSize];
 
   return (
     <BaseButton
@@ -161,13 +182,34 @@ export function Button({
       render={render}
       nativeButton={isNativeButton}
       className={compClasses}
-      disabled={disabled}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
       aria-pressed={isToggle ? selected : undefined}
       {...props}
     >
-      {leadingIcon && <span className="inline-flex shrink-0">{leadingIcon}</span>}
-      {children}
-      {trailingIcon && <span className="inline-flex shrink-0">{trailingIcon}</span>}
+      {loading && loadingText ? (
+        <>
+          <Spinner variant="arc" size={spinnerSize} />
+          <span>{loadingText}</span>
+        </>
+      ) : loading ? (
+        <>
+          <span className="inline-flex items-center justify-center gap-inherit opacity-0 select-none pointer-events-none">
+            {leadingIcon && <span className="inline-flex shrink-0">{leadingIcon}</span>}
+            {children}
+            {trailingIcon && <span className="inline-flex shrink-0">{trailingIcon}</span>}
+          </span>
+          <span className="absolute inset-0 inline-flex items-center justify-center">
+            <Spinner variant="arc" size={spinnerSize} />
+          </span>
+        </>
+      ) : (
+        <>
+          {leadingIcon && <span className="inline-flex shrink-0">{leadingIcon}</span>}
+          {children}
+          {trailingIcon && <span className="inline-flex shrink-0">{trailingIcon}</span>}
+        </>
+      )}
     </BaseButton>
   );
 }

@@ -735,14 +735,14 @@ export function GradedQuizRunner({
     if (isAuditModeErr) {
       return (
         <div className="max-w-4xl mx-auto p-8 rounded-2xl bg-surface-container-low text-on-surface text-center space-y-6 border border-border shadow-xs">
-          <div className="w-16 h-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center mx-auto shadow-inner">
-            <Lock className="w-8 h-8 stroke-[2.5]" aria-hidden="true" />
+          <div className="size-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center mx-auto shadow-inner">
+            <Lock className="size-8 stroke-[2.5]" aria-hidden="true" />
           </div>
           <div className="max-w-md mx-auto space-y-2">
             <Chip
               variant="assist"
-              className="h-6 bg-warning/10 text-warning-text border-warning/20 hover:bg-warning/15 cursor-default font-bold text-xs pointer-events-none"
-              leadingIcon={<Lock className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />}
+              className="h-6 bg-warning/10 text-warning-text border-warning/20 hover:bg-warning/15 cursor-default font-bold text-xs sm:text-xs pointer-events-none"
+              leadingIcon={<Lock className="size-3.5 text-warning-text" aria-hidden="true" />}
             >
               CHẾ ĐỘ AUDIT (MIỄN PHÍ)
             </Chip>
@@ -756,13 +756,15 @@ export function GradedQuizRunner({
             </p>
           </div>
           <div className="flex justify-center pt-2">
-            <Link
-              href="/billing?tab=orders"
-              className="px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-all shadow-xs flex items-center gap-2"
+            <Button
+              variant="filled"
+              size="lg"
+              render={<Link href="/billing?tab=orders" />}
+              className="font-bold text-sm shadow-xs"
             >
-              <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />
+              <Sparkles className="size-4 fill-current" aria-hidden="true" />
               Nâng cấp LMS AI Plus ngay
-            </Link>
+            </Button>
           </div>
         </div>
       );
@@ -770,7 +772,7 @@ export function GradedQuizRunner({
 
     return (
       <div className="max-w-4xl mx-auto p-8 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-center space-y-4 shadow-xs">
-        <AlertTriangle aria-hidden="true" className="w-10 h-10 text-destructive mx-auto" />
+        <AlertTriangle aria-hidden="true" className="size-10 text-destructive mx-auto" />
         <div className="space-y-1">
           <h3 className="text-base font-bold text-destructive">Không thể tải phiên làm bài</h3>
           <p className="text-sm text-destructive/90">{error}</p>
@@ -801,9 +803,9 @@ export function GradedQuizRunner({
       return (
         <span
           data-testid="quiz-draft-status"
-          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container-high text-muted-foreground border border-outline-variant flex items-center gap-1.5"
+          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-muted-foreground border border-outline-variant flex items-center gap-1.5"
         >
-          <Loader2 className="w-3 h-3 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="size-3 animate-spin text-primary" aria-hidden="true" />
           <span>Đang lưu nháp…</span>
         </span>
       );
@@ -813,10 +815,10 @@ export function GradedQuizRunner({
       return (
         <span
           data-testid="quiz-draft-status"
-          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-warning/15 text-warning-text border border-warning/30 flex items-center gap-1.5"
+          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/15 text-warning-text border border-warning/30 flex items-center gap-1.5"
           title="Đáp án đã lưu trên trình duyệt và sẽ tự động đồng bộ khi có mạng lại"
         >
-          <CloudOff className="w-3 h-3" aria-hidden="true" />
+          <CloudOff className="size-3" aria-hidden="true" />
           <span>Đã lưu trên máy (chờ mạng)</span>
         </span>
       );
@@ -826,10 +828,10 @@ export function GradedQuizRunner({
       return (
         <span
           data-testid="quiz-draft-status"
-          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-warning/15 text-warning-text border border-warning/30 flex items-center gap-1.5"
+          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/15 text-warning-text border border-warning/30 flex items-center gap-1.5"
           title="Đáp án đã được bảo toàn trên trình duyệt"
         >
-          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+          <AlertTriangle className="size-3" aria-hidden="true" />
           <span>Đã lưu tạm trên máy</span>
         </span>
       );
@@ -840,10 +842,10 @@ export function GradedQuizRunner({
       return (
         <span
           data-testid="quiz-draft-status"
-          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-success/10 text-success border border-success/30 flex items-center gap-1.5"
+          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/30 flex items-center gap-1.5"
           title={timeLabel ? `Đã đồng bộ máy chủ lúc ${timeLabel}` : "Đã đồng bộ máy chủ"}
         >
-          <Check className="w-3 h-3" aria-hidden="true" />
+          <Check className="size-3" aria-hidden="true" />
           <span>{timeLabel ? `Đã lưu nháp (${timeLabel})` : "Đã lưu nháp"}</span>
         </span>
       );
@@ -867,7 +869,7 @@ export function GradedQuizRunner({
       !isPreviewMode && activeDraftOverview !== null && draftOverviewRemainingSeconds > 0;
 
     return (
-      <div className="@container max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-in fade-in duration-m3-short-4">
+      <div className="@container max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
         {/* Header Badge & Title */}
         <div className="space-y-3 border-b border-border pb-5">
           <div className="flex items-center gap-2 flex-wrap">
@@ -899,25 +901,25 @@ export function GradedQuizRunner({
         <div className="grid grid-cols-2 @[540px]:grid-cols-4 gap-3">
           <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Số câu hỏi
+              <HelpCircle className="size-3.5 text-primary" aria-hidden="true" /> Số câu hỏi
             </span>
             <p className="text-lg font-bold text-foreground">{questionCountDisplay}</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Thời gian
+              <Clock className="size-3.5 text-primary" aria-hidden="true" /> Thời gian
             </span>
             <p className="text-lg font-bold text-foreground">{timeLimit} phút</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Điểm đạt
+              <Target className="size-3.5 text-primary" aria-hidden="true" /> Điểm đạt
             </span>
             <p className="text-lg font-bold text-foreground">{passingThreshold}%</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-              <RotateCcw className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Lượt làm bài
+              <RotateCcw className="size-3.5 text-primary" aria-hidden="true" /> Lượt làm bài
             </span>
             <p className="text-lg font-bold text-foreground">
               {isPractice
@@ -958,8 +960,8 @@ export function GradedQuizRunner({
             className="p-5 rounded-2xl bg-primary/10 border border-primary/30 text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
           >
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                <FileCheck2 className="w-5 h-5" aria-hidden="true" />
+              <div className="size-10 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                <FileCheck2 className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
                 <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -974,7 +976,7 @@ export function GradedQuizRunner({
             </div>
             <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
               <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-primary border border-primary/30 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                <Clock className="size-3.5" aria-hidden="true" />
                 <span>Còn {formatLiveTimer(draftOverviewRemainingSeconds)}</span>
               </span>
             </div>
@@ -992,8 +994,8 @@ export function GradedQuizRunner({
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center bg-current/15 shrink-0">
-                  <Award className="w-6 h-6" aria-hidden="true" />
+                <div className="size-10 rounded-full flex items-center justify-center bg-current/15 shrink-0">
+                  <Award className="size-6" aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-bold">
@@ -1019,7 +1021,7 @@ export function GradedQuizRunner({
 
             {historicalResult.explanations && historicalResult.explanations.length > 0 && (
               <div className="pt-3 border-t border-current/15 space-y-1 text-xs">
-                <h5 className="font-bold uppercase tracking-wider text-[10px] text-muted-foreground">
+                <h5 className="font-bold uppercase tracking-wider text-xs text-muted-foreground">
                   Phản hồi bài làm:
                 </h5>
                 <ul className="list-disc list-inside space-y-1 leading-relaxed max-h-36 overflow-y-auto pr-2">
@@ -1037,8 +1039,8 @@ export function GradedQuizRunner({
           </div>
         ) : (
           <div className="p-6 rounded-2xl bg-surface-container-high/40 border border-border text-center space-y-2">
-            <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <Sparkles className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+              <Sparkles className="size-6" aria-hidden="true" />
             </div>
             <h3 className="text-base font-bold text-foreground">Bắt đầu làm bài thi</h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
@@ -1056,7 +1058,7 @@ export function GradedQuizRunner({
             onClick={() => setIsHistoryOpen(true)}
             className="px-5 py-2.5 rounded-full text-xs font-bold gap-1.5"
           >
-            <History className="w-4 h-4 text-primary" aria-hidden="true" />
+            <History className="size-4 text-primary" aria-hidden="true" />
             Lịch sử làm bài & Phân tích
           </Button>
           <div className="flex items-center gap-3">
@@ -1077,7 +1079,7 @@ export function GradedQuizRunner({
                   onClick={() => void handleResumeQuiz()}
                   className="px-8 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow-md flex items-center gap-2"
                 >
-                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  <Play className="size-4 fill-current" aria-hidden="true" />
                   Tiếp tục làm bài
                 </Button>
               </>
@@ -1093,9 +1095,9 @@ export function GradedQuizRunner({
                 className="px-8 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow-md flex items-center gap-2"
               >
                 {startingSession ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  <Play className="size-4 fill-current" aria-hidden="true" />
                 )}
                 {!isPreviewMode && !isPractice && cooldownSecondsLeft > 0
                   ? `Đang chờ (${formatCooldownDuration(cooldownSecondsLeft)})`
@@ -1115,7 +1117,7 @@ export function GradedQuizRunner({
           <Dialog.Content size="md">
             <Dialog.Header>
               <Dialog.Icon
-                icon={<RotateCcw className="w-6 h-6 text-warning-text" aria-hidden="true" />}
+                icon={<RotateCcw className="size-6 text-warning-text" aria-hidden="true" />}
               />
               <Dialog.Title>Xác nhận làm bài mới từ đầu?</Dialog.Title>
               <Dialog.Description>
@@ -1173,7 +1175,7 @@ export function GradedQuizRunner({
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto p-2 sm:p-4 animate-in fade-in duration-m3-short-4">
+    <div className="space-y-6 max-w-4xl mx-auto p-2 sm:p-4 animate-fade-in">
       {/* Active Focus Mode Bar with Back Button, Draft Sync Status & Live Countdown Timer */}
       <div className="flex items-center justify-between pb-3 border-b border-border gap-2 flex-wrap">
         <Button
@@ -1183,19 +1185,19 @@ export function GradedQuizRunner({
           onClick={() => void handlePauseAndReturnOverview()}
           className="rounded-full text-xs font-semibold flex items-center gap-1.5"
         >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
           <span>{activeQuizResult ? "Quay lại tổng quan" : "Lưu nháp & Tạm thoát"}</span>
         </Button>
         <div className="flex items-center gap-2 flex-wrap">
           {renderDraftSyncBadge()}
           <span
-            className={`px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition ${
               remainingSeconds < LOW_TIME_WARNING_SECONDS
                 ? "bg-destructive/15 text-destructive border-destructive/30 animate-pulse"
                 : "bg-primary/10 text-primary border-primary/20"
             }`}
           >
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+            <Clock className="size-3.5" aria-hidden="true" />
             <span>Thời gian còn lại: {formatLiveTimer(remainingSeconds)}</span>
           </span>
         </div>
@@ -1313,14 +1315,14 @@ export function GradedQuizRunner({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                className={`size-9 rounded-full flex items-center justify-center shrink-0 ${
                   activeQuizResult.passed ? "bg-success/15" : "bg-destructive/15"
                 }`}
               >
                 {activeQuizResult.passed ? (
-                  <Check aria-hidden="true" className="w-5 h-5 text-success" />
+                  <Check aria-hidden="true" className="size-5 text-success" />
                 ) : (
-                  <X aria-hidden="true" className="w-5 h-5 text-destructive" />
+                  <X aria-hidden="true" className="size-5 text-destructive" />
                 )}
               </div>
               <div>
@@ -1365,7 +1367,7 @@ export function GradedQuizRunner({
                   onClick={() => setIsHistoryOpen(true)}
                   className="rounded-full shadow-xs text-xs font-bold gap-1.5"
                 >
-                  <History aria-hidden="true" className="w-3.5 h-3.5" />
+                  <History aria-hidden="true" className="size-3.5" />
                   Chi tiết bài làm & Lỗ hổng
                 </Button>
               )}
@@ -1378,7 +1380,7 @@ export function GradedQuizRunner({
                   onClick={() => void handleStartQuiz()}
                   className="rounded-full shadow-xs text-xs font-semibold bg-surface-container-lowest"
                 >
-                  <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 mr-1.5" />
+                  <RotateCcw aria-hidden="true" className="size-3.5 mr-1.5" />
                   {!isPractice && cooldownSecondsLeft > 0
                     ? `Chờ ${formatCooldownDuration(cooldownSecondsLeft)}`
                     : "Làm lại bài thi"}
@@ -1392,7 +1394,7 @@ export function GradedQuizRunner({
                   onClick={() => void handleResetPreview()}
                   className="rounded-full shadow-xs text-xs font-semibold bg-surface-container-lowest"
                 >
-                  <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 mr-1.5" />
+                  <RotateCcw aria-hidden="true" className="size-3.5 mr-1.5" />
                   {"Làm lại bản nháp"}
                 </Button>
               )}
@@ -1401,7 +1403,7 @@ export function GradedQuizRunner({
 
           {activeQuizResult.explanations.length > 0 && (
             <div className="pt-3 border-t border-border/50 space-y-1.5 text-xs">
-              <h5 className="font-bold uppercase tracking-wider text-[10px] text-muted-foreground">
+              <h5 className="font-bold uppercase tracking-wider text-xs text-muted-foreground">
                 Phản hồi & Giải thích đáp án:
               </h5>
               <ul className="list-disc list-inside space-y-1.5 leading-relaxed">
@@ -1435,23 +1437,21 @@ export function GradedQuizRunner({
                   Câu {qIdx + 1}. {q.text}
                 </h4>
                 {q.questionType === "MULTIPLE_CHOICE" ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] py-0.5 px-2.5 font-bold rounded-full bg-warning/15 text-warning-text border border-warning/30 shrink-0">
-                    <CheckSquare aria-hidden="true" className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 text-xs py-0.5 px-2.5 font-bold rounded-full bg-warning/15 text-warning-text border border-warning/30 shrink-0">
+                    <CheckSquare aria-hidden="true" className="size-3" />
                     Chọn nhiều đáp án
                   </span>
                 ) : q.questionType === "TRUE_FALSE" ? (
                   <Chip
                     variant="assist"
-                    className="h-6 text-[10px] py-0 px-2.5 bg-info/15 text-info border-info/30 hover:bg-info/20 shrink-0 cursor-default pointer-events-none font-bold"
-                    leadingIcon={
-                      <HelpCircle aria-hidden="true" className="w-3.5 h-3.5 text-info" />
-                    }
+                    className="h-6 text-xs sm:text-xs py-0 px-2.5 bg-info/15 text-info border-info/30 hover:bg-info/20 shrink-0 cursor-default pointer-events-none font-bold"
+                    leadingIcon={<HelpCircle aria-hidden="true" className="size-3.5 text-info" />}
                   >
                     Đúng / Sai
                   </Chip>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] py-0.5 px-2.5 font-medium rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 shrink-0">
-                    <CircleDot aria-hidden="true" className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 text-xs py-0.5 px-2.5 font-medium rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 shrink-0">
+                    <CircleDot aria-hidden="true" className="size-3" />
                     Chọn 1 đáp án
                   </span>
                 )}
@@ -1468,7 +1468,7 @@ export function GradedQuizRunner({
                         onCheckedChange={() => handleOptionSelect(qIdx, optIdx, true)}
                         disabled={activeQuizResult !== null}
                         label={opt.optionText}
-                        containerClassName={`p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
+                        containerClassName={`p-3.5 rounded-xl border transition cursor-pointer select-none ${
                           isSelected
                             ? "bg-primary/10 border-primary shadow-xs"
                             : "bg-surface-container-lowest border-outline-variant hover:border-outline hover:bg-surface-container-low"
@@ -1493,7 +1493,7 @@ export function GradedQuizRunner({
                       value={optIdx.toString()}
                       disabled={activeQuizResult !== null}
                       label={opt.optionText}
-                      containerClassName="p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low transition-all"
+                      containerClassName="p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low transition"
                     />
                   ))}
                 </RadioGroup>
@@ -1515,7 +1515,7 @@ export function GradedQuizRunner({
             className="text-destructive hover:text-destructive p-1"
             aria-label="Đóng thông báo lỗi"
           >
-            <X aria-hidden="true" className="w-4 h-4" />
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
       )}
@@ -1532,7 +1532,7 @@ export function GradedQuizRunner({
           {!activeQuizResult && (
             <Button type="button" onClick={handleSubmitQuiz} disabled={isSubmitting} size="sm">
               {isSubmitting ? "Đang chấm điểm…" : "Nộp bài thi"}
-              {!isSubmitting && <Send aria-hidden="true" className="w-4 h-4 ml-1.5" />}
+              {!isSubmitting && <Send aria-hidden="true" className="size-4 ml-1.5" />}
             </Button>
           )}
         </div>

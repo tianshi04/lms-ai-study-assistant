@@ -58,7 +58,7 @@ function OTPFieldComponent({
               ref={index === 0 ? firstSlotRef : undefined}
               aria-label={`Chữ số OTP thứ ${index + 1}`}
               className={cn(
-                "h-12 sm:h-14 w-full min-w-0 flex-1 rounded-2xl border bg-muted/35 text-center font-mono text-xl sm:text-2xl font-bold tabular-nums text-foreground shadow-xs transition-all duration-150",
+                "h-12 sm:h-14 w-full min-w-0 flex-1 rounded-2xl border bg-muted/35 text-center font-mono text-xl sm:text-2xl font-bold tabular-nums text-foreground shadow-xs transition-[background-color,border-color,box-shadow,transform,translate] duration-150",
                 "border-border hover:border-primary/40",
                 "data-[filled]:border-primary/60 data-[filled]:bg-primary/10 data-[filled]:text-foreground",
                 "focus:border-primary focus:bg-background focus:outline-none focus:ring-4 focus:ring-primary/20 focus:-translate-y-0.5",

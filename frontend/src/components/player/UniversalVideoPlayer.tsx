@@ -127,7 +127,7 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       onPlay,
       onPause,
       title = "Video bài giảng",
-      artist = "Coursera AI LMS",
+      artist = "LMS AI Platform",
       album = "Khóa học trực tuyến",
       artworkUrl,
       onNextLesson,
@@ -641,8 +641,8 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
 
     if (isYouTube) {
       return (
-        <div className="w-full h-full relative rounded-2xl overflow-hidden bg-black [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:max-w-full">
-          <div ref={mountPointRef} className="w-full h-full" />
+        <div className="size-full relative rounded-2xl overflow-hidden bg-black [&_iframe]:size-full [&_iframe]:max-w-full">
+          <div ref={mountPointRef} className="size-full" />
           {!isYtReady && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-xs font-semibold">
               Đang tải trình phát YouTube…

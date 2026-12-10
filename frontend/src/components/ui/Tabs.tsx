@@ -27,7 +27,7 @@ function TabsTrigger({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative pb-3 pt-2 px-3 text-sm font-medium transition-colors duration-[var(--duration-instant)] ease-[var(--ease-default)] flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground -mb-px after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[3px] after:rounded-t-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "relative pb-3 pt-2 px-3 text-sm font-medium transition-colors duration-[var(--duration-instant)] ease-[var(--ease-default)] flex items-center gap-2 cursor-pointer text-muted-foreground hover:text-foreground -mb-px after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.75 after:rounded-t-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         "data-[selected]:text-primary data-[selected]:font-bold data-[selected]:after:bg-primary",
         "aria-selected:text-primary aria-selected:font-bold aria-selected:after:bg-primary",
         className,

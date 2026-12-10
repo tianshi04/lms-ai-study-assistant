@@ -31,7 +31,7 @@ export function LearnSidebarRail({
         <button
           type="button"
           onClick={() => onTabClick("transcript")}
-          className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+          className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
           title="Phụ đề"
           aria-label="Xem Phụ đề Tương tác"
         >
@@ -42,10 +42,10 @@ export function LearnSidebarRail({
                 : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
             }`}
           >
-            <AlignLeft className="w-4 h-4" aria-hidden="true" />
+            <AlignLeft className="size-4" aria-hidden="true" />
           </div>
           <span
-            className={`text-[11px] lg:text-xs tracking-tight leading-none transition-colors ${
+            className={`text-xs tracking-tight leading-none transition-colors ${
               isPanelOpen && activeTab === "transcript"
                 ? "text-primary font-bold"
                 : "text-on-surface-variant group-hover:text-on-surface"
@@ -63,7 +63,7 @@ export function LearnSidebarRail({
             <button
               type="button"
               onClick={() => onTabClick("notes")}
-              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
               title="Ghi chú"
               aria-label="Xem Ghi chú Cá nhân"
             >
@@ -74,10 +74,10 @@ export function LearnSidebarRail({
                     : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
                 }`}
               >
-                <FileText className="w-4 h-4" aria-hidden="true" />
+                <FileText className="size-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+                className={`text-xs tracking-tight leading-none transition-colors ${
                   isPanelOpen && activeTab === "notes"
                     ? "text-primary font-bold"
                     : "text-on-surface-variant group-hover:text-on-surface"
@@ -93,7 +93,7 @@ export function LearnSidebarRail({
             <button
               type="button"
               onClick={() => onTabClick("forum")}
-              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
               title="Thảo luận"
               aria-label="Mở Thảo luận Bài học"
             >
@@ -104,10 +104,10 @@ export function LearnSidebarRail({
                     : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
                 }`}
               >
-                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                <MessageSquare className="size-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+                className={`text-xs tracking-tight leading-none transition-colors ${
                   isPanelOpen && activeTab === "forum"
                     ? "text-primary font-bold"
                     : "text-on-surface-variant group-hover:text-on-surface"
@@ -122,7 +122,7 @@ export function LearnSidebarRail({
           <button
             type="button"
             onClick={() => onTabClick("deadlines")}
-            className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+            className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
             title="Thời hạn"
             aria-label="Xem Thời hạn & Tiến độ"
           >
@@ -133,10 +133,10 @@ export function LearnSidebarRail({
                   : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
               }`}
             >
-              <Clock className="w-4 h-4" aria-hidden="true" />
+              <Clock className="size-4" aria-hidden="true" />
             </div>
             <span
-              className={`text-[11px] lg:text-[10px] tracking-tight leading-none transition-colors ${
+              className={`text-xs tracking-tight leading-none transition-colors ${
                 isPanelOpen && activeTab === "deadlines"
                   ? "text-primary font-bold"
                   : "text-on-surface-variant group-hover:text-on-surface"

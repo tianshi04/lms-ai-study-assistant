@@ -52,12 +52,12 @@ export function Footer() {
                 >
                   {isAuthenticated ? (
                     <>
-                      <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                      <GraduationCap className="size-3.5" aria-hidden="true" />
                       <span>Việc học của tôi</span>
                     </>
                   ) : (
                     <>
-                      <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Globe className="size-3.5" aria-hidden="true" />
                       <span>Trang giới thiệu</span>
                     </>
                   )}
@@ -68,7 +68,7 @@ export function Footer() {
                   href="/courses"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  <BookOpen className="size-3.5" aria-hidden="true" />
                   <span>Khóa học</span>
                 </Link>
               </li>
@@ -77,7 +77,7 @@ export function Footer() {
                   href="/partners"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />
+                  <HeartHandshake className="size-3.5" aria-hidden="true" />
                   <span>Đối tác</span>
                 </Link>
               </li>
@@ -86,7 +86,7 @@ export function Footer() {
                   href="/forum"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                  <MessageSquare className="size-3.5" aria-hidden="true" />
                   <span>Diễn đàn thảo luận</span>
                 </Link>
               </li>
@@ -104,7 +104,7 @@ export function Footer() {
                   href="/billing?tab=financial-aid"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Award className="size-3.5" aria-hidden="true" />
                   <span>Hỗ trợ Tài chính</span>
                 </Link>
               </li>
@@ -113,7 +113,7 @@ export function Footer() {
                   href="/verify"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
                   <span>Xác minh Chứng chỉ</span>
                 </Link>
               </li>
@@ -122,7 +122,7 @@ export function Footer() {
                   href="/become-an-instructor"
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
-                  <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                  <GraduationCap className="size-3.5" aria-hidden="true" />
                   <span>Trở thành Giảng viên</span>
                 </Link>
               </li>
@@ -136,7 +136,7 @@ export function Footer() {
             </h3>
             <div className="bg-muted/50 border border-border p-3.5 rounded-2xl text-xs space-y-1.5">
               <div className="flex items-center gap-1.5 text-primary font-semibold">
-                <Award className="w-4 h-4" aria-hidden="true" />
+                <Award className="size-4" aria-hidden="true" />
                 <span>Chuẩn OpenBadges 2.0</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">

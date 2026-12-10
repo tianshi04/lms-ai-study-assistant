@@ -11,9 +11,9 @@ export const brandLogoBoxVariants = cva(
   {
     variants: {
       size: {
-        sm: "w-8 h-8 rounded-lg",
-        md: "w-8 h-8 sm:w-10 sm:h-10 rounded-xl",
-        lg: "w-12 h-12 rounded-2xl",
+        sm: "size-8 rounded-lg",
+        md: "size-8 sm:size-10 rounded-xl",
+        lg: "size-12 rounded-2xl",
       },
     },
     defaultVariants: {
@@ -25,9 +25,9 @@ export const brandLogoBoxVariants = cva(
 export const brandLogoIconVariants = cva("", {
   variants: {
     size: {
-      sm: "w-5 h-5",
-      md: "w-5 h-5 sm:w-6.5 sm:h-6.5",
-      lg: "w-8 h-8",
+      sm: "size-5",
+      md: "size-5 sm:size-6.5",
+      lg: "size-8",
     },
   },
   defaultVariants: {

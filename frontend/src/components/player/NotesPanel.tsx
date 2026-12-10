@@ -48,7 +48,7 @@ export function NotesPanel({
       >
         <form onSubmit={onSaveNote} className="space-y-3.5">
           <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-2">
-            <StickyNote className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <StickyNote className="size-3.5 text-primary" aria-hidden="true" />
             <span>{"Ghi chú của tôi"}</span>
           </h4>
           <div className="flex flex-col gap-2.5">
@@ -79,7 +79,7 @@ export function NotesPanel({
             size="sm"
             className="w-full sm:w-auto font-bold shadow-xs"
           >
-            {savingNote ? "Đang lưu..." : "Lưu ghi chú"}
+            {savingNote ? "Đang lưu…" : "Lưu ghi chú"}
           </Button>
         </form>
       </Surface>
@@ -91,7 +91,7 @@ export function NotesPanel({
           shape="2xl"
           className="w-full border border-dashed border-outline-variant/70 bg-surface-container-low/30 p-6 text-center text-xs text-on-surface-variant flex flex-col items-center justify-center gap-2"
         >
-          <StickyNote className="w-6 h-6 text-on-surface-variant/50" aria-hidden="true" />
+          <StickyNote className="size-6 text-on-surface-variant/50" aria-hidden="true" />
           <span>{"Chưa có ghi chú nào cho bài học này."}</span>
         </Surface>
       ) : (
@@ -113,11 +113,11 @@ export function NotesPanel({
                     variant="standard"
                     size="xs"
                     onClick={() => onDeleteNote(note.id)}
-                    className="text-on-surface-variant hover:text-destructive hover:bg-destructive/10 h-7 w-7 rounded-lg shrink-0 transition-colors"
+                    className="text-on-surface-variant hover:text-destructive hover:bg-destructive/10 size-7 rounded-lg shrink-0 transition-colors"
                     title="Xóa ghi chú này"
                     aria-label="Xóa ghi chú"
                   >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Trash2 className="size-3.5" aria-hidden="true" />
                   </IconButton>
                 )}
               </div>
@@ -128,10 +128,10 @@ export function NotesPanel({
                     variant="tonal"
                     size="xs"
                     onClick={() => onSeekVideo?.(note.timestampSeconds)}
-                    className="h-6 px-2 py-0.5 rounded-md gap-1 text-[11px] font-mono font-bold"
+                    className="h-6 px-2 py-0.5 rounded-md gap-1 text-xs font-mono font-bold"
                     title="Nhảy tới mốc thời gian này trong video"
                   >
-                    <Clock className="w-3 h-3" aria-hidden="true" />
+                    <Clock className="size-3" aria-hidden="true" />
                     <span>{formatTimestamp(note.timestampSeconds)}</span>
                   </Button>
                 </div>

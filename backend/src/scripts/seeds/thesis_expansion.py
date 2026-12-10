@@ -128,8 +128,11 @@ async def _upsert_partners_and_orgs(
     existing_orgs = (await session.execute(select(OrganizationModel))).scalars().all()
     org_by_slug = {o.slug: o for o in existing_orgs}
 
-    community_logo = partner_logo_url("coursera-project-network", use_s3=use_s3)
-    partner_id_by_slug: dict[str, str] = {}
+    community_logo = partner_logo_url(INTERNAL_SYSTEM_ORG_SLUG, use_s3=use_s3)
+    partner_id_by_slug: dict[str, str] = {
+        INTERNAL_SYSTEM_ORG_SLUG: INTERNAL_SYSTEM_ORG_ID,
+        "coursera-project-network": INTERNAL_SYSTEM_ORG_ID,
+    }
     org_id_by_slug: dict[str, str] = {
         "coursera-project-network": INTERNAL_SYSTEM_ORG_ID,
         INTERNAL_SYSTEM_ORG_SLUG: INTERNAL_SYSTEM_ORG_ID,
@@ -692,6 +695,7 @@ async def _upsert_users_and_members(
                 reviewed_at="2026-09-11T09:00:00Z",
             )
         )
+    instructor_by_partner[INTERNAL_SYSTEM_ORG_SLUG] = gv_quick_id
     instructor_by_partner["coursera-project-network"] = gv_quick_id
 
     # 11 additional Teaching Assistants (total 12 with ta@coursera.ai)
@@ -858,7 +862,8 @@ async def _upsert_courses_and_specs(
     }
 
     partner_name_by_slug = {p.slug: p.name for p in PARTNERS_SPEC}
-    partner_name_by_slug["coursera-project-network"] = "Coursera Project Network"
+    partner_name_by_slug[INTERNAL_SYSTEM_ORG_SLUG] = INTERNAL_SYSTEM_ORG_NAME
+    partner_name_by_slug["coursera-project-network"] = INTERNAL_SYSTEM_ORG_NAME
 
     course_records: list[tuple[CourseSpec, str, list[str]]] = []
     slug_to_course_id: dict[str, str] = {}
@@ -866,15 +871,15 @@ async def _upsert_courses_and_specs(
     for idx, spec in enumerate(COURSES_SPEC):
         existing = by_id.get(spec.id) or by_slug.get(spec.slug)
         cid = existing.id if existing else spec.id
-        oid = org_id_by_slug.get(spec.partner_slug, "partner_community")
+        oid = org_id_by_slug.get(spec.partner_slug, INTERNAL_SYSTEM_ORG_ID)
         pid = partner_id_by_slug.get(spec.partner_slug)
-        pname = partner_name_by_slug.get(spec.partner_slug, "Coursera Project Network")
+        pname = partner_name_by_slug.get(spec.partner_slug, INTERNAL_SYSTEM_ORG_NAME)
         plogo = partner_logo_by_slug.get(
             spec.partner_slug,
-            partner_logo_url("coursera-project-network", use_s3=use_s3),
+            partner_logo_url(INTERNAL_SYSTEM_ORG_SLUG, use_s3=use_s3),
         )
         owner_id = instructor_by_partner.get(
-            spec.partner_slug, instructor_by_partner["coursera-project-network"]
+            spec.partner_slug, instructor_by_partner[INTERNAL_SYSTEM_ORG_SLUG]
         )
         if spec.partner_slug == "ptit" and "user_faculty_01" in valid_user_ids:
             resolved_owner = "user_faculty_01"
@@ -971,10 +976,10 @@ async def _upsert_courses_and_specs(
     # Upsert all 20 Specializations
     for sspec in SPECIALIZATIONS_SPEC:
         pid = partner_id_by_slug.get(sspec.partner_slug)
-        pname = partner_name_by_slug.get(sspec.partner_slug, "Coursera Project Network")
+        pname = partner_name_by_slug.get(sspec.partner_slug, INTERNAL_SYSTEM_ORG_NAME)
         plogo = partner_logo_by_slug.get(
             sspec.partner_slug,
-            partner_logo_url("coursera-project-network", use_s3=use_s3),
+            partner_logo_url(INTERNAL_SYSTEM_ORG_SLUG, use_s3=use_s3),
         )
         await session.merge(
             SpecializationModel(
@@ -986,7 +991,7 @@ async def _upsert_courses_and_specs(
                 course_ids=list(sspec.course_ids),
                 owner_id=instructor_by_partner.get(
                     sspec.partner_slug,
-                    instructor_by_partner["coursera-project-network"],
+                    instructor_by_partner[INTERNAL_SYSTEM_ORG_SLUG],
                 ),
                 organization_id=INTERNAL_SYSTEM_ORG_ID,
                 issuer_partner_id=pid,
@@ -1461,11 +1466,11 @@ async def _seed_learning_assessments_certs_community(
                 existing_cert_pairs.add((uid, cid))
                 cert_code = f"CERT-LMS{cert_count:04d}X"
                 p_obj = partner_map.get(spec.partner_slug)
-                p_name = p_obj.name if p_obj else "Coursera Project Network"
+                p_name = p_obj.name if p_obj else INTERNAL_SYSTEM_ORG_NAME
                 p_logo = (
                     partner_logo_url(p_obj.slug, use_s3=use_s3)
                     if p_obj
-                    else partner_logo_url("coursera-project-network", use_s3=use_s3)
+                    else partner_logo_url(INTERNAL_SYSTEM_ORG_SLUG, use_s3=use_s3)
                 )
                 s_name = p_obj.signer_name if p_obj else "Nguyễn Phong"
                 s_title = (
@@ -1701,7 +1706,7 @@ async def _seed_learning_assessments_certs_community(
     )
     for c_idx, (spec, cid, _) in enumerate(published_courses[:24]):
         owner_uid = instructor_by_partner.get(
-            spec.partner_slug, instructor_by_partner["coursera-project-network"]
+            spec.partner_slug, instructor_by_partner[INTERNAL_SYSTEM_ORG_SLUG]
         )
         await session.merge(
             CourseAnnouncementModel(

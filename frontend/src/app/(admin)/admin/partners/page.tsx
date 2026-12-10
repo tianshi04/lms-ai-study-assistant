@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
+  Ban,
   Building2,
+  CheckCircle2,
   Eye,
   LayoutDashboard,
   Pencil,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -39,6 +42,7 @@ import {
   useOrganizationMembersQuery,
   usePartnersQuery,
   useRemoveOrganizationMemberMutation,
+  useSetPartnerStatusMutation,
   useUpdatePartnerMutation,
 } from "@/lib/query_hooks";
 
@@ -85,12 +89,14 @@ export default function AdminPartnersPage() {
   const createMutation = useCreatePartnerMutation();
   const updateMutation = useUpdatePartnerMutation();
   const deleteMutation = useDeletePartnerMutation();
+  const setStatusMutation = useSetPartnerStatusMutation();
   const addMemberMutation = useAddOrganizationMemberMutation();
   const removeMemberMutation = useRemoveOrganizationMemberMutation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
   const [deletingPartnerId, setDeletingPartnerId] = useState<string | null>(null);
+  const [statusTargetPartner, setStatusTargetPartner] = useState<Partner | null>(null);
 
   const { data: orgMembers = [] } = useOrganizationMembersQuery(editingPartner?.id || "", {
     enabled: isModalOpen && Boolean(editingPartner?.id),
@@ -367,9 +373,9 @@ export default function AdminPartnersPage() {
         </div>
         <Button
           onClick={handleOpenCreate}
-          className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold rounded-xl px-5 py-2.5 shadow-sm"
+          className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-5 py-2.5 shadow-sm"
         >
-          <Plus className="w-5 h-5 mr-2 -ml-1" aria-hidden="true" />
+          <Plus className="size-5 mr-2 -ml-1" aria-hidden="true" />
           Thêm đối tác mới
         </Button>
       </div>
@@ -379,7 +385,7 @@ export default function AdminPartnersPage() {
         {partners.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground">
             <Building2
-              className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50"
+              className="size-12 mx-auto text-muted-foreground mb-4 opacity-50"
               aria-hidden="true"
             />
             <p className="text-lg font-medium text-foreground">Chưa có đối tác nào được tạo</p>
@@ -393,7 +399,7 @@ export default function AdminPartnersPage() {
             {partners.map((partner) => (
               <div key={partner.id} className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-muted p-1 border border-border flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="size-10 rounded-xl bg-muted p-1 border border-border flex items-center justify-center overflow-hidden shrink-0">
                     <PartnerLogo logoUrl={partner.logoUrl} name={partner.name} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -435,13 +441,41 @@ export default function AdminPartnersPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Badge
+                    variant={
+                      (partner.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                        ? "error"
+                        : "success"
+                    }
+                  >
+                    {(partner.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                      ? "Tạm khóa"
+                      : "Đang hoạt động"}
+                  </Badge>
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    onClick={() => setStatusTargetPartner(partner)}
+                  >
+                    {(partner.status || "ACTIVE").toUpperCase() === "SUSPENDED" ? (
+                      <>
+                        <CheckCircle2 className="size-3.5 mr-1 text-success" aria-hidden="true" />
+                        Kích hoạt
+                      </>
+                    ) : (
+                      <>
+                        <Ban className="size-3.5 mr-1 text-warning-text" aria-hidden="true" />
+                        Tạm khóa
+                      </>
+                    )}
+                  </Button>
                   <Button
                     variant="tonal"
                     size="sm"
                     onClick={() => router.push(`/org/${partner.slug || partner.id}`)}
                     title="Mở Bảng điều khiển Tổ chức"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <LayoutDashboard className="size-3.5 mr-1" aria-hidden="true" />
                     Bảng điều khiển
                   </Button>
                   <Button
@@ -449,11 +483,11 @@ export default function AdminPartnersPage() {
                     size="sm"
                     onClick={() => router.push(`/partners/${partner.slug}`)}
                   >
-                    <Eye className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <Eye className="size-3.5 mr-1" aria-hidden="true" />
                     Xem
                   </Button>
                   <Button variant="outlined" size="sm" onClick={() => handleOpenEdit(partner)}>
-                    <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <Pencil className="size-3.5 mr-1" aria-hidden="true" />
                     Sửa
                   </Button>
                   <Button
@@ -462,7 +496,7 @@ export default function AdminPartnersPage() {
                     size="sm"
                     onClick={() => setDeletingPartnerId(partner.id)}
                   >
-                    <Trash2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <Trash2 className="size-3.5 mr-1" aria-hidden="true" />
                     Xoá
                   </Button>
                 </div>
@@ -474,100 +508,127 @@ export default function AdminPartnersPage() {
             <Table>
               <Table.Header>
                 <Table.Row>
-                  <Table.Head>Đối tác</Table.Head>
-                  <Table.Head>Slug URL</Table.Head>
+                  <Table.Head>Đối tác &amp; Trạng thái</Table.Head>
                   <Table.Head>Tên miền xác thực</Table.Head>
                   <Table.Head>Người ký đại diện</Table.Head>
                   <Table.Head className="text-right">Thao tác</Table.Head>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {partners.map((partner) => (
-                  <Table.Row key={partner.id}>
-                    <Table.Cell>
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 rounded-xl bg-muted p-1 border border-border flex items-center justify-center overflow-hidden shrink-0">
-                          <PartnerLogo logoUrl={partner.logoUrl} name={partner.name} />
+                {partners.map((partner) => {
+                  const isSuspended = (partner.status || "ACTIVE").toUpperCase() === "SUSPENDED";
+                  return (
+                    <Table.Row key={partner.id}>
+                      <Table.Cell>
+                        <div className="flex items-start space-x-3">
+                          <div className="size-10 rounded-xl bg-muted p-1 border border-border flex items-center justify-center overflow-hidden shrink-0 mt-0.5">
+                            <PartnerLogo logoUrl={partner.logoUrl} name={partner.name} />
+                          </div>
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-semibold text-foreground">{partner.name}</p>
+                              <Badge variant={isSuspended ? "error" : "success"}>
+                                {isSuspended ? "Tạm khóa" : "Đang hoạt động"}
+                              </Badge>
+                            </div>
+                            <p className="text-muted-foreground font-mono text-xs">
+                              /partners/{partner.slug}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-semibold text-foreground">{partner.name}</p>
-                          {partner.websiteUrl && (
-                            <a
-                              href={partner.websiteUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-primary hover:underline"
-                            >
-                              {partner.websiteUrl}
-                            </a>
-                          )}
+                      </Table.Cell>
+                      <Table.Cell>
+                        {partner.allowedDomains && partner.allowedDomains.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {partner.allowedDomains.map((domain, i) => (
+                              <span
+                                key={i}
+                                className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info/10 text-info border border-info/20"
+                              >
+                                {domain}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs italic">
+                            Chưa giới hạn
+                          </span>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <p className="font-medium text-foreground">{partner.signerName || "—"}</p>
+                        <p className="text-xs text-muted-foreground">{partner.signerTitle}</p>
+                      </Table.Cell>
+                      <Table.Cell className="text-right">
+                        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                          <Button
+                            variant="tonal"
+                            size="sm"
+                            onClick={() => router.push(`/org/${partner.slug || partner.id}`)}
+                            title="Mở Bảng điều khiển Tổ chức"
+                          >
+                            <LayoutDashboard className="size-3.5 mr-1" aria-hidden="true" />
+                            Bảng điều khiển
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => router.push(`/partners/${partner.slug}`)}
+                            title="Xem trang công khai"
+                          >
+                            <Eye className="size-3.5 mr-1" aria-hidden="true" />
+                            Xem
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => setStatusTargetPartner(partner)}
+                            title={
+                              isSuspended
+                                ? "Kích hoạt lại đối tác và các suất học"
+                                : "Tạm khóa đối tác (chặn quyền Paid Mode & kích hoạt suất học mới)"
+                            }
+                          >
+                            {isSuspended ? (
+                              <>
+                                <CheckCircle2
+                                  className="size-3.5 mr-1 text-success"
+                                  aria-hidden="true"
+                                />
+                                Kích hoạt
+                              </>
+                            ) : (
+                              <>
+                                <Ban
+                                  className="size-3.5 mr-1 text-warning-text"
+                                  aria-hidden="true"
+                                />
+                                Tạm khóa
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => handleOpenEdit(partner)}
+                          >
+                            <Pencil className="size-3.5 mr-1" aria-hidden="true" />
+                            Sửa
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                            size="sm"
+                            onClick={() => setDeletingPartnerId(partner.id)}
+                          >
+                            <Trash2 className="size-3.5 mr-1" aria-hidden="true" />
+                            Xoá
+                          </Button>
                         </div>
-                      </div>
-                    </Table.Cell>
-                    <Table.Cell className="text-muted-foreground font-mono text-xs">
-                      /partners/{partner.slug}
-                    </Table.Cell>
-                    <Table.Cell>
-                      {partner.allowedDomains && partner.allowedDomains.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {partner.allowedDomains.map((domain, i) => (
-                            <span
-                              key={i}
-                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info/10 text-info border border-info/20"
-                            >
-                              {domain}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground text-xs italic">Chưa giới hạn</span>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <p className="font-medium text-foreground">{partner.signerName || "—"}</p>
-                      <p className="text-xs text-muted-foreground">{partner.signerTitle}</p>
-                    </Table.Cell>
-                    <Table.Cell className="text-right">
-                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                        <Button
-                          variant="tonal"
-                          size="sm"
-                          onClick={() => router.push(`/org/${partner.slug || partner.id}`)}
-                          title="Mở Bảng điều khiển Tổ chức"
-                        >
-                          <LayoutDashboard className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                          Bảng điều khiển
-                        </Button>
-                        <Button
-                          variant="outlined"
-                          size="sm"
-                          onClick={() => router.push(`/partners/${partner.slug}`)}
-                          title="Xem trang công khai"
-                        >
-                          <Eye className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                          Xem
-                        </Button>
-                        <Button
-                          variant="outlined"
-                          size="sm"
-                          onClick={() => handleOpenEdit(partner)}
-                        >
-                          <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                          Sửa
-                        </Button>
-                        <Button
-                          variant="outlined"
-                          className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
-                          size="sm"
-                          onClick={() => setDeletingPartnerId(partner.id)}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                          Xoá
-                        </Button>
-                      </div>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
+                      </Table.Cell>
+                    </Table.Row>
+                  );
+                })}
               </Table.Body>
             </Table>
           </div>
@@ -719,7 +780,7 @@ export default function AdminPartnersPage() {
               <div className="rounded-2xl bg-background/60 border border-border/80 p-4 space-y-4">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wide text-foreground flex items-center gap-2">
-                    <PenTool className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <PenTool className="size-4 text-primary shrink-0" aria-hidden="true" />
                     Thông tin người ký đại diện mặc định
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -766,10 +827,10 @@ export default function AdminPartnersPage() {
               <div className="rounded-2xl bg-background/60 border border-border/80 p-4 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-foreground flex items-center gap-2">
-                    <Users className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Users className="size-4 text-primary shrink-0" aria-hidden="true" />
                     Quản trị viên tổ chức (Chủ sở hữu)
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
                     {currentPartnerAdmins.length} tài khoản
                   </span>
                 </div>
@@ -792,12 +853,12 @@ export default function AdminPartnersPage() {
                         className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
+                          <div className="size-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
                             {admin.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground truncate">{admin.name}</p>
-                            <p className="text-muted-foreground font-mono text-[11px] truncate">
+                            <p className="text-muted-foreground font-mono text-xs truncate">
                               {admin.email}
                             </p>
                           </div>
@@ -811,7 +872,7 @@ export default function AdminPartnersPage() {
                           className="text-destructive hover:bg-destructive/10 shrink-0"
                           aria-label="Gỡ Quản trị viên"
                         >
-                          <X className="w-4 h-4" aria-hidden="true" />
+                          <X className="size-4" aria-hidden="true" />
                         </IconButton>
                       </div>
                     ))
@@ -848,9 +909,9 @@ export default function AdminPartnersPage() {
                     size="sm"
                     disabled={addMemberMutation.isPending}
                     onClick={handleAddPartnerAdmin}
-                    className="h-[42px] px-4 rounded-xl text-xs font-semibold shrink-0"
+                    className="h-10.5 px-4 text-xs font-semibold shrink-0"
                   >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <Plus className="size-4" aria-hidden="true" />
                     Gán quyền
                   </Button>
                 </div>
@@ -887,6 +948,71 @@ export default function AdminPartnersPage() {
       </Dialog>
 
       <Dialog
+        open={!!statusTargetPartner}
+        onOpenChange={(open) => {
+          if (!open) setStatusTargetPartner(null);
+        }}
+      >
+        <Dialog.Content>
+          <Dialog.Header>
+            <Dialog.Icon
+              icon={
+                (statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED" ? (
+                  <CheckCircle2 className="size-6 text-success" aria-hidden="true" />
+                ) : (
+                  <Ban className="size-6 text-warning-text" aria-hidden="true" />
+                )
+              }
+            />
+            <Dialog.Title>
+              {(statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                ? "Kích hoạt lại đối tác"
+                : "Tạm khóa đối tác"}
+            </Dialog.Title>
+            <Dialog.Description>
+              {(statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                ? `Bạn có chắc muốn kích hoạt lại đối tác "${statusTargetPartner?.name}"? Các suất học Enterprise Seat còn hiệu lực sẽ được khôi phục quyền truy cập.`
+                : `Bạn có chắc muốn tạm khóa đối tác "${statusTargetPartner?.name}"? Toàn bộ suất học Enterprise Seat thuộc đối tác này sẽ tạm thời bị chặn quyền Paid Mode, chặn kích hoạt mới và chặn chấp nhận lời mời.`}
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Footer>
+            <Button variant="text" onClick={() => setStatusTargetPartner(null)}>
+              Hủy
+            </Button>
+            <Button
+              variant="filled"
+              onClick={async () => {
+                if (!statusTargetPartner) return;
+                const nextStatus =
+                  (statusTargetPartner.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                    ? "ACTIVE"
+                    : "SUSPENDED";
+                try {
+                  await setStatusMutation.mutateAsync({
+                    id: statusTargetPartner.id,
+                    status: nextStatus,
+                  });
+                  toast.success(
+                    nextStatus === "SUSPENDED"
+                      ? `Đã tạm khóa đối tác "${statusTargetPartner.name}".`
+                      : `Đã kích hoạt lại đối tác "${statusTargetPartner.name}".`,
+                  );
+                  setStatusTargetPartner(null);
+                } catch (err) {
+                  toast.error(mapConnectError(err, "Không thể cập nhật trạng thái đối tác."));
+                }
+              }}
+              disabled={setStatusMutation.isPending}
+            >
+              {(statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                ? "Xác nhận kích hoạt"
+                : "Xác nhận tạm khóa"}
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
+
+      <Dialog
         open={!!deletingPartnerId}
         onOpenChange={(open) => {
           if (!open) setDeletingPartnerId(null);
@@ -894,7 +1020,7 @@ export default function AdminPartnersPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xoá đối tác</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn xoá đối tác này khỏi hệ thống? Thao tác này không thể hoàn tác.

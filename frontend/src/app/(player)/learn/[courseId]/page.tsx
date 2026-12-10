@@ -21,7 +21,7 @@ export default function CoursePlayerPage({ params }: { params: Promise<{ courseI
           className="min-h-screen bg-surface-container-low flex items-center justify-center text-muted-foreground"
         >
           <div className="flex items-center gap-3">
-            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             <span aria-live="polite">Đang mở Trình phát bài học…</span>
           </div>
         </div>

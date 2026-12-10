@@ -117,7 +117,7 @@ function LowReviewsTable({ reviews }: { reviews: AdminLowReviewAlert[] }) {
               <span className="inline-flex items-center gap-1">
                 <span>{review.ratingStars}</span>
                 <Star
-                  className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0"
+                  className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
                   aria-hidden="true"
                 />
               </span>
@@ -233,11 +233,11 @@ export function AdminQualityAlerts({
               </Table.Body>
             </Table>
           ) : assessmentAlerts.length === 0 ? (
-            <div className="min-h-44 flex items-center justify-center animate-in fade-in duration-300 ease-out">
+            <div className="min-h-44 flex items-center justify-center animate-fade-in">
               <EmptyState message="Không có báo cáo chấm điểm hay khiếu nại nào đang chờ xử lý." />
             </div>
           ) : (
-            <div className="animate-in fade-in duration-300 ease-out">
+            <div className="animate-fade-in">
               <AssessmentAlertsTable alerts={assessmentAlerts} />
               <TruncationNote shown={assessmentAlerts.length} total={assessmentTotal ?? 0} />
             </div>
@@ -261,11 +261,11 @@ export function AdminQualityAlerts({
               </Table.Body>
             </Table>
           ) : lowReviews.length === 0 ? (
-            <div className="min-h-44 flex items-center justify-center animate-in fade-in duration-300 ease-out">
+            <div className="min-h-44 flex items-center justify-center animate-fade-in">
               <EmptyState message="Chưa có đánh giá 1–2 sao nào." />
             </div>
           ) : (
-            <div className="animate-in fade-in duration-300 ease-out">
+            <div className="animate-fade-in">
               <LowReviewsTable reviews={lowReviews} />
               <TruncationNote shown={lowReviews.length} total={lowReviewTotal ?? 0} />
             </div>

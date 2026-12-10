@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const chipVariants = cva(
-  "inline-flex items-center justify-start gap-2 h-8 rounded-lg text-xs sm:text-sm font-medium transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
+  "inline-flex items-center justify-start gap-2 h-8 max-w-full rounded-lg text-xs sm:text-sm font-medium transition-[background-color,color,border-color,box-shadow,transform,scale,opacity] duration-[var(--duration-fast)] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:active:scale-100 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
   {
     variants: {
       variant: {
@@ -65,23 +65,23 @@ export function Chip({
     <>
       {/* Avatar (24dp, 4dp left padding) */}
       {avatar ? (
-        <span className="w-6 h-6 shrink-0 rounded-full overflow-hidden flex items-center justify-center -ml-1">
+        <span className="size-6 shrink-0 rounded-full overflow-hidden flex items-center justify-center -ml-1">
           {avatar}
         </span>
       ) : isFilter && selected ? (
-        <Check aria-hidden="true" className="w-[18px] h-[18px] shrink-0 stroke-[2.5]" />
+        <Check aria-hidden="true" className="w-4.5 h-4.5 shrink-0 stroke-[2.5]" />
       ) : leadingIcon ? (
-        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+        <span className="w-4.5 h-4.5 shrink-0 flex items-center justify-center text-current">
           {leadingIcon}
         </span>
       ) : null}
 
       {/* Label text */}
-      <span className="flex-1 truncate">{children}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
 
       {/* Trailing Icon for Filter/Dropdown Chips */}
       {trailingIcon && !isInput && (
-        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+        <span className="w-4.5 h-4.5 shrink-0 flex items-center justify-center text-current">
           {trailingIcon}
         </span>
       )}
@@ -97,7 +97,7 @@ export function Chip({
           }}
           className="relative ml-0.5 rounded-full p-0.5 hover:bg-on-surface/12 active:bg-on-surface/20 transition-colors cursor-pointer inline-flex items-center justify-center border-none bg-transparent before:absolute before:-inset-2.5 before:rounded-full before:content-['']"
         >
-          <X aria-hidden="true" className="w-[18px] h-[18px] stroke-[2.5]" />
+          <X aria-hidden="true" className="w-4.5 h-4.5 stroke-[2.5]" />
         </button>
       )}
     </>
@@ -110,8 +110,8 @@ export function Chip({
   const combinedClassName = cn(
     chipVariants({ variant, elevation }),
     // M3 Spec: Min-width 88dp for Input Chips with remove buttons to guarantee dual 48x48dp touch targets
-    isInput && onRemove && "min-w-[88px]",
-    hasAvatar ? "pl-[4px]" : hasLeadingIcon ? "pl-2" : "pl-4",
+    isInput && onRemove && "min-w-22",
+    hasAvatar ? "pl-1" : hasLeadingIcon ? "pl-2" : "pl-4",
     hasTrailingIcon || (isInput && onRemove) ? "pr-2" : "pr-4",
     className,
   );

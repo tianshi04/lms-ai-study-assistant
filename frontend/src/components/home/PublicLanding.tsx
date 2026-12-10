@@ -32,7 +32,7 @@ export function PublicLanding() {
               variant="tonal"
               size="md"
               render={<Link href="/courses" />}
-              trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              trailingIcon={<ArrowRight className="size-4" aria-hidden="true" />}
               className="px-5"
             >
               Xem danh mục khóa học
@@ -93,7 +93,7 @@ export function PublicLanding() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                <GraduationCap className="w-4 h-4" aria-hidden="true" />
+                <GraduationCap className="size-4" aria-hidden="true" />
                 <span>Dành cho Giảng viên</span>
               </div>
               <h3 className="text-xl font-bold text-on-surface">
@@ -109,14 +109,14 @@ export function PublicLanding() {
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
                 >
                   <span>Đăng ký trở thành Giảng viên</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                <Building2 className="w-4 h-4" aria-hidden="true" />
+                <Building2 className="size-4" aria-hidden="true" />
                 <span>Dành cho Đối tác &amp; Tổ chức</span>
               </div>
               <h3 className="text-xl font-bold text-on-surface">
@@ -132,7 +132,7 @@ export function PublicLanding() {
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
                 >
                   <span>Xem danh sách đối tác đào tạo</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -152,7 +152,7 @@ export function PublicLanding() {
                 variant="filled"
                 size="md"
                 render={<Link href="/courses" />}
-                trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                trailingIcon={<ArrowRight className="size-4" aria-hidden="true" />}
                 className="min-h-11 h-auto py-2.5 px-6"
               >
                 Khám phá khóa học

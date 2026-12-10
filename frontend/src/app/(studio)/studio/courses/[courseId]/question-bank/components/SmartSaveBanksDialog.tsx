@@ -267,7 +267,7 @@ export function SmartSaveBanksDialog({
       <Dialog.Content size="xl">
         <Dialog.Header>
           <Dialog.Title className="flex items-center gap-2">
-            <Layers aria-hidden="true" className="w-5 h-5 text-primary" />
+            <Layers aria-hidden="true" className="size-5 text-primary" />
             <span>Phân bổ &amp; Lưu {selectedQuestions.length} câu hỏi vào Ngân hàng</span>
           </Dialog.Title>
           <Dialog.Description>
@@ -288,7 +288,7 @@ export function SmartSaveBanksDialog({
               className="justify-start h-auto py-3 px-4 rounded-xl text-left flex-col items-start gap-0.5"
             >
               <span className="text-xs font-extrabold">Lưu tất cả vào 1 bộ câu hỏi</span>
-              <span className="text-[11px] opacity-80 font-normal">
+              <span className="text-xs opacity-80 font-normal">
                 Gộp toàn bộ {selectedQuestions.length} câu vào một kho đích duy nhất
               </span>
             </Button>
@@ -303,7 +303,7 @@ export function SmartSaveBanksDialog({
               <span className="text-xs font-extrabold">
                 Tách nhiều kho theo Chủ đề / Sheet ({initialPlans.length} nhóm)
               </span>
-              <span className="text-[11px] opacity-80 font-normal">
+              <span className="text-xs opacity-80 font-normal">
                 Tự khớp kho có sẵn hoặc tạo mới từng kho theo chương/sheet
               </span>
             </Button>
@@ -336,7 +336,7 @@ export function SmartSaveBanksDialog({
                   onClick={() => setSingleTargetMode("CREATE_NEW")}
                   className="rounded-xl text-xs font-bold gap-1"
                 >
-                  <FolderPlus aria-hidden="true" className="w-3.5 h-3.5" />
+                  <FolderPlus aria-hidden="true" className="size-3.5" />
                   Tạo bộ câu hỏi mới
                 </Button>
               </div>
@@ -433,18 +433,18 @@ export function SmartSaveBanksDialog({
                     <div className="flex items-center gap-2">
                       {plan.status === "SAVED" && (
                         <Badge variant="success" size="sm" className="gap-1">
-                          <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
+                          <CheckCircle2 aria-hidden="true" className="size-3" />
                           Đã lưu
                         </Badge>
                       )}
                       {plan.status === "SAVING" && (
                         <Badge variant="primary" size="sm">
-                          Đang lưu...
+                          Đang lưu…
                         </Badge>
                       )}
                       {plan.status === "ERROR" && (
                         <Badge variant="destructive" size="sm" className="gap-1">
-                          <XCircle aria-hidden="true" className="w-3 h-3" />
+                          <XCircle aria-hidden="true" className="size-3" />
                           Lỗi
                         </Badge>
                       )}
@@ -452,9 +452,7 @@ export function SmartSaveBanksDialog({
                   </div>
 
                   {plan.errorMessage && (
-                    <p className="text-[11px] font-semibold text-destructive">
-                      • {plan.errorMessage}
-                    </p>
+                    <p className="text-xs font-semibold text-destructive">• {plan.errorMessage}</p>
                   )}
 
                   {plan.enabled && plan.status !== "SAVED" && (
@@ -583,9 +581,9 @@ export function SmartSaveBanksDialog({
               onClick={() => void handleConfirmSingle()}
               className="rounded-xl text-xs font-bold shadow-md gap-1.5"
             >
-              <Save aria-hidden="true" className="w-3.5 h-3.5" />
+              <Save aria-hidden="true" className="size-3.5" />
               <span>
-                {isSaving ? "Đang lưu..." : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
+                {isSaving ? "Đang lưu…" : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
               </span>
             </Button>
           ) : (
@@ -598,9 +596,9 @@ export function SmartSaveBanksDialog({
               className="rounded-xl text-xs font-bold shadow-md gap-1.5"
             >
               {groupPlans.some((g) => g.status === "ERROR") ? (
-                <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+                <RotateCcw aria-hidden="true" className="size-3.5" />
               ) : (
-                <Save aria-hidden="true" className="w-3.5 h-3.5" />
+                <Save aria-hidden="true" className="size-3.5" />
               )}
               <span>
                 {isSaving

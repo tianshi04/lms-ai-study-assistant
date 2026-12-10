@@ -6,7 +6,7 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
-import { revalidatePartnersCache } from "@/app/actions/revalidate";
+import { revalidatePartnersCache } from "@/lib/actions/revalidate";
 import { PartnerService, type Partner } from "@/gen/partner/v1/partner_pb";
 
 export function usePartnersQuery(options?: Partial<UseQueryOptions<Partner[], Error>>) {
@@ -136,6 +136,28 @@ export function useRotatePartnerKeyPairMutation(
       const client = getRpcClient(PartnerService);
       const res = await client.rotatePartnerKeyPair({ partnerId });
       return res.publicKeyPem;
+    },
+    ...options,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["partners"] });
+      queryClient.invalidateQueries({ queryKey: ["partnerDetail"] });
+      void revalidatePartnersCache();
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+  });
+}
+
+export function useSetPartnerStatusMutation(
+  options?: Partial<
+    UseMutationOptions<Partner | undefined, Error, { id: string; status: "ACTIVE" | "SUSPENDED" }>
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<Partner | undefined, Error, { id: string; status: "ACTIVE" | "SUSPENDED" }>({
+    mutationFn: async ({ id, status }) => {
+      const client = getRpcClient(PartnerService);
+      const res = await client.setPartnerStatus({ id, status });
+      return res.partner;
     },
     ...options,
     onSuccess: (data, variables, context) => {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { setActivePageContext } from "@/lib/ai_page_context_store";
 import {
   invalidateCourseCatalogCaches,
   useCategoriesQuery,
@@ -163,6 +164,45 @@ export function CourseDetailClient({
   }, [myCertificates, course?.id, specialization?.id]);
   const hasCert = !!matchingCert;
   const certId = matchingCert?.certificateId || "";
+
+  useEffect(() => {
+    if (!course) {
+      setActivePageContext(null);
+      return;
+    }
+    setActivePageContext({
+      pageType: "course_detail",
+      courseId: course.id,
+      slug: course.slug,
+      title: course.title,
+      partnerName: course.partnerName,
+      instructorNames: course.instructorNames ?? [],
+      subject: subjectMap.get(course.subject) ?? course.subject,
+      level: levelMap.get(course.level) ?? course.level,
+      price: course.price,
+      financialAidEnabled: course.financialAidEnabled,
+      averageRating: course.averageRating,
+      reviewCount: course.reviewCount,
+      moduleCount: course.weekModules?.length ?? 0,
+      specializationTitle: specialization?.title ?? null,
+      isEnrolled: Boolean(enrolledCourse),
+      progressPercent,
+      hasPaidAccess: isPaidAccess,
+      hasCertificate: hasCert,
+    });
+    return () => {
+      setActivePageContext(null);
+    };
+  }, [
+    course,
+    subjectMap,
+    levelMap,
+    specialization?.title,
+    enrolledCourse,
+    progressPercent,
+    isPaidAccess,
+    hasCert,
+  ]);
 
   // Review Modal States
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -379,12 +419,9 @@ export function CourseDetailClient({
           <p className="text-sm text-muted-foreground mb-6">
             {error || `Không tìm thấy khóa học "${courseId}".`}
           </p>
-          <Link
-            href="/courses"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-medium transition-colors"
-          >
+          <Button variant="filled" render={<Link href="/courses" />}>
             ← {"Quay lại Danh mục Khóa học"}
-          </Link>
+          </Button>
         </div>
       </div>
     );
@@ -410,7 +447,7 @@ export function CourseDetailClient({
               {isInstructorOrAdmin && (
                 <Chip
                   variant="assist"
-                  leadingIcon={<Pencil aria-hidden="true" className="w-3.5 h-3.5" />}
+                  leadingIcon={<Pencil aria-hidden="true" className="size-3.5" />}
                   render={
                     <Link href={`/studio/courses/${course.id}`}>
                       {"Biên soạn Bài giảng (Giảng viên)"}
@@ -420,13 +457,13 @@ export function CourseDetailClient({
               )}
               {hasCert && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 border border-success/20 text-success text-xs font-bold">
-                  <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-success" />
+                  <CheckCircle2 aria-hidden="true" className="size-3.5 text-success" />
                   <span>{"Đã Nhận Chứng Chỉ"}</span>
                 </div>
               )}
               {course.averageRating > 0 && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/10 border border-warning/20 text-warning-text text-xs font-bold">
-                  <Star aria-hidden="true" className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  <Star aria-hidden="true" className="size-4 text-amber-400 fill-amber-400" />
                   <span>
                     {course.averageRating.toFixed(1)} / 5.0 ({course.reviewCount} {"nhận xét"})
                   </span>
@@ -462,15 +499,12 @@ export function CourseDetailClient({
             </div>
           </div>
 
-          {/* Enrollment Card (M3 Elevated & Glassmorphism Container Item 1.3) */}
+          {/* Enrollment Card (Clean Editorial Card) */}
           <Surface
-            variant="bright"
-            shape="3xl"
-            className="relative overflow-hidden border border-primary/20 p-6 space-y-6 shadow-lg"
+            variant="lowest"
+            shape="2xl"
+            className="relative overflow-hidden bg-card border border-border p-6 space-y-6 shadow-sm"
           >
-            {/* M3 Top Gradient Accent Bar */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary/80 to-accent" />
-
             <div>
               <h3 aria-live="polite" className="text-2xl font-bold text-foreground">
                 {loadingAccess
@@ -495,46 +529,54 @@ export function CourseDetailClient({
               </div>
             ) : hasCert ? (
               <div className="space-y-3">
-                <Link
-                  href={`/verify/${certId}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/verify/${certId}`} />}
+                  className="w-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-sm shadow-lg"
                 >
-                  <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-warning-foreground" />
+                  <CheckCircle2 aria-hidden="true" className="size-4 text-warning-foreground" />
                   <span>{"Xem Chứng Chỉ"}</span>
-                </Link>
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-muted hover:bg-muted/80 text-foreground text-sm font-semibold transition-colors cursor-pointer"
+                </Button>
+                <Button
+                  variant="tonal"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full text-sm font-semibold"
                 >
                   <span>{"Vào Học Lại"}</span>
-                </Link>
+                </Button>
               </div>
             ) : isPaidAccess ? (
               <div className="space-y-3">
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full font-bold text-sm shadow-lg"
                 >
                   <span>{"Vào Học Ngay (Paid Mode)"}</span>
-                  <ArrowRight aria-hidden="true" className="w-4 h-4" />
-                </Link>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full font-bold text-sm shadow-lg"
                 >
                   <span>{"Vào Học Ngay (Audit Mode)"}</span>
-                  <ArrowRight aria-hidden="true" className="w-4 h-4" />
-                </Link>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Button>
                 <Button
                   type="button"
                   variant="outlined"
                   onClick={() => setIsPaymentModalOpen(true)}
                   className="w-full py-3 px-6 rounded-full bg-primary/10 hover:bg-primary/20 border-primary/30 text-primary font-semibold text-sm justify-center gap-2"
                 >
-                  <CreditCard aria-hidden="true" className="w-4 h-4 text-primary" />
+                  <CreditCard aria-hidden="true" className="size-4 text-primary" />
                   <span>{"Nâng cấp LMS AI Plus"}</span>
                 </Button>
               </div>
@@ -545,11 +587,11 @@ export function CourseDetailClient({
               <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/20 space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold text-primary">
                   <span className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
                     {"Combo Chuyên ngành"}
                   </span>
                   {(specialization.discountPercent ?? 0) > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
                       {`Tiết kiệm ${specialization.discountPercent}%`}
                     </span>
                   )}
@@ -563,7 +605,7 @@ export function CourseDetailClient({
                 >
                   <span>{"Xem Lộ trình & Mua Combo"}</span>
                   <ArrowRight
-                    className="w-3 h-3 group-hover:translate-x-0.5 transition-transform"
+                    className="size-3 group-hover:translate-x-0.5 transition-transform"
                     aria-hidden="true"
                   />
                 </a>
@@ -572,16 +614,16 @@ export function CourseDetailClient({
 
             <ul className="space-y-3 text-xs text-muted-foreground border-t border-border pt-4">
               <li className="flex items-center gap-2">
-                <Check aria-hidden="true" className="w-4 h-4 text-primary" />
+                <Check aria-hidden="true" className="size-4 text-primary" />
                 {"Hạn nộp linh hoạt (Flexible Deadlines)"}
               </li>
               <li className="flex items-center gap-2">
-                <Check aria-hidden="true" className="w-4 h-4 text-primary" />
+                <Check aria-hidden="true" className="size-4 text-primary" />
                 {"Chứng chỉ Xác thực Đã đăng ký"}
               </li>
               {course.financialAidEnabled && (
                 <li className="flex items-center gap-2 pt-1 border-t border-border">
-                  <CircleDollarSign aria-hidden="true" className="w-4 h-4 text-success" />
+                  <CircleDollarSign aria-hidden="true" className="size-4 text-success" />
                   <Button
                     type="button"
                     variant="text"
@@ -593,7 +635,7 @@ export function CourseDetailClient({
                     <span aria-live="polite">
                       {checkingFinAidStatus ? "Đang kiểm tra…" : "Có chính sách Hỗ trợ Tài chính"}
                     </span>
-                    <ArrowRight aria-hidden="true" className="w-3 h-3 ml-1" />
+                    <ArrowRight aria-hidden="true" className="size-3 ml-1" />
                   </Button>
                 </li>
               )}
@@ -609,7 +651,7 @@ export function CourseDetailClient({
           <section aria-labelledby="foundational-course-heading" className="mb-12">
             <div className="flex items-center gap-2 mb-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide">
-                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                <BookOpen className="size-3.5" aria-hidden="true" />
                 <span id="foundational-course-heading">{"Khóa học Nền tảng Khuyến nghị"}</span>
               </div>
               <span className="text-xs text-muted-foreground font-medium">
@@ -643,7 +685,7 @@ export function CourseDetailClient({
                       {foundationalCourses[0].level && (
                         <>
                           <span>•</span>
-                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-[11px]">
+                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
                             {levelMap.get(foundationalCourses[0].level) ||
                               foundationalCourses[0].level}
                           </span>
@@ -680,7 +722,7 @@ export function CourseDetailClient({
                           <span>•</span>
                           <span className="flex items-center gap-1 text-warning-text font-semibold">
                             <Star
-                              className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                              className="size-3.5 fill-amber-400 text-amber-400"
                               aria-hidden="true"
                             />
                             {foundationalCourses[0].averageRating.toFixed(1)}
@@ -691,13 +733,15 @@ export function CourseDetailClient({
                   </div>
 
                   <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
-                    <Link
-                      href={`/courses/${foundationalCourses[0].id}`}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-colors shadow-sm cursor-pointer"
+                    <Button
+                      variant="filled"
+                      size="lg"
+                      render={<Link href={`/courses/${foundationalCourses[0].id}`} />}
+                      className="w-full sm:w-auto text-sm font-semibold shadow-sm"
                     >
                       <span>{"Xem Khóa Nền Tảng"}</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
               </Surface>
@@ -722,7 +766,7 @@ export function CourseDetailClient({
                         {fc.level && (
                           <>
                             <span>•</span>
-                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-[11px]">
+                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
                               {levelMap.get(fc.level) || fc.level}
                             </span>
                           </>
@@ -746,7 +790,7 @@ export function CourseDetailClient({
                             {(fc.instructorNames ?? []).length > 0 && <span>•</span>}
                             <span className="flex items-center gap-1 text-warning-text font-semibold">
                               <Star
-                                className="w-3 h-3 fill-amber-400 text-amber-400"
+                                className="size-3 fill-amber-400 text-amber-400"
                                 aria-hidden="true"
                               />
                               {fc.averageRating.toFixed(1)}
@@ -757,13 +801,14 @@ export function CourseDetailClient({
                     </div>
 
                     <div className="pt-4 mt-2 border-t border-primary/10 flex justify-end">
-                      <Link
-                        href={`/courses/${fc.id}`}
-                        className="inline-flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-xs transition-colors cursor-pointer"
+                      <Button
+                        variant="filled"
+                        size="xs"
+                        render={<Link href={`/courses/${fc.id}`} />}
                       >
                         <span>{"Xem Khóa Nền Tảng"}</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </Link>
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Button>
                     </div>
                   </Surface>
                 ))}
@@ -803,7 +848,7 @@ export function CourseDetailClient({
                       className="bg-muted/50 border border-border rounded-xl p-4"
                     >
                       <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
-                        <BookOpen aria-hidden="true" className="w-4 h-4 text-primary" />
+                        <BookOpen aria-hidden="true" className="size-4 text-primary" />
                         {lesson.title}
                       </h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pl-6">
@@ -816,27 +861,27 @@ export function CourseDetailClient({
                               {item.type === ItemType.VIDEO ? (
                                 <PlayCircle
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-primary flex-shrink-0"
+                                  className="size-3.5 text-primary flex-shrink-0"
                                 />
                               ) : item.type === ItemType.READING ? (
                                 <FileText
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-success flex-shrink-0"
+                                  className="size-3.5 text-success flex-shrink-0"
                                 />
                               ) : item.type === ItemType.AUTO_GRADED_LAB ? (
                                 <Code2
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-primary flex-shrink-0"
+                                  className="size-3.5 text-primary flex-shrink-0"
                                 />
                               ) : item.type === ItemType.PEER_REVIEW ? (
                                 <Users
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-primary flex-shrink-0"
+                                  className="size-3.5 text-primary flex-shrink-0"
                                 />
                               ) : (
                                 <Pencil
                                   aria-hidden="true"
-                                  className="w-3.5 h-3.5 text-warning-text flex-shrink-0"
+                                  className="size-3.5 text-warning-text flex-shrink-0"
                                 />
                               )}
                             </span>
@@ -867,7 +912,7 @@ export function CourseDetailClient({
             {/* Section Header */}
             <div className="mb-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide mb-3">
-                <Award className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <Award className="size-3.5 text-primary" aria-hidden="true" />
                 <span>{"Chương trình Chuyên ngành"}</span>
               </div>
               <h2
@@ -892,7 +937,7 @@ export function CourseDetailClient({
                   className="font-bold text-primary hover:underline inline-flex items-center gap-1"
                 >
                   <span>{"Xem trang chuyên ngành"}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -910,7 +955,7 @@ export function CourseDetailClient({
                   </span>
                 </div>
 
-                <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
+                <div className="relative pl-7 space-y-6 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
                   {specialization.courses.map((specCourse, idx) => {
                     const isCurrent = specCourse.id === course.id;
                     const courseOrder = idx + 1;
@@ -919,7 +964,7 @@ export function CourseDetailClient({
                       <div key={specCourse.id} className="relative group">
                         {/* Dot indicator on timeline */}
                         <div
-                          className={`absolute -left-6 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition-colors ${
+                          className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${
                             hasEarnedCourseCert
                               ? "bg-success border-success text-success-foreground"
                               : isCurrent
@@ -928,7 +973,7 @@ export function CourseDetailClient({
                           }`}
                         >
                           {hasEarnedCourseCert ? (
-                            <Check className="w-3 h-3" aria-hidden="true" />
+                            <Check className="size-3" aria-hidden="true" />
                           ) : (
                             courseOrder
                           )}
@@ -938,7 +983,7 @@ export function CourseDetailClient({
                         <Surface
                           variant={isCurrent ? "bright" : "low"}
                           shape="2xl"
-                          className={`p-5 border transition-all ${
+                          className={`p-5 border transition ${
                             isCurrent
                               ? "border-primary/40 shadow-md ring-1 ring-primary/20"
                               : "border-border hover:border-border/80 hover:shadow-sm"
@@ -947,21 +992,21 @@ export function CourseDetailClient({
                           <div className="flex items-start justify-between gap-4">
                             <div className="space-y-1.5 flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                   {`Môn ${courseOrder} / ${specialization.courses.length}`}
                                 </span>
                                 {isCurrent && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
                                     {"Đang xem"}
                                   </span>
                                 )}
                                 {hasEarnedCourseCert && (
-                                  <Badge variant="success" className="text-[10px]">
+                                  <Badge variant="success" className="text-xs">
                                     {"Đã đạt chứng chỉ"}
                                   </Badge>
                                 )}
                                 {specCourse.level && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-[10px] font-semibold border border-border">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-xs font-semibold border border-border">
                                     {levelMap.get(specCourse.level) || specCourse.level}
                                   </span>
                                 )}
@@ -979,7 +1024,7 @@ export function CourseDetailClient({
                                 {specCourse.averageRating > 0 && (
                                   <span className="flex items-center gap-1 text-warning-text font-semibold">
                                     <Star
-                                      className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                                      className="size-3.5 fill-amber-400 text-amber-400"
                                       aria-hidden="true"
                                     />
                                     {specCourse.averageRating.toFixed(1)}
@@ -1001,7 +1046,7 @@ export function CourseDetailClient({
                                 className="self-center p-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground transition-colors shrink-0"
                                 aria-label={`Xem chi tiết ${specCourse.title}`}
                               >
-                                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                                <ArrowRight className="size-4" aria-hidden="true" />
                               </Link>
                             )}
                           </div>
@@ -1026,13 +1071,13 @@ export function CourseDetailClient({
                     return (
                       <div className="relative group">
                         <div
-                          className={`absolute -left-6 top-3 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shadow ${
+                          className={`absolute -left-7 top-3 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold shadow ${
                             earnedSpecCert
                               ? "bg-success border-success text-success-foreground"
                               : "bg-warning border-warning text-warning-foreground"
                           }`}
                         >
-                          <Award className="w-3 h-3" aria-hidden="true" />
+                          <Award className="size-3" aria-hidden="true" />
                         </div>
                         <Surface
                           variant="low"
@@ -1051,7 +1096,7 @@ export function CourseDetailClient({
                                   : "bg-warning/10 text-warning-text"
                               }`}
                             >
-                              <Award className="w-5 h-5" aria-hidden="true" />
+                              <Award className="size-5" aria-hidden="true" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <h4 className="text-xs font-bold text-foreground">
@@ -1059,7 +1104,7 @@ export function CourseDetailClient({
                                   ? "Đã đạt Chứng chỉ Chuyên ngành Chính thức"
                                   : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
                               </h4>
-                              <p className="text-[11px] text-muted-foreground mt-0.5">
+                              <p className="text-xs text-muted-foreground mt-0.5">
                                 {earnedSpecCert
                                   ? `Mã xác thực: ${earnedSpecCert.certificateId}`
                                   : `Được cấp bởi ${specialization.partnerName || "Hệ thống"} khi hoàn thành đủ ${totalSpecCourses} khóa học.`}
@@ -1070,7 +1115,7 @@ export function CourseDetailClient({
                           {isAuthenticated && !earnedSpecCert && totalSpecCourses > 0 && (
                             <div className="space-y-1">
                               <Progress.Linear value={pct} />
-                              <div className="flex justify-between text-[11px] text-muted-foreground">
+                              <div className="flex justify-between text-xs text-muted-foreground">
                                 <span>{`Tiến độ chứng chỉ: ${earnedCount}/${totalSpecCourses} môn`}</span>
                                 <span>{`${pct}%`}</span>
                               </div>
@@ -1084,7 +1129,7 @@ export function CourseDetailClient({
                                 prefetch={false}
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
                               >
-                                <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                                <Award className="size-3.5" aria-hidden="true" />
                                 <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
                               </Link>
                               <Button
@@ -1094,7 +1139,7 @@ export function CourseDetailClient({
                                 onClick={() => downloadPdf(earnedSpecCert.certificateId)}
                                 disabled={downloadingCertId === earnedSpecCert.certificateId}
                               >
-                                <FileDown className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                <FileDown className="size-3.5 mr-1.5" aria-hidden="true" />
                                 <span>
                                   {downloadingCertId === earnedSpecCert.certificateId
                                     ? "Đang tải…"
@@ -1113,7 +1158,7 @@ export function CourseDetailClient({
                               }
                               disabled={issueSpecCertMutation.isPending}
                             >
-                              <Award className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                              <Award className="size-3.5 mr-1.5" aria-hidden="true" />
                               <span>
                                 {issueSpecCertMutation.isPending
                                   ? "Đang cấp chứng chỉ…"
@@ -1141,7 +1186,7 @@ export function CourseDetailClient({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Sparkles className="size-3.5" aria-hidden="true" />
                         {"Gói Trọn Bộ Chuyên Ngành"}
                       </span>
                       {(specialization.discountPercent ?? 0) > 0 && (
@@ -1186,7 +1231,7 @@ export function CourseDetailClient({
 
                     <div className="flex items-baseline justify-between">
                       <div>
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
                           {"Giá thanh toán trọn gói"}
                         </span>
                         <span className="text-2xl md:text-3xl font-black text-primary tracking-tight">
@@ -1196,7 +1241,7 @@ export function CourseDetailClient({
                         </span>
                       </div>
                       {(specialization.bundlePrice ?? 0) > 0 && (
-                        <span className="text-[11px] text-muted-foreground font-semibold">
+                        <span className="text-xs text-muted-foreground font-semibold">
                           {"(Đã gồm VAT)"}
                         </span>
                       )}
@@ -1206,7 +1251,7 @@ export function CourseDetailClient({
                   {/* Benefit Checklist */}
                   <ul className="space-y-2.5 text-xs text-foreground">
                     <li className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <Check className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
                         {"Toàn quyền truy cập trọn đời cả "}
                         <strong>{`${specialization.courses.length} khóa học`}</strong>
@@ -1214,20 +1259,20 @@ export function CourseDetailClient({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <Check className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
                         {"Toàn bộ bài tập thực hành, code lab và bài trắc nghiệm có chấm điểm"}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <Check className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
                         <strong>{"1 Chứng chỉ Chuyên ngành chính thức"}</strong>
                         {` từ ${specialization.partnerName}`}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <Check className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{"Thời gian học linh hoạt, không giới hạn tiến độ cá nhân"}</span>
                     </li>
                   </ul>
@@ -1245,10 +1290,10 @@ export function CourseDetailClient({
                     return ownsAll ? (
                       <div className="rounded-2xl bg-success/10 border border-success/30 p-4 text-center space-y-1.5">
                         <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
-                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <CheckCircle2 className="size-4" aria-hidden="true" />
                           <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {"Toàn bộ các khóa học thành phần đã được mở khóa Paid Mode."}
                         </p>
                       </div>
@@ -1258,12 +1303,12 @@ export function CourseDetailClient({
                           type="button"
                           variant="filled"
                           onClick={() => setIsSpecializationModalOpen(true)}
-                          className="w-full py-4 px-6 rounded-full font-bold text-sm justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                          className="w-full py-4 px-6 rounded-full font-bold text-sm justify-center gap-2 shadow-lg hover:shadow-xl transition cursor-pointer"
                         >
-                          <Sparkles className="w-4 h-4" aria-hidden="true" />
+                          <Sparkles className="size-4" aria-hidden="true" />
                           <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
                         </Button>
-                        <p className="text-[11px] text-center text-muted-foreground">
+                        <p className="text-xs text-center text-muted-foreground">
                           {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
                         </p>
                       </div>
@@ -1329,7 +1374,7 @@ export function CourseDetailClient({
                     }}
                     className="px-4 py-2.5 rounded-xl font-bold shadow-sm gap-2"
                   >
-                    <SquarePen aria-hidden="true" className="w-4 h-4" />
+                    <SquarePen aria-hidden="true" className="size-4" />
                     <span>{"Đánh giá"}</span>
                   </Button>
                 </span>
@@ -1363,13 +1408,13 @@ export function CourseDetailClient({
                           </h4>
                           {rev.isVerifiedCompleter ? (
                             <Badge variant="success" aria-label="Đã hoàn thành khóa học">
-                              <Check className="w-3 h-3" aria-hidden="true" />
+                              <Check className="size-3" aria-hidden="true" />
                             </Badge>
                           ) : (
                             <Badge variant="outlined">Học viên</Badge>
                           )}
                         </div>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {rev.createdAt
                             ? new Date(rev.createdAt).toLocaleDateString(
                                 locale === "vi" ? "vi-VN" : "en-US",
@@ -1380,10 +1425,7 @@ export function CourseDetailClient({
                     </div>
                     <div className="flex items-center gap-0.5 text-warning-text bg-warning/10 border border-warning/20 px-2.5 py-1 rounded-full text-xs font-semibold">
                       <span>{rev.ratingStars}</span>
-                      <Star
-                        aria-hidden="true"
-                        className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
-                      />
+                      <Star aria-hidden="true" className="size-3.5 fill-amber-400 text-amber-400" />
                     </div>
                   </div>
                   {rev.commentText && (
@@ -1438,7 +1480,7 @@ export function CourseDetailClient({
           >
             <div className="mb-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide mb-3">
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <Sparkles className="size-3.5" aria-hidden="true" />
                 <span>{"Gợi ý thông minh từ AI"}</span>
               </div>
               <h2
@@ -1472,7 +1514,7 @@ export function CourseDetailClient({
           </Dialog.Header>
           {!canReview && (
             <div className="bg-warning/10 border border-warning/30 p-3 rounded-xl flex items-center gap-2.5 text-warning-text text-xs font-medium my-4">
-              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               <span>{"Cần hoàn thành 50% khóa học để đánh giá"}</span>
             </div>
           )}
@@ -1482,6 +1524,7 @@ export function CourseDetailClient({
                 {"Chọn số sao đánh giá:"}
               </label>
               <div
+                role="group"
                 aria-label="Chọn số sao đánh giá"
                 className="flex items-center gap-1.5 justify-center py-2"
               >
@@ -1517,7 +1560,7 @@ export function CourseDetailClient({
                   {"Nội dung nhận xét:"}
                 </label>
                 <span
-                  className={`text-[10px] ${comment.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}
+                  className={`text-xs ${comment.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}
                 >
                   {comment.length}/2000
                 </span>
@@ -1575,19 +1618,19 @@ export function CourseDetailClient({
 
                 {existingFinAidStatus.status === "PENDING" && (
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
+                    <span className="size-2 rounded-full bg-warning animate-pulse" />
                     {"Đang xét duyệt"}
                   </span>
                 )}
                 {existingFinAidStatus.status === "APPROVED" && (
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20 flex items-center gap-1.5">
-                    <Check aria-hidden="true" className="w-4 h-4 text-success" />
+                    <Check aria-hidden="true" className="size-4 text-success" />
                     {"Đã Phê Duyệt"}
                   </span>
                 )}
                 {existingFinAidStatus.status === "REJECTED" && (
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20 flex items-center gap-1.5">
-                    <X aria-hidden="true" className="w-4 h-4 text-destructive" />
+                    <X aria-hidden="true" className="size-4 text-destructive" />
                     {"Chưa được duyệt"}
                   </span>
                 )}
@@ -1632,7 +1675,7 @@ export function CourseDetailClient({
                   className="rounded-xl text-xs font-bold w-full sm:w-auto"
                 >
                   <span>{"Quản lý danh sách Đơn Hỗ trợ tài chính của tôi"}</span>
-                  <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 ml-1.5" />
+                  <ArrowRight aria-hidden="true" className="size-3.5 ml-1.5" />
                 </Button>
               </Dialog.Footer>
             </div>
@@ -1671,7 +1714,7 @@ export function CourseDetailClient({
 
               <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning-text space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle aria-hidden="true" className="w-4 h-4 text-warning-text" />
+                  <AlertTriangle aria-hidden="true" className="size-4 text-warning-text" />
                   {"Cam kết liêm chính học thuật:"}
                 </p>
                 <p>
@@ -1703,7 +1746,7 @@ export function CourseDetailClient({
                     variant="filled"
                     size="sm"
                     disabled={submittingFinAid || !isFinAidEnoughWords || submittingFinAid}
-                    className="rounded-xl text-xs font-bold shadow-lg"
+                    className="text-xs font-bold shadow-lg"
                   >
                     {"Gửi đơn xin Hỗ trợ"}
                   </Button>
@@ -1730,11 +1773,11 @@ export function CourseDetailClient({
           <Dialog.Content className="max-w-xl p-6 bg-card border border-border rounded-3xl shadow-2xl">
             <Dialog.Header className="space-y-1.5 pb-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
                   {"Combo Chuyên Ngành"}
                 </span>
                 {(specialization.discountPercent ?? 0) > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
                     {`Tiết kiệm ${specialization.discountPercent}%`}
                   </span>
                 )}
@@ -1758,17 +1801,17 @@ export function CourseDetailClient({
                     className="flex items-center justify-between p-3 rounded-2xl bg-muted/50 border border-border"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                      <div className="size-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-foreground truncate">{sc.title}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {sc.price > 0 ? `${sc.price.toLocaleString("vi-VN")} đ` : "Miễn phí"}
                         </p>
                       </div>
                     </div>
-                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                    <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
                   </div>
                 ))}
               </div>
@@ -1823,7 +1866,7 @@ export function CourseDetailClient({
                 disabled={specCheckoutLoading}
                 className="rounded-full text-xs font-bold"
               >
-                <CreditCard className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                <CreditCard className="size-4 mr-1.5" aria-hidden="true" />
                 <span>
                   {specCheckoutLoading ? "Đang chuyển đến VNPay…" : "Thanh toán Trọn Gói qua VNPay"}
                 </span>

@@ -204,7 +204,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
             href="/studio/courses"
             className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 transition-colors flex items-center gap-1.5"
           >
-            <ArrowLeft aria-hidden="true" className="w-4 h-4" />
+            <ArrowLeft aria-hidden="true" className="size-4" />
             <span>{"Danh sách Khóa học"}</span>
           </Link>
         </div>
@@ -373,7 +373,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>
               {builder.confirmDeleteTarget?.type === "week"
                 ? "Xác nhận xóa Tuần học"

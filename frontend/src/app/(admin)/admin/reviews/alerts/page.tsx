@@ -15,7 +15,7 @@ export default function AdminQualityAlertsPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold text-foreground flex items-center gap-2">
-          <AlertTriangle className="w-6 h-6 text-warning-text" aria-hidden="true" />
+          <AlertTriangle className="size-6 text-warning-text" aria-hidden="true" />
           <span>Cảnh báo Chất lượng &amp; Đánh giá thấp</span>
         </h1>
         <p className="text-sm text-muted-foreground">

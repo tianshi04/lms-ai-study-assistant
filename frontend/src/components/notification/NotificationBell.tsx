@@ -41,15 +41,15 @@ export function NotificationBell() {
         <Popover.Trigger
           id="notification-bell-trigger"
           type="button"
-          className="relative p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          className="relative p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           aria-label={`Thông báo (${unreadCount} chưa đọc)`}
         >
-          <Bell className="w-5 h-5" aria-hidden="true" />
+          <Bell className="size-5" aria-hidden="true" />
           {unreadCount > 0 && (
             <Badge
               variant="error"
               size="counter"
-              className="absolute -top-1 -right-1 font-black shadow-md animate-in zoom-in-50 duration-m3-short-4 ease-m3-decelerate"
+              className="absolute -top-1 -right-1 font-black shadow-md animate-scale-up"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
@@ -79,7 +79,7 @@ export function NotificationBell() {
                   className="text-xs font-bold text-primary hover:bg-primary-container/50 disabled:opacity-40"
                   title="Đánh dấu tất cả đã đọc"
                 >
-                  <CheckCheck className="w-4 h-4" aria-hidden="true" />
+                  <CheckCheck className="size-4" aria-hidden="true" />
                   <span className="text-xs font-bold">Đọc tất cả</span>
                 </Button>
               )}
@@ -90,17 +90,17 @@ export function NotificationBell() {
                 }
                 variant="standard"
                 size="xs"
-                className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                className="size-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 title="Cài đặt thông báo"
                 aria-label="Cài đặt thông báo"
               >
-                <Settings className="w-4 h-4" aria-hidden="true" />
+                <Settings className="size-4" aria-hidden="true" />
               </IconButton>
             </div>
           </div>
 
           {/* Scrollable Notifications List - Hidden Scrollbar */}
-          <div className="max-h-[380px] overflow-y-auto scrollbar-none p-3 space-y-2 bg-surface-container-lowest">
+          <div className="max-h-95 overflow-y-auto scrollbar-none p-3 space-y-2 bg-surface-container-lowest">
             {isLoading ? (
               <div className="py-10 flex justify-center items-center text-on-surface-variant">
                 <Progress.Circular size="md" ariaLabel="Đang tải thông báo" />
@@ -108,7 +108,7 @@ export function NotificationBell() {
             ) : notifications.length === 0 ? (
               <div className="py-10 text-center px-4">
                 <Bell
-                  className="w-10 h-10 text-on-surface-variant/30 mx-auto mb-2"
+                  className="size-10 text-on-surface-variant/30 mx-auto mb-2"
                   aria-hidden="true"
                 />
                 <p className="text-sm font-bold text-on-surface">Không có thông báo mới</p>
@@ -137,7 +137,7 @@ export function NotificationBell() {
               className="w-full shadow-sm"
             >
               <span>Xem tất cả thông báo</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </Popover.Content>

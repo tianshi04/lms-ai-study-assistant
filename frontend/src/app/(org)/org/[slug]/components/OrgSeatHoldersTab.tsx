@@ -147,14 +147,14 @@ export function OrgSeatHoldersTab({
           const h = row.original;
           return (
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+              <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                 {h.avatarUrl ? (
                   <Image
                     src={h.avatarUrl}
                     alt={h.fullName || h.email}
                     width={32}
                     height={32}
-                    className="w-full h-full object-cover"
+                    className="size-full object-cover"
                     unoptimized
                   />
                 ) : (
@@ -177,7 +177,7 @@ export function OrgSeatHoldersTab({
             <Badge size="pill" variant="muted" className="font-mono">
               {row.original.seatKey}
             </Badge>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Cấp ngày: {formatShortDate(row.original.seatAssignedAt)}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function OrgSeatHoldersTab({
                 >
                   <span className="inline-flex cursor-not-allowed">
                     <Button size="sm" variant="outlined" disabled>
-                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Lock className="size-3.5" aria-hidden="true" />
                       Đang bảo vệ
                     </Button>
                   </span>
@@ -237,7 +237,7 @@ export function OrgSeatHoldersTab({
                 className="text-destructive border-destructive/30 hover:bg-destructive/10"
                 onClick={() => setRevokingHolder(holder)}
               >
-                <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
+                <UserMinus className="size-3.5" aria-hidden="true" />
                 Thu hồi Seat
               </Button>
             </div>
@@ -289,7 +289,7 @@ export function OrgSeatHoldersTab({
               setInviteDialogOpen(true);
             }}
           >
-            <Send className="w-4 h-4" aria-hidden="true" />
+            <Send className="size-4" aria-hidden="true" />
             Cấp Seat qua Email
           </Button>
         )}
@@ -415,7 +415,7 @@ export function OrgSeatHoldersTab({
       >
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Icon icon={<ShieldAlert className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<ShieldAlert className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận thu hồi Seat tài trợ</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn thu hồi suất học của{" "}

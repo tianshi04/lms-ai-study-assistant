@@ -44,8 +44,8 @@ export function EmptyState({
       className={cn(emptyStateVariants({ size, className }))}
       {...props}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
-        {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
+        {icon ?? <Inbox className="size-6" aria-hidden="true" />}
       </div>
       <div className="space-y-1 max-w-md">
         <h3 className="text-card-title text-on-surface">{title}</h3>

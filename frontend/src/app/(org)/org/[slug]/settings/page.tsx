@@ -63,8 +63,8 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="p-12 text-center space-y-4 max-w-xl mx-auto"
           >
-            <div className="w-14 h-14 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-7 h-7" aria-hidden="true" />
+            <div className="size-14 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+              <ShieldAlert className="size-7" aria-hidden="true" />
             </div>
             <h3 className="text-base font-bold text-foreground">Không có quyền quản trị</h3>
             <p className="text-xs text-muted-foreground">
@@ -94,7 +94,7 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
         <Surface variant="container" shape="2xl" className="p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border">
             <div className="flex items-center space-x-3">
-              <Settings className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
+              <Settings className="size-6 text-primary shrink-0" aria-hidden="true" />
               <div>
                 <h2 className="text-xl font-bold text-foreground">
                   Cài đặt Thương hiệu, Ký số & OpenBadges
@@ -111,7 +111,7 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
                 size="sm"
                 render={<Link href={`/partners/${partner.slug}`} />}
               >
-                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                <ExternalLink className="size-4" aria-hidden="true" />
                 Xem trang công khai
               </Button>
             )}
@@ -124,10 +124,7 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
             </div>
           ) : !partner ? (
             <div className="py-12 text-center space-y-4 max-w-lg mx-auto">
-              <Building2
-                className="w-14 h-14 mx-auto text-muted-foreground/60"
-                aria-hidden="true"
-              />
+              <Building2 className="size-14 mx-auto text-muted-foreground/60" aria-hidden="true" />
               <h3 className="text-base font-bold text-foreground">
                 Tổ chức nội bộ chưa có hồ sơ Đối tác Phát hành độc lập
               </h3>

@@ -47,8 +47,8 @@ export function ErrorState({
       className={cn(errorStateVariants({ size, className }))}
       {...props}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/15 text-destructive">
-        <AlertCircle className="h-6 w-6" aria-hidden="true" />
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/15 text-destructive">
+        <AlertCircle className="size-6" aria-hidden="true" />
       </div>
       <div className="space-y-1 max-w-md">
         <h3 className="text-card-title text-on-surface">{title}</h3>
@@ -62,7 +62,7 @@ export function ErrorState({
               variant="outlined"
               size="sm"
               onClick={onRetry}
-              leadingIcon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
+              leadingIcon={<RefreshCw className="size-4" aria-hidden="true" />}
             >
               {retryLabel}
             </Button>

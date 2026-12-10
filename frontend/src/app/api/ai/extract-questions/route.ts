@@ -261,7 +261,7 @@ export async function POST(req: NextRequest) {
   if (totalChars > MAX_TOTAL_REQUEST_CHARS) {
     return NextResponse.json(
       {
-        error: `Phạm vi trích xuất vượt quá giới hạn tối đa ${MAX_TOTAL_REQUEST_CHARS.toLocaleString()} ký tự/lượt. Vui lòng thu hẹp phạm vi xử lý.`,
+        error: `Phạm vi trích xuất vượt quá giới hạn tối đa ${MAX_TOTAL_REQUEST_CHARS.toLocaleString("vi-VN")} ký tự/lượt. Hãy thu hẹp phạm vi xử lý và thử lại.`,
       },
       { status: 413 },
     );

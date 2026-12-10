@@ -13,7 +13,7 @@ export function ForumSolvedBadge({ className }: ForumSolvedBadgeProps) {
       size="pill"
       className={className ? `gap-1 shrink-0 ${className}` : "gap-1 shrink-0"}
     >
-      <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+      <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
       <span>Đã giải quyết</span>
     </Badge>
   );

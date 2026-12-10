@@ -106,14 +106,14 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
       case "đồng giảng viên":
         return (
           <Badge variant="primary" className="gap-1">
-            <UserCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đồng giảng viên
+            <UserCheck className="size-3.5" aria-hidden="true" /> Đồng giảng viên
           </Badge>
         );
       case "ta":
       case "trợ giảng":
         return (
           <Badge variant="warning" className="gap-1">
-            <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" /> Trợ giảng (TA)
+            <GraduationCap className="size-3.5" aria-hidden="true" /> Trợ giảng (TA)
           </Badge>
         );
       default:
@@ -135,7 +135,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
       >
         <Dialog.Content size="lg">
           <Dialog.Header>
-            <Dialog.Icon icon={<UserPlus className="w-6 h-6 text-primary" aria-hidden="true" />} />
+            <Dialog.Icon icon={<UserPlus className="size-6 text-primary" aria-hidden="true" />} />
             <Dialog.Title>Quản lý Người hợp tác Khóa học</Dialog.Title>
             <Dialog.Description>
               {courseTitle
@@ -150,7 +150,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
               className="bg-muted/40 p-4 rounded-xl border border-border space-y-4"
             >
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-primary" aria-hidden="true" />
+                <UserPlus className="size-4 text-primary" aria-hidden="true" />
                 Mời Người hợp tác mới qua Email
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -163,7 +163,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
                   </label>
                   <div className="relative">
                     <Mail
-                      className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <Input
@@ -247,7 +247,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
                       className="p-3.5 flex items-center justify-between hover:bg-muted/30 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm">
+                        <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm">
                           {c.fullName ? c.fullName.charAt(0).toUpperCase() : "U"}
                         </div>
                         <div>
@@ -268,7 +268,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
                         title="Xóa khỏi khóa học"
                         aria-label="Xóa khỏi khóa học"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </IconButton>
                     </div>
                   ))}
@@ -289,7 +289,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
           <Dialog.Header>
             <Dialog.Icon
               className="bg-destructive/10 text-destructive"
-              icon={<Trash2 className="w-6 h-6 text-destructive" aria-hidden="true" />}
+              icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận xóa thành viên</Dialog.Title>
             <Dialog.Description>

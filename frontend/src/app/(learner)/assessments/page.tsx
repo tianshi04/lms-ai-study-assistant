@@ -44,7 +44,7 @@ export default function AssessmentsPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
+            <FileText className="size-4 text-primary" aria-hidden="true" />
             Bài trắc nghiệm
           </Button>
           <Button
@@ -57,7 +57,7 @@ export default function AssessmentsPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Code2 className="w-4 h-4 text-accent-foreground" aria-hidden="true" />
+            <Code2 className="size-4 text-accent-foreground" aria-hidden="true" />
             Thực hành Lab tự chấm
           </Button>
           <Button
@@ -70,7 +70,7 @@ export default function AssessmentsPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Users className="w-4 h-4 text-secondary" aria-hidden="true" />
+            <Users className="size-4 text-secondary" aria-hidden="true" />
             Đánh giá ngang hàng &amp; Phúc khảo
           </Button>
         </div>
@@ -104,7 +104,7 @@ export default function AssessmentsPage() {
       </div>
 
       {/* Selected Assessment Runner Component */}
-      <div className="transition-colors duration-m3-medium-2 ease-m3-emphasized">
+      <div className="transition-colors duration-[300ms] ease-m3-emphasized">
         {activeAssessment === "quiz" && <GradedQuizRunner itemId={quizItemId} />}
         {activeAssessment === "lab" && <AutoGradedLabRunner itemId={labItemId} />}
         {activeAssessment === "peer" && <PeerAssignmentWorkspace itemId={peerItemId} />}

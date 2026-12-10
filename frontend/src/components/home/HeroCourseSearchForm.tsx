@@ -18,7 +18,7 @@ export function HeroCourseSearchForm() {
             name="q"
             aria-label="Từ khóa tìm kiếm khóa học"
             placeholder="Tìm chủ đề muốn học (Python, dữ liệu, AI…)"
-            startAdornment={<Search className="w-4 h-4" aria-hidden="true" />}
+            startAdornment={<Search className="size-4" aria-hidden="true" />}
             className="min-h-12"
           />
         </div>

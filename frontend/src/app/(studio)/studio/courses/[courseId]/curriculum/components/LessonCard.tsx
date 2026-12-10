@@ -92,9 +92,9 @@ export function LessonCard({
               </span>
             </div>
           )}
-          <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
+          <FileText className="size-4 text-primary" aria-hidden="true" />
           <span className="font-bold text-sm text-foreground">{lesson.title}</span>
-          <span className="text-[10px] font-mono text-muted-foreground">
+          <span className="text-xs font-mono text-muted-foreground">
             ({lesson.estimatedMinutes} {"phút"})
           </span>
         </div>
@@ -106,9 +106,9 @@ export function LessonCard({
               variant="outlined"
               size="sm"
               onClick={() => onEditLesson(lesson)}
-              className="bg-muted text-foreground text-[11px] font-semibold hover:bg-muted/80 h-7 px-2"
+              className="bg-muted text-foreground text-xs font-semibold hover:bg-muted/80 h-7 px-2"
             >
-              <Pencil className="w-3 h-3" aria-hidden="true" />
+              <Pencil className="size-3" aria-hidden="true" />
               <span>{"Sửa Bài"}</span>
             </Button>
 
@@ -117,9 +117,9 @@ export function LessonCard({
               variant="outlined"
               size="sm"
               onClick={() => onDeleteLesson(lesson.id, lesson.title)}
-              className="bg-destructive/10 text-destructive text-[11px] font-semibold hover:bg-destructive/20 h-7 px-2 border-transparent"
+              className="bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/20 h-7 px-2 border-transparent"
             >
-              <Trash2 className="w-3 h-3" aria-hidden="true" />
+              <Trash2 className="size-3" aria-hidden="true" />
               <span>{"Xóa Bài"}</span>
             </Button>
 
@@ -127,9 +127,9 @@ export function LessonCard({
               type="button"
               size="sm"
               onClick={() => onAddItem(lesson.id)}
-              className="bg-primary/10 text-primary text-[11px] font-bold hover:bg-primary/20 h-7 px-2.5 shadow-none"
+              className="bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 h-7 px-2.5 shadow-none"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="size-3.5" aria-hidden="true" />
               <span>{"Thêm Học liệu"}</span>
             </Button>
           </div>
@@ -138,7 +138,7 @@ export function LessonCard({
 
       {/* Learning Items under this Lesson */}
       {!lesson.items || lesson.items.length === 0 ? (
-        <p className="text-[11px] italic text-muted-foreground pl-6">
+        <p className="text-xs italic text-muted-foreground pl-6">
           {"Chưa có nội dung video/bài đọc"}
         </p>
       ) : (

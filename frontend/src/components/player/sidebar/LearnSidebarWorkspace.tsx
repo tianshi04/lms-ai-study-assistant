@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useMemo, useRef } from "react";
 import {
   LearnPageAIChatbot,
   type LearnPageAIChatbotRef,
@@ -41,6 +41,8 @@ export function LearnSidebarWorkspace({
   onDeleteNote,
   onResetDeadlines,
   onExternalPromptConsumed,
+  isExpanded,
+  onToggleExpand,
 }: LearnSidebarWorkspaceProps) {
   const chatbotRef = useRef<LearnPageAIChatbotRef>(null);
 
@@ -70,32 +72,37 @@ export function LearnSidebarWorkspace({
       className={`w-full relative lg:overflow-hidden transition-[width,max-width,opacity] duration-300 ease-m3-emphasized ${
         !isPanelOpen
           ? "h-auto shrink-0 lg:h-full lg:w-20 opacity-100"
-          : "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-[412px] xl:w-[452px] lg:max-w-[calc(100vw-24px)] opacity-100"
+          : isExpanded
+            ? "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-1/2 lg:max-w-205 opacity-100"
+            : "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-103 xl:w-113 lg:max-w-[calc(100vw-24px)] opacity-100"
       }`}
     >
       {/* Morphing White Card (Desktop) / Inline Split Panel Below Video (Mobile) */}
       <aside
+        id="learn-sidebar-panel"
         inert={!isPanelOpen}
-        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-all duration-300 ease-m3-emphasized ${
+        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
           !isPanelOpen
-            ? "hidden lg:flex opacity-0 pointer-events-none invisible lg:right-[92px]"
+            ? "hidden lg:flex opacity-0 pointer-events-none invisible lg:right-23"
             : isAiActive
               ? "flex opacity-100 pointer-events-auto visible lg:right-0"
-              : "flex opacity-100 pointer-events-auto visible lg:right-[92px]"
+              : "flex opacity-100 pointer-events-auto visible lg:right-23"
         }`}
       >
         {/* Floating Morphing Header Action Controls - Glides seamlessly with the right edge */}
         <LearnSidebarHeader
           activeTab={activeTab}
           isAiSupported={isAiSupported}
+          isExpanded={isExpanded}
           onNewChat={handleNewChat}
+          onToggleExpand={onToggleExpand}
           onClose={handleClose}
         />
 
         {/* Persistent AI Chatbot View with Smooth Dissolve Transition */}
         {isAiSupported && (
           <div
-            className={`absolute inset-0 h-full w-full lg:w-[412px] xl:w-[452px] max-w-none shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
+            className={`absolute inset-0 h-full w-full max-w-none shrink-0 flex flex-col transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
               isAiActive
                 ? "opacity-100 translate-x-0 pointer-events-auto visible"
                 : "opacity-0 -translate-x-2 pointer-events-none invisible"
@@ -107,15 +114,13 @@ export function LearnSidebarWorkspace({
               courseTitle={course?.title || "Khóa học"}
               moduleTitle={activeModule?.title || "Module bài học"}
               activeItem={activeItem}
+              isVideoItem={isVideoItem}
+              hasNextLesson={Boolean(nextItem)}
               readingMarkdown={activeItem?.readingMarkdown}
               externalPrompt={externalAiPrompt}
               onPromptConsumed={onExternalPromptConsumed}
               onSeek={onSeekVideo}
-              onNextLesson={() => {
-                if (nextItem) {
-                  onNextLesson();
-                }
-              }}
+              onNextLesson={nextItem ? onNextLesson : undefined}
               onNoteCreated={onNoteCreated}
             />
           </div>
@@ -123,7 +128,7 @@ export function LearnSidebarWorkspace({
 
         {/* Standard Non-AI Tabs View with Smooth Dissolve Transition */}
         <div
-          className={`absolute inset-0 h-full w-full lg:w-[320px] xl:w-[360px] max-w-none shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
+          className={`absolute inset-0 h-full w-full max-w-none shrink-0 flex flex-col transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
             !isAiActive
               ? "opacity-100 translate-x-0 pointer-events-auto visible"
               : "opacity-0 translate-x-2 pointer-events-none invisible"

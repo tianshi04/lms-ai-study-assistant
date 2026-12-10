@@ -271,9 +271,9 @@ export function PartnerSelfServiceForm({
         >
           <div className="flex items-center gap-2">
             {statusMessage.type === "success" ? (
-              <Check aria-hidden="true" className="w-5 h-5 text-success" />
+              <Check aria-hidden="true" className="size-5 text-success" />
             ) : (
-              <X aria-hidden="true" className="w-5 h-5 text-destructive" />
+              <X aria-hidden="true" className="size-5 text-destructive" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -285,7 +285,7 @@ export function PartnerSelfServiceForm({
             className="opacity-70 hover:opacity-100"
             aria-label="Đóng thông báo"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
       )}
@@ -294,7 +294,7 @@ export function PartnerSelfServiceForm({
         {/* 1. Branding Settings */}
         <div className="bg-card rounded-2xl p-6 border border-border shadow-xs space-y-6">
           <h2 className="text-lg font-bold text-foreground flex items-center">
-            <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm mr-2.5 font-bold">
+            <span className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm mr-2.5 font-bold">
               1
             </span>
             Thông tin Nhãn hiệu & Tổ chức
@@ -350,7 +350,7 @@ export function PartnerSelfServiceForm({
                     alt="Logo Preview"
                     width={140}
                     height={48}
-                    className="h-12 w-auto max-w-[140px] object-contain rounded-lg"
+                    className="h-12 w-auto max-w-35 object-contain rounded-lg"
                     unoptimized
                   />
                   <span className="text-xs text-muted-foreground">Xem trước Logo</span>
@@ -441,7 +441,7 @@ export function PartnerSelfServiceForm({
         <div className="bg-card rounded-2xl p-6 border border-border shadow-xs space-y-6">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center">
-              <span className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center text-sm mr-2.5 font-bold">
+              <span className="size-8 rounded-lg bg-success/10 text-success flex items-center justify-center text-sm mr-2.5 font-bold">
                 2
               </span>
               Quản lý Chữ ký Đại diện & Nhiều Người Ký
@@ -497,12 +497,12 @@ export function PartnerSelfServiceForm({
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-secondary-container text-on-secondary-container">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-secondary-container text-on-secondary-container">
                       {sig.department}
                     </span>
                     {sig.isDefault ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-primary text-on-primary">
-                        <Check aria-hidden="true" className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary text-on-primary">
+                        <Check aria-hidden="true" className="size-3" />
                         Mặc định
                       </span>
                     ) : (
@@ -534,9 +534,7 @@ export function PartnerSelfServiceForm({
                       />
                     </div>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground italic">
-                      Chưa có ảnh chữ ký
-                    </span>
+                    <span className="text-xs text-muted-foreground italic">Chưa có ảnh chữ ký</span>
                   )}
                   {!sig.isDefault ? (
                     <Button
@@ -556,7 +554,7 @@ export function PartnerSelfServiceForm({
 
           <div className="p-4 bg-muted rounded-xl border border-border space-y-4">
             <h4 className="text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
-              <Plus aria-hidden="true" className="w-4 h-4 text-success" />
+              <Plus aria-hidden="true" className="size-4 text-success" />
               Thêm Người ký Đại diện mới
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -582,7 +580,7 @@ export function PartnerSelfServiceForm({
             </div>
             <div className="flex justify-end">
               <Button type="button" onClick={handleAddSignatory} variant="filled" size="sm">
-                <Plus aria-hidden="true" className="w-3.5 h-3.5 mr-1" />
+                <Plus aria-hidden="true" className="size-3.5 mr-1" />
                 Thêm Người ký
               </Button>
             </div>
@@ -594,7 +592,7 @@ export function PartnerSelfServiceForm({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-foreground flex items-center">
-                <span className="w-8 h-8 rounded-lg bg-warning/10 text-warning-text flex items-center justify-center text-sm mr-2.5 font-bold">
+                <span className="size-8 rounded-lg bg-warning/10 text-warning-text flex items-center justify-center text-sm mr-2.5 font-bold">
                   3
                 </span>
                 Quản lý Khóa Ký số & OpenBadges
@@ -612,7 +610,7 @@ export function PartnerSelfServiceForm({
                 variant="tonal"
                 size="sm"
               >
-                <RefreshCw aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                <RefreshCw aria-hidden="true" className="size-4 mr-1.5" />
                 Tạo Cặp Khóa Ký số Mới (Rotate Key Pair)
               </Button>
               <Button
@@ -621,7 +619,7 @@ export function PartnerSelfServiceForm({
                 variant="outlined"
                 size="sm"
               >
-                <Download aria-hidden="true" className="w-4 h-4 text-primary mr-1.5" />
+                <Download aria-hidden="true" className="size-4 text-primary mr-1.5" />
                 Tải xuống File Xác thực OpenBadges (openbadges-issuer.json)
               </Button>
             </div>
@@ -639,12 +637,12 @@ export function PartnerSelfServiceForm({
                 <Button type="button" variant="text" size="sm" onClick={handleCopyPublicKey}>
                   {copiedKey ? (
                     <>
-                      <Check aria-hidden="true" className="w-3.5 h-3.5 text-success mr-1" />
+                      <Check aria-hidden="true" className="size-3.5 text-success mr-1" />
                       <span>Đã sao chép!</span>
                     </>
                   ) : (
                     <>
-                      <Copy aria-hidden="true" className="w-3.5 h-3.5 mr-1" />
+                      <Copy aria-hidden="true" className="size-3.5 mr-1" />
                       <span>Sao chép Public Key</span>
                     </>
                   )}
@@ -667,9 +665,9 @@ export function PartnerSelfServiceForm({
           <Button
             type="submit"
             disabled={updateMutation.isPending}
-            className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold rounded-xl px-6 py-3 text-sm shadow-md flex items-center gap-2"
+            className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3 text-sm shadow-md flex items-center gap-2"
           >
-            <Check aria-hidden="true" className="w-4 h-4" />
+            <Check aria-hidden="true" className="size-4" />
             Lưu thay đổi Cấu hình Đối tác
           </Button>
         </div>
@@ -683,7 +681,7 @@ export function PartnerSelfServiceForm({
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<KeyRound className="w-6 h-6 text-primary" aria-hidden="true" />} />
+            <Dialog.Icon icon={<KeyRound className="size-6 text-primary" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận tạo cặp khóa ký số mới</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn tạo cặp khóa ký số mới? Khóa cũ sẽ được lưu vào lịch sử

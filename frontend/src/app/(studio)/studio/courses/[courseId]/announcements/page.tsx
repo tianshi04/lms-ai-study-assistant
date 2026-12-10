@@ -155,7 +155,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
         {isInstructorOrAdmin && (
           <Surface variant="container" shape="2xl" className="space-y-4 p-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Plus className="w-5 h-5 text-primary" aria-hidden="true" />
+              <Plus className="size-5 text-primary" aria-hidden="true" />
               Tạo Thông báo Mới
             </h2>
 
@@ -233,7 +233,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                 <Surface key={ann.id} variant="low" shape="2xl" className="space-y-3 p-6">
                   <div className="flex justify-between items-start gap-4">
                     <h3 className="font-extrabold text-base text-foreground">{ann.title}</h3>
-                    <span className="text-[11px] font-mono text-muted-foreground flex-shrink-0">
+                    <span className="text-xs font-mono text-muted-foreground flex-shrink-0">
                       {ann.createdAt
                         ? new Date(ann.createdAt).toLocaleDateString("vi-VN")
                         : "Gần đây"}
@@ -245,7 +245,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                   </p>
 
                   <div className="pt-3 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
-                    <User className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <User className="size-4 text-primary" aria-hidden="true" />
                     <span>
                       Người đăng: <strong>{ann.authorName}</strong>
                     </span>

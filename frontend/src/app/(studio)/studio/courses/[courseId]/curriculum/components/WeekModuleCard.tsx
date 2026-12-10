@@ -124,7 +124,7 @@ export function WeekModuleCard({
               onClick={() => onEditWeek(week)}
               className="bg-muted text-foreground border-border text-xs font-semibold hover:bg-muted/80"
             >
-              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <Pencil className="size-3.5" aria-hidden="true" />
               <span>{"Sửa Tuần"}</span>
             </Button>
 
@@ -135,7 +135,7 @@ export function WeekModuleCard({
               onClick={() => onDeleteWeek(week.id, week.title)}
               className="bg-destructive/10 text-destructive border-destructive/20 text-xs font-semibold hover:bg-destructive/20"
             >
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
               <span>{"Xóa Tuần"}</span>
             </Button>
 
@@ -146,7 +146,7 @@ export function WeekModuleCard({
               onClick={() => onAddLesson(week.id)}
               className="bg-muted hover:bg-muted/80 text-foreground text-xs font-bold"
             >
-              <Plus className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Plus className="size-4 text-primary" aria-hidden="true" />
               <span>{"Thêm Bài học"}</span>
             </Button>
           </div>

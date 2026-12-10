@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, SlidersHorizontal, X } from "lucide-react";
+import { Check, CheckCircle2, SlidersHorizontal, X } from "lucide-react";
 import { ToolCallStatus } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Surface } from "@/components/ui/Surface";
@@ -78,8 +78,8 @@ export function AskUserCard({
         shape="xl"
         className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
       >
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+          <SlidersHorizontal className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Đang chuẩn bị các lựa chọn…</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -111,7 +111,7 @@ export function AskUserCard({
         shape="xl"
         className="my-1.5 px-3 py-2.5 border border-outline-variant/35 flex items-center gap-2 text-xs text-on-surface-variant w-full"
       >
-        <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+        <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
         {parsed?.skipped ? (
           <span>Đã bỏ qua lựa chọn.</span>
         ) : summaryParts.length > 0 ? (
@@ -183,15 +183,15 @@ export function AskUserCard({
       className="my-1.5 p-3.5 border border-primary/25 space-y-3 w-full shadow-2xs"
     >
       <div className="flex items-start gap-2">
-        <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-bold text-on-surface leading-snug">
             {args?.title || "Vui lòng chọn tùy chọn phù hợp"}
           </p>
           {args?.description && (
-            <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
               {args.description}
             </p>
           )}
@@ -201,24 +201,59 @@ export function AskUserCard({
       {groups.map((group) => {
         const picked = selections[group.id] ?? [];
         const isMulti = Boolean(group.multiSelect);
+        const useRowLayout = group.options.some((opt) => opt.length > 32);
         return (
           <div key={group.id} className="space-y-1.5">
-            <p className="text-[11px] font-semibold text-on-surface-variant">{group.label}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {group.options.map((option) => (
-                <Chip
-                  key={option}
-                  type="button"
-                  variant="filter"
-                  selected={picked.includes(option)}
-                  disabled={isSubmitting}
-                  onClick={() => toggleOption(group.id, option, isMulti)}
-                  className="h-7 px-2.5 text-[11px]"
-                >
-                  {option}
-                </Chip>
-              ))}
-            </div>
+            <p className="text-xs font-semibold text-on-surface-variant">{group.label}</p>
+            {useRowLayout ? (
+              <div className="flex flex-col gap-1.5">
+                {group.options.map((option) => {
+                  const isSelected = picked.includes(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={isSelected}
+                      disabled={isSubmitting}
+                      onClick={() => toggleOption(group.id, option, isMulti)}
+                      className={`w-full min-h-9 py-2 px-2.5 rounded-xl border text-left text-xs leading-snug transition-colors flex items-start gap-2 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        isSelected
+                          ? "bg-secondary-container border-primary/35 text-on-secondary-container font-medium"
+                          : "bg-surface-container-lowest border-outline-variant/40 text-on-surface hover:bg-surface-container"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                          isSelected
+                            ? "bg-primary border-primary text-primary-foreground"
+                            : "border-outline-variant bg-transparent"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {isSelected && <Check className="size-3 stroke-[2.5]" />}
+                      </span>
+                      <span className="flex-1 whitespace-normal break-words">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {group.options.map((option) => (
+                  <Chip
+                    key={option}
+                    type="button"
+                    variant="filter"
+                    selected={picked.includes(option)}
+                    disabled={isSubmitting}
+                    onClick={() => toggleOption(group.id, option, isMulti)}
+                    className="h-7 px-2.5 text-xs sm:text-xs max-w-full"
+                  >
+                    {option}
+                  </Chip>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}
@@ -231,8 +266,8 @@ export function AskUserCard({
             size="xs"
             disabled={isSubmitting}
             onClick={handleSkip}
-            leadingIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-            className="h-7 px-2.5 text-[11px]"
+            leadingIcon={<X className="size-3.5" aria-hidden="true" />}
+            className="h-7 px-2.5 text-xs"
           >
             Bỏ qua
           </Button>
@@ -243,7 +278,7 @@ export function AskUserCard({
           size="xs"
           disabled={!canConfirm || isSubmitting}
           onClick={handleConfirm}
-          className="h-7 px-3 text-[11px]"
+          className="h-7 px-3 text-xs"
         >
           {args?.confirmLabel || "Xác nhận"}
         </Button>

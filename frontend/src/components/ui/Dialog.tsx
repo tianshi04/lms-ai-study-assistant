@@ -23,7 +23,7 @@ function DialogBackdrop({
 }
 
 export const dialogSizeVariants = cva(
-  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-[280px] max-w-[560px] p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100vh-3rem)] overflow-y-auto",
+  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-70 max-w-140 p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
   {
     variants: {
       size: {
@@ -32,7 +32,7 @@ export const dialogSizeVariants = cva(
         lg: "max-w-lg", // 512px (Within 280dp - 560dp)
         xl: "max-w-2xl",
         "2xl": "max-w-4xl",
-        full: "max-w-none w-screen h-screen rounded-none my-0 border-none p-0 overflow-y-auto bg-surface-container shadow-none my-0 max-h-none",
+        full: "max-w-none w-full h-dvh rounded-none my-0 border-none p-0 overflow-y-auto overscroll-contain bg-surface-container shadow-none max-h-none",
       },
     },
     defaultVariants: {
@@ -63,7 +63,7 @@ function DialogContent({
       <DialogBackdrop />
       <div
         className={cn(
-          "fixed inset-0 z-modal flex items-center justify-center overflow-y-auto",
+          "fixed inset-0 z-modal flex items-center justify-center overflow-y-auto overscroll-contain",
           isFullScreen ? "p-0" : "p-4 sm:p-6",
         )}
       >
@@ -80,7 +80,7 @@ function DialogContent({
                   aria-label="Đóng cửa sổ"
                   className="absolute top-4 right-4 z-10 text-on-surface-variant hover:text-on-surface"
                 >
-                  <X className="w-5 h-5" aria-hidden="true" />
+                  <X className="size-5" aria-hidden="true" />
                 </IconButton>
               }
             />
@@ -100,7 +100,7 @@ function DialogIcon({ className, icon, children, ...props }: DialogIconProps) {
   return (
     <div
       className={cn(
-        "dialog-icon w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center self-center mx-auto mb-4 shrink-0",
+        "dialog-icon size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center self-center mx-auto mb-4 shrink-0",
         className,
       )}
       {...props}
@@ -154,13 +154,13 @@ function DialogFullScreenHeader({
             onClick={onClose}
             className="text-on-surface"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </IconButton>
         ) : (
           <BaseDialog.Close
             render={
               <IconButton variant="standard" aria-label="Đóng" className="text-on-surface">
-                <X className="w-5 h-5" aria-hidden="true" />
+                <X className="size-5" aria-hidden="true" />
               </IconButton>
             }
           />
@@ -179,7 +179,7 @@ DialogFullScreenHeader.displayName = "DialogFullScreenHeader";
 function DialogDivider({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("border-b border-outline-variant/50 h-[1px] my-4 -mx-6 shrink-0", className)}
+      className={cn("border-b border-outline-variant/50 h-px my-4 -mx-6 shrink-0", className)}
       {...props}
     />
   );

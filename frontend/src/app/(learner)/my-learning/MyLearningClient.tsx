@@ -61,13 +61,13 @@ function CertificatePartnerIcon({
         height={28}
         unoptimized
         onError={() => setImgError(true)}
-        className="w-7 h-7 object-contain rounded dark:brightness-200 dark:contrast-200"
+        className="size-7 object-contain rounded dark:brightness-200 dark:contrast-200"
       />
     );
   }
 
   return (
-    <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
+    <div className="size-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
       {partnerName.slice(0, 2).toUpperCase()}
     </div>
   );
@@ -75,7 +75,7 @@ function CertificatePartnerIcon({
 
 function TabSkeletonGrid() {
   return (
-    <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <div
           key={n}
@@ -256,15 +256,15 @@ export function MyLearningClient({
               />
               <Button variant="filled" render={<Link href={continueHref} />} className="gap-2">
                 <span>Tiếp tục bài học</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
             <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Layers className="w-5 h-5" aria-hidden="true" />
+              <div className="size-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <Layers className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold text-on-surface-variant">Đang theo học</p>
@@ -272,8 +272,8 @@ export function MyLearningClient({
               </div>
             </div>
             <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
-                <Award className="w-5 h-5" aria-hidden="true" />
+              <div className="size-11 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+                <Award className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold text-on-surface-variant">Chứng chỉ đạt được</p>
@@ -307,7 +307,7 @@ export function MyLearningClient({
           ) : inProgressCourses.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
               <BookOpen
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
+                className="size-16 mx-auto text-muted-foreground/50 mb-4"
                 aria-hidden="true"
               />
               <h3 className="text-lg font-bold text-foreground mb-2">
@@ -318,19 +318,16 @@ export function MyLearningClient({
                   "Bạn chưa ghi danh khóa học nào hoặc đã hoàn thành tất cả. Khám phá các khóa học mới ngay!"
                 }
               </p>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-              >
+              <Button variant="filled" render={<Link href="/courses" />}>
                 {"Khám phá danh mục"}
-              </Link>
+              </Button>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
               {inProgressCourses.map((course) => (
                 <div
                   key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col h-full"
+                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
                 >
                   <div className="p-6 flex-1 rounded-t-2xl">
                     <div className="flex items-center justify-between mb-3">
@@ -353,16 +350,21 @@ export function MyLearningClient({
                   </div>
 
                   <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
-                    <Link
-                      href={
-                        course.lastAccessedItemId
-                          ? `/learn/${course.courseId}?itemId=${course.lastAccessedItemId}`
-                          : `/learn/${course.courseId}`
+                    <Button
+                      variant="filled"
+                      render={
+                        <Link
+                          href={
+                            course.lastAccessedItemId
+                              ? `/learn/${course.courseId}?itemId=${course.lastAccessedItemId}`
+                              : `/learn/${course.courseId}`
+                          }
+                        />
                       }
-                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
+                      className="w-full"
                     >
                       {course.status === "NOT_STARTED" ? "Bắt đầu học" : "Tiếp tục học"}
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -373,7 +375,7 @@ export function MyLearningClient({
           {activeSpecializations.length > 0 && (
             <div className="px-6 pb-8 pt-2 space-y-4">
               <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Award className="w-5 h-5 text-warning" aria-hidden="true" />
+                <Award className="size-5 text-warning-text" aria-hidden="true" />
                 <span>{"Chuyên ngành của tôi"}</span>
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -401,22 +403,30 @@ export function MyLearningClient({
                           <Progress.Linear value={pct} />
                         </div>
                         <div className="flex items-center gap-2">
-                          <Link
-                            href={`/specializations/${spec.id}`}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition-colors"
+                          <Button
+                            variant="tonal"
+                            size="sm"
+                            render={<Link href={`/specializations/${spec.id}`} />}
+                            className="flex-1 text-xs font-bold"
                           >
                             <span>{"Xem lộ trình"}</span>
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </Link>
+                            <ArrowRight className="size-3.5" aria-hidden="true" />
+                          </Button>
                           {earnedSpecCert && (
-                            <Link
-                              href={`/verify/${earnedSpecCert.certificateId}`}
-                              prefetch={false}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors"
+                            <Button
+                              variant="filled"
+                              size="sm"
+                              render={
+                                <Link
+                                  href={`/verify/${earnedSpecCert.certificateId}`}
+                                  prefetch={false}
+                                />
+                              }
+                              className="flex-1 text-xs font-bold"
                             >
-                              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Eye className="size-3.5" aria-hidden="true" />
                               <span>{"Xem chứng chỉ"}</span>
-                            </Link>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -437,7 +447,7 @@ export function MyLearningClient({
           ) : completedCourses.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
               <CheckCircle2
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
+                className="size-16 mx-auto text-muted-foreground/50 mb-4"
                 aria-hidden="true"
               />
               <h3 className="text-lg font-bold text-foreground mb-2">
@@ -448,11 +458,11 @@ export function MyLearningClient({
               </p>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
               {completedCourses.map((course) => (
                 <div
                   key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col h-full"
+                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
                 >
                   <div className="p-6 flex-1 rounded-t-2xl">
                     <div className="flex items-center justify-between mb-3">
@@ -477,21 +487,29 @@ export function MyLearningClient({
                   <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
                     <div className="flex items-center gap-2">
                       {courseCertByCourseId.has(course.courseId) && (
-                        <Link
-                          href={`/verify/${courseCertByCourseId.get(course.courseId)?.certificateId}`}
-                          prefetch={false}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
+                        <Button
+                          variant="filled"
+                          size="sm"
+                          render={
+                            <Link
+                              href={`/verify/${courseCertByCourseId.get(course.courseId)?.certificateId}`}
+                              prefetch={false}
+                            />
+                          }
+                          className="flex-1 bg-success text-success-foreground hover:bg-success-hover text-xs font-bold"
                         >
-                          <Award className="w-4 h-4" aria-hidden="true" />
+                          <Award className="size-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
-                        </Link>
+                        </Button>
                       )}
-                      <Link
-                        href={`/learn/${course.courseId}`}
-                        className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors cursor-pointer"
+                      <Button
+                        variant="filled"
+                        size="sm"
+                        render={<Link href={`/learn/${course.courseId}`} />}
+                        className="flex-1 text-xs font-semibold"
                       >
                         {"Đánh giá khóa học"}
-                      </Link>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -508,20 +526,14 @@ export function MyLearningClient({
             <TabErrorMessage message={certsError.message} />
           ) : certificates.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
-              <Award
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
-                aria-hidden="true"
-              />
+              <Award className="size-16 mx-auto text-muted-foreground/50 mb-4" aria-hidden="true" />
               <h3 className="text-lg font-bold text-foreground mb-2">{"Chưa có chứng chỉ nào"}</h3>
               <p className="text-sm text-muted-foreground mb-6">
                 {"Bạn chưa đạt được chứng chỉ nào. Hãy hoàn thành khóa học để nhận chứng chỉ."}
               </p>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-              >
+              <Button variant="filled" render={<Link href="/courses" />}>
                 {"Khám phá khóa học"}
-              </Link>
+              </Button>
             </div>
           ) : (
             <div className="space-y-6 p-6">
@@ -552,7 +564,7 @@ export function MyLearningClient({
                 </Button>
               </div>
 
-              <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8">
                 {filteredCertificates.map((cert) => {
                   const isSpec =
                     cert.certificateType === CertificateType.SPECIALIZATION ||
@@ -560,7 +572,7 @@ export function MyLearningClient({
                   return (
                     <div
                       key={cert.certificateId}
-                      className={`group relative bg-card text-card-foreground border rounded-3xl shadow-sm hover:shadow-md transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col justify-between ${
+                      className={`group relative bg-card text-card-foreground border rounded-3xl shadow-sm hover:shadow-md transition-colors duration-[200ms] ease-m3-emphasized flex flex-col justify-between ${
                         isSpec
                           ? "border-warning/50 hover:border-warning"
                           : "border-border hover:border-primary/40"
@@ -578,14 +590,14 @@ export function MyLearningClient({
                               {cert.partnerName}
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-success/10 text-success border border-success/20 shrink-0">
-                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20 shrink-0">
+                            <Check className="size-3.5" aria-hidden="true" />
                             {"Đã xác minh"}
                           </span>
                         </div>
 
                         <div className="mb-3">
-                          <Badge variant={isSpec ? "warning" : "primary"} className="text-[11px]">
+                          <Badge variant={isSpec ? "warning" : "primary"} className="text-xs">
                             {isSpec ? "Chuyên ngành" : "Khóa học"}
                           </Badge>
                         </div>
@@ -609,7 +621,7 @@ export function MyLearningClient({
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="font-medium">{"Mã chứng chỉ"}:</span>
-                            <span className="font-mono text-[11px] font-bold text-primary min-w-0 truncate max-w-[150px]">
+                            <span className="font-mono text-xs font-bold text-primary min-w-0 truncate max-w-37.5">
                               {cert.certificateId}
                             </span>
                           </div>
@@ -618,23 +630,29 @@ export function MyLearningClient({
 
                       {/* Footer Actions */}
                       <div className="p-4 border-t border-border bg-muted/50 flex items-center gap-2 rounded-b-3xl">
-                        <Link
-                          href={cert.verificationUrl || `/verify/${cert.certificateId}`}
-                          prefetch={false}
-                          className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
+                        <Button
+                          variant="filled"
+                          size="sm"
+                          render={
+                            <Link
+                              href={cert.verificationUrl || `/verify/${cert.certificateId}`}
+                              prefetch={false}
+                            />
+                          }
+                          className="flex-1 text-xs font-bold"
                         >
-                          <Eye className="w-4 h-4" aria-hidden="true" />
+                          <Eye className="size-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
-                        </Link>
+                        </Button>
                         <Button
                           type="button"
                           variant="outlined"
                           size="sm"
                           onClick={() => downloadPdf(cert.certificateId)}
                           disabled={downloadingCertId === cert.certificateId}
-                          className="rounded-xl text-xs font-bold shrink-0"
+                          className="text-xs font-bold shrink-0"
                         >
-                          <FileDown className="w-4 h-4" aria-hidden="true" />
+                          <FileDown className="size-4" aria-hidden="true" />
                           <span>
                             {downloadingCertId === cert.certificateId ? "Đang tải…" : "Tải PDF"}
                           </span>

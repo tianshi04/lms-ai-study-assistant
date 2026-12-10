@@ -9,8 +9,12 @@ message FinancialAidApplication {
   string user_id = 2;
   string course_id = 3;
   string essay_150_words = 4;
-  string status = 5; // PENDING, APPROVED, REJECTED
+  string status = 5; // PENDING, APPROVED, REJECTED, AUTO_APPROVED
   int32 review_deadline_days_left = 6;
+  string created_at = 7;
+  string approved_at = 8;
+  string expires_at = 9;
+  string rejected_at = 10;
 }
 
 message ApplyFinancialAidRequest {

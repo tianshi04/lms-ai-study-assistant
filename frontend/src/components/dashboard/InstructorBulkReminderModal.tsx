@@ -214,8 +214,8 @@ export function InstructorBulkReminderModal({
       <Dialog.Content size="xl" className="space-y-4 max-h-[90vh] overflow-y-auto">
         <Dialog.Header>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs bg-primary/10 text-primary">
-              <Send className="w-5 h-5" aria-hidden="true" />
+            <div className="size-10 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs bg-primary/10 text-primary">
+              <Send className="size-5" aria-hidden="true" />
             </div>
             <div>
               <Dialog.Title className="text-base font-bold text-foreground">
@@ -230,10 +230,10 @@ export function InstructorBulkReminderModal({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-foreground flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <Users className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Danh sách học viên nhận thông báo ({students.length} học viên)</span>
               </span>
-              <span className="text-[10px] text-muted-foreground font-mono">Nhóm: Cần hỗ trợ</span>
+              <span className="text-xs text-muted-foreground font-mono">Nhóm: Cần hỗ trợ</span>
             </div>
 
             <div className="max-h-28 overflow-y-auto rounded-xl border border-outline-variant/60 bg-surface p-2 divide-y divide-outline-variant/30 scrollbar-thin">
@@ -249,7 +249,7 @@ export function InstructorBulkReminderModal({
                         {st.userName}
                       </span>
                       {(st.userEmail || st.courseTitle) && (
-                        <span className="text-[10px] text-muted-foreground block truncate">
+                        <span className="text-xs text-muted-foreground block truncate">
                           {st.userEmail}
                           {st.courseTitle && ` • ${st.courseTitle}`}
                         </span>
@@ -257,12 +257,12 @@ export function InstructorBulkReminderModal({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {st.progressPercent !== undefined && (
-                        <span className={`font-mono text-[11px] font-bold ${paceConfig.textColor}`}>
+                        <span className={`font-mono text-xs font-bold ${paceConfig.textColor}`}>
                           {st.progressPercent.toFixed(1)}%
                         </span>
                       )}
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${paceConfig.badgeClass}`}
+                        className={`px-1.5 py-0.5 rounded text-xs font-bold border ${paceConfig.badgeClass}`}
                       >
                         {paceConfig.label}
                       </span>
@@ -274,8 +274,8 @@ export function InstructorBulkReminderModal({
 
             {/* Thông tin kênh chuyển phát */}
             <div className="p-2.5 rounded-xl bg-info/10 border border-info/25 flex items-center gap-2 text-xs text-foreground">
-              <Info className="w-3.5 h-3.5 text-info shrink-0" aria-hidden="true" />
-              <p className="text-[11px] text-muted-foreground leading-normal">
+              <Info className="size-3.5 text-info shrink-0" aria-hidden="true" />
+              <p className="text-xs text-muted-foreground leading-normal">
                 Thông báo sẽ được gửi qua{" "}
                 <strong className="text-foreground font-semibold">
                   Thông báo ứng dụng (In-app)
@@ -311,10 +311,10 @@ export function InstructorBulkReminderModal({
                 <button
                   type="button"
                   onClick={handleResetSmartTemplate}
-                  className="text-[10px] text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
                   title="Khôi phục lại nội dung mẫu ban đầu"
                 >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <RotateCcw className="size-3" aria-hidden="true" />
                   <span>Khôi phục mẫu</span>
                 </button>
               </div>
@@ -348,9 +348,9 @@ export function InstructorBulkReminderModal({
             className="text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer bg-primary hover:bg-primary-hover text-primary-foreground"
           >
             {isSending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              <Send className="size-3.5" aria-hidden="true" />
             )}
             <span>
               {isSending ? "Đang gửi thông báo..." : `Xác nhận gửi cho ${students.length} học viên`}

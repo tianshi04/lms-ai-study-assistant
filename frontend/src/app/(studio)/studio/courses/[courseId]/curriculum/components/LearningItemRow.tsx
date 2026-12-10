@@ -75,23 +75,23 @@ export function LearningItemRow({
           </div>
         )}
         {item.type === ItemType.VIDEO ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             VIDEO
           </span>
         ) : item.type === ItemType.READING ? (
-          <span className="px-2 py-0.5 rounded bg-success/10 text-success font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-success/10 text-success font-bold text-xs shrink-0">
             READING
           </span>
         ) : item.type === ItemType.AUTO_GRADED_LAB ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             LAB
           </span>
         ) : item.type === ItemType.PEER_REVIEW ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
             TỰ LUẬN
           </span>
         ) : (
-          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-[10px] shrink-0">
+          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-xs shrink-0">
             QUIZ
           </span>
         )}
@@ -99,7 +99,7 @@ export function LearningItemRow({
         {revision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
           <span className="inline-flex items-center gap-1">
             <Badge variant="warning" size="sm">
-              <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+              <Clock className="size-3 mr-1" aria-hidden="true" />
               {"Chờ duyệt cập nhật"}
             </Badge>
             {onCancelRevision && (
@@ -111,7 +111,7 @@ export function LearningItemRow({
                 title={"Hủy đề xuất cập nhật này"}
                 aria-label={"Hủy đề xuất cập nhật này"}
               >
-                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <XCircle className="size-3.5" aria-hidden="true" />
               </IconButton>
             )}
           </span>
@@ -119,7 +119,7 @@ export function LearningItemRow({
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
-        <span className="text-[10px] text-muted-foreground font-mono">
+        <span className="text-xs text-muted-foreground font-mono">
           {item.estimatedMinutes} {"phút"}
         </span>
 
@@ -130,7 +130,7 @@ export function LearningItemRow({
           title={"Xem trước nội dung trong Trình phát bài học"}
           aria-label={"Xem trước nội dung trong Trình phát bài học"}
         >
-          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+          <Eye className="size-3.5" aria-hidden="true" />
         </Link>
 
         {isInstructorOrAdmin && (
@@ -143,7 +143,7 @@ export function LearningItemRow({
               title={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
               aria-label={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
             >
-              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <Pencil className="size-3.5" aria-hidden="true" />
             </IconButton>
             {!isPublished && (
               <IconButton
@@ -154,7 +154,7 @@ export function LearningItemRow({
                 title={"Xóa học liệu"}
                 aria-label={"Xóa học liệu"}
               >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Trash2 className="size-3.5" aria-hidden="true" />
               </IconButton>
             )}
           </>

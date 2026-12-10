@@ -10,7 +10,7 @@ import React, {
   useRef,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { logoutAction } from "@/app/auth/actions";
+import { logoutAction } from "@/lib/actions/auth";
 import { normalizeUserRole } from "@/lib/jwt";
 
 export interface UserAuth {

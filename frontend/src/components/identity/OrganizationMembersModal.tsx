@@ -104,13 +104,13 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
     if (lowerRole.includes("owner") || lowerRole.includes("admin")) {
       return (
         <Badge variant="primary" className="gap-1">
-          <Shield className="w-3.5 h-3.5" aria-hidden="true" /> Chủ sở hữu
+          <Shield className="size-3.5" aria-hidden="true" /> Chủ sở hữu
         </Badge>
       );
     }
     return (
       <Badge variant="secondary" className="gap-1">
-        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" /> Giảng viên
+        <UserCheck className="size-3.5" aria-hidden="true" /> Giảng viên
       </Badge>
     );
   };
@@ -125,7 +125,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
       >
         <Dialog.Content size="lg">
           <Dialog.Header>
-            <Dialog.Icon icon={<UserPlus className="w-6 h-6 text-primary" aria-hidden="true" />} />
+            <Dialog.Icon icon={<UserPlus className="size-6 text-primary" aria-hidden="true" />} />
             <Dialog.Title>Mời Giảng viên vào Tổ chức</Dialog.Title>
             <Dialog.Description>
               Chỉ Owner/Admin của Tổ chức mới có quyền mời thành viên mới vào làm Giảng viên
@@ -140,7 +140,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
               className="bg-muted/40 p-4 rounded-xl border border-border space-y-4"
             >
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-primary" aria-hidden="true" />
+                <UserPlus className="size-4 text-primary" aria-hidden="true" />
                 Mời Giảng viên mới qua Email
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -185,7 +185,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
                 {isLoading && (
                   <Progress.Circular
                     size="sm"
-                    className="w-4 h-4"
+                    className="size-4"
                     ariaLabel="Đang tải danh sách thành viên"
                   />
                 )}
@@ -211,7 +211,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
                       className="p-3.5 flex items-center justify-between hover:bg-muted/30 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm uppercase shrink-0">
+                        <div className="size-9 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm uppercase shrink-0">
                           {member.fullName ? member.fullName.charAt(0) : "U"}
                         </div>
                         <div>
@@ -235,7 +235,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
                         aria-label={`Xóa thành viên ${member.fullName || member.email}`}
                         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </IconButton>
                     </div>
                   ))}
@@ -256,7 +256,7 @@ export const OrganizationMembersModal: React.FC<OrganizationMembersModalProps> =
           <Dialog.Header>
             <Dialog.Icon
               className="bg-destructive/10 text-destructive"
-              icon={<Trash2 className="w-6 h-6 text-destructive" aria-hidden="true" />}
+              icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận xóa thành viên</Dialog.Title>
             <Dialog.Description>

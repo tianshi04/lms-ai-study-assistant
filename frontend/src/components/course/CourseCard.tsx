@@ -94,13 +94,13 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
         <div className="pt-4 border-t border-outline-variant/80 flex items-center justify-between gap-3 text-xs text-on-surface-variant font-medium">
           <div className="flex items-center gap-3 min-w-0">
             {instructorsText && (
-              <span className="flex items-center gap-1.5 min-w-0 max-w-[140px]">
-                <User className="w-3.5 h-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-1.5 min-w-0 max-w-35">
+                <User className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
                 <span className="truncate">{instructorsText}</span>
               </span>
             )}
             <span className="flex items-center gap-1.5 shrink-0">
-              <BookOpen className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+              <BookOpen className="size-3.5 text-on-surface-variant" aria-hidden="true" />
               {(course.weekModules ?? []).length} {"Tuần học"}
             </span>
           </div>
@@ -111,7 +111,7 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
           >
             {"Chi tiết"}
             <ArrowRight
-              className="w-3.5 h-3.5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
+              className="size-3.5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </span>

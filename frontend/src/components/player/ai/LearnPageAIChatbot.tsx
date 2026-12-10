@@ -10,13 +10,16 @@ import {
   useImperativeHandle,
 } from "react";
 import {
-  useFrontendTool,
-  useAgentContext,
+  CopilotChatConfigurationProvider,
+  CopilotChatToolCallsView,
   useAgent,
+  useAgentContext,
   useCopilotKit,
+  useRenderActivityMessage,
+  type ActivityMessage,
+  type AssistantMessage,
 } from "@copilotkit/react-core/v2";
-import { z } from "zod";
-import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw } from "lucide-react";
+import { Sparkles, ArrowUp, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
 import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import {
@@ -29,17 +32,22 @@ import {
 } from "./utils";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { getMessageText } from "@/components/ai/utils";
+import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
+import {
+  AIStopButton,
+  AIThinkingIndicator,
+  isAgentThinking,
+} from "@/components/ai/AIChatStatusControls";
+import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
+import { useStudyTools } from "@/components/ai/tools/useStudyTools";
+import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
-import { SaveNoteCard, TimestampSeekCard } from "./AIChatToolCards";
-import { renderMessageItem } from "./AIChatMessageItem";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
-import { Progress } from "@/components/ui/Progress";
-
-const NEAR_BOTTOM_THRESHOLD_PX = 64;
 
 interface LessonSwitchDivider {
   beforeIndex: number;
@@ -55,6 +63,8 @@ interface LearnPageAIChatbotProps {
   courseTitle: string;
   moduleTitle?: string;
   activeItem: LearningItem | null;
+  isVideoItem?: boolean;
+  hasNextLesson?: boolean;
   transcriptText?: string;
   readingMarkdown?: string;
   externalPrompt?: string | null;
@@ -66,12 +76,24 @@ interface LearnPageAIChatbotProps {
 }
 
 export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIChatbotProps>(
-  function LearnPageAIChatbot(
+  function LearnPageAIChatbot(props, ref) {
+    return (
+      <CopilotChatConfigurationProvider agentId="learnAgent">
+        <LearnPageAIChatbotInner {...props} ref={ref} />
+      </CopilotChatConfigurationProvider>
+    );
+  },
+);
+
+const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAIChatbotProps>(
+  function LearnPageAIChatbotInner(
     {
       courseId,
       courseTitle,
       moduleTitle = "Bài học hiện tại",
       activeItem,
+      isVideoItem,
+      hasNextLesson,
       transcriptText = "",
       readingMarkdown = "",
       externalPrompt = null,
@@ -94,10 +116,10 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
     const [sessionStartIndex, setSessionStartIndex] = useState(0);
     const [chatError, setChatError] = useState<string | null>(null);
     const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+    const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
     const [lessonDividers, setLessonDividers] = useState<LessonSwitchDivider[]>([]);
     const [trackedItemId, setTrackedItemId] = useState<string | undefined>(activeItem?.id);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-    const isNearBottomRef = useRef(true);
+    const lastUserMessageRef = useRef<HTMLDivElement>(null);
     const wasAbortedRef = useRef(false);
     const {
       scrollRef: messagesContainerRef,
@@ -108,14 +130,11 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
 
     const handleMessagesScroll = useCallback(() => {
       handleEdgeFadeScroll();
-      const el = messagesContainerRef.current;
-      if (!el) return;
-      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-      isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD_PX;
-    }, [handleEdgeFadeScroll, messagesContainerRef]);
+    }, [handleEdgeFadeScroll]);
 
     const { agent } = useAgent({ agentId: "learnAgent" });
     const { copilotkit } = useCopilotKit();
+    const { renderActivityMessage } = useRenderActivityMessage();
 
     const agentMessages = agent?.messages;
     // Filter messages for current chat session
@@ -124,37 +143,56 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       return agentMessages.slice(sessionStartIndex);
     }, [agentMessages, sessionStartIndex]);
 
-    // Thinking indicator should ONLY show before AI emits its response text
-    const showThinkingIndicator = useMemo(() => {
-      if (!agent?.isRunning) return false;
-      if (!displayMessages || displayMessages.length === 0) return true;
-      const lastMsg = displayMessages[displayMessages.length - 1];
-      if (lastMsg.role === "user") return true;
-      const text = getMessageText(lastMsg.content).trim();
-      if (!text) return true;
-      return false;
-    }, [agent?.isRunning, displayMessages]);
+    const expandedActivityMessage = useMemo<ActivityMessage | null>(() => {
+      if (!expandedActivityId) return null;
+      const found = displayMessages.find(
+        (m) => m.id === expandedActivityId && (m.role as string) === "activity",
+      );
+      return found ? (found as ActivityMessage) : null;
+    }, [displayMessages, expandedActivityId]);
+
+    // Ephemeral thinking indicator: only shown while waiting before text or tool UI
+    const showThinking = useMemo(
+      () => isAgentThinking(displayMessages, Boolean(agent?.isRunning)),
+      [agent?.isRunning, displayMessages],
+    );
+
+    const assessmentMode = useMemo<"graded" | "practice" | "none">(() => {
+      if (activeItem?.type === 4 || activeItem?.type === 5 || activeItem?.type === 6) {
+        return "graded";
+      }
+      if (activeItem?.type === 3) {
+        return "practice";
+      }
+      return "none";
+    }, [activeItem?.type]);
+
+    const resolvedIsVideoItem =
+      isVideoItem ?? (activeItem?.type === 1 || Boolean(activeItem?.videoUrl));
+    const resolvedHasNextLesson = hasNextLesson ?? Boolean(onNextLesson);
 
     // Dynamic Context-Aware Suggestion Pills based on active learning item type
     const suggestions = useMemo(() => {
       if (activeItem?.type === 1 || activeItem?.type === 2) {
         return [
+          "Minh họa trực quan khái niệm này",
+          "Cho tôi câu hỏi thực hành nhanh",
+          "Tạo bộ thẻ ghi nhớ khái niệm chính",
           "Giải thích chủ đề này bằng các thuật ngữ đơn giản",
-          "Cho tôi một bản tóm tắt",
-          "Cho tôi câu hỏi thực hành",
-          "Cho tôi ví dụ thực tế",
         ];
       }
-      if (
-        activeItem?.type === 3 ||
-        activeItem?.type === 4 ||
-        activeItem?.type === 5 ||
-        activeItem?.type === 6
-      ) {
+      if (activeItem?.type === 3) {
         return [
-          "Gợi ý hướng giải bài tập này",
-          "Giải thích khái niệm liên quan đến câu hỏi",
-          "Cho tôi bài tập tương tự để luyện tập",
+          "Cho tôi câu hỏi luyện tập tương tự",
+          "Tạo bộ thẻ ghi nhớ khái niệm liên quan",
+          "Giải thích lại kiến thức nền tảng",
+        ];
+      }
+      if (activeItem?.type === 4 || activeItem?.type === 5 || activeItem?.type === 6) {
+        return [
+          "Giải thích lại khái niệm nền tảng liên quan",
+          "Giúp tôi kiểm tra tư duy từng bước",
+          "Tạo bộ thẻ ôn tập công thức & nguyên lý",
         ];
       }
       return [
@@ -173,6 +211,20 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
 
         try {
           await copilotkit.runAgent({ agent });
+          if (wasAbortedRef.current) return;
+          const latestMessages = agent.messages ?? [];
+          const tail = latestMessages[latestMessages.length - 1];
+          const hasVisibleReply =
+            tail &&
+            ((tail.role as string) === "activity" ||
+              (tail.role === "assistant" &&
+                (getMessageText(tail.content).trim().length > 0 ||
+                  (Array.isArray((tail as AssistantMessage).toolCalls) &&
+                    ((tail as AssistantMessage).toolCalls?.length ?? 0) > 0))));
+          if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
+            setLastFailedPrompt(promptForRetry);
+            setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+          }
         } catch (err) {
           if (wasAbortedRef.current) return;
           const msg = err instanceof Error ? err.message : "";
@@ -193,7 +245,6 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
         const trimmed = text.trim();
         if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
 
-        isNearBottomRef.current = true;
         agent.addMessage({
           id: crypto.randomUUID(),
           role: "user",
@@ -214,7 +265,6 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
 
     const handleRetry = useCallback(async () => {
       if (!lastFailedPrompt || !agent || agent.isRunning) return;
-      isNearBottomRef.current = true;
       const lastMsg = displayMessages[displayMessages.length - 1];
       const lastMsgMatches =
         lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
@@ -245,7 +295,6 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       setChatError(null);
       setLastFailedPrompt(null);
       setInputValue("");
-      isNearBottomRef.current = true;
     }, [agent]);
 
     useImperativeHandle(
@@ -283,11 +332,29 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       return map;
     }, [lessonDividers]);
 
-    useEffect(() => {
-      if (isNearBottomRef.current) {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const lastUserMsgIndex = useMemo(() => {
+      for (let i = displayMessages.length - 1; i >= 0; i--) {
+        if (displayMessages[i].role === "user") return i;
       }
-    }, [displayMessages, agent?.isRunning, lessonDividers]);
+      return -1;
+    }, [displayMessages]);
+
+    const lastUserMsgId = lastUserMsgIndex >= 0 ? displayMessages[lastUserMsgIndex]?.id : undefined;
+
+    // Scroll newly submitted user message to top of chat viewport; keep steady during streaming.
+    useEffect(() => {
+      if (!lastUserMsgId) return;
+      const container = messagesContainerRef.current;
+      const target = lastUserMessageRef.current;
+      if (!container || !target) return;
+      const frameId = requestAnimationFrame(() => {
+        container.scrollTo({
+          top: Math.max(0, target.offsetTop - 24),
+          behavior: "smooth",
+        });
+      });
+      return () => cancelAnimationFrame(frameId);
+    }, [lastUserMsgId, messagesContainerRef]);
 
     // Handle external AI prompt trigger (from VideoPlayer Prompt Chips or external actions)
     useEffect(() => {
@@ -315,6 +382,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       () => ({
         courseTitle,
         moduleTitle,
+        assessmentMode,
         activeItem: activeItem
           ? {
               id: activeItem.id,
@@ -331,6 +399,7 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
       [
         courseTitle,
         moduleTitle,
+        assessmentMode,
         activeItem,
         currentTimeBucket,
         activeTranscriptSegment,
@@ -340,100 +409,47 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
 
     useAgentContext({
       description:
-        "Ngữ cảnh bài học 4 tầng (Khóa học, Module, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
+        "Ngữ cảnh bài học 4 tầng (Khóa học, Module, chế độ đánh giá, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
       value: learningContext,
     });
 
-    // Register CopilotKit Frontend Tools
-    useFrontendTool({
-      name: "recommendVideoTimestamp",
-      description: "Đề xuất học viên tua đến mốc thời gian quan trọng trong Video",
-      parameters: z.object({
-        timestampSeconds: z.number().describe("Mốc thời gian tính bằng giây"),
-        timestampLabel: z.string().optional().describe("Nhãn hiển thị mốc thời gian dạng MM:SS"),
-        reason: z.string().optional().describe("Lý do đề xuất xem đoạn video này"),
-      }),
-      handler: async ({ timestampSeconds, timestampLabel, reason }) => {
-        return { timestampSeconds, timestampLabel, reason };
-      },
-      render: ({ args, result }) => {
-        const res = result as
-          | { timestampSeconds?: number; timestampLabel?: string; reason?: string }
-          | undefined;
-        const seconds = args?.timestampSeconds ?? res?.timestampSeconds;
-        const label = args?.timestampLabel ?? res?.timestampLabel;
-        const reason = args?.reason ?? res?.reason;
-
-        if (seconds === undefined) return null;
-
-        return (
-          <TimestampSeekCard seconds={seconds} label={label} reason={reason} onSeek={onSeek} />
-        );
-      },
+    // Layer 1: Domain-agnostic General Study & HITL Micro-Hooks
+    useAskUserTool({ agentId: "learnAgent" });
+    useStudyTools({
+      agentId: "learnAgent",
+      allowQuiz: assessmentMode !== "graded",
+      lessonTitle: activeItem?.title,
+      isAgentRunning: Boolean(agent?.isRunning),
+      onFollowUp: sendMessage,
     });
 
-    useFrontendTool({
-      name: "recommendSaveToNotes",
-      description: "Đề xuất lưu một đoạn kiến thức vào Ghi chú cá nhân dưới dạng Card nút bấm",
-      parameters: z.object({
-        highlightedContent: z.string().describe("Nội dung kiến thức đề xuất lưu vào ghi chú"),
-        commentText: z.string().optional().describe("Ghi chú bổ sung hoặc lý do đề xuất"),
-      }),
-      handler: async ({ highlightedContent, commentText }) => {
-        return {
-          highlightedContent,
-          commentText: commentText || "Lưu từ Trợ lý AI Socratic",
-        };
-      },
-      render: ({ args, result }) => {
-        const res = result as { highlightedContent?: string; commentText?: string } | undefined;
-        const content = args?.highlightedContent ?? res?.highlightedContent;
-        const comment = args?.commentText ?? res?.commentText ?? "Lưu từ Trợ lý AI Socratic";
-
-        if (!content) return null;
-
-        return (
-          <SaveNoteCard
-            courseId={courseId}
-            itemId={activeItem?.id}
-            content={content}
-            comment={comment}
-            onNoteCreated={onNoteCreated}
-          />
-        );
-      },
-    });
-
-    useFrontendTool({
-      name: "navigateToNextLesson",
-      description: "Chuyển sang bài học tiếp theo trong lộ trình khi học viên yêu cầu",
-      parameters: z.object({}),
-      handler: async () => {
-        if (onNextLesson) {
-          onNextLesson();
-          return { success: true, message: "Đã chuyển sang bài học tiếp theo" };
-        }
-        return { success: false, message: "Không thể tự động chuyển bài học ở giao diện hiện tại" };
-      },
+    // Layer 2: Player-specific Domain Tools
+    usePlayerDomainTools({
+      agentId: "learnAgent",
+      courseId,
+      activeItemId: activeItem?.id,
+      isVideoItem: resolvedIsVideoItem,
+      hasNextLesson: resolvedHasNextLesson,
+      onSeek,
+      onNextLesson,
+      onNoteCreated,
     });
 
     return (
       <section
         aria-label="Trợ lý AI Học Tập"
-        className="flex flex-col h-full w-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
+        className="flex flex-col size-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
       >
         {/* Drawer Header */}
         <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span className="font-bold text-xs text-on-surface uppercase tracking-wider">
-              Trợ lý AI
-            </span>
+            <Sparkles className="size-4 text-primary" aria-hidden="true" />
+            <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
           </div>
 
           {/* Top Floating Gradient Fade Overlay */}
           <div
-            className={`absolute top-full inset-x-0 h-8 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+            className={`absolute top-full inset-x-0 h-6 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
               canScrollUp ? "opacity-100" : "opacity-0"
             }`}
             aria-hidden="true"
@@ -447,83 +463,164 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
           role="log"
           aria-live="polite"
           aria-label="Nội dung cuộc trò chuyện với Trợ lý AI"
-          className="flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
+          className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
         >
           {displayMessages && displayMessages.length > 0 ? (
-            <>
-              {displayMessages.map((msg, idx) => {
+            (() => {
+              const renderMessageNode = (msg: (typeof displayMessages)[number], idx: number) => {
                 const switchedLessonTitle = dividerByIndex.get(idx);
+                const dividerNode = switchedLessonTitle ? (
+                  <div className="my-2 flex flex-col items-center gap-1">
+                    <Divider variant="middle-inset" />
+                    <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                      Đã chuyển sang bài: {switchedLessonTitle}
+                    </span>
+                  </div>
+                ) : null;
+
+                if (msg.role === "user") {
+                  return (
+                    <div
+                      key={msg.id}
+                      ref={idx === lastUserMsgIndex ? lastUserMessageRef : undefined}
+                      className="w-full flex flex-col"
+                    >
+                      {dividerNode}
+                      <div className="flex flex-col items-end w-full my-1">
+                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                            {getMessageText(msg.content)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if ((msg.role as string) === "activity") {
+                  const renderedActivity = renderActivityMessage(msg as ActivityMessage);
+                  if (!renderedActivity && !dividerNode) return null;
+                  return (
+                    <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
+                      {dividerNode}
+                      {renderedActivity && (
+                        <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
+                            <span className="text-xs font-medium text-on-surface-variant truncate">
+                              Minh họa tương tác
+                            </span>
+                            <Button
+                              type="button"
+                              variant="text"
+                              size="sm"
+                              onClick={() => setExpandedActivityId(msg.id)}
+                              className="h-6 px-2 text-xs gap-1 text-on-surface-variant hover:text-primary rounded-full shrink-0"
+                              title="Phóng to toàn khung"
+                              aria-label="Phóng to minh họa tương tác"
+                            >
+                              <Maximize2 className="size-3.5" aria-hidden="true" />
+                              <span>Phóng to</span>
+                            </Button>
+                          </div>
+                          {renderedActivity}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                if ((msg.role as string) !== "assistant") {
+                  return dividerNode ? (
+                    <div key={msg.id} className="w-full flex flex-col">
+                      {dividerNode}
+                    </div>
+                  ) : null;
+                }
+
+                const assistantMsg = msg as AssistantMessage;
+                const rawText = getMessageText(assistantMsg.content).trim();
+                const hasToolCalls =
+                  Array.isArray(assistantMsg.toolCalls) && assistantMsg.toolCalls.length > 0;
+
+                if (!rawText && !hasToolCalls) {
+                  return dividerNode ? (
+                    <div key={assistantMsg.id} className="w-full flex flex-col">
+                      {dividerNode}
+                    </div>
+                  ) : null;
+                }
+
+                const isLastAssistantMsg = idx === displayMessages.length - 1;
+                const isStreaming = Boolean(agent?.isRunning && isLastAssistantMsg);
+
                 return (
-                  <div key={msg.id} className="w-full flex flex-col">
-                    {switchedLessonTitle && (
+                  <div key={assistantMsg.id} className="w-full flex flex-col gap-1.5 my-1">
+                    {dividerNode}
+                    {rawText && <AssistantMessageItem text={rawText} isStreaming={isStreaming} />}
+                    {hasToolCalls && (
+                      <CopilotChatToolCallsView message={assistantMsg} messages={agentMessages} />
+                    )}
+                  </div>
+                );
+              };
+
+              const splitIdx = lastUserMsgIndex >= 0 ? lastUserMsgIndex : 0;
+              const priorMessages = displayMessages.slice(0, splitIdx);
+              const latestTurnMessages = displayMessages.slice(splitIdx);
+
+              return (
+                <>
+                  {priorMessages.map((msg, idx) => renderMessageNode(msg, idx))}
+                  <div
+                    className={`min-h-[calc(100%+16px)] flex flex-col gap-4 ${priorMessages.length > 0 ? "pt-6" : ""}`}
+                  >
+                    {latestTurnMessages.map((msg, offset) =>
+                      renderMessageNode(msg, splitIdx + offset),
+                    )}
+                    {dividerByIndex.has(displayMessages.length) && (
                       <div className="my-2 flex flex-col items-center gap-1">
                         <Divider variant="middle-inset" />
-                        <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
-                          Đã chuyển sang bài: {switchedLessonTitle}
+                        <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                          Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
                         </span>
                       </div>
                     )}
-                    {renderMessageItem(msg, courseId, activeItem?.id, onNoteCreated, onSeek)}
+                    <AIThinkingIndicator visible={showThinking} />
+                    {chatError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span className="leading-relaxed">{chatError}</span>
+                        </div>
+                        {lastFailedPrompt && (
+                          <Button
+                            type="button"
+                            variant="tonal"
+                            size="xs"
+                            onClick={handleRetry}
+                            leadingIcon={<RotateCcw className="size-3.5" aria-hidden="true" />}
+                            className="shrink-0 h-7 px-2.5 text-xs"
+                          >
+                            Thử lại
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-
-              {dividerByIndex.has(displayMessages.length) && (
-                <div className="my-2 flex flex-col items-center gap-1">
-                  <Divider variant="middle-inset" />
-                  <span className="text-[11px] font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
-                    Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
-                  </span>
-                </div>
-              )}
-
-              {showThinkingIndicator && (
-                <output
-                  aria-live="polite"
-                  className="flex items-center gap-2 text-xs text-on-surface-variant italic py-1 animate-pulse"
-                >
-                  <Progress.Circular
-                    size="sm"
-                    className="w-3.5 h-3.5"
-                    ariaLabel="Trợ lý AI đang suy nghĩ"
-                  />
-                  <span>Trợ lý AI đang suy nghĩ…</span>
-                </output>
-              )}
-
-              {chatError && (
-                <div
-                  role="alert"
-                  className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
-                >
-                  <div className="flex items-start gap-2 min-w-0">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="leading-relaxed">{chatError}</span>
-                  </div>
-                  {lastFailedPrompt && (
-                    <Button
-                      type="button"
-                      variant="tonal"
-                      size="xs"
-                      onClick={handleRetry}
-                      leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                      className="shrink-0 h-7 px-2.5 text-[11px]"
-                    >
-                      Thử lại
-                    </Button>
-                  )}
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </>
+                </>
+              );
+            })()
           ) : (
             /* Empty Chat Welcome Screen & Centered Suggestion Chips */
             <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
               <div
-                className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
+                className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
                 aria-hidden="true"
               >
-                <Sparkles aria-hidden="true" className="w-6 h-6" />
+                <Sparkles aria-hidden="true" className="size-6" />
               </div>
               <h3 className="text-base font-semibold text-on-surface mb-1">
                 Xin chào. Tôi có thể giúp gì?
@@ -533,13 +630,14 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
               </p>
 
               {suggestions.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-2 max-w-md">
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
                   {suggestions.map((text) => (
                     <Chip
                       key={text}
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(text)}
+                      className="max-w-full sm:text-xs px-3"
                     >
                       {text}
                     </Chip>
@@ -580,20 +678,10 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
               data-1p-ignore
               data-lpignore="true"
               spellCheck={false}
-              className="flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 shadow-none text-xs text-on-surface placeholder:text-on-surface-variant/70 py-1"
+              className="flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 shadow-none text-sm text-on-surface placeholder:text-on-surface-variant/70 py-1"
             />
             {agent?.isRunning ? (
-              <IconButton
-                type="button"
-                variant="filled"
-                size="xs"
-                onClick={handleStop}
-                className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-95"
-                title="Dừng phản hồi"
-                aria-label="Dừng phản hồi"
-              >
-                <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-              </IconButton>
+              <AIStopButton onClick={handleStop} />
             ) : (
               <IconButton
                 type="submit"
@@ -603,12 +691,12 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
                 className={`w-8 h-8 rounded-full shrink-0 ${
                   !inputValue.trim()
                     ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
+                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
                 }`}
                 title="Gửi tin nhắn"
                 aria-label="Gửi tin nhắn"
               >
-                <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                <ArrowUp className="size-4" aria-hidden="true" />
               </IconButton>
             )}
           </div>
@@ -617,6 +705,27 @@ export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIC
             AI có thể mắc sai sót. Vui lòng kiểm tra lại thông tin quan trọng.
           </p>
         </form>
+
+        <Dialog
+          open={Boolean(expandedActivityMessage)}
+          onOpenChange={(open) => {
+            if (!open) setExpandedActivityId(null);
+          }}
+        >
+          <Dialog.Content
+            size="2xl"
+            className="p-0 overflow-hidden max-h-[85dvh] flex flex-col bg-surface-container-lowest"
+          >
+            <Dialog.Header className="px-6 py-4 pr-14 border-b border-outline-variant/40 bg-surface-container-low/60">
+              <Dialog.Title className="text-base font-semibold text-on-surface">
+                Minh họa tương tác
+              </Dialog.Title>
+            </Dialog.Header>
+            <div className="flex-1 min-h-[60vh] overflow-y-auto p-4 bg-surface-container-lowest">
+              {expandedActivityMessage && renderActivityMessage(expandedActivityMessage)}
+            </div>
+          </Dialog.Content>
+        </Dialog>
       </section>
     );
   },

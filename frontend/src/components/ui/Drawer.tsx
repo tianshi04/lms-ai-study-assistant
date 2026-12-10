@@ -37,7 +37,7 @@ function DrawerBackdrop({
 }
 
 export const drawerSideVariants = cva(
-  "fixed z-modal bg-surface-container-low text-on-surface p-6 shadow-2xl will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "fixed z-modal bg-surface-container-low text-on-surface p-6 shadow-2xl overflow-y-auto overscroll-contain will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       side: {
@@ -80,7 +80,7 @@ function DrawerContent({
           {children}
           {showCloseButton && (
             <BaseDrawer.Close className="absolute right-4 top-4 rounded-full p-2 text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer">
-              <X aria-hidden="true" className="h-4 w-4" />
+              <X aria-hidden="true" className="size-4" />
               <span className="sr-only font-medium">Đóng</span>
             </BaseDrawer.Close>
           )}

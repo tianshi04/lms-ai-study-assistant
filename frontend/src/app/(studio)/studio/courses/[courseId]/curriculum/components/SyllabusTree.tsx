@@ -84,7 +84,7 @@ export function SyllabusTree({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-          <Layers className="w-5 h-5 text-primary" aria-hidden="true" />
+          <Layers className="size-5 text-primary" aria-hidden="true" />
           {"Cấu trúc Chương trình bài giảng (Course Syllabus)"}
         </h2>
         <span className="text-xs font-semibold text-muted-foreground">
@@ -94,7 +94,7 @@ export function SyllabusTree({
 
       {!course?.weekModules || course.weekModules.length === 0 ? (
         <div className="py-16 text-center bg-card rounded-3xl border border-border p-8 space-y-4">
-          <BookOpen className="w-12 h-12 mx-auto text-muted-foreground" aria-hidden="true" />
+          <BookOpen className="size-12 mx-auto text-muted-foreground" aria-hidden="true" />
           <div className="space-y-1">
             <p className="text-base font-bold text-foreground">
               {"Khóa học này chưa có Tuần học nào"}
@@ -107,9 +107,9 @@ export function SyllabusTree({
             <Button
               variant="filled"
               onClick={onAddWeek}
-              className="px-4 py-2 rounded-xl font-bold text-xs shadow-md gap-1.5"
+              className="px-4 py-2 font-bold text-xs shadow-md gap-1.5"
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               <span>{"Khởi tạo Tuần 1 ngay"}</span>
             </Button>
           )}

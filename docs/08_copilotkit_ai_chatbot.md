@@ -34,44 +34,48 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
   - **Biến môi trường**: `COPILOT_PROVIDER` (`claude` | `gemini` | `openai`, mặc định `claude`), `COPILOT_MODEL` (ghi đè chung), `COPILOT_GENERAL_MODEL` / `COPILOT_LEARN_MODEL` (ghi đè riêng từng agent, hỗ trợ cả tên model trần lẫn prefix `claude/...`, `gemini/...`, `openai/...`).
 - **Cấu hình Đa Trợ Lý (Multi-Agent Setup)**:
   1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS với bản đồ tuyến đường đầy đủ theo vai trò (Khám phá, Học viên, Studio, Tổ chức B2B, Admin) và tri thức nghiệp vụ cốt lõi (4 chế độ học, Hỗ trợ tài chính, quy chế Quiz/Lab/Peer Review, Honor Code, Reset deadlines, Chứng chỉ xác minh & đăng ký Giảng viên). Hỗ trợ điều hướng có kiểm tra quyền hạn, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`).
-  2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập.
+  2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập; được bật **`openGenerativeUI`** trên `CopilotRuntime` để tạo mô phỏng tương tác trực quan (HTML/SVG/Canvas/Chart.js) chạy trong iframe sandbox.
 
 ### 2.2 React Provider & Style
 - **Vị trí**: `frontend/src/components/providers/CopilotProvider.tsx`
 - Bọc `<CopilotKit runtimeUrl="/copilotkit" useSingleEndpoint={false}>` từ `@copilotkit/react-core/v2`. `runtimeUrl` luôn được định nghĩa (CopilotKit báo lỗi `Missing required prop: 'runtimeUrl'...` và `throw` ở production nếu thiếu).
-- **Provider có phạm vi (Scoped Provider) — chỉ mount ở bề mặt AI đã đăng nhập**: Route `/copilotkit/*` yêu cầu cookie `access_token` hợp lệ (trả HTTP 401 nếu thiếu/hết hạn). Vì vậy `CopilotProvider` **không** được bọc ở root layout, mà chỉ mount tại:
-  1. `frontend/src/components/ai/AIChatbot.tsx` — bọc quanh panel chatbot tổng quan (chỉ render khi `isAuthenticated` qua `ConsumerAIChatbot.tsx`, tải động `ssr: false`).
+- **Provider có phạm vi (Scoped Provider) — chỉ mount ở bề mặt AI đã đăng nhập**: Route `/copilotkit/*` yêu cầu cookie `access_token` hợp lệ (trả HTTP 401 nếu thiếu/hết hạn). Vì vậy `CopilotProvider` **không** được bọc quanh `{children}` ở root layout, mà chỉ mount tại:
+  1. `frontend/src/components/ai/AIChatbot.tsx` — bọc quanh panel chatbot tổng quan, được mount một lần duy nhất ở `frontend/src/app/layout.tsx` thông qua `ConsumerAIChatbot.tsx` (chỉ render khi `isAuthenticated` và không nằm trên các route vận hành `/learn`, `/auth`, `/studio`, `/org`, `/admin`, tải động `ssr: false`). Nhờ đó hội thoại của trợ lý tổng quan được **giữ liền mạch** khi người dùng chuyển giữa `/`, `/courses`, `/my-learning`, `/billing`, `/forum`, `/settings`, `/notifications`, `/verify`, `/partners`.
   2. `frontend/src/app/(player)/layout.tsx` — bọc trình phát `/learn/[courseId]` (route được `proxy.ts` bảo vệ).
-- Nhờ đó khách chưa đăng nhập không bao giờ gọi `/copilotkit/info` (không có lỗi 401 / `Agent default not found`), và bundle CopilotKit không bị tải trên các trang công khai. Lưu ý: hội thoại của trợ lý tổng quan được reset khi chuyển giữa nhóm route `(marketing)` và `(learner)` vì mỗi layout mount một provider riêng.
+- Nhờ đó khách chưa đăng nhập không bao giờ gọi `/copilotkit/info` (không có lỗi 401 / `Agent default not found`), và bundle CopilotKit không bị tải trên các trang công khai.
 - Tự động nạp stylesheet chuẩn `@copilotkit/react-core/v2/styles.css`.
 
 ### 2.3 UI Chatbot Components (Giao diện Kép)
 1. **Trợ lý Tổng quan Nền tảng (`AIChatbot.tsx`)**:
-   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount qua `ConsumerAIChatbot.tsx`, chỉ hiển thị khi đã đăng nhập)
-   - Hiển thị nút bấm nổi (Floating Widget) và ô hội thoại ở góc dưới màn hình chỉ trong các không gian khám phá & học tập (`(marketing)` và `(learner)`), tự động ẩn khỏi các không gian vận hành (`(auth)`, `(player)`, `(account)`, `(studio)`, `(org)`, `(admin)`).
-   - Đẩy ngữ cảnh động gọn nhẹ qua `useAgentContext` gồm `currentPath`, `role` chuẩn hóa (không gửi PII như `userName`), cờ quyền không gian làm việc (`workspaces.studio`, `workspaces.org`, `workspaces.admin` — đồng bộ logic với `WorkspaceSwitcher`) và `primaryOrgPath`.
+   - **Vị trí**: `frontend/src/components/ai/AIChatbot.tsx` (mount duy nhất một lần ở root layout qua `ConsumerAIChatbot.tsx`, chỉ hiển thị khi đã đăng nhập)
+   - Hiển thị nút bấm nổi (Floating Widget) và giữ nguyên trạng thái hội thoại xuyên suốt các không gian khám phá, học tập & tài khoản (`(marketing)`, `(learner)`, `(account)`), tự động ẩn khỏi các không gian vận hành & trình phát (`(auth)`, `(player)`, `(studio)`, `(org)`, `(admin)`).
+   - Hỗ trợ **2 chế độ hiển thị chuyển đổi tức thì** (giữ nguyên phiên hội thoại, lưu tùy chọn vào `localStorage`): **Cửa sổ nổi (Floating)** và **Thanh bên phải (Docked Right Sidebar)** có thanh kéo giãn mép trái (`360px` → `min(560px, 45vw)`, mặc định `400px`) tự động đẩy nội dung trang sang trái trên desktop (`lg:pr-[var(--ai-sidebar-width,0px)]`), kết hợp **Named CSS Container Queries (`@container/main`)** giúp `ConsumerNavbar` và lưới khóa học (`/courses`, `/my-learning`) tự động reflow theo đúng phần diện tích còn lại khi kéo giãn.
+   - Đẩy ngữ cảnh động gọn nhẹ qua `useAgentContext` gồm `currentPath`, `role` chuẩn hóa (không gửi PII như `userName`), cờ quyền không gian làm việc (`workspaces.studio`, `workspaces.org`, `workspaces.admin` — đồng bộ logic với `WorkspaceSwitcher`), `primaryOrgPath`, và `activePage` (đồng bộ qua store nhẹ `frontend/src/lib/ai_page_context_store.ts`, hiện hỗ trợ metadata khóa học thật từ `CourseDetailClient.tsx` trên `/courses/[courseId]`).
    - Toàn bộ lệnh điều hướng đi qua `sanitizeRedirectPath`, chặn các route nội bộ/nhạy cảm (`/api`, `/auth`, `/rpc`, `/copilotkit`, `/assessments`, `/payment`, `/invitations`) và kiểm tra quyền không gian làm việc (`/admin`, `/studio`, `/org`) ngay phía client trước khi chuyển trang.
    - Sử dụng **`CopilotChatToolCallsView`** của CopilotKit v2 để render chuẩn toàn bộ tool calls & Generative UI inline (hỗ trợ trạng thái streaming loading skeleton, `useComponent`, và `useHumanInTheLoop`) thay cho việc tự parse JSON thủ công.
    - Hỗ trợ hiển thị thẻ khóa học gợi ý (`CourseSearchResultCards`) kèm loading skeleton (`CourseSearchLoadingCard`), thẻ lối tắt điều hướng tổng quát (`NavigationActionCards` qua `useComponent`), thẻ hỏi lựa chọn/xác nhận tổng quát (`AskUserCard` qua `useHumanInTheLoop`), gợi ý câu hỏi khởi đầu, nút **Dừng phản hồi (`abortRun`)**, bắt lỗi + nút **Thử lại**, và **Smart Auto-scroll** (chỉ tự cuộn khi người dùng ở gần cuối khung chat).
 2. **Trợ lý Học tập Socratic (`LearnPageAIChatbot.tsx`)**:
    - **Vị trí**: `frontend/src/components/player/ai/LearnPageAIChatbot.tsx`
-   - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`).
-   - Tự động gom mốc thời gian phát video theo bước 15 giây để tránh re-render mỗi giây, và sử dụng **Sliding Window** cắt phụ đề xoay quanh mốc đang xem khi transcript vượt quá giới hạn ký tự (`buildTranscriptContextWindow`).
+   - Tích hợp trực tiếp vào thanh công cụ Trình phát Bài học (`/learn/[courseId]`), bọc bằng `CopilotChatConfigurationProvider agentId="learnAgent"` và sử dụng **`CopilotChatToolCallsView`** + **`useRenderActivityMessage()`** để render chuẩn cả Controlled GenUI (`showQuizCard`, `showFlashcards`, `askUser`, player tools) lẫn **Open Generative UI** (`open-generative-ui` activity sandbox iframe với `LEARN_VISUALIZATION_DESIGN_SKILL` cấu hình tại `(player)/layout.tsx`).
+   - Tự động gom mốc thời gian phát video theo bước 15 giây để tránh re-render mỗi giây, sử dụng **Sliding Window** cắt phụ đề xoay quanh mốc đang xem (`buildTranscriptContextWindow`), và truyền cờ `assessmentMode` (`"graded" | "practice" | "none"`) để bảo vệ liêm chính học thuật ở bài đánh giá tính điểm.
    - Hỗ trợ nút **Dừng phản hồi**, bắt lỗi + nút **Thử lại**, **Smart Auto-scroll**, và tự động chèn dải ngăn cách (*"Đã chuyển sang bài: ..."*) khi học viên chuyển sang bài học khác giữa phiên trò chuyện.
+   - **Mở rộng không gian học tập trên Desktop (`LearnSidebarWorkspace.tsx`, `LearnSidebarHeader.tsx`, `CourseSyllabusMiniRail.tsx`, `CoursePlayerClient.tsx`)**:
+     - **1-Click Mở rộng (Focus Mode — riêng cho Trợ lý AI)**: Nút `Mở rộng khung Trợ lý AI` trên `LearnSidebarHeader` (chỉ hiển thị ở tab `ai_assistant`) chia đôi không gian học tập theo tỉ lệ **50 / 50** (`lg:w-1/2`, trần tối đa `820px` trên màn siêu rộng), đồng thời ẩn hoàn toàn dải Syllabus bên trái về `0px` và tự khôi phục trạng thái ban đầu khi tắt chế độ mở rộng hoặc chuyển sang tab khác.
+     - **Learning Mini-Rail (khi đóng Syllabus ở chế độ thường)**: Tận dụng dải `56px` bên trái để hiển thị `% tiến độ khóa học`, các nút chuyển nhanh theo tuần (`T1`, `T2`...) kèm trạng thái hoàn thành/khóa, và 2 nút chuyển nhanh **Bài trước / Bài tiếp theo**.
+     - **Modal phóng to Open Generative UI**: Mỗi card `activity` có nút **Phóng to** mở `Dialog` (`size="2xl"`, tối đa `85dvh`) giúp xem biểu đồ và mô phỏng tương tác rộng rãi; `LEARN_VISUALIZATION_DESIGN_SKILL` yêu cầu bố cục fluid 100% width.
 
-### 2.4 Frontend Tools & Generative UI (Kiến trúc 2 Tầng)
-Các Frontend Tools của Trợ lý Tổng quan được tách rõ thành **2 tầng độc lập** trong `frontend/src/components/ai/tools/`:
+### 2.4 Frontend Tools & Generative UI (Kiến trúc Composable Micro-Hooks 2 Tầng)
+Toàn bộ Frontend Tools & Generative UI được tổ chức tách biệt thành **2 tầng độc lập**:
 
-1. **Tầng 1 — General Interaction Tools (`useGeneralInteractionTools.tsx`, không phụ thuộc nghiệp vụ hệ thống)**:
-   - `askUser` (`useHumanInTheLoop` + `AskUserCard`): Tạm dừng lượt phản hồi để hiển thị 1–3 nhóm lựa chọn đơn/đa chọn hoặc xác nhận hành động, rồi gửi kết quả về agent chạy tiếp.
-   - `showNavigationCards` (`useComponent` + `NavigationActionCards`): Render thẻ lối tắt điều hướng trực quan kèm icon, mô tả ngắn, badge và nút mở trang đã qua xác thực đường dẫn.
-   - `navigateTo` (`useFrontendTool`): Điều hướng trực tiếp đến đường dẫn hợp lệ sau khi qua hàm `validateNavigationPath` do ứng dụng cung cấp.
-2. **Tầng 2 — LMS Domain Tools (`useLmsDomainTools.tsx`, gắn với ConnectRPC & Catalog LMS)**:
-   - `findCourses` (`useFrontendTool` + `render`): Truy vấn khóa học thật qua `CatalogService.ListCourses` hỗ trợ kết hợp `query`, `category`, `level`, `sortBy` (tự ánh xạ tên chủ đề/cấp độ qua `CatalogService.ListCategories`), hiển thị `CourseSearchLoadingCard` khi đang tải và `CourseSearchResultCards` khi hoàn tất.
-3. **Tools chuyên biệt cho Trình phát bài học (`LearnPageAIChatbot.tsx`)**:
-   - `recommendVideoTimestamp`: Đề xuất mốc thời gian quan trọng trong video dạng thẻ bấm (`TimestampSeekCard`) để tua nhanh.
-   - `recommendSaveToNotes`: Đề xuất lưu đoạn kiến thức vào Ghi chú cá nhân dạng thẻ bấm (`SaveNoteCard`).
-   - `navigateToNextLesson`: Chuyển sang bài học tiếp theo trong trình học.
+1. **Tầng 1 — General / Domain-Agnostic Micro-Hooks (`frontend/src/components/ai/tools/`, không phụ thuộc nghiệp vụ hệ thống)**:
+   - `useAskUserTool.tsx` → `askUser` (`useHumanInTheLoop` + `AskUserCard`): Tạm dừng lượt phản hồi để hiển thị 1–3 nhóm lựa chọn đơn/đa chọn (tự chuyển sang hàng đa dòng cho option dài) hoặc xác nhận hành động; dùng chung cho cả `default` và `learnAgent`.
+   - `useNavigationTools.tsx` → `showNavigationCards` (`useComponent` + `NavigationActionCards`, `followUp: false`) & `navigateTo` (`useFrontendTool`): Thẻ lối tắt điều hướng và chuyển trang qua `validateNavigationPath`; chỉ đăng ký cho `default`.
+   - `useStudyTools.tsx` → `showQuizCard` (`useFrontendTool`, `followUp: false` + `PracticeQuizCard` stepper 1–3 câu có Hint Socratic, chấm client-side, nút hỏi AI giải thích thêm, tự ẩn khi `assessmentMode === "graded"`) & `showFlashcards` (`useFrontendTool`, `followUp: false` + `FlashcardDeckCard` 1–5 thẻ 2D tonal cross-fade, điều hướng phím mũi tên, tự đánh giá Đã nhớ/Cần ôn); đăng ký cho `learnAgent`.
+2. **Tầng 2 — Domain Tools (gắn với ConnectRPC & trạng thái ứng dụng)**:
+   - **Consumer Domain (`frontend/src/components/ai/tools/useLmsDomainTools.tsx`)**:
+     - `findCourses` (`useFrontendTool` + `render`): truy vấn `CatalogService.ListCourses` kết hợp `query`, `category`, `level`, `sortBy` (tự ánh xạ nhãn qua `CatalogService.ListCategories`), hiển thị `CourseSearchLoadingCard` và `CourseSearchResultCards`.
+     - `getMyLearningOverview` (`useFrontendTool` + `render`): truy vấn `LearningService.ListMyEnrolledCourses` & `CertificateService.ListMyCertificates`, hiển thị `MyLearningOverviewCard` kèm KPI tiến độ, nút **Tiếp tục học** nhảy thẳng `/learn/[courseId]?itemId=...` và liên kết xác thực chứng chỉ `/verify/[certId]`.
+   - **Player Domain (`frontend/src/components/player/ai/tools/usePlayerDomainTools.tsx`)**: `recommendVideoTimestamp` (`available: isVideoItem`, `followUp: false`, snapshot `sourceItemId`), `recommendSaveToNotes` (`followUp: false`, snapshot `sourceItemId` gọi `LearningService.SavePersonalNote`), và `navigateToNextLesson` (`available: hasNextLesson`). Toàn bộ callbacks được lưu qua `useRef` để chống stale closure trong CopilotKit v2.
 
 ---
 

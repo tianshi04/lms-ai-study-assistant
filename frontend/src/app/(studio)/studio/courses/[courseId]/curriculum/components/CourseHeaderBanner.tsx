@@ -37,7 +37,7 @@ export function CourseHeaderBanner({
       {course.status === CourseStatus.PENDING_REVIEW && (
         <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary text-sm flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-primary animate-ping" />
+            <div className="size-2.5 rounded-full bg-primary animate-ping" />
             <span>
               <strong>{"Khóa học đang chờ kiểm duyệt (PENDING_REVIEW):"}</strong>{" "}
               {
@@ -50,7 +50,7 @@ export function CourseHeaderBanner({
 
       {course.status === CourseStatus.PUBLISHED && (
         <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-sm flex items-start gap-3">
-          <Lock className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
+          <Lock className="size-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h4 className="font-bold text-foreground">
               {"Khóa học đã xuất bản (PUBLISHED) — Cấu trúc & Cấu hình chấm điểm đã được khóa"}
@@ -67,7 +67,7 @@ export function CourseHeaderBanner({
       {course.status === CourseStatus.REJECTED && (
         <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-3">
           <AlertCircle
-            className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5"
+            className="size-5 text-destructive flex-shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div>
@@ -122,7 +122,7 @@ export function CourseHeaderBanner({
           </p>
           {course.instructorNames.length > 0 && (
             <div className="text-xs font-medium text-muted-foreground flex items-center gap-2 pt-1">
-              <User className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+              <User className="size-4 text-muted-foreground" aria-hidden="true" />
               <span>
                 {"Giảng viên:"} {course.instructorNames.join(", ")}
               </span>
@@ -138,7 +138,7 @@ export function CourseHeaderBanner({
               disabled={submittingLaunch}
               className="bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20"
             >
-              <Check className="w-4 h-4" aria-hidden="true" />
+              <Check className="size-4" aria-hidden="true" />
               <span>{"Gửi duyệt mở lớp"}</span>
             </Button>
           )}
@@ -149,13 +149,13 @@ export function CourseHeaderBanner({
             disabled={saving}
             className="bg-warning/10 text-warning-text border-warning/20 text-xs font-bold hover:bg-warning/20"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            <Download className="size-4" aria-hidden="true" />
             <span>{"Xuất SCORM 1.2 ZIP"}</span>
           </Button>
 
           {course.status !== CourseStatus.PUBLISHED && (
             <label className="px-3.5 py-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-              <Upload className="w-4 h-4" aria-hidden="true" />
+              <Upload className="size-4" aria-hidden="true" />
               <span>{scormImporting ? "Đang xử lý…" : "Import Gói SCORM"}</span>
               <input
                 type="file"
@@ -181,7 +181,7 @@ export function CourseHeaderBanner({
               onClick={onOpenCollaboratorsModal}
               className="bg-primary/10 text-primary border-primary/20 text-xs font-bold hover:bg-primary/20"
             >
-              <Users className="w-4 h-4" aria-hidden="true" />
+              <Users className="size-4" aria-hidden="true" />
               <span>{"Người hợp tác"}</span>
             </Button>
           )}
@@ -193,7 +193,7 @@ export function CourseHeaderBanner({
               onClick={onAddWeek}
               className="w-full sm:w-auto font-bold text-sm shrink-0"
             >
-              <Plus className="w-5 h-5" aria-hidden="true" />
+              <Plus className="size-5" aria-hidden="true" />
               <span>{"Thêm Tuần học"}</span>
             </Button>
           )}

@@ -121,8 +121,22 @@ export default function InstructorFinancialAidPage() {
 
   const filteredApps = applications.filter((app) => {
     if (activeTab === "ALL") return true;
+    if (activeTab === "APPROVED") {
+      return app.status === "APPROVED" || app.status === "AUTO_APPROVED";
+    }
     return app.status === activeTab;
   });
+
+  const formatViDate = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
@@ -144,7 +158,7 @@ export default function InstructorFinancialAidPage() {
             href={isAdminContext ? "/admin" : "/studio/courses"}
             className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 border border-border"
           >
-            <ArrowLeft aria-hidden="true" className="w-4 h-4" />
+            <ArrowLeft aria-hidden="true" className="size-4" />
             <span>{isAdminContext ? "Bảng điều khiển Quản trị" : "Quản lý Khóa học"}</span>
           </Link>
         </div>
@@ -178,9 +192,9 @@ export default function InstructorFinancialAidPage() {
           >
             <div className="flex items-center gap-2">
               {toastMessage.type === "success" ? (
-                <Check aria-hidden="true" className="w-5 h-5 text-success" />
+                <Check aria-hidden="true" className="size-5 text-success" />
               ) : (
-                <X aria-hidden="true" className="w-5 h-5 text-destructive" />
+                <X aria-hidden="true" className="size-5 text-destructive" />
               )}
               <span>{toastMessage.text}</span>
             </div>
@@ -192,7 +206,7 @@ export default function InstructorFinancialAidPage() {
               aria-label="Đóng thông báo"
               className="opacity-60 hover:opacity-100"
             >
-              <X aria-hidden="true" className="w-4 h-4" />
+              <X aria-hidden="true" className="size-4" />
             </IconButton>
           </div>
         )}
@@ -201,7 +215,7 @@ export default function InstructorFinancialAidPage() {
         {isMounted && !isInstructorOrAdmin && (
           <div className="p-6 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text">
             <h2 className="font-bold text-base flex items-center gap-2">
-              <AlertTriangle aria-hidden="true" className="w-5 h-5" />
+              <AlertTriangle aria-hidden="true" className="size-5" />
               Quyền truy cập bị hạn chế
             </h2>
             <p className="text-sm mt-1">
@@ -240,7 +254,7 @@ export default function InstructorFinancialAidPage() {
           </div>
         ) : filteredApps.length === 0 ? (
           <Surface variant="low" shape="2xl" className="py-16 text-center p-8">
-            <FileText aria-hidden="true" className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+            <FileText aria-hidden="true" className="size-12 mx-auto text-muted-foreground mb-3" />
             <p className="text-base font-bold text-foreground">
               Không có đơn nộp nào trong danh mục này
             </p>
@@ -270,27 +284,32 @@ export default function InstructorFinancialAidPage() {
                     <p className="text-xs text-muted-foreground">
                       Học viên (User ID):{" "}
                       <span className="font-mono text-foreground">{app.userId}</span>
+                      {app.createdAt && <span>{` · Nộp ngày ${formatViDate(app.createdAt)}`}</span>}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/* Status Badge */}
                     {app.status === "PENDING" && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/30 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
+                        <span className="size-2 rounded-full bg-warning animate-pulse" />
                         Chờ duyệt ({app.reviewDeadlineDaysLeft} ngày còn lại)
                       </span>
                     )}
-                    {app.status === "APPROVED" && (
+                    {(app.status === "APPROVED" || app.status === "AUTO_APPROVED") && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-success" />
-                        Đã Phê Duyệt
+                        <span className="size-2 rounded-full bg-success" />
+                        {app.status === "AUTO_APPROVED" ? "Tự động duyệt" : "Đã Phê Duyệt"}
+                        {app.expiresAt ? ` · Hạn ${formatViDate(app.expiresAt)}` : " · 180 ngày"}
                       </span>
                     )}
                     {app.status === "REJECTED" && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/30 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-destructive" />
+                        <span className="size-2 rounded-full bg-destructive" />
                         Đã Từ Chối
+                        {app.rejectedAt
+                          ? ` (${formatViDate(app.rejectedAt)} · Cooldown 14 ngày)`
+                          : ""}
                       </span>
                     )}
                   </div>
@@ -316,7 +335,7 @@ export default function InstructorFinancialAidPage() {
                       disabled={processingId === app.id}
                       className="text-xs font-bold text-destructive bg-destructive/10 border-destructive/30 hover:bg-destructive/20"
                     >
-                      <X aria-hidden="true" className="w-4 h-4" />
+                      <X aria-hidden="true" className="size-4" />
                       <span>{"Từ chối đơn"}</span>
                     </Button>
                     <Button
@@ -325,7 +344,7 @@ export default function InstructorFinancialAidPage() {
                       disabled={processingId === app.id}
                       className="text-xs font-bold text-primary-foreground bg-primary hover:bg-primary-hover shadow-md shadow-primary/20"
                     >
-                      <Check aria-hidden="true" className="w-4 h-4" />
+                      <Check aria-hidden="true" className="size-4" />
                       <span>{"Phê duyệt đơn"}</span>
                     </Button>
                   </div>

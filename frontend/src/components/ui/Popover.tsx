@@ -23,7 +23,7 @@ function PopoverContent({
         <BasePopover.Popup
           ref={ref}
           className={cn(
-            "w-80 sm:w-[400px] rounded-3xl bg-surface-container-high text-on-surface border border-outline-variant/60 shadow-2xl overflow-hidden outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:ease-[var(--ease-default)]",
+            "w-80 sm:w-100 rounded-3xl bg-surface-container-high text-on-surface border border-outline-variant/60 shadow-2xl overflow-hidden overscroll-contain outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
             className,
           )}
           {...props}

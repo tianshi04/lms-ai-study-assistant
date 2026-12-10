@@ -99,8 +99,8 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Users className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Users className="size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -125,8 +125,8 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-info/10 text-info flex items-center justify-center shrink-0">
-              <BookOpen className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-2xl bg-info/10 text-info flex items-center justify-center shrink-0">
+              <BookOpen className="size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -158,8 +158,8 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
-              <KeyRound className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-2xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
+              <KeyRound className="size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -191,8 +191,8 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             shape="2xl"
             className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
-              <Award className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
+              <Award className="size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -219,15 +219,15 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             render={<Link href={`/org/${slug}/members`} />}
             className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
           >
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <UserPlus className="w-5 h-5" aria-hidden="true" />
+            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <UserPlus className="size-5" aria-hidden="true" />
             </div>
             <div className="space-y-0.5 min-w-0">
               <h3 className="font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1 text-sm">
                 Thành viên Tổ chức
                 <ArrowRight
                   aria-hidden="true"
-                  className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors"
+                  className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors"
                 />
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -243,15 +243,15 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 render={<Link href={`/org/${slug}/members`} />}
                 className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
               >
-                <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5" aria-hidden="true" />
+                <div className="size-10 rounded-xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
+                  <Mail className="size-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
                   <h3 className="font-bold text-foreground group-hover:text-warning-text transition-colors flex items-center gap-1 text-sm">
                     Lời mời đã gửi ({formatNumber(pendingInvitationCount)})
                     <ArrowRight
                       aria-hidden="true"
-                      className="w-3.5 h-3.5 text-muted-foreground group-hover:text-warning-text transition-colors"
+                      className="size-3.5 text-muted-foreground group-hover:text-warning-text transition-colors"
                     />
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -265,13 +265,13 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 render={<Link href={`/org/${slug}/settings`} />}
                 className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
               >
-                <div className="w-10 h-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-                  <Settings className="w-5 h-5" aria-hidden="true" />
+                <div className="size-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                  <Settings className="size-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
                   <h3 className="font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1 text-sm">
                     Thương hiệu & Ký số
-                    <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground" />
+                    <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     Logo, domain email, người ký & khóa OpenBadges.
@@ -287,13 +287,13 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
               render={<Link href={`/partners/${partner.slug}`} />}
               className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
             >
-              <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-                <ExternalLink className="w-5 h-5" aria-hidden="true" />
+              <div className="size-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                <ExternalLink className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-0.5 min-w-0">
                 <h3 className="font-bold text-foreground group-hover:text-success transition-colors flex items-center gap-1 text-sm">
                   Trang Đối tác Công khai
-                  <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground" />
+                  <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   Xem hồ sơ thương hiệu hiển thị cho học viên.
@@ -308,7 +308,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
           <Tabs defaultValue="courses">
             <Tabs.List aria-label="Phân hệ quản trị tổ chức">
               <Tabs.Trigger value="courses">
-                <BookOpen className="w-4 h-4" aria-hidden="true" />
+                <BookOpen className="size-4" aria-hidden="true" />
                 Chất lượng & Phê duyệt Khóa học
                 {pendingReviewCourses > 0 && (
                   <Badge size="pill" variant="warning">
@@ -317,11 +317,11 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                 )}
               </Tabs.Trigger>
               <Tabs.Trigger value="seats">
-                <KeyRound className="w-4 h-4" aria-hidden="true" />
+                <KeyRound className="size-4" aria-hidden="true" />
                 Quản lý Seat & Học viên ({formatNumber(usedSeats)})
               </Tabs.Trigger>
               <Tabs.Trigger value="certificates">
-                <Award className="w-4 h-4" aria-hidden="true" />
+                <Award className="size-4" aria-hidden="true" />
                 Chứng chỉ Đã Cấp ({formatNumber(certificatesIssued)})
               </Tabs.Trigger>
             </Tabs.List>

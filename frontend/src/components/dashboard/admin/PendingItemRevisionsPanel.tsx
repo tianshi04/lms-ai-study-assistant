@@ -20,7 +20,7 @@ import {
   usePendingItemRevisionsQuery,
   useReviewItemRevisionMutation,
 } from "@/lib/queries/useCatalogQueries";
-import { revalidateCoursesCache } from "@/app/actions/revalidate";
+import { revalidateCoursesCache } from "@/lib/actions/revalidate";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -202,7 +202,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
   if (isError) {
     return (
       <Surface variant="low" className="p-8 text-center space-y-2 rounded-2xl border border-border">
-        <AlertTriangle className="w-8 h-8 text-destructive mx-auto" aria-hidden="true" />
+        <AlertTriangle className="size-8 text-destructive mx-auto" aria-hidden="true" />
         <p className="text-sm font-semibold text-foreground">
           Không thể tải hàng đợi duyệt cập nhật học liệu.
         </p>
@@ -216,7 +216,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
         variant="low"
         className="p-10 text-center space-y-2 rounded-2xl border border-border"
       >
-        <CheckCircle2 className="w-10 h-10 text-success mx-auto" aria-hidden="true" />
+        <CheckCircle2 className="size-10 text-success mx-auto" aria-hidden="true" />
         <h3 className="text-base font-bold text-foreground">
           Không có đề xuất cập nhật học liệu nào đang chờ duyệt
         </h3>
@@ -242,7 +242,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="warning" size="sm">
-                  <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+                  <Clock className="size-3 mr-1" aria-hidden="true" />
                   Chờ duyệt cập nhật
                 </Badge>
                 <Badge variant="secondary" size="sm">
@@ -265,7 +265,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                   className="font-semibold text-foreground hover:text-primary inline-flex items-center gap-1"
                 >
                   <span>{rev.courseTitle}</span>
-                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  <ExternalLink className="size-3" aria-hidden="true" />
                 </Link>
                 {rev.lessonTitle ? ` • Bài học: ${rev.lessonTitle}` : ""}
                 {rev.submittedByName ? ` • Giảng viên: ${rev.submittedByName}` : ""}
@@ -274,7 +274,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
 
             <div className="flex items-center gap-2 shrink-0">
               <Button type="button" variant="filled" size="sm" onClick={() => openReviewModal(rev)}>
-                <Eye className="w-4 h-4" aria-hidden="true" />
+                <Eye className="size-4" aria-hidden="true" />
                 <span>Xem so sánh & Duyệt</span>
               </Button>
             </div>
@@ -322,7 +322,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
             <div className="space-y-5 max-h-[75vh] overflow-y-auto pr-1 mt-3">
               <div className="p-3.5 rounded-xl bg-muted/50 border border-border text-xs space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <FileEdit className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <FileEdit className="size-4 text-primary" aria-hidden="true" />
                   <span className="font-bold text-foreground">{selectedRev.courseTitle}</span>
                   <span className="text-muted-foreground">→</span>
                   <span className="text-foreground">{selectedRev.lessonTitle}</span>
@@ -360,7 +360,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
                         <div className="p-3.5 space-y-1.5">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                             Hiện tại (Đang hiển thị)
                           </div>
                           <pre
@@ -372,7 +372,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                           </pre>
                         </div>
                         <div className="p-3.5 space-y-1.5 bg-primary/5">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-primary">
                             Đề xuất mới
                           </div>
                           <pre
@@ -426,7 +426,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                     onClick={() => setShowRejectBox(true)}
                     disabled={reviewMutation.isPending}
                   >
-                    <XCircle className="w-4 h-4" aria-hidden="true" />
+                    <XCircle className="size-4" aria-hidden="true" />
                     <span>Từ chối</span>
                   </Button>
                 ) : (
@@ -437,8 +437,8 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                     onClick={handleReject}
                     disabled={reviewMutation.isPending || !rejectionReason.trim()}
                   >
-                    <XCircle className="w-4 h-4" aria-hidden="true" />
-                    <span>{reviewMutation.isPending ? "Đang xử lý..." : "Xác nhận từ chối"}</span>
+                    <XCircle className="size-4" aria-hidden="true" />
+                    <span>{reviewMutation.isPending ? "Đang xử lý…" : "Xác nhận từ chối"}</span>
                   </Button>
                 )}
                 <Button
@@ -447,7 +447,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                   onClick={handleApprove}
                   disabled={reviewMutation.isPending}
                 >
-                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                  <CheckCircle2 className="size-4" aria-hidden="true" />
                   <span>
                     {reviewMutation.isPending ? "Đang áp dụng..." : "Phê duyệt & Áp dụng ngay"}
                   </span>

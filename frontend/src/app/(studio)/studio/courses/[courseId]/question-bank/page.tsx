@@ -210,7 +210,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               href={importHref}
               className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
             >
-              <Sparkles aria-hidden="true" className="w-4 h-4" />
+              <Sparkles aria-hidden="true" className="size-4" />
               <span>{"Nhập bằng AI (Word/Excel)"}</span>
             </Link>
             <Button
@@ -218,7 +218,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               onClick={() => setShowCreateBankModal(true)}
               className="px-5 py-3 rounded-xl font-bold text-sm shadow-md gap-2"
             >
-              <Plus aria-hidden="true" className="w-4 h-4" />
+              <Plus aria-hidden="true" className="size-4" />
               <span>{"Tạo bộ câu hỏi"}</span>
             </Button>
           </div>
@@ -258,7 +258,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         }`}
                       >
                         <div className="flex items-center justify-between w-full">
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                          <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
                             {bank.category === "MODULE_EXAM"
                               ? "Tuần"
                               : bank.category === "FINAL_EXAM"
@@ -275,7 +275,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                           </p>
                         )}
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 border-t border-border pt-2 w-full">
-                          <HelpCircle aria-hidden="true" className="w-3.5 h-3.5" />
+                          <HelpCircle aria-hidden="true" className="size-3.5" />
                           <span>{bank.questions?.length || 0} câu hỏi</span>
                         </div>
                       </Button>
@@ -291,7 +291,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                 <div className="py-20 text-center bg-card rounded-3xl border border-border p-8 space-y-4">
                   <FolderOpen
                     aria-hidden="true"
-                    className="w-16 h-16 mx-auto text-muted-foreground/40"
+                    className="size-16 mx-auto text-muted-foreground/40"
                   />
                   <div>
                     <h3 className="text-base font-bold text-foreground">Chưa chọn bộ câu hỏi</h3>
@@ -324,16 +324,16 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         href={`/studio/courses/${courseId}/question-bank/import?bankId=${encodeURIComponent(selectedBank.id)}`}
                         className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
                       >
-                        <Sparkles aria-hidden="true" className="w-3.5 h-3.5" />
+                        <Sparkles aria-hidden="true" className="size-3.5" />
                         <span>{"Nhập bằng AI"}</span>
                       </Link>
                       <Button
                         variant="filled"
                         size="sm"
                         onClick={handleOpenAddQuestionDrawer}
-                        className="px-4 py-2.5 rounded-xl font-bold text-xs shadow-md gap-1.5"
+                        className="px-4 py-2.5 font-bold text-xs shadow-md gap-1.5"
                       >
-                        <Plus aria-hidden="true" className="w-4 h-4" />
+                        <Plus aria-hidden="true" className="size-4" />
                         <span>{"Thêm câu hỏi"}</span>
                       </Button>
                     </div>
@@ -344,7 +344,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                     <div className="py-16 text-center bg-card rounded-3xl border border-dashed border-border text-muted-foreground p-8 space-y-3">
                       <HelpCircle
                         aria-hidden="true"
-                        className="w-10 h-10 mx-auto text-muted-foreground/50"
+                        className="size-10 mx-auto text-muted-foreground/50"
                       />
                       <p className="text-sm font-semibold">
                         {
@@ -358,7 +358,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         <Surface key={q.id} variant="low" shape="2xl" className="p-5 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-extrabold text-muted-foreground">
+                              <span className="text-xs font-extrabold text-muted-foreground">
                                 CÂU HỎI {idx + 1}
                               </span>
                               {q.topic && (
@@ -385,7 +385,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                     ? "Trung bình"
                                     : "Khó"}
                               </Badge>
-                              <Badge variant="outlined" size="sm" className="font-mono text-[10px]">
+                              <Badge variant="outlined" size="sm" className="font-mono text-xs">
                                 {q.questionType}
                               </Badge>
 
@@ -398,7 +398,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                   title="Sửa"
                                   aria-label="Chỉnh sửa câu hỏi"
                                 >
-                                  <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
+                                  <Pencil aria-hidden="true" className="size-3.5" />
                                 </IconButton>
                                 <IconButton
                                   variant="standard"
@@ -408,7 +408,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                   title="Xoá"
                                   aria-label="Xóa câu hỏi"
                                 >
-                                  <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
+                                  <Trash2 aria-hidden="true" className="size-3.5" />
                                 </IconButton>
                               </div>
                             </div>
@@ -429,11 +429,11 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                 }`}
                               >
                                 {opt.isCorrect ? (
-                                  <span className="w-5 h-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-[10px] shadow-xs flex-shrink-0">
-                                    <Check className="w-3 h-3" aria-hidden="true" />
+                                  <span className="size-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
+                                    <Check className="size-3" aria-hidden="true" />
                                   </span>
                                 ) : (
-                                  <span className="w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-[10px] text-muted-foreground flex-shrink-0">
+                                  <span className="size-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-muted-foreground flex-shrink-0">
                                     {String.fromCharCode(65 + oIdx)}
                                   </span>
                                 )}
@@ -446,7 +446,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                             <div className="mt-3 p-3.5 rounded-xl bg-card border border-border text-xs text-muted-foreground flex items-start gap-2">
                               <Info
                                 aria-hidden="true"
-                                className="w-4 h-4 text-primary mt-0.5 flex-shrink-0"
+                                className="size-4 text-primary mt-0.5 flex-shrink-0"
                               />
                               <div>
                                 <span className="font-bold text-foreground block mb-0.5">
@@ -538,7 +538,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                 variant="filled"
                 size="sm"
                 disabled={creatingBank}
-                className="rounded-xl text-xs font-bold"
+                className="text-xs font-bold"
               >
                 {"Xác nhận tạo Kho"}
               </Button>
@@ -572,7 +572,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>{"Xác nhận xóa câu hỏi"}</Dialog.Title>
             <Dialog.Description>
               {"Bạn có chắc chắn muốn xóa câu hỏi này không? Thao tác này không thể hoàn tác."}

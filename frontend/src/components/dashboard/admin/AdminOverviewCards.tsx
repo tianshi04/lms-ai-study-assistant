@@ -58,7 +58,7 @@ function KpiCard({
         <div
           className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${iconClassName}`}
         >
-          <Icon aria-hidden="true" className="w-6 h-6" />
+          <Icon aria-hidden="true" className="size-6" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
@@ -67,20 +67,20 @@ function KpiCard({
             </p>
             {onToggleTrend && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shrink-0 transition-colors ${
                   isSelected
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted/80 text-muted-foreground"
                 }`}
               >
-                <TrendingUp aria-hidden="true" className="w-3 h-3" />
+                <TrendingUp aria-hidden="true" className="size-3" />
                 {isSelected ? "Đang xem" : "Xu hướng"}
               </span>
             )}
           </div>
           <div className="h-8 flex items-center">
             {value !== undefined ? (
-              <p className="text-2xl font-black text-foreground font-mono truncate animate-in fade-in duration-300 ease-out">
+              <p className="text-2xl font-black text-foreground font-mono truncate animate-fade-in">
                 {value}
               </p>
             ) : (
@@ -91,7 +91,7 @@ function KpiCard({
       </div>
       <div className="min-h-9 flex flex-col justify-center">
         {details ? (
-          <ul className="space-y-1 text-xs text-muted-foreground animate-in fade-in duration-300 ease-out">
+          <ul className="space-y-1 text-xs text-muted-foreground animate-fade-in">
             {details.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -116,7 +116,7 @@ function KpiCard({
       onClick={onToggleTrend}
       aria-expanded={isSelected}
       aria-controls={isSelected ? "admin-trend-panel" : undefined}
-      className="block h-full w-full text-left rounded-2xl focus-visible:outline-none"
+      className="block size-full text-left rounded-2xl focus-visible:outline-none"
     >
       {content}
     </button>
@@ -142,9 +142,7 @@ function RatingDistribution({ catalogStats }: { catalogStats?: GetAdminCatalogSt
         <h3 className="text-sm font-extrabold text-foreground">Phân bổ điểm đánh giá (CSAT)</h3>
         <span className="text-xs text-muted-foreground font-mono">
           {catalogStats ? (
-            <span className="animate-in fade-in duration-300">
-              {formatNumber(total)} lượt đánh giá
-            </span>
+            <span className="animate-fade-in">{formatNumber(total)} lượt đánh giá</span>
           ) : (
             <span className="inline-block h-3.5 w-24 rounded bg-muted/60 animate-pulse align-middle" />
           )}
@@ -161,11 +159,11 @@ function RatingDistribution({ catalogStats }: { catalogStats?: GetAdminCatalogSt
                 value={shouldAnimate ? percent : 0}
                 thickness="thick"
                 label={`${stars} sao`}
-                className="[&_*]:duration-[1200ms] [&_*]:ease-out"
+                speed="slow"
               />
               <span className="w-20 shrink-0 text-right font-mono text-muted-foreground">
                 {catalogStats ? (
-                  <span className="animate-in fade-in duration-300">
+                  <span className="animate-fade-in">
                     {formatNumber(count)} ({percent.toFixed(0)}%)
                   </span>
                 ) : (

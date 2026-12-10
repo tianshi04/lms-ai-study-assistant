@@ -31,6 +31,10 @@ def _to_pb_financial_aid(
         essay_150_words=app.essay_150_words,
         status=app.status,
         review_deadline_days_left=app.review_deadline_days_left,
+        created_at=app.created_at or "",
+        approved_at=app.approved_at or "",
+        expires_at=app.expires_at or "",
+        rejected_at=app.rejected_at or "",
     )
 
 

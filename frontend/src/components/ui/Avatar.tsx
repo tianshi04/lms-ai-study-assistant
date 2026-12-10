@@ -7,9 +7,9 @@ import { getAvatarDataUri } from "@/lib/avatar";
 export const avatarVariants = cva("rounded-full object-cover shrink-0 select-none", {
   variants: {
     size: {
-      sm: "w-7 h-7 text-xs",
-      md: "w-9 h-9 text-sm",
-      lg: "w-12 h-12 text-base",
+      sm: "size-7 text-xs",
+      md: "size-9 text-sm",
+      lg: "size-12 text-base",
     },
   },
   defaultVariants: {
@@ -62,13 +62,9 @@ function AvatarComponent({
       ) : (
         <>
           {effectiveSrc && (
-            <BaseAvatar.Image
-              src={effectiveSrc}
-              alt={name}
-              className="h-full w-full object-cover"
-            />
+            <BaseAvatar.Image src={effectiveSrc} alt={name} className="size-full object-cover" />
           )}
-          <BaseAvatar.Fallback className="flex h-full w-full items-center justify-center font-bold">
+          <BaseAvatar.Fallback className="flex size-full items-center justify-center font-bold">
             {initials}
           </BaseAvatar.Fallback>
         </>
