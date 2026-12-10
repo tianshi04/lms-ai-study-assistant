@@ -20,6 +20,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --frozen --no-install-project --no-dev
 
+# Pre-download multilingual FastEmbed ONNX model BEFORE copying source code
+# so code changes do not invalidate the ~220 MB model layer cache
+ENV FASTEMBED_CACHE_PATH=/app/.cache/fastembed
+RUN /app/.venv/bin/python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', cache_dir='/app/.cache/fastembed')"
+
 # Copy backend source code into container
 COPY . /app
 
@@ -41,6 +46,7 @@ COPY --from=builder /app /app
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    FASTEMBED_CACHE_PATH=/app/.cache/fastembed \
     BACKEND_HOST=0.0.0.0 \
     BACKEND_PORT=8000
 

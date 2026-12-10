@@ -15,18 +15,49 @@ DEFAULT_COURSE_PAGE_SIZE: int = 24
 MAX_COURSE_PAGE_SIZE: int = 50
 MAX_COURSE_OFFSET: int = 10_000
 
-# Course Recommendation defaults
+# Course Embedding payload limits & in-memory draft cache (tuned for 128-token budget)
+MAX_EMBEDDING_DESCRIPTION_CHARS: int = 160
+MAX_EMBEDDING_SYLLABUS_CHARS: int = 220
+DRAFT_EMBEDDING_CACHE_MAX_SIZE: int = 256
+
+# Course Recommendation v2 defaults (Course Detail Page)
 DEFAULT_RECOMMENDED_COURSES_COUNT: int = 6
-MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.55
+MIN_VECTOR_SIMILARITY_THRESHOLD: float = 0.40
+MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.45
 MAX_FOUNDATIONAL_COURSES_COUNT: int = 10
 
-HYBRID_WEIGHT_VECTOR: float = 0.55
-HYBRID_WEIGHT_AUTHOR: float = 0.30
-HYBRID_WEIGHT_RATING: float = 0.15
-COLD_START_DEFAULT_RATING_SCORE: float = 0.8
+HYBRID_WEIGHT_VECTOR: float = 0.60
+HYBRID_WEIGHT_SUBJECT: float = 0.15
+HYBRID_WEIGHT_AFFILIATION: float = 0.15
+HYBRID_WEIGHT_RATING: float = 0.10
+AFFILIATION_SCORE_SAME_OWNER: float = 1.0
+AFFILIATION_SCORE_SAME_PARTNER: float = 0.5
+COLD_START_DEFAULT_RATING_SCORE: float = 0.70
 
-FALLBACK_SIMILARITY_SAME_SUBJECT: float = 0.5
-FALLBACK_SIMILARITY_DIFF_SUBJECT: float = 0.2
+FALLBACK_SIMILARITY_SAME_SUBJECT: float = 0.50
+
+# Foundational Course Candidate Ranking v2 (Course Builder Picker)
+FOUNDATIONAL_WEIGHT_VECTOR: float = 0.50
+FOUNDATIONAL_WEIGHT_SUBJECT: float = 0.20
+FOUNDATIONAL_WEIGHT_LEVEL_FIT: float = 0.15
+FOUNDATIONAL_WEIGHT_AFFILIATION: float = 0.10
+FOUNDATIONAL_WEIGHT_RATING: float = 0.05
+FOUNDATIONAL_MAX_COSINE_DISTANCE: float = 0.70  # equivalent to sim >= 0.30
+FOUNDATIONAL_MISSING_VECTOR_DISTANCE: float = 2.0
+FOUNDATIONAL_LEVEL_FIT_LOWER: float = 1.0
+FOUNDATIONAL_LEVEL_FIT_EQUAL: float = 0.6
+FOUNDATIONAL_LEVEL_FIT_HIGHER: float = 0.0
+FOUNDATIONAL_LEVEL_FIT_UNKNOWN: float = 0.5
+
+# Pedagogical level ordering (lower number = more foundational)
+LEVEL_RANK_MAP: dict[str, int] = {
+    "cat-lvl-beg": 1,
+    "BEGINNER": 1,
+    "cat-lvl-int": 2,
+    "INTERMEDIATE": 2,
+    "cat-lvl-adv": 3,
+    "ADVANCED": 3,
+}
 
 
 # Human-readable labels for category IDs to enrich vector semantics

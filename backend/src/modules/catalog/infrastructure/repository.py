@@ -50,6 +50,9 @@ from src.modules.catalog.domain import (
     WeekModule,
 )
 from src.modules.catalog.domain.constants import (
+    AFFILIATION_SCORE_SAME_OWNER,
+    AFFILIATION_SCORE_SAME_PARTNER,
+    COLD_START_DEFAULT_RATING_SCORE,
     DEFAULT_ASSESSMENT_MAX_SCORE_HUNDRED,
     DEFAULT_ASSESSMENT_MAX_SCORE_QUIZ,
     DEFAULT_COURSE_PAGE_SIZE,
@@ -58,11 +61,24 @@ from src.modules.catalog.domain.constants import (
     DEFAULT_SPECIALIZATION_DISCOUNT_PERCENT,
     DEFAULT_TIMELINE_DATE_RANGE,
     FAST_PACE_MIN_ESTIMATED_RATIO,
+    FOUNDATIONAL_LEVEL_FIT_EQUAL,
+    FOUNDATIONAL_LEVEL_FIT_HIGHER,
+    FOUNDATIONAL_LEVEL_FIT_LOWER,
+    FOUNDATIONAL_LEVEL_FIT_UNKNOWN,
+    FOUNDATIONAL_MAX_COSINE_DISTANCE,
+    FOUNDATIONAL_MISSING_VECTOR_DISTANCE,
+    FOUNDATIONAL_WEIGHT_AFFILIATION,
+    FOUNDATIONAL_WEIGHT_LEVEL_FIT,
+    FOUNDATIONAL_WEIGHT_RATING,
+    FOUNDATIONAL_WEIGHT_SUBJECT,
+    FOUNDATIONAL_WEIGHT_VECTOR,
     HEATMAP_DAYS,
     HEATMAP_TIME_SLOTS,
+    LEVEL_RANK_MAP,
     MAX_COURSE_OFFSET,
     MAX_COURSE_PAGE_SIZE,
     MAX_FOUNDATIONAL_COURSES_COUNT,
+    MAX_RATING_STARS,
     MAX_SEARCH_QUERY_LENGTH,
     MIN_COMPLETED_ITEMS_FOR_FAST_PACE_CHECK,
     MIN_SEARCH_QUERY_LENGTH,
@@ -174,6 +190,12 @@ def _model_to_domain_course(model: CourseModel) -> Course:
                 )
             )
 
+    loaded_collaborators = (
+        getattr(model, "collaborators", [])
+        if "collaborators" not in insp.unloaded
+        else []
+    )
+
     return Course(
         id=model.id,
         title=model.title,
@@ -190,13 +212,13 @@ def _model_to_domain_course(model: CourseModel) -> Course:
         owner_id=getattr(model, "owner_id", ""),
         co_instructor_ids=[
             c.user_id
-            for c in getattr(model, "collaborators", [])
+            for c in loaded_collaborators
             if getattr(c, "role", "").upper()
             in (CourseRole.CO_INSTRUCTOR.value, "CO_INSTRUCTOR", "INSTRUCTOR")
         ],
         ta_ids=[
             c.user_id
-            for c in getattr(model, "collaborators", [])
+            for c in loaded_collaborators
             if getattr(c, "role", "").upper()
             in (
                 CourseRole.COURSE_TA.value,
@@ -513,6 +535,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         stmt = select(CourseModel).where(
             (CourseModel.id == course_id) | (CourseModel.slug == course_id)
         )
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         current_model = (await self.session.execute(stmt)).scalar_one_or_none()
         if not current_model:
             return [], []
@@ -955,20 +978,35 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         page_token: str = "",
     ) -> tuple[list[Course], str]:
         offset = int(page_token) if page_token.isdigit() else 0
-        limit = max(1, min(page_size, 50))
+        limit = max(1, min(page_size, MAX_COURSE_PAGE_SIZE))
 
         target_partner_name = ""
+        target_subject = ""
+        target_level_rank: int | None = None
         target_vector: list[float] | None = None
         curr = None
 
+        dialect_name = getattr(getattr(self.session.bind, "dialect", None), "name", "")
+
         if course_id:
-            c_stmt = select(CourseModel).where(
-                (CourseModel.id == course_id) | (CourseModel.slug == course_id)
+            c_stmt = (
+                select(CourseModel)
+                .where((CourseModel.id == course_id) | (CourseModel.slug == course_id))
+                .options(
+                    selectinload(CourseModel.week_modules).selectinload(
+                        WeekModuleModel.lessons
+                    )
+                )
             )
             c_res = await self.session.execute(c_stmt)
             curr = c_res.scalar_one_or_none()
             if curr:
-                target_partner_name = curr.partner_name
+                target_partner_name = (curr.partner_name or "").strip()
+                raw_subject = (curr.subject or "").strip()
+                if raw_subject and raw_subject.upper() != "UNSPECIFIED":
+                    target_subject = raw_subject
+                target_level_rank = LEVEL_RANK_MAP.get((curr.level or "").strip())
+
                 emb_stmt = select(CourseEmbeddingModel).where(
                     CourseEmbeddingModel.course_id == curr.id
                 )
@@ -976,11 +1014,30 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 emb_row = emb_res.scalar_one_or_none()
                 if emb_row and emb_row.embedding is not None:
                     target_vector = emb_row.embedding
+                elif dialect_name == "postgresql":
+                    try:
+                        from src.modules.catalog.infrastructure.embedding_service import (
+                            get_or_compute_draft_embedding,
+                        )
 
-        # Filter: PUBLISHED only, exclude course itself
-        base_filter = [CourseModel.status == CourseStatus.PUBLISHED]
+                        target_vector = await get_or_compute_draft_embedding(curr)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning(
+                            "Failed to compute in-memory draft embedding for course %s: %s",
+                            curr.id,
+                            exc,
+                        )
+
+        use_vector = dialect_name == "postgresql" and target_vector is not None
+
+        # Filter: PUBLISHED only, exclude course itself & circular back-references
+        base_filter: list[Any] = [CourseModel.status == CourseStatus.PUBLISHED]
         if curr:
             base_filter.append(CourseModel.id != curr.id)
+            if dialect_name == "postgresql":
+                base_filter.append(
+                    ~CourseModel.foundational_course_ids.contains([curr.id])
+                )
         elif course_id:
             base_filter.append(CourseModel.id != course_id)
             base_filter.append(CourseModel.slug != course_id)
@@ -992,51 +1049,125 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 .replace("%", "\\%")
                 .replace("_", "\\_")
             )
-            base_filter.append(CourseModel.title.ilike(f"%{escaped_search}%"))
+            base_filter.append(
+                CourseModel.title.ilike(f"%{escaped_search}%", escape="\\")
+            )
+
+        # Relevance gate: applied ONLY when browsing without a manual search query
+        relevance_filter: Any | None = None
+        vec_dist: Any | None = None
+        if use_vector:
+            vec_dist = func.coalesce(
+                CourseEmbeddingModel.embedding.cosine_distance(target_vector),
+                FOUNDATIONAL_MISSING_VECTOR_DISTANCE,
+            )
+            if not clean_search:
+                if target_subject:
+                    relevance_filter = or_(
+                        vec_dist <= FOUNDATIONAL_MAX_COSINE_DISTANCE,
+                        CourseModel.subject == target_subject,
+                    )
+                else:
+                    relevance_filter = vec_dist <= FOUNDATIONAL_MAX_COSINE_DISTANCE
 
         count_stmt = select(func.count(CourseModel.id)).where(*base_filter)
+        if use_vector and relevance_filter is not None:
+            count_stmt = count_stmt.outerjoin(
+                CourseEmbeddingModel, CourseModel.id == CourseEmbeddingModel.course_id
+            ).where(relevance_filter)
         count_stmt = apply_organization_scope(
             count_stmt, CourseModel, get_current_user()
         )
         total_count = (await self.session.execute(count_stmt)).scalar() or 0
 
-        # Tier 1: Same Author
-        is_same_author = case(
-            (CourseModel.owner_id == current_user_id, 1),
-            else_=0,
+        # Weighted SQL ranking v2:
+        # 1. Affiliation (10%): same owner = 1.0, same partner = 0.5, else = 0.0
+        target_owner_id = (
+            (curr.owner_id or current_user_id) if curr else current_user_id
+        )
+        if target_partner_name:
+            affiliation_expr = case(
+                (CourseModel.owner_id == target_owner_id, AFFILIATION_SCORE_SAME_OWNER),
+                (
+                    CourseModel.partner_name == target_partner_name,
+                    AFFILIATION_SCORE_SAME_PARTNER,
+                ),
+                else_=0.0,
+            )
+        else:
+            affiliation_expr = case(
+                (CourseModel.owner_id == target_owner_id, AFFILIATION_SCORE_SAME_OWNER),
+                else_=0.0,
+            )
+
+        # 2. Subject match (20%)
+        if target_subject:
+            subject_expr: Any = case(
+                (CourseModel.subject == target_subject, 1.0),
+                else_=0.0,
+            )
+        else:
+            subject_expr = 0.0
+
+        # 3. Pedagogical level fit (15%): lower level > equal level > higher level
+        if target_level_rank is not None:
+            cand_level_rank = case(
+                *[
+                    (CourseModel.level == lvl_key, lvl_rank)
+                    for lvl_key, lvl_rank in LEVEL_RANK_MAP.items()
+                ],
+                else_=None,
+            )
+            level_fit_expr: Any = case(
+                (cand_level_rank.is_(None), FOUNDATIONAL_LEVEL_FIT_UNKNOWN),
+                (cand_level_rank < target_level_rank, FOUNDATIONAL_LEVEL_FIT_LOWER),
+                (cand_level_rank == target_level_rank, FOUNDATIONAL_LEVEL_FIT_EQUAL),
+                else_=FOUNDATIONAL_LEVEL_FIT_HIGHER,
+            )
+        else:
+            level_fit_expr = FOUNDATIONAL_LEVEL_FIT_UNKNOWN
+
+        # 4. Normalized rating (5%)
+        rating_expr = case(
+            (
+                CourseModel.review_count > 0,
+                CourseModel.average_rating / float(MAX_RATING_STARS),
+            ),
+            else_=COLD_START_DEFAULT_RATING_SCORE,
         )
 
-        order_clauses = [is_same_author.desc()]
-
-        # Tier 2: Same Partner/Organization
-        if target_partner_name:
-            is_same_partner = case(
-                (CourseModel.partner_name == target_partner_name, 1),
-                else_=0,
-            )
-            order_clauses.append(is_same_partner.desc())
-
+        # 5. Semantic vector similarity (50%) when target course has an embedding
         query = select(CourseModel).where(*base_filter)
         query = apply_organization_scope(query, CourseModel, get_current_user())
 
-        dialect_name = getattr(getattr(self.session.bind, "dialect", None), "name", "")
-        if dialect_name == "postgresql" and target_vector is not None:
+        if use_vector and vec_dist is not None:
             query = query.outerjoin(
                 CourseEmbeddingModel, CourseModel.id == CourseEmbeddingModel.course_id
             )
-            vec_dist = func.coalesce(
-                CourseEmbeddingModel.embedding.cosine_distance(target_vector), 2.0
+            if relevance_filter is not None:
+                query = query.where(relevance_filter)
+            vec_sim_expr = func.greatest(0.0, 1.0 - vec_dist)
+            score_expr = (
+                (FOUNDATIONAL_WEIGHT_VECTOR * vec_sim_expr)
+                + (FOUNDATIONAL_WEIGHT_SUBJECT * subject_expr)
+                + (FOUNDATIONAL_WEIGHT_LEVEL_FIT * level_fit_expr)
+                + (FOUNDATIONAL_WEIGHT_AFFILIATION * affiliation_expr)
+                + (FOUNDATIONAL_WEIGHT_RATING * rating_expr)
             )
-            order_clauses.append(vec_dist.asc())
+        else:
+            score_expr = (
+                (FOUNDATIONAL_WEIGHT_SUBJECT * subject_expr)
+                + (FOUNDATIONAL_WEIGHT_LEVEL_FIT * level_fit_expr)
+                + (FOUNDATIONAL_WEIGHT_AFFILIATION * affiliation_expr)
+                + (FOUNDATIONAL_WEIGHT_RATING * rating_expr)
+            )
 
-        order_clauses.extend(
-            [
-                CourseModel.average_rating.desc(),
-                CourseModel.review_count.desc(),
-                CourseModel.id.asc(),
-            ]
+        query = query.order_by(
+            score_expr.desc(),
+            CourseModel.average_rating.desc(),
+            CourseModel.review_count.desc(),
+            CourseModel.id.asc(),
         )
-        query = query.order_by(*order_clauses)
 
         query = query.offset(offset).limit(limit)
         result = await self.session.execute(query)
@@ -1076,8 +1207,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         if target_identifiers & set(clean_ids):
             raise ValueError("Khóa học không thể tự chọn chính mình làm môn nền tảng.")
 
-        # 2. Kiểm tra tồn tại trong DB (Existence Check)
+        # 2. Kiểm tra tồn tại trong DB trong phạm vi tổ chức (Existence & Scope Check)
         stmt = select(CourseModel).where(CourseModel.id.in_(clean_ids))
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         res = await self.session.execute(stmt)
         found_courses = res.scalars().all()
         found_map = {c.id: c for c in found_courses}

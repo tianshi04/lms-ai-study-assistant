@@ -328,6 +328,80 @@ async def test_list_foundational_course_candidates(
 
 
 @pytest.mark.asyncio
+async def test_list_foundational_course_candidates_pg_relevance_gate_vs_search(
+    repo, mock_session, sample_course_model
+):
+    from unittest.mock import patch
+
+    from sqlalchemy.dialects import postgresql
+
+    from src.modules.catalog.infrastructure.models import CourseEmbeddingModel
+
+    mock_session.bind = MagicMock()
+    mock_session.bind.dialect = postgresql.dialect()
+
+    target_emb = CourseEmbeddingModel(
+        course_id=sample_course_model.id,
+        embedding=[0.1] * 384,
+        payload_text="",
+        updated_at="2026-01-01T00:00:00Z",
+    )
+
+    def run_with_query(search_query: str) -> list[str]:
+        compiled_sqls: list[str] = []
+
+        def mock_execute(stmt):
+            if hasattr(stmt, "compile"):
+                compiled_sqls.append(
+                    str(stmt.compile(dialect=postgresql.dialect())).lower()
+                )
+            res = MagicMock()
+            stmt_str = str(stmt).lower()
+            if "count(" in stmt_str:
+                res.scalar.return_value = 1
+            elif "from course_embeddings" in stmt_str:
+                res.scalar_one_or_none.return_value = target_emb
+            else:
+                res.scalars.return_value.all.return_value = [sample_course_model]
+                res.scalar_one_or_none.return_value = sample_course_model
+            return res
+
+        mock_session.execute.side_effect = mock_execute
+        return compiled_sqls
+
+    with patch(
+        "src.modules.catalog.infrastructure.repository.apply_organization_scope",
+        side_effect=lambda stmt, *args, **kwargs: stmt,
+    ):
+        # 1. Default browse (empty search): applies cosine_distance relevance gate & circular exclusion
+        browse_sqls = run_with_query("")
+        await repo.list_foundational_course_candidates(
+            current_user_id="user_inst",
+            course_id=sample_course_model.id,
+            search_query="",
+            page_size=10,
+            page_token="0",
+        )
+        count_sql_browse = next(s for s in browse_sqls if "count(" in s)
+        assert "course_embeddings" in count_sql_browse
+        assert "<=>" in count_sql_browse  # pgvector cosine distance relevance gate
+        assert "foundational_course_ids" in count_sql_browse  # circular exclusion
+
+        # 2. Explicit search: disables relevance gate so instructor can find any course
+        search_sqls = run_with_query("tiếng anh")
+        await repo.list_foundational_course_candidates(
+            current_user_id="user_inst",
+            course_id=sample_course_model.id,
+            search_query="tiếng anh",
+            page_size=10,
+            page_token="0",
+        )
+        count_sql_search = next(s for s in search_sqls if "count(" in s)
+        assert "course_embeddings" not in count_sql_search
+        assert "ilike" in count_sql_search
+
+
+@pytest.mark.asyncio
 async def test_validate_foundational_course_ids_rules(repo, mock_session):
     # 1. Test max count
     with pytest.raises(ValueError, match="Số lượng môn học nền tảng tối đa"):

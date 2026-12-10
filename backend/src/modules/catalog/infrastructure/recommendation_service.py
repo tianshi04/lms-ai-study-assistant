@@ -1,11 +1,14 @@
-"""Hybrid Recommendation Service for Course Detail Page.
+"""Hybrid Recommendation Service v2 for Course Detail Page.
 
 Formula:
-  Score(A, B) = 0.55 * VectorSimilarity(A, B) + 0.30 * SameAuthor(A, B) + 0.15 * NormalizedRating(B)
+  Score(A, B) = 0.60 * VectorSimilarity(A, B)
+              + 0.15 * SameSubject(A, B)
+              + 0.15 * Affiliation(A, B)
+              + 0.10 * NormalizedRating(B)
 
-Sections:
-  1. Foundational Course: Identifies pedagogical prerequisite (Specialization sequence or high vector similarity foundational match).
-  2. Recommended Courses: Curates up to 6 highly-relevant distinct courses.
+Relevance Gate (Two-Stage):
+  1. Semantic floor: sim >= MIN_VECTOR_SIMILARITY_THRESHOLD (or same subject when vector unavailable).
+  2. Hybrid threshold: total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD.
 """
 
 import logging
@@ -14,22 +17,29 @@ from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from src.modules.catalog.domain import CourseStatus
 from src.modules.catalog.domain.constants import (
+    AFFILIATION_SCORE_SAME_OWNER,
+    AFFILIATION_SCORE_SAME_PARTNER,
     COLD_START_DEFAULT_RATING_SCORE,
     DEFAULT_RECOMMENDED_COURSES_COUNT,
-    FALLBACK_SIMILARITY_DIFF_SUBJECT,
     FALLBACK_SIMILARITY_SAME_SUBJECT,
-    HYBRID_WEIGHT_AUTHOR,
+    HYBRID_WEIGHT_AFFILIATION,
     HYBRID_WEIGHT_RATING,
+    HYBRID_WEIGHT_SUBJECT,
     HYBRID_WEIGHT_VECTOR,
+    MAX_RATING_STARS,
     MIN_RECOMMENDATION_SCORE_THRESHOLD,
+    MIN_VECTOR_SIMILARITY_THRESHOLD,
 )
 from src.modules.catalog.infrastructure.models import (
     CourseEmbeddingModel,
     CourseModel,
 )
+from src.shared.auth import get_current_user
+from src.shared.infrastructure.scopes import apply_organization_scope
 
 logger = logging.getLogger(__name__)
 
@@ -56,9 +66,14 @@ def raw_cosine_similarity(v1: Sequence[float], v2: Sequence[float]) -> float:
 
 
 def cosine_similarity(v1: Sequence[float], v2: Sequence[float]) -> float:
-    """Calculate normalized cosine similarity mapped to [0.0, 1.0]."""
+    """Calculate clamped cosine similarity in [0.0, 1.0]."""
     val = raw_cosine_similarity(v1, v2)
-    return max(0.0, min(1.0, (val + 1.0) / 2.0))
+    return max(0.0, min(1.0, val))
+
+
+def _is_valid_subject(subject: str | None) -> bool:
+    cleaned = (subject or "").strip()
+    return bool(cleaned) and cleaned.upper() != "UNSPECIFIED"
 
 
 async def get_foundational_courses(
@@ -72,10 +87,17 @@ async def get_foundational_courses(
     if not course_ids:
         return []
 
-    stmt = select(CourseModel).where(
-        CourseModel.id.in_(course_ids),
-        CourseModel.status == CourseStatus.PUBLISHED,
+    stmt = (
+        select(CourseModel)
+        .where(
+            CourseModel.id.in_(course_ids),
+            CourseModel.status == CourseStatus.PUBLISHED,
+        )
+        .options(
+            raiseload(CourseModel.week_modules), raiseload(CourseModel.collaborators)
+        )
     )
+    stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
     result = await session.execute(stmt)
     courses_by_id = {c.id: c for c in result.scalars().all()}
     return [courses_by_id[cid] for cid in course_ids if cid in courses_by_id]
@@ -87,19 +109,27 @@ async def get_recommended_courses(
     target_count: int = DEFAULT_RECOMMENDED_COURSES_COUNT,
     exclude_ids: set[str] | None = None,
 ) -> list[RecommendedCourseDto]:
-    """Retrieve exactly `target_count` recommended courses using hybrid scoring formula."""
-    if exclude_ids is None:
-        exclude_ids = set()
-    exclude_ids.add(current_course.id)
+    """Retrieve up to `target_count` recommended courses using hybrid scoring v2 with two-stage relevance gate."""
+    excluded = set(exclude_ids) if exclude_ids else set()
+    excluded.add(current_course.id)
 
     # Load current course embedding
     current_emb = await session.get(CourseEmbeddingModel, current_course.id)
     current_vector = current_emb.embedding if current_emb else None
 
-    # Load all published candidates
-    all_courses_stmt = select(CourseModel).where(
-        CourseModel.id.notin_(exclude_ids),
-        CourseModel.status == CourseStatus.PUBLISHED,
+    # Load all published candidates within tenant scope without cascading curriculum joins
+    all_courses_stmt = (
+        select(CourseModel)
+        .where(
+            CourseModel.id.notin_(excluded),
+            CourseModel.status == CourseStatus.PUBLISHED,
+        )
+        .options(
+            raiseload(CourseModel.week_modules), raiseload(CourseModel.collaborators)
+        )
+    )
+    all_courses_stmt = apply_organization_scope(
+        all_courses_stmt, CourseModel, get_current_user()
     )
     candidate_courses = (await session.execute(all_courses_stmt)).scalars().all()
 
@@ -117,46 +147,58 @@ async def get_recommended_courses(
         for ce in cand_embs:
             candidate_vectors[ce.course_id] = ce.embedding
 
+    current_has_subject = _is_valid_subject(current_course.subject)
     scored_candidates: list[RecommendedCourseDto] = []
 
     for course in candidate_courses:
-        # 1. Vector similarity (55%)
+        is_same_subject = (
+            current_has_subject
+            and _is_valid_subject(course.subject)
+            and course.subject == current_course.subject
+        )
+
+        # Stage 1: Semantic similarity & semantic floor gate
         cand_vec = candidate_vectors.get(course.id)
         if current_vector and cand_vec:
             sim = cosine_similarity(current_vector, cand_vec)
+            if sim < MIN_VECTOR_SIMILARITY_THRESHOLD:
+                continue
         else:
-            sim = (
-                FALLBACK_SIMILARITY_SAME_SUBJECT
-                if course.subject == current_course.subject
-                else FALLBACK_SIMILARITY_DIFF_SUBJECT
-            )
+            if not is_same_subject:
+                continue
+            sim = FALLBACK_SIMILARITY_SAME_SUBJECT
 
-        # 2. Same author / partner (30%)
-        is_same_author = (
-            course.owner_id and course.owner_id == current_course.owner_id
-        ) or (
-            course.partner_name and course.partner_name == current_course.partner_name
-        )
-        author_score = 1.0 if is_same_author else 0.0
+        # 2. Subject match (15%)
+        subject_score = 1.0 if is_same_subject else 0.0
 
-        # 3. Rating score (15%) - only apply rating if course has actual reviews, else cold-start
+        # 3. Affiliation: separated owner vs partner (15%)
+        if course.owner_id and course.owner_id == current_course.owner_id:
+            affiliation_score = AFFILIATION_SCORE_SAME_OWNER
+        elif course.partner_name and course.partner_name == current_course.partner_name:
+            affiliation_score = AFFILIATION_SCORE_SAME_PARTNER
+        else:
+            affiliation_score = 0.0
+
+        # 4. Rating score (10%) - apply rating if course has actual reviews, else cold-start
+        max_stars = float(MAX_RATING_STARS)
         if (
             course.review_count
             and course.review_count > 0
             and course.average_rating is not None
         ):
-            rating_score = min(5.0, max(0.0, course.average_rating)) / 5.0
+            rating_score = min(max_stars, max(0.0, course.average_rating)) / max_stars
         else:
             rating_score = COLD_START_DEFAULT_RATING_SCORE
 
         total_score = (
             (HYBRID_WEIGHT_VECTOR * sim)
-            + (HYBRID_WEIGHT_AUTHOR * author_score)
+            + (HYBRID_WEIGHT_SUBJECT * subject_score)
+            + (HYBRID_WEIGHT_AFFILIATION * affiliation_score)
             + (HYBRID_WEIGHT_RATING * rating_score)
         )
 
-        # Confidence filter: Only retain courses meeting the minimum relevance threshold or from same author
-        if total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD or is_same_author:
+        # Stage 2: Overall relevance threshold gate (no affiliation bypass)
+        if total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD:
             scored_candidates.append(
                 RecommendedCourseDto(course=course, score=total_score, badge_label="")
             )
