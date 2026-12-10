@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
+  CalendarClock,
+  Clock,
 } from "lucide-react";
 import { getRpcClient } from "@/lib/connect_client";
 import {
@@ -45,7 +47,56 @@ function FinancialAidContent() {
   const toast = useToast();
 
   const wordCount = essay.trim() === "" ? 0 : essay.trim().split(/\s+/).length;
-  const isEnoughWords = wordCount >= 150;
+  const uniqueWordCount = new Set(
+    essay
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.replace(/^[.,!?;:"'()[\]{}]+|[.,!?;:"'()[\]{}]+$/g, "").toLowerCase())
+      .filter((w) => w.length >= 2),
+  ).size;
+  const isEnoughWords = wordCount >= 150 && uniqueWordCount >= 40;
+
+  const formatViDate = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const getValidityInfo = (app: FinancialAidApplication) => {
+    const isApproved = app.status === "APPROVED" || app.status === "AUTO_APPROVED";
+    if (!isApproved || !app.expiresAt) return { isExpired: false, expiresLabel: "" };
+    const expDate = new Date(app.expiresAt);
+    if (Number.isNaN(expDate.getTime())) return { isExpired: false, expiresLabel: "" };
+    return {
+      isExpired: Date.now() > expDate.getTime(),
+      expiresLabel: formatViDate(app.expiresAt),
+    };
+  };
+
+  const getCooldownInfo = (app: FinancialAidApplication) => {
+    if (app.status !== "REJECTED" || !app.rejectedAt) {
+      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+    }
+    const rejDate = new Date(app.rejectedAt);
+    if (Number.isNaN(rejDate.getTime())) {
+      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+    }
+    const unlockMs = rejDate.getTime() + 14 * 86400 * 1000;
+    const diffMs = unlockMs - Date.now();
+    if (diffMs <= 0) {
+      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+    }
+    return {
+      inCooldown: true,
+      remainingDays: Math.max(1, Math.ceil(diffMs / (86400 * 1000))),
+      availableDateLabel: formatViDate(new Date(unlockMs).toISOString()),
+    };
+  };
 
   // Load Course List & User's Financial Aid Applications
   useEffect(() => {
@@ -101,7 +152,9 @@ function FinancialAidContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isEnoughWords) {
-      toast.error("Bài luận cần tối thiểu 150 từ trước khi nộp.");
+      toast.error(
+        "Bài luận cần tối thiểu 150 từ và ít nhất 40 từ phân biệt có nghĩa trước khi nộp.",
+      );
       return;
     }
 
@@ -224,19 +277,49 @@ function FinancialAidContent() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {app.status === "PENDING" && (
                       <Badge variant="warning" className="flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
                         {`Chờ duyệt (còn ${app.reviewDeadlineDaysLeft} ngày)`}
                       </Badge>
                     )}
-                    {app.status === "REJECTED" && (
-                      <Badge variant="error" className="flex items-center gap-1.5">
-                        <X aria-hidden="true" className="w-3.5 h-3.5 text-destructive" />
-                        {"Chưa được duyệt"}
-                      </Badge>
-                    )}
+                    {(app.status === "APPROVED" || app.status === "AUTO_APPROVED") &&
+                      (() => {
+                        const { isExpired, expiresLabel } = getValidityInfo(app);
+                        return (
+                          <Badge
+                            variant={isExpired ? "warning" : "success"}
+                            className="flex items-center gap-1.5"
+                          >
+                            {isExpired ? (
+                              <>
+                                <Clock aria-hidden="true" className="w-3.5 h-3.5" />
+                                {`Đã hết hạn (${expiresLabel})`}
+                              </>
+                            ) : (
+                              <>
+                                <Check aria-hidden="true" className="w-3.5 h-3.5 text-success" />
+                                {expiresLabel
+                                  ? `Đã duyệt (đến ${expiresLabel})`
+                                  : "Đã phê duyệt (180 ngày)"}
+                              </>
+                            )}
+                          </Badge>
+                        );
+                      })()}
+                    {app.status === "REJECTED" &&
+                      (() => {
+                        const { inCooldown, remainingDays } = getCooldownInfo(app);
+                        return (
+                          <Badge variant="error" className="flex items-center gap-1.5">
+                            <X aria-hidden="true" className="w-3.5 h-3.5 text-destructive" />
+                            {inCooldown
+                              ? `Chưa duyệt (chờ ${remainingDays} ngày để nộp lại)`
+                              : "Chưa được duyệt"}
+                          </Badge>
+                        );
+                      })()}
 
                     <span className="inline-flex items-center text-xs font-semibold text-primary">
                       {"Xem chi tiết"}
@@ -280,10 +363,17 @@ function FinancialAidContent() {
                     {"Đang xét duyệt (Pending)"}
                   </Badge>
                 )}
-                {selectedApp.status === "APPROVED" && (
-                  <Badge variant="success" className="flex items-center gap-1.5">
-                    <Check aria-hidden="true" className="w-4 h-4 text-success" />
-                    {"Đã Phê Duyệt"}
+                {(selectedApp.status === "APPROVED" || selectedApp.status === "AUTO_APPROVED") && (
+                  <Badge
+                    variant={getValidityInfo(selectedApp).isExpired ? "warning" : "success"}
+                    className="flex items-center gap-1.5"
+                  >
+                    <Check aria-hidden="true" className="w-4 h-4" />
+                    {getValidityInfo(selectedApp).isExpired
+                      ? "Đã Hết Hạn (180 ngày)"
+                      : selectedApp.status === "AUTO_APPROVED"
+                        ? "Tự động Phê duyệt"
+                        : "Đã Phê Duyệt"}
                   </Badge>
                 )}
                 {selectedApp.status === "REJECTED" && (
@@ -302,34 +392,64 @@ function FinancialAidContent() {
                     <strong className="text-primary font-bold">
                       {selectedApp.reviewDeadlineDaysLeft} ngày
                     </strong>
+                    {selectedApp.createdAt
+                      ? ` (Nộp ngày ${formatViDate(selectedApp.createdAt)})`
+                      : ""}
                     .
                   </p>
                 </div>
               )}
 
-              {selectedApp.status === "APPROVED" && (
-                <div className="p-4 rounded-2xl bg-success/10 border border-success/20 text-xs text-success space-y-1">
-                  <p className="font-bold flex items-center gap-1.5">
-                    <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-success" />
-                    {"Đơn đã được duyệt thành công!"}
-                  </p>
-                  <p>
-                    {
-                      "Tài khoản của bạn đã được nâng cấp Paid Mode cho khóa học này. Bạn có thể mở toàn bộ bài thi tính điểm và nhận Verified Certificate."
-                    }
-                  </p>
-                </div>
-              )}
+              {(selectedApp.status === "APPROVED" || selectedApp.status === "AUTO_APPROVED") &&
+                (() => {
+                  const { isExpired, expiresLabel } = getValidityInfo(selectedApp);
+                  return (
+                    <div
+                      className={`p-4 rounded-2xl text-xs space-y-1 border ${
+                        isExpired
+                          ? "bg-warning/10 border-warning/20 text-warning-text"
+                          : "bg-success/10 border-success/20 text-success"
+                      }`}
+                    >
+                      <p className="font-bold flex items-center gap-1.5">
+                        {isExpired ? (
+                          <CalendarClock aria-hidden="true" className="w-4 h-4" />
+                        ) : (
+                          <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-success" />
+                        )}
+                        {isExpired
+                          ? "Đơn Hỗ trợ Tài chính đã hết hạn hiệu lực 180 ngày."
+                          : "Đơn đã được duyệt thành công!"}
+                      </p>
+                      <p>
+                        {isExpired
+                          ? `Hiệu lực học bổng đã kết thúc vào ngày ${expiresLabel}. Toàn bộ tiến độ học tập được bảo lưu — bạn có thể nộp lại đơn mới để tiếp tục hưởng quyền Paid Mode.`
+                          : expiresLabel
+                            ? `Tài khoản của bạn đã được nâng cấp Paid Mode cho khóa học này với hiệu lực 180 ngày (đến ${expiresLabel}).`
+                            : "Tài khoản của bạn đã được nâng cấp Paid Mode cho khóa học này trong thời hạn 180 ngày."}
+                      </p>
+                    </div>
+                  );
+                })()}
 
-              {selectedApp.status === "REJECTED" && (
-                <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-xs text-destructive space-y-1">
-                  <p className="font-bold flex items-center gap-1.5">
-                    <AlertCircle aria-hidden="true" className="w-4 h-4 text-destructive" />
-                    {"Đơn chưa được duyệt."}
-                  </p>
-                  <p>{"Bạn có thể nộp lại đơn bài luận mới để ban quản trị tiếp tục thẩm định."}</p>
-                </div>
-              )}
+              {selectedApp.status === "REJECTED" &&
+                (() => {
+                  const { inCooldown, remainingDays, availableDateLabel } =
+                    getCooldownInfo(selectedApp);
+                  return (
+                    <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-xs text-destructive space-y-1">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <AlertCircle aria-hidden="true" className="w-4 h-4 text-destructive" />
+                        {"Đơn chưa được duyệt."}
+                      </p>
+                      <p>
+                        {inCooldown
+                          ? `Theo quy định chống spam (cooldown 14 ngày), bạn cần chờ thêm ${remainingDays} ngày (từ ngày ${availableDateLabel}) mới có thể nộp lại bài luận mới.`
+                          : "Bạn có thể nộp lại đơn bài luận mới (>= 150 từ và >= 40 từ phân biệt) để ban quản trị tiếp tục thẩm định."}
+                      </p>
+                    </div>
+                  );
+                })()}
 
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -341,21 +461,26 @@ function FinancialAidContent() {
               </div>
 
               <Dialog.Footer className="pt-4 border-t border-border flex items-center justify-between gap-3">
-                {selectedApp.status === "REJECTED" && (
-                  <Button
-                    type="button"
-                    variant="text"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedCourseId(selectedApp.courseId);
-                      setSelectedApp(null);
-                      setIsReApplying(true);
-                      setShowCreateModal(true);
-                    }}
-                  >
-                    {"Nộp lại bài luận mới"}
-                  </Button>
-                )}
+                {(selectedApp.status === "REJECTED" || getValidityInfo(selectedApp).isExpired) &&
+                  (() => {
+                    const { inCooldown, remainingDays } = getCooldownInfo(selectedApp);
+                    return (
+                      <Button
+                        type="button"
+                        variant="text"
+                        size="sm"
+                        disabled={inCooldown}
+                        onClick={() => {
+                          setSelectedCourseId(selectedApp.courseId);
+                          setSelectedApp(null);
+                          setIsReApplying(true);
+                          setShowCreateModal(true);
+                        }}
+                      >
+                        {inCooldown ? `Nộp lại sau ${remainingDays} ngày` : "Nộp lại bài luận mới"}
+                      </Button>
+                    );
+                  })()}
 
                 <Link
                   href={`/courses/${selectedApp.courseId}`}

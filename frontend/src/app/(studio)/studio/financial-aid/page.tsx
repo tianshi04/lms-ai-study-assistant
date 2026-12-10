@@ -121,8 +121,22 @@ export default function InstructorFinancialAidPage() {
 
   const filteredApps = applications.filter((app) => {
     if (activeTab === "ALL") return true;
+    if (activeTab === "APPROVED") {
+      return app.status === "APPROVED" || app.status === "AUTO_APPROVED";
+    }
     return app.status === activeTab;
   });
+
+  const formatViDate = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
@@ -270,10 +284,11 @@ export default function InstructorFinancialAidPage() {
                     <p className="text-xs text-muted-foreground">
                       Học viên (User ID):{" "}
                       <span className="font-mono text-foreground">{app.userId}</span>
+                      {app.createdAt && <span>{` · Nộp ngày ${formatViDate(app.createdAt)}`}</span>}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/* Status Badge */}
                     {app.status === "PENDING" && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/30 flex items-center gap-1.5">
@@ -281,16 +296,20 @@ export default function InstructorFinancialAidPage() {
                         Chờ duyệt ({app.reviewDeadlineDaysLeft} ngày còn lại)
                       </span>
                     )}
-                    {app.status === "APPROVED" && (
+                    {(app.status === "APPROVED" || app.status === "AUTO_APPROVED") && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-success" />
-                        Đã Phê Duyệt
+                        {app.status === "AUTO_APPROVED" ? "Tự động duyệt" : "Đã Phê Duyệt"}
+                        {app.expiresAt ? ` · Hạn ${formatViDate(app.expiresAt)}` : " · 180 ngày"}
                       </span>
                     )}
                     {app.status === "REJECTED" && (
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/30 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-destructive" />
                         Đã Từ Chối
+                        {app.rejectedAt
+                          ? ` (${formatViDate(app.rejectedAt)} · Cooldown 14 ngày)`
+                          : ""}
                       </span>
                     )}
                   </div>

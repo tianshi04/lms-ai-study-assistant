@@ -146,3 +146,25 @@ export function useRotatePartnerKeyPairMutation(
     },
   });
 }
+
+export function useSetPartnerStatusMutation(
+  options?: Partial<
+    UseMutationOptions<Partner | undefined, Error, { id: string; status: "ACTIVE" | "SUSPENDED" }>
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<Partner | undefined, Error, { id: string; status: "ACTIVE" | "SUSPENDED" }>({
+    mutationFn: async ({ id, status }) => {
+      const client = getRpcClient(PartnerService);
+      const res = await client.setPartnerStatus({ id, status });
+      return res.partner;
+    },
+    ...options,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["partners"] });
+      queryClient.invalidateQueries({ queryKey: ["partnerDetail"] });
+      void revalidatePartnersCache();
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+  });
+}

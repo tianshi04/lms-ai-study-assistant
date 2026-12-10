@@ -9,6 +9,7 @@ import { useMyPeerSubmissionStatusQuery } from "@/lib/query_hooks";
 import { useToast } from "@/components/ui/Toast";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Slider } from "@/components/ui/Slider";
@@ -26,6 +27,7 @@ import {
   Award,
   MessageSquare,
   CheckCircle2,
+  Flag,
   Loader2,
 } from "lucide-react";
 import { mapConnectError } from "@/lib/connect_error_mapper";
@@ -156,6 +158,48 @@ export function PeerAssignmentWorkspace({
   const [appealReason, setAppealReason] = useState("");
   const [isSubmittingGrade, setIsSubmittingGrade] = useState<Record<number, boolean>>({});
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
+
+  // Report abnormal peer review state (BR_PEER_005)
+  const [reportingReview, setReportingReview] = useState<{
+    reviewId: string;
+    feedbackLabel: string;
+  } | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+
+  const handleSubmitPeerReport = async () => {
+    if (!reportingReview) return;
+    const cleanReason = reportReason.trim();
+    if (cleanReason.length < MIN_PEER_REVIEW_FEEDBACK_LENGTH) {
+      toast.error(
+        `Vui lòng mô tả lý do báo cáo chi tiết (tối thiểu ${MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự).`,
+      );
+      return;
+    }
+    setIsSubmittingReport(true);
+    try {
+      const client = getRpcClient(AssessmentService);
+      const res = await client.reportPeerReview({
+        reviewId: reportingReview.reviewId,
+        reportReason: cleanReason,
+      });
+      if (res.success) {
+        toast.success(
+          res.message ||
+            "Đã gửi báo cáo lượt chấm chéo bất thường tới Trợ giảng/Giảng viên xem xét.",
+        );
+        setReportingReview(null);
+        setReportReason("");
+        await queryClient.invalidateQueries({ queryKey: ["myPeerSubmissionStatus", itemId] });
+      } else {
+        toast.error(res.message || "Không thể gửi báo cáo lượt chấm chéo.");
+      }
+    } catch (err) {
+      toast.error(mapConnectError(err, "Không thể gửi báo cáo lượt chấm chéo."));
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  };
 
   const resolvedTitle = title || statusData?.assignmentTitle || "Bài tập Tự luận";
   const resolvedInstructions = instructionsMarkdown || statusData?.assignmentInstructions || "";
@@ -589,9 +633,30 @@ export function PeerAssignmentWorkspace({
                                 </span>
                               )}
                             </div>
-                            <span className="font-mono font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-xs shrink-0">
-                              {fb.totalScore.toFixed(1)} / 100 điểm
-                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-mono font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-xs">
+                                {fb.totalScore.toFixed(1)} / 100 điểm
+                              </span>
+                              {fb.reviewId && (
+                                <Button
+                                  type="button"
+                                  variant="text"
+                                  size="sm"
+                                  onClick={() => {
+                                    setReportingReview({
+                                      reviewId: fb.reviewId,
+                                      feedbackLabel: fb.feedbackLabel,
+                                    });
+                                    setReportReason("");
+                                  }}
+                                  className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive gap-1"
+                                  title="Báo cáo lượt chấm chéo bất thường / không khách quan (BR_PEER_005)"
+                                >
+                                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Báo cáo</span>
+                                </Button>
+                              )}
+                            </div>
                           </div>
                           {fb.gradedCriteria && fb.gradedCriteria.length > 0 && (
                             <div className="space-y-1.5 pt-1.5 border-t border-border/60">
@@ -1002,6 +1067,61 @@ export function PeerAssignmentWorkspace({
           )}
         </div>
       )}
+
+      {/* Report Peer Review Dialog (BR_PEER_005) */}
+      <Dialog
+        open={Boolean(reportingReview)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReportingReview(null);
+            setReportReason("");
+          }
+        }}
+      >
+        <Dialog.Content>
+          <Dialog.Header>
+            <Dialog.Icon icon={<Flag className="w-5 h-5 text-destructive" aria-hidden="true" />} />
+            <Dialog.Title>
+              Báo cáo lượt chấm chéo ({reportingReview?.feedbackLabel || "Bạn học"})
+            </Dialog.Title>
+            <Dialog.Description>
+              Nếu bạn phát hiện nhận xét spam, thiếu khách quan hoặc cố tình chấm điểm sai lệch, hãy
+              gửi báo cáo để Trợ giảng/Giảng viên rà soát lại (BR_PEER_005).
+            </Dialog.Description>
+          </Dialog.Header>
+          <div className="py-2">
+            <Textarea
+              label="Lý do báo cáo *"
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              rows={4}
+              placeholder="Mô tả cụ thể dấu hiệu chấm sai hoặc không khách quan (tối thiểu 10 ký tự)…"
+            />
+          </div>
+          <Dialog.Footer>
+            <Button
+              type="button"
+              variant="text"
+              onClick={() => {
+                setReportingReview(null);
+                setReportReason("");
+              }}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="filled"
+              onClick={handleSubmitPeerReport}
+              disabled={
+                isSubmittingReport || reportReason.trim().length < MIN_PEER_REVIEW_FEEDBACK_LENGTH
+              }
+            >
+              {isSubmittingReport ? "Đang gửi báo cáo…" : "Gửi báo cáo"}
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
     </div>
   );
 }
