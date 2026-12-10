@@ -75,7 +75,7 @@ function CertificatePartnerIcon({
 
 function TabSkeletonGrid() {
   return (
-    <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <div
           key={n}
@@ -323,7 +323,7 @@ export function MyLearningClient({
               </Button>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
               {inProgressCourses.map((course) => (
                 <div
                   key={course.courseId}
@@ -458,7 +458,7 @@ export function MyLearningClient({
               </p>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
               {completedCourses.map((course) => (
                 <div
                   key={course.courseId}
@@ -567,7 +567,7 @@ export function MyLearningClient({
                 </Button>
               </div>
 
-              <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8">
                 {filteredCertificates.map((cert) => {
                   const isSpec =
                     cert.certificateType === CertificateType.SPECIALIZATION ||

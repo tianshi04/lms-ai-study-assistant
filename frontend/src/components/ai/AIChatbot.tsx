@@ -18,6 +18,8 @@ import {
   Square,
   AlertCircle,
   RotateCcw,
+  PanelRight,
+  PictureInPicture2,
 } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
@@ -46,6 +48,46 @@ import { Progress } from "@/components/ui/Progress";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
 
 const NEAR_BOTTOM_THRESHOLD_PX = 64;
+const CHAT_VIEW_MODE_STORAGE_KEY = "lms_ai_chat_mode";
+const SIDEBAR_WIDTH_STORAGE_KEY = "lms_ai_sidebar_width";
+const DEFAULT_SIDEBAR_WIDTH_PX = 400;
+const MIN_SIDEBAR_WIDTH_PX = 360;
+const MAX_SIDEBAR_WIDTH_PX = 560;
+
+type ChatViewMode = "floating" | "sidebar";
+
+function clampSidebarWidth(width: number): number {
+  const viewportCap =
+    typeof window !== "undefined"
+      ? Math.max(MIN_SIDEBAR_WIDTH_PX, Math.floor(window.innerWidth * 0.45))
+      : MAX_SIDEBAR_WIDTH_PX;
+  const effectiveMax = Math.min(MAX_SIDEBAR_WIDTH_PX, viewportCap);
+  return Math.min(effectiveMax, Math.max(MIN_SIDEBAR_WIDTH_PX, Math.round(width)));
+}
+
+function readStoredViewMode(): ChatViewMode {
+  if (typeof window === "undefined") return "floating";
+  try {
+    return window.localStorage.getItem(CHAT_VIEW_MODE_STORAGE_KEY) === "sidebar"
+      ? "sidebar"
+      : "floating";
+  } catch {
+    return "floating";
+  }
+}
+
+function readStoredSidebarWidth(): number {
+  if (typeof window === "undefined") return DEFAULT_SIDEBAR_WIDTH_PX;
+  try {
+    const raw = Number(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+    if (Number.isFinite(raw) && raw >= MIN_SIDEBAR_WIDTH_PX && raw <= MAX_SIDEBAR_WIDTH_PX) {
+      return Math.round(raw);
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_SIDEBAR_WIDTH_PX;
+}
 
 const WELCOME_SUGGESTIONS = [
   "Gợi ý khóa học phù hợp cho tôi",
@@ -63,6 +105,9 @@ export function AIChatbot() {
 
 function AIChatbotPanel() {
   const [isOpen, setIsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ChatViewMode>(() => readStoredViewMode());
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
+  const [isResizing, setIsResizing] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -244,11 +289,91 @@ function AIChatbotPanel() {
     isNearBottomRef.current = true;
   }, [agent]);
 
+  const isDockedOpen = isOpen && viewMode === "sidebar";
+
+  const handleToggleViewMode = useCallback(() => {
+    setViewMode((prev) => {
+      const next: ChatViewMode = prev === "floating" ? "sidebar" : "floating";
+      try {
+        window.localStorage.setItem(CHAT_VIEW_MODE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleResizePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsResizing(true);
+    document.documentElement.setAttribute("data-ai-sidebar-resizing", "true");
+    document.body.style.userSelect = "none";
+
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      const nextWidth = clampSidebarWidth(window.innerWidth - moveEvent.clientX);
+      setSidebarWidth(nextWidth);
+      document.documentElement.style.setProperty("--ai-sidebar-width", `${nextWidth}px`);
+    };
+
+    const handlePointerUp = (upEvent: PointerEvent) => {
+      const finalWidth = clampSidebarWidth(window.innerWidth - upEvent.clientX);
+      setSidebarWidth(finalWidth);
+      setIsResizing(false);
+      document.documentElement.removeAttribute("data-ai-sidebar-resizing");
+      document.body.style.userSelect = "";
+      try {
+        window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(finalWidth));
+      } catch {
+        // Ignore storage write errors
+      }
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  }, []);
+
+  const handleResetSidebarWidth = useCallback(() => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH_PX);
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(DEFAULT_SIDEBAR_WIDTH_PX));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, []);
+
+  // Push page content left on desktop when docked as right sidebar; always clean up on close/unmount
+  useEffect(() => {
+    if (isDockedOpen) {
+      document.documentElement.style.setProperty("--ai-sidebar-width", `${sidebarWidth}px`);
+    } else {
+      document.documentElement.style.setProperty("--ai-sidebar-width", "0px");
+    }
+    return () => {
+      document.documentElement.style.setProperty("--ai-sidebar-width", "0px");
+      document.documentElement.removeAttribute("data-ai-sidebar-resizing");
+      document.body.style.userSelect = "";
+    };
+  }, [isDockedOpen, sidebarWidth]);
+
+  // Close chatbot on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
   useEffect(() => {
     if (isOpen && isNearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [displayMessages, agent?.isRunning, isOpen]);
+  }, [displayMessages, agent?.isRunning, isOpen, viewMode]);
 
   // Push compact dynamic navigation, workspace access & active page context into Agent Context
   const platformContext = useMemo(
@@ -344,13 +469,37 @@ function AIChatbotPanel() {
   });
 
   return (
-    <div className="fixed bottom-6 right-6 z-widget flex flex-col items-end pointer-events-auto">
-      {/* Floating Chat Box Window */}
+    <div
+      className={
+        isDockedOpen
+          ? "fixed inset-y-0 right-0 z-widget flex pointer-events-auto max-w-full"
+          : "fixed bottom-6 right-6 z-widget flex flex-col items-end pointer-events-auto"
+      }
+    >
+      {/* Chat Panel (Floating Popup or Docked Right Sidebar — single tree preserves session) */}
       {isOpen && (
         <section
           aria-label="Trợ lý AI Hỗ Trợ"
-          className="mb-3 w-[360px] sm:w-[400px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+          style={isDockedOpen ? { width: `min(100vw, ${sidebarWidth}px)` } : undefined}
+          className={
+            isDockedOpen
+              ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+              : "mb-3 w-[360px] sm:w-[400px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+          }
         >
+          {/* Left-edge Resize Handle (Desktop Docked Mode) */}
+          {isDockedOpen && (
+            <div
+              onPointerDown={handleResizePointerDown}
+              onDoubleClick={handleResetSidebarWidth}
+              title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
+              className={`hidden sm:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize transition-colors ${
+                isResizing ? "bg-primary/50" : "hover:bg-primary/30"
+              }`}
+              aria-hidden="true"
+            />
+          )}
+
           {/* Header Bar (MD3 Tonal Surface Header) */}
           <div className="px-4 py-3 bg-surface-container-lowest border-b border-outline-variant/20 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
@@ -360,6 +509,23 @@ function AIChatbotPanel() {
               <h3 className="font-bold text-sm text-on-surface tracking-wide">Trợ lý AI</h3>
             </div>
             <div className="flex items-center gap-1">
+              <IconButton
+                type="button"
+                variant="standard"
+                size="xs"
+                onClick={handleToggleViewMode}
+                className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                title={viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"}
+                aria-label={
+                  viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"
+                }
+              >
+                {viewMode === "sidebar" ? (
+                  <PictureInPicture2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <PanelRight className="w-4 h-4" aria-hidden="true" />
+                )}
+              </IconButton>
               <IconButton
                 type="button"
                 variant="standard"
@@ -567,32 +733,34 @@ function AIChatbotPanel() {
         </section>
       )}
 
-      {/* Floating Action Circular Button (MD3 Primary FAB) */}
-      <div className="relative flex items-center">
-        <Tooltip content="Trợ lý AI" side="left">
-          <IconButton
-            variant="filled"
-            size="md"
-            onClick={() => setIsOpen((prev) => !prev)}
-            className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-[0.98] disabled:active:scale-100 transition-[background-color,box-shadow,transform,scale] duration-[200ms] ease-m3-emphasized relative border-none"
-            aria-label="Trợ lý AI"
-          >
-            {isOpen ? (
-              <X
-                className="w-6 h-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
-                aria-hidden="true"
-              />
-            ) : (
-              <>
-                {/* AI Chatbot Icon */}
-                <BotMessageSquare className="w-7 h-7" aria-hidden="true" />
-                {/* Active Online Status Indicator */}
-                <span className="absolute top-1 right-1 w-3.5 h-3.5 bg-success border-2 border-background rounded-full" />
-              </>
-            )}
-          </IconButton>
-        </Tooltip>
-      </div>
+      {/* Floating Action Circular Button (hidden while docked open as right sidebar) */}
+      {!isDockedOpen && (
+        <div className="relative flex items-center">
+          <Tooltip content="Trợ lý AI" side="left">
+            <IconButton
+              variant="filled"
+              size="md"
+              onClick={() => setIsOpen((prev) => !prev)}
+              className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-[0.98] disabled:active:scale-100 transition-[background-color,box-shadow,transform,scale] duration-[200ms] ease-m3-emphasized relative border-none"
+              aria-label="Trợ lý AI"
+            >
+              {isOpen ? (
+                <X
+                  className="w-6 h-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
+                  aria-hidden="true"
+                />
+              ) : (
+                <>
+                  {/* AI Chatbot Icon */}
+                  <BotMessageSquare className="w-7 h-7" aria-hidden="true" />
+                  {/* Active Online Status Indicator */}
+                  <span className="absolute top-1 right-1 w-3.5 h-3.5 bg-success border-2 border-background rounded-full" />
+                </>
+              )}
+            </IconButton>
+          </Tooltip>
+        </div>
+      )}
     </div>
   );
 }
