@@ -478,7 +478,7 @@ export function QuestionEditorDrawer({
               variant="filled"
               size="sm"
               disabled={!isValid || isSubmitting}
-              className="rounded-xl text-xs font-bold shadow-md gap-1.5"
+              className="text-xs font-bold shadow-md gap-1.5"
             >
               <Save aria-hidden="true" className="w-3.5 h-3.5" />
               <span>{isSubmitting ? "Đang lưu..." : submitLabel}</span>

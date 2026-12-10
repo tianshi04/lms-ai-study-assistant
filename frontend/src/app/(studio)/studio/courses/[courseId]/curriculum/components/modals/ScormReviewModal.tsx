@@ -65,7 +65,7 @@ export function ScormReviewModal({
             variant="text"
             size="sm"
             onClick={onClose}
-            className="rounded-xl text-xs font-bold"
+            className="text-xs font-bold"
           >
             Hủy
           </Button>

@@ -432,6 +432,7 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-padding-block-start: 4.5rem;
 }
 
 html,
@@ -460,6 +461,17 @@ h6 {
 
 p {
   text-wrap: pretty;
+}
+
+a {
+  text-underline-position: from-font;
+  text-decoration-thickness: from-font;
+}
+
+/* Prevent double tap flash on controls that render their own pressed state */
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Hide native browser password reveal icon */
@@ -605,7 +617,7 @@ input::-ms-clear {
   bottom: 1.5rem !important;
   right: 1.5rem !important;
   max-width: calc(100vw - 2rem) !important;
-  max-height: calc(100vh - 2rem) !important;
+  max-height: calc(100dvh - 2rem) !important;
 }
 
 /* Custom CopilotChat Material Design 3 Theme Styling */

@@ -145,7 +145,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
       <Menu.Content
         sideOffset={12}
         align="end"
-        className="w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto p-2 rounded-2xl bg-card border border-outline-variant shadow-xl"
+        className="w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2 rounded-2xl bg-card border border-outline-variant shadow-xl"
       >
         {/* Profile Identity Header */}
         <div className="flex items-center gap-3 px-3 py-2.5 mb-1.5 border-b border-outline-variant/40">

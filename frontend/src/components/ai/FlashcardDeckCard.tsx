@@ -128,7 +128,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
           if (typeof window !== "undefined" && window.getSelection()?.toString()) return;
           setIsFlipped((prev) => !prev);
         }}
-        className={`w-full min-h-[116px] p-3.5 rounded-xl border text-left transition-colors duration-m3-short-4 ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
+        className={`w-full min-h-[116px] p-3.5 rounded-xl border text-left transition-colors duration-[200ms] ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
           isFlipped
             ? "bg-primary-container/35 border-primary/35"
             : "bg-surface-container-lowest border-outline-variant/40 hover:border-primary/40"

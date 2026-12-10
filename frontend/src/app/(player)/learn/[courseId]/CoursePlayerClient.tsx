@@ -1025,7 +1025,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   return (
     <div
       data-page="learn"
-      className="h-screen h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-m3-short-4 ease-m3-emphasized"
+      className="h-screen h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-[200ms] ease-m3-emphasized"
     >
       {/* Top Player Navbar - Seamless Borderless Header */}
       <header className="h-14 bg-surface-container-low px-3 sm:px-5 flex items-center justify-between flex-shrink-0 relative z-sticky">

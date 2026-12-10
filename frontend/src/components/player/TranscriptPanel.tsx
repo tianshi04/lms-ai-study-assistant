@@ -85,7 +85,7 @@ const CueSpan = memo(function CueSpan({ index, startTime, text, isActive, onSeek
           onSeek(startTime);
         }
       }}
-      className={`inline cursor-pointer transition-colors duration-m3-short-2 rounded px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
+      className={`inline cursor-pointer transition-colors duration-[100ms] rounded px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
         isActive
           ? "bg-primary/15 text-primary font-semibold"
           : "hover:bg-surface-container-highest/60 hover:text-primary"

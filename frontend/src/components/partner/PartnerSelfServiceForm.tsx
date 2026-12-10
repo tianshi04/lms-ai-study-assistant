@@ -665,7 +665,7 @@ export function PartnerSelfServiceForm({
           <Button
             type="submit"
             disabled={updateMutation.isPending}
-            className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold rounded-xl px-6 py-3 text-sm shadow-md flex items-center gap-2"
+            className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3 text-sm shadow-md flex items-center gap-2"
           >
             <Check aria-hidden="true" className="w-4 h-4" />
             Lưu thay đổi Cấu hình Đối tác

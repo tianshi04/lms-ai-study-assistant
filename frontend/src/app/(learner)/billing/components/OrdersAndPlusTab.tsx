@@ -454,19 +454,13 @@ function MyPurchasesContent() {
               : "Không tìm thấy đơn hàng phù hợp với bộ lọc hiện tại."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/my-learning"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground text-sm font-semibold transition-colors cursor-pointer"
-            >
+            <Button variant="outlined" render={<Link href="/my-learning" />}>
               <span>{"Việc học của tôi"}</span>
-            </Link>
-            <Link
-              href="/courses"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-            >
+            </Button>
+            <Button variant="filled" render={<Link href="/courses" />}>
               <span>{"Khám phá khóa học"}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+            </Button>
           </div>
         </Surface>
       ) : (

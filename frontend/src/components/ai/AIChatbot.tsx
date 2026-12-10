@@ -349,7 +349,7 @@ function AIChatbotPanel() {
       {isOpen && (
         <section
           aria-label="Trợ lý AI Hỗ Trợ"
-          className="mb-3 w-[360px] sm:w-[400px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-colors duration-m3-short-4 ease-m3-emphasized"
+          className="mb-3 w-[360px] sm:w-[400px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
         >
           {/* Header Bar (MD3 Tonal Surface Header) */}
           <div className="px-4 py-3 bg-surface-container-lowest border-b border-outline-variant/20 flex items-center justify-between shrink-0">
@@ -535,7 +535,7 @@ function AIChatbotPanel() {
                   variant="filled"
                   size="xs"
                   onClick={handleStop}
-                  className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-95"
+                  className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-[0.98] disabled:active:scale-100"
                   title="Dừng phản hồi"
                   aria-label="Dừng phản hồi"
                 >
@@ -550,7 +550,7 @@ function AIChatbotPanel() {
                   className={`w-8 h-8 rounded-full shrink-0 ${
                     !inputValue.trim()
                       ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                      : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
+                      : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
                   }`}
                   title="Gửi tin nhắn"
                   aria-label="Gửi tin nhắn"
@@ -574,12 +574,12 @@ function AIChatbotPanel() {
             variant="filled"
             size="md"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-colors duration-m3-short-4 ease-m3-emphasized relative border-none"
+            className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-[0.98] disabled:active:scale-100 transition-[background-color,box-shadow,transform,scale] duration-[200ms] ease-m3-emphasized relative border-none"
             aria-label="Trợ lý AI"
           >
             {isOpen ? (
               <X
-                className="w-6 h-6 transform transition-transform duration-m3-short-4 ease-m3-emphasized"
+                className="w-6 h-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
                 aria-hidden="true"
               />
             ) : (

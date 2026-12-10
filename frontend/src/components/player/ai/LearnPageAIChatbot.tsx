@@ -643,7 +643,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 variant="filled"
                 size="xs"
                 onClick={handleStop}
-                className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-95"
+                className="w-8 h-8 rounded-full shrink-0 bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer active:scale-[0.98] disabled:active:scale-100"
                 title="Dừng phản hồi"
                 aria-label="Dừng phản hồi"
               >
@@ -658,7 +658,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 className={`w-8 h-8 rounded-full shrink-0 ${
                   !inputValue.trim()
                     ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-95"
+                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
                 }`}
                 title="Gửi tin nhắn"
                 aria-label="Gửi tin nhắn"

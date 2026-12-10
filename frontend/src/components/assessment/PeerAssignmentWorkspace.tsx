@@ -424,12 +424,31 @@ export function PeerAssignmentWorkspace({
         {/* Navigation Tabs */}
         <div
           role="tablist"
+          tabIndex={-1}
           aria-label="Các bước bài tập tự luận"
+          onKeyDown={(e) => {
+            const tabs = Array.from(
+              e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'),
+            );
+            const currentIndex = tabs.findIndex((el) => el === document.activeElement);
+            if (currentIndex === -1 || tabs.length < 2) return;
+            let nextIndex = currentIndex;
+            if (e.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+            else if (e.key === "ArrowLeft")
+              nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+            else if (e.key === "Home") nextIndex = 0;
+            else if (e.key === "End") nextIndex = tabs.length - 1;
+            else return;
+            e.preventDefault();
+            tabs[nextIndex]?.focus();
+            tabs[nextIndex]?.click();
+          }}
           className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-border/60 shrink-0 self-start lg:self-center flex-wrap"
         >
           <Button
             id="peer-tab-submit"
             role="tab"
+            tabIndex={activeTab === "submit" ? 0 : -1}
             aria-selected={activeTab === "submit"}
             aria-controls="peer-tabpanel-submit"
             type="button"
@@ -446,6 +465,7 @@ export function PeerAssignmentWorkspace({
             <Button
               id="peer-tab-grade"
               role="tab"
+              tabIndex={activeTab === "grade" ? 0 : -1}
               aria-selected={activeTab === "grade"}
               aria-controls="peer-tabpanel-grade"
               type="button"
@@ -469,6 +489,7 @@ export function PeerAssignmentWorkspace({
           <Button
             id="peer-tab-appeal"
             role="tab"
+            tabIndex={activeTab === "appeal" ? 0 : -1}
             aria-selected={activeTab === "appeal"}
             aria-controls="peer-tabpanel-appeal"
             type="button"

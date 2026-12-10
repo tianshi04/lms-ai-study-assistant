@@ -91,7 +91,7 @@ function SidebarRoot({
       aria-label={ariaLabel}
       data-collapsed={collapsed ? "true" : "false"}
       className={cn(
-        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-surface-container-low text-on-surface border-r border-outline-variant sticky top-0 h-screen transition-[width] duration-[var(--duration-normal)] ease-m3-emphasized z-sticky",
+        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-surface-container-low text-on-surface border-r border-outline-variant sticky top-0 h-dvh transition-[width] duration-[var(--duration-normal)] ease-m3-emphasized z-sticky",
         collapsed ? "w-[72px]" : "w-64",
         className,
       )}

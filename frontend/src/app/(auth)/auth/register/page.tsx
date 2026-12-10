@@ -580,7 +580,7 @@ function RegisterContent() {
                       type="submit"
                       disabled={submitting || !canSubmit}
                       variant="filled"
-                      className="w-full py-3.5 rounded-xl font-semibold text-sm shadow-lg mt-2"
+                      className="w-full py-3.5 font-semibold text-sm shadow-lg mt-2"
                     >
                       Hoàn tất Đăng ký & Đăng nhập
                     </Button>

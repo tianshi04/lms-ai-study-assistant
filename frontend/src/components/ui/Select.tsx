@@ -53,7 +53,7 @@ function SelectContent({
         <BaseSelect.Popup
           ref={ref}
           className={cn(
-            "min-w-[var(--anchor-width,180px)] w-max max-w-[min(calc(100vw-2rem),38rem)] max-h-72 overflow-y-auto rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-md border border-outline-variant origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:ease-[var(--ease-default)]",
+            "min-w-[var(--anchor-width,180px)] w-max max-w-[min(calc(100vw-2rem),38rem)] max-h-72 overflow-y-auto overscroll-contain rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-md border border-outline-variant origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
             className,
           )}
           {...props}

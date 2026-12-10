@@ -1055,7 +1055,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           type="button"
                           variant="filled"
                           onClick={handleStartExtraction}
-                          className="w-full rounded-xl font-bold shadow-md gap-2"
+                          className="w-full font-bold shadow-md gap-2"
                         >
                           <Sparkles aria-hidden="true" className="w-4 h-4" />
                           Trích xuất bằng AI
@@ -1158,7 +1158,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     size="sm"
                     variant="filled"
                     onClick={handleOpenFirstError}
-                    className="rounded-xl text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive-hover gap-1.5"
+                    className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive-hover gap-1.5"
                   >
                     <Wrench aria-hidden="true" className="w-3.5 h-3.5" />
                     Sửa ngay {stats.error} câu lỗi
@@ -1242,7 +1242,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     size="sm"
                     variant="text"
                     onClick={handleBulkDeleteSelected}
-                    className="h-8 rounded-lg text-xs font-bold text-destructive gap-1"
+                    className="h-8 text-xs font-bold text-destructive gap-1"
                   >
                     <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                     Xóa
@@ -1265,7 +1265,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   variant="filled"
                   onClick={handleBulkApplyTopic}
                   disabled={!bulkTopicInput.trim()}
-                  className="rounded-xl text-xs font-bold"
+                  className="text-xs font-bold"
                 >
                   Áp dụng
                 </Button>
@@ -1518,7 +1518,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 size="sm"
                 onClick={handleExportJson}
                 disabled={stats.selectedValid === 0}
-                className="rounded-xl font-bold gap-1.5"
+                className="font-bold gap-1.5"
               >
                 <Download aria-hidden="true" className="w-4 h-4" />
                 Xuất JSON

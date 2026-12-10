@@ -272,7 +272,7 @@ function LoginFormContent() {
                   type="submit"
                   disabled={isAnyLoading || !canSubmit}
                   size="sm"
-                  className="w-full h-11 rounded-xl font-semibold text-sm shadow-md shadow-primary/25 flex items-center justify-center gap-2"
+                  className="w-full h-11 font-semibold text-sm shadow-md shadow-primary/25 flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <>

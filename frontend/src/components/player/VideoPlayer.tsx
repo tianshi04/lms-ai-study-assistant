@@ -232,13 +232,15 @@ export function VideoPlayer({
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-            <Link
-              href="/billing?tab=orders"
-              className="px-6 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs sm:text-sm transition-all shadow-xs flex items-center gap-2"
+            <Button
+              variant="filled"
+              size="lg"
+              render={<Link href="/billing?tab=orders" />}
+              className="font-bold text-xs sm:text-sm shadow-xs"
             >
               <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />
               Nâng cấp LMS AI Plus ngay
-            </Link>
+            </Button>
           </div>
         </div>
       );
@@ -247,7 +249,7 @@ export function VideoPlayer({
     // 1. Reading Item
     if (activeItem.type === 2) {
       return (
-        <div className="w-full p-4 sm:p-6 text-on-surface transition-colors duration-m3-short-4 ease-m3-emphasized">
+        <div className="w-full p-4 sm:p-6 text-on-surface transition-colors duration-[200ms] ease-m3-emphasized">
           <div className="max-w-3xl mx-auto space-y-6">
             {/* Reading Header */}
             <div className="pb-4 border-b border-border">
@@ -357,7 +359,7 @@ export function VideoPlayer({
 
     return (
       <div className="w-full flex flex-col gap-3 min-h-0">
-        <div className="w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-surface-container-high rounded-2xl overflow-hidden shadow-xs transition-colors duration-m3-short-4 ease-m3-emphasized mx-auto">
+        <div className="w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-surface-container-high rounded-2xl overflow-hidden shadow-xs transition-colors duration-[200ms] ease-m3-emphasized mx-auto">
           <UniversalVideoPlayer
             key={activeItem.id}
             ref={videoRef}

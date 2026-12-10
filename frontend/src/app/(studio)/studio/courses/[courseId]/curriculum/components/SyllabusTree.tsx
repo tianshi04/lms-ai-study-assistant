@@ -107,7 +107,7 @@ export function SyllabusTree({
             <Button
               variant="filled"
               onClick={onAddWeek}
-              className="px-4 py-2 rounded-xl font-bold text-xs shadow-md gap-1.5"
+              className="px-4 py-2 font-bold text-xs shadow-md gap-1.5"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>{"Khởi tạo Tuần 1 ngay"}</span>

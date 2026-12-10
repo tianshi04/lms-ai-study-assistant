@@ -37,7 +37,7 @@ export function AccountHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky h-16 shrink-0 transition-colors duration-m3-medium-2 ease-m3-emphasized",
+        "sticky top-0 z-sticky h-16 shrink-0 transition-colors duration-[300ms] ease-m3-emphasized",
         isScrolled
           ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
           : "bg-surface border-b border-transparent",

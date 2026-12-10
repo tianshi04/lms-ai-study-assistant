@@ -183,7 +183,7 @@ export function ForumReplyItem({
               variant="outlined"
               size="sm"
               onClick={onCancelEdit}
-              className="px-3 text-xs h-7 rounded-lg"
+              className="px-3 text-xs h-7"
             >
               {"Hủy"}
             </Button>

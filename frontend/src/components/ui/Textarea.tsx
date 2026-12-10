@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Field } from "./Field";
 
 export const textareaVariants = cva(
-  "w-full px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-[200ms] ease-m3-emphasized disabled:opacity-50 disabled:cursor-not-allowed min-h-[80px] data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/50 data-[invalid]:focus-visible:border-destructive outline-none focus:outline-none",
+  "w-full px-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-[200ms] ease-m3-emphasized disabled:opacity-50 disabled:cursor-not-allowed min-h-[80px] data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/50 data-[invalid]:focus-visible:border-destructive outline-none focus:outline-none",
   {
     variants: {
       variant: {

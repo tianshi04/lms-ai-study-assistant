@@ -23,7 +23,7 @@ function DialogBackdrop({
 }
 
 export const dialogSizeVariants = cva(
-  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-[280px] max-w-[560px] p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100vh-3rem)] overflow-y-auto",
+  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-[280px] max-w-[560px] p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
   {
     variants: {
       size: {
@@ -32,7 +32,7 @@ export const dialogSizeVariants = cva(
         lg: "max-w-lg", // 512px (Within 280dp - 560dp)
         xl: "max-w-2xl",
         "2xl": "max-w-4xl",
-        full: "max-w-none w-screen h-screen rounded-none my-0 border-none p-0 overflow-y-auto bg-surface-container shadow-none max-h-none",
+        full: "max-w-none w-full h-dvh rounded-none my-0 border-none p-0 overflow-y-auto overscroll-contain bg-surface-container shadow-none max-h-none",
       },
     },
     defaultVariants: {
@@ -63,7 +63,7 @@ function DialogContent({
       <DialogBackdrop />
       <div
         className={cn(
-          "fixed inset-0 z-modal flex items-center justify-center overflow-y-auto",
+          "fixed inset-0 z-modal flex items-center justify-center overflow-y-auto overscroll-contain",
           isFullScreen ? "p-0" : "p-4 sm:p-6",
         )}
       >

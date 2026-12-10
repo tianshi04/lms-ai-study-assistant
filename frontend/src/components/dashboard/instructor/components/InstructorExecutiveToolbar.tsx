@@ -67,18 +67,18 @@ export function InstructorExecutiveToolbar({
             variant="outlined"
             size="sm"
             onClick={onOpenOrgModal}
-            className="rounded-xl text-xs font-bold gap-1.5 shrink-0 h-9 px-3"
+            className="text-xs font-bold gap-1.5 shrink-0 h-9 px-3"
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Thành viên tổ chức</span>
           </Button>
 
-          <Link
-            href="/studio/courses/new"
-            className={`h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0 ${
-              hasNoCourses
-                ? "bg-primary hover:bg-primary-hover text-primary-foreground ring-4 ring-primary/25 shadow-md animate-pulse"
-                : "bg-primary hover:bg-primary-hover text-primary-foreground"
+          <Button
+            variant="filled"
+            size="sm"
+            render={<Link href="/studio/courses/new" />}
+            className={`text-xs font-bold shadow-xs shrink-0 ${
+              hasNoCourses ? "ring-4 ring-primary/25 shadow-md" : ""
             }`}
           >
             {hasNoCourses ? (
@@ -87,7 +87,7 @@ export function InstructorExecutiveToolbar({
               <Plus className="w-4 h-4" aria-hidden="true" />
             )}
             <span>Tạo khóa học mới</span>
-          </Link>
+          </Button>
         </div>
       </div>
 

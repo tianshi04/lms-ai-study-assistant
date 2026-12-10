@@ -77,7 +77,7 @@ export function LessonFormModal({
               variant="text"
               size="sm"
               onClick={onClose}
-              className="rounded-xl text-xs font-bold"
+              className="text-xs font-bold"
             >
               {"Hủy"}
             </Button>
@@ -86,7 +86,7 @@ export function LessonFormModal({
               variant="filled"
               size="sm"
               disabled={saving}
-              className="rounded-xl text-xs font-bold shadow-md"
+              className="text-xs font-bold shadow-md"
             >
               {isEdit ? "Cập nhật Bài học" : "Xác nhận tạo Bài học"}
             </Button>
