@@ -806,6 +806,10 @@ input::-ms-clear {
   animation-duration: 0s !important;
 }
 
+html[data-ai-sidebar-resizing="true"] body {
+  transition: none !important;
+}
+
 .learn-view-transition-panel {
   view-transition-name: learn-side-panel;
 }

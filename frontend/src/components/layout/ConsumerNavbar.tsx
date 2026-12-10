@@ -72,10 +72,10 @@ export function ConsumerNavbar() {
     >
       {!userName && <GoogleOneTapPrompt />}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+        <div className="flex items-center gap-3 @min-[960px]/main:gap-6 min-w-0">
           <BrandLogo size="md" href={brandHref} />
 
-          <NavigationMenu.Root className="hidden lg:flex items-center">
+          <NavigationMenu.Root className="hidden @min-[960px]/main:flex items-center">
             <NavigationMenu.List className="gap-1 whitespace-nowrap">
               {navItems.map((item) => (
                 <NavigationMenu.Item key={item.href}>
@@ -122,7 +122,7 @@ export function ConsumerNavbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="consumer-mobile-nav"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden rounded-xl text-muted-foreground hover:bg-muted shrink-0"
+            className="@min-[960px]/main:hidden rounded-xl text-muted-foreground hover:bg-muted shrink-0"
             aria-label={mobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
           >
             {mobileMenuOpen ? (
@@ -138,7 +138,7 @@ export function ConsumerNavbar() {
         <nav
           id="consumer-mobile-nav"
           aria-label="Điều hướng di động"
-          className="lg:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
+          className="@min-[960px]/main:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
         >
           {navItems.map((item) => (
             <Link

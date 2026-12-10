@@ -518,7 +518,7 @@ export function CourseCatalogClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
             {specializations.map((spec) => (
               <SpecializationCard key={spec.id} specialization={spec} />
             ))}
@@ -569,7 +569,7 @@ export function CourseCatalogClient({
       ) : (
         <>
           <div
-            className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-[200ms] ease-m3-emphasized ${isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100"}`}
+            className={`w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 transition-opacity duration-[200ms] ease-m3-emphasized ${isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100"}`}
           >
             {courses.map((course) => (
               <CourseCard key={course.id} course={course} />
