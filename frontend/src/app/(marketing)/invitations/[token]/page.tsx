@@ -33,13 +33,20 @@ function AcceptInvitationContent() {
   const { data: invitation, isLoading, isError, error } = useGetInvitationByTokenQuery(token);
 
   const respondMutation = useRespondToInvitationMutation({
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       if (data.success) {
+        const isAccepted = variables.action === InvitationAction.ACCEPT;
         setFeedback({
           type: "success",
-          message: data.message || "Xử lý lời mời thành công!",
+          message:
+            data.message ||
+            (isAccepted ? "Đã chấp nhận lời mời thành công!" : "Đã từ chối lời mời."),
         });
         setTimeout(() => {
+          if (!isAccepted) {
+            router.push("/my-learning");
+            return;
+          }
           const targetId = invitation?.targetId;
           if (invitation?.type === InvitationType.ORGANIZATION_MEMBER) {
             router.push("/org");
