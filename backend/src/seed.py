@@ -25,6 +25,9 @@ from sqlalchemy import text
 from src.modules.catalog.infrastructure.embedding_service import (
     sync_all_course_embeddings,
 )
+from src.modules.catalog.infrastructure.recommendation_service import (
+    refresh_all_auto_foundational_courses,
+)
 from src.scripts.seeds import (
     build_categories,
     build_sample_catalog,
@@ -82,9 +85,11 @@ async def seed_database(reset: bool = False, full: bool = False) -> None:
         if full:
             await seed_thesis_defense_dataset(session, use_s3=use_s3)
 
-        # Synchronize vector embeddings for course recommendations
+        # Synchronize vector embeddings and auto-attach top 6 foundational/similar courses
         logger.info("[SEED] Computing and caching course vector embeddings...")
         await sync_all_course_embeddings(session)
+        logger.info("[SEED] Auto-attaching foundational/similar courses...")
+        await refresh_all_auto_foundational_courses(session)
 
         await session.commit()
         logger.info("[SEED] Database seeding completed successfully!")

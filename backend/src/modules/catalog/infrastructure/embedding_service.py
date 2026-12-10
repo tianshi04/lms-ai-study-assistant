@@ -5,11 +5,9 @@ titles into 384-dimensional multilingual dense vectors for semantic similarity.
 """
 
 import asyncio
-import hashlib
 import logging
 import os
 import threading
-from collections import OrderedDict
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
@@ -21,7 +19,6 @@ from sqlalchemy.orm import selectinload
 from src.modules.catalog.domain import CourseStatus
 from src.modules.catalog.domain.constants import (
     CATEGORY_LABEL_MAP,
-    DRAFT_EMBEDDING_CACHE_MAX_SIZE,
     MAX_EMBEDDING_DESCRIPTION_CHARS,
     MAX_EMBEDDING_SYLLABUS_CHARS,
 )
@@ -38,47 +35,6 @@ DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-
 
 _embedding_model: TextEmbedding | None = None
 _model_lock = threading.Lock()
-_draft_embedding_cache: OrderedDict[str, list[float]] = OrderedDict()
-_draft_cache_lock = threading.Lock()
-
-
-def clear_draft_embedding_cache() -> None:
-    """Clear the bounded in-memory LRU cache for draft course embeddings."""
-    with _draft_cache_lock:
-        _draft_embedding_cache.clear()
-
-
-async def get_or_compute_draft_embedding(
-    course: CourseModel,
-    max_cache_size: int = DRAFT_EMBEDDING_CACHE_MAX_SIZE,
-) -> list[float] | None:
-    """Return a cached or freshly computed 384-d vector for a DRAFT course without DB writes.
-
-    Uses a bounded in-memory LRU cache keyed by SHA-256(payload) so pagination and repeated
-    searches are O(1) cache hits (0ms), while edits to title/description automatically
-    invalidate via a new content hash.
-    """
-    payload = build_course_payload(course)
-    if not payload.strip():
-        return None
-
-    payload_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
-    with _draft_cache_lock:
-        cached = _draft_embedding_cache.get(payload_hash)
-        if cached is not None:
-            _draft_embedding_cache.move_to_end(payload_hash)
-            return list(cached)
-
-    vector = await asyncio.to_thread(generate_embedding, payload)
-
-    with _draft_cache_lock:
-        _draft_embedding_cache[payload_hash] = vector
-        _draft_embedding_cache.move_to_end(payload_hash)
-        while len(_draft_embedding_cache) > max(1, max_cache_size):
-            _draft_embedding_cache.popitem(last=False)
-
-    return list(vector)
 
 
 def get_embedding_model() -> TextEmbedding:
@@ -190,6 +146,16 @@ async def sync_course_embedding(
             course = loaded
 
     payload = build_course_payload(course)
+
+    # Skip ONNX inference if semantic payload has not changed since the last sync
+    existing = await session.get(CourseEmbeddingModel, course.id)
+    if (
+        existing is not None
+        and existing.payload_text == payload
+        and existing.embedding is not None
+    ):
+        return existing
+
     # Offload CPU-bound inference to worker thread so async event loop stays responsive
     vector = await asyncio.to_thread(generate_embedding, payload)
     now_iso = datetime.now(UTC).isoformat()

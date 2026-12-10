@@ -149,17 +149,6 @@ class ICatalogRepository(ABC):
         return []
 
     @abstractmethod
-    async def list_foundational_course_candidates(
-        self,
-        current_user_id: str,
-        course_id: str = "",
-        search_query: str = "",
-        page_size: int = 10,
-        page_token: str = "",
-    ) -> tuple[list[Course], str]:
-        pass
-
-    @abstractmethod
     async def create_course(
         self,
         title: str,
@@ -173,7 +162,6 @@ class ICatalogRepository(ABC):
         co_instructor_ids: list[str] | None = None,
         financial_aid_enabled: bool = True,
         organization_id: str = "partner_community",
-        foundational_course_ids: list[str] | None = None,
         issuer_partner_id: str = "",
     ) -> Course:
         pass
@@ -189,7 +177,6 @@ class ICatalogRepository(ABC):
         subject: str = "",
         level: str = "",
         financial_aid_enabled: bool = True,
-        foundational_course_ids: list[str] | None = None,
     ) -> Course | None:
         pass
 

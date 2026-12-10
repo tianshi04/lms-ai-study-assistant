@@ -295,89 +295,122 @@ def test_build_course_payload_clean_and_multilingual_model():
 
 
 @pytest.mark.asyncio
-async def test_draft_embedding_lru_cache_hit_invalidation_and_eviction():
-    from unittest.mock import patch
-
-    from src.modules.catalog.infrastructure.embedding_service import (
-        clear_draft_embedding_cache,
-        get_or_compute_draft_embedding,
+async def test_compute_and_refresh_auto_foundational_courses():
+    from src.modules.catalog.infrastructure.recommendation_service import (
+        compute_auto_foundational_ids,
+        refresh_auto_foundational_courses,
     )
+    from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
 
-    clear_draft_embedding_cache()
-
-    empty_course = CourseModel(
-        id="c-empty",
-        title="",
-        description="",
-        subject="UNSPECIFIED",
-        week_modules=[],
-    )
-    assert await get_or_compute_draft_embedding(empty_course) is None
-
-    call_count = 0
-
-    def fake_generate(text: str) -> list[float]:
-        nonlocal call_count
-        call_count += 1
-        return [float(call_count), 0.5, 0.25]
-
-    draft_a = CourseModel(
-        id="c-draft-a",
-        title="Học sâu cơ bản",
-        description="Nhập môn mạng nơ-ron",
+    c_adv = CourseModel(
+        id="c-adv",
+        title="Deep Learning Nâng cao",
         subject="cat-subj-ai",
-        week_modules=[],
+        level="cat-lvl-adv",
+        owner_id="inst-1",
+        partner_name="AI Lab",
+        organization_id=INTERNAL_SYSTEM_ORG_ID,
+        status=CourseStatus.PUBLISHED,
+        review_count=10,
+        average_rating=4.8,
+        foundational_course_ids=[],
     )
-    draft_b = CourseModel(
-        id="c-draft-b",
-        title="Quản trị kinh doanh",
-        description="Chiến lược doanh nghiệp",
+    c_beg = CourseModel(
+        id="c-beg",
+        title="Toán cho AI Cơ bản",
+        subject="cat-subj-ai",
+        level="cat-lvl-beg",
+        owner_id="inst-2",
+        partner_name="Math Lab",
+        organization_id=INTERNAL_SYSTEM_ORG_ID,
+        status=CourseStatus.PUBLISHED,
+        review_count=5,
+        average_rating=4.5,
+        foundational_course_ids=[],
+    )
+    c_biz = CourseModel(
+        id="c-biz",
+        title="Marketing Cơ bản",
         subject="cat-subj-biz",
-        week_modules=[],
+        level="cat-lvl-beg",
+        owner_id="inst-1",
+        partner_name="AI Lab",
+        organization_id=INTERNAL_SYSTEM_ORG_ID,
+        status=CourseStatus.PUBLISHED,
+        review_count=20,
+        average_rating=5.0,
+        foundational_course_ids=["c-old-biz"],
     )
-    draft_c = CourseModel(
-        id="c-draft-c",
-        title="Khoa học dữ liệu",
-        description="Phân tích thống kê",
-        subject="cat-subj-ds",
-        week_modules=[],
+    c_other_org = CourseModel(
+        id="c-b2b-private",
+        title="Deep Learning Nội bộ B2B",
+        subject="cat-subj-ai",
+        level="cat-lvl-beg",
+        owner_id="inst-3",
+        partner_name="Private Corp",
+        organization_id="org-private-b2b",
+        status=CourseStatus.PUBLISHED,
+        review_count=10,
+        average_rating=5.0,
+        foundational_course_ids=[],
     )
 
-    with patch(
-        "src.modules.catalog.infrastructure.embedding_service.generate_embedding",
-        side_effect=fake_generate,
-    ):
-        # 1. First call computes and caches (MISS)
-        v1 = await get_or_compute_draft_embedding(draft_a, max_cache_size=2)
-        assert v1 == [1.0, 0.5, 0.25]
-        assert call_count == 1
+    vectors = {
+        "c-adv": [1.0, 0.0, 0.0],
+        "c-beg": [0.85, 0.5268, 0.0],  # sim with c-adv = 0.85 >= 0.40
+        "c-biz": [
+            0.20,
+            0.0,
+            0.9798,
+        ],  # sim with c-adv = 0.20, with c-beg = 0.17 -> blocked
+        "c-b2b-private": [0.99, 0.1411, 0.0],  # private B2B org -> isolated from public
+    }
 
-        # 2. Second call with identical payload is an O(1) cache HIT (no inference)
-        v2 = await get_or_compute_draft_embedding(draft_a, max_cache_size=2)
-        assert v2 == v1
-        assert call_count == 1
+    # 1. Pure compute: includes c-beg, excludes c-biz (low sim) & c-b2b-private (tenant isolation)
+    ids = compute_auto_foundational_ids(
+        c_adv,
+        vectors["c-adv"],
+        [c_adv, c_beg, c_biz, c_other_org],
+        vectors,
+    )
+    assert ids == ["c-beg"]
 
-        # 3. Editing content changes SHA-256 hash -> automatic MISS and recompute
-        draft_a.title = "Học sâu nâng cao"
-        v3 = await get_or_compute_draft_embedding(draft_a, max_cache_size=2)
-        assert v3 == [2.0, 0.5, 0.25]
-        assert call_count == 2
+    # 2. Full refresh_auto_foundational_courses updates target AND nearby neighbor (c-beg),
+    # while leaving distant unrelated course (c-biz) untouched
+    session = AsyncMock()
+    session.get.return_value = CourseEmbeddingModel(
+        course_id="c-adv",
+        embedding=vectors["c-adv"],
+        payload_text="",
+        updated_at="2026-01-01T00:00:00Z",
+    )
+    courses_res = MagicMock()
+    courses_res.scalars.return_value.all.return_value = [
+        c_adv,
+        c_beg,
+        c_biz,
+        c_other_org,
+    ]
+    embs_res = MagicMock()
+    embs_res.scalars.return_value.all.return_value = [
+        CourseEmbeddingModel(
+            course_id=cid,
+            embedding=vec,
+            payload_text="",
+            updated_at="2026-01-01T00:00:00Z",
+        )
+        for cid, vec in vectors.items()
+    ]
+    session.execute.side_effect = [courses_res, embs_res]
 
-        # 4. LRU eviction when exceeding max_cache_size=2
-        # Cache now holds [old draft_a, new draft_a] -> adding draft_b evicts old draft_a
-        await get_or_compute_draft_embedding(draft_b, max_cache_size=2)
-        assert call_count == 3
-        # Touch new draft_a so draft_b becomes LRU
-        await get_or_compute_draft_embedding(draft_a, max_cache_size=2)
-        assert call_count == 3
-        # Adding draft_c evicts draft_b
-        await get_or_compute_draft_embedding(draft_c, max_cache_size=2)
-        assert call_count == 4
-        # draft_b was evicted -> recomputes
-        await get_or_compute_draft_embedding(draft_b, max_cache_size=2)
-        assert call_count == 5
-
-    clear_draft_embedding_cache()
+    attached = await refresh_auto_foundational_courses(session, c_adv)
+    assert attached == ["c-beg"]
+    assert c_adv.foundational_course_ids == ["c-beg"]
+    # Nearby AI course c-beg was locally refreshed to see c-adv
+    assert c_beg.foundational_course_ids == ["c-adv"]
+    # Distant unrelated Business course was NOT touched
+    assert c_biz.foundational_course_ids == ["c-old-biz"]
+    session.flush.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -464,3 +497,46 @@ def test_get_embedding_model_thread_safe_singleton():
             assert len({id(r) for r in results}) == 1
     finally:
         emb_mod._embedding_model = orig_model
+
+
+@pytest.mark.asyncio
+async def test_sync_course_embedding_skips_inference_when_payload_unchanged():
+    from unittest.mock import patch
+
+    from src.modules.catalog.infrastructure.embedding_service import (
+        sync_course_embedding,
+    )
+
+    course = CourseModel(
+        id="c-unchanged",
+        title="Python cho AI",
+        description="Học lập trình Python",
+        subject="cat-subj-ai",
+        week_modules=[
+            WeekModuleModel(
+                id="wm-1",
+                course_id="c-unchanged",
+                week_number=1,
+                title="Tuần 1",
+                lessons=[],
+            )
+        ],
+    )
+    expected_payload = build_course_payload(course)
+    existing_record = CourseEmbeddingModel(
+        course_id="c-unchanged",
+        embedding=[0.1, 0.2, 0.3],
+        payload_text=expected_payload,
+        updated_at="2026-01-01T00:00:00Z",
+    )
+
+    session = AsyncMock()
+    session.get.return_value = existing_record
+
+    with patch(
+        "src.modules.catalog.infrastructure.embedding_service.generate_embedding"
+    ) as mock_gen:
+        result = await sync_course_embedding(session, course)
+        assert result is existing_record
+        mock_gen.assert_not_called()
+        session.merge.assert_not_called()

@@ -1,13 +1,12 @@
 "use client";
 
 import { use, useState, Suspense } from "react";
-import { BookOpen, Check, Save, Users } from "lucide-react";
+import { Check, Save, Users } from "lucide-react";
 import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { invalidateCourseCatalogCaches, useCourseDetailQuery } from "@/lib/query_hooks";
 import { CourseCollaboratorsModal } from "@/components/course/CourseCollaboratorsModal";
-import { FoundationalCoursePickerModal } from "@/app/(studio)/studio/courses/components/modals/FoundationalCoursePickerModal";
 import { Surface } from "@/components/ui/Surface";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -24,8 +23,6 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
   const [partnerName, setPartnerName] = useState(course.partnerName || "");
   const [partnerLogoUrl, setPartnerLogoUrl] = useState(course.partnerLogoUrl || "");
   const [financialAidEnabled, setFinancialAidEnabled] = useState(course.financialAidEnabled);
-  const [foundationalCourses, setFoundationalCourses] = useState<Course[]>([]);
-  const [showFoundationalPicker, setShowFoundationalPicker] = useState(false);
   const [showCollaborators, setShowCollaborators] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -38,10 +35,6 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
     setSaving(true);
     try {
       const client = getRpcClient(CatalogService);
-      const foundationalIds =
-        foundationalCourses.length > 0
-          ? foundationalCourses.map((c) => c.id)
-          : Array.from(course.foundationalCourseIds || []);
       await client.updateCourse({
         id: course.id,
         title: title.trim(),
@@ -49,7 +42,6 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
         partnerName: partnerName.trim(),
         partnerLogoUrl: partnerLogoUrl.trim(),
         financialAidEnabled,
-        foundationalCourseIds: foundationalIds,
       });
       await invalidateCourseCatalogCaches(queryClient, course.id);
       toast.success("Đã cập nhật cài đặt khóa học thành công!");
@@ -70,7 +62,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
               Thông tin &amp; Cài đặt Khóa học
             </h1>
             <p className="text-xs text-muted-foreground mt-1">
-              Chỉnh sửa tiêu đề, mô tả, chính sách hỗ trợ tài chính và danh sách môn tiên quyết.
+              Chỉnh sửa tiêu đề, mô tả và chính sách hỗ trợ tài chính của khóa học.
             </p>
           </div>
           <Button
@@ -125,30 +117,6 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
             />
           </div>
 
-          <div className="p-4 rounded-2xl bg-surface-container border border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-foreground flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
-                <span>Khóa học Nền tảng (Foundational Courses)</span>
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Hiện có{" "}
-                <strong>
-                  {foundationalCourses.length || (course.foundationalCourseIds || []).length}
-                </strong>{" "}
-                khóa học tiên quyết được cấu hình.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              onClick={() => setShowFoundationalPicker(true)}
-            >
-              Chọn môn nền tảng
-            </Button>
-          </div>
-
           <div className="flex justify-end pt-2">
             <Button type="submit" variant="filled" disabled={saving} className="gap-2">
               {saving ? (
@@ -161,14 +129,6 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
           </div>
         </form>
       </Surface>
-
-      <FoundationalCoursePickerModal
-        open={showFoundationalPicker}
-        onOpenChange={setShowFoundationalPicker}
-        currentCourseId={course.id}
-        selectedCourses={foundationalCourses}
-        onSave={(next) => setFoundationalCourses(next)}
-      />
 
       <CourseCollaboratorsModal
         isOpen={showCollaborators}

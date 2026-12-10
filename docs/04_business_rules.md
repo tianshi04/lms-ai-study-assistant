@@ -253,33 +253,28 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
     * Quản trị viên hệ thống hoặc Quản trị Tổ chức (có quyền `OrgPermission.MANAGE_COURSES` trên tổ chức sở hữu khóa học) kiểm duyệt bản so sánh Cũ vs Mới tại hàng đợi `ListPendingItemRevisions` / `ReviewLearningItemRevision`:
       * **Phê duyệt (`APPROVE`):** Hệ thống cập nhật atomic 7 trường nội dung vào bảng `learning_items` live, đánh dấu revision `APPROVED` và gửi thông báo cho giảng viên. Học viên tự động nhận nội dung mới khi tải lại trang hoặc mở lại bài học mà không ảnh hưởng đến tiến độ, điểm số hay chứng chỉ cũ.
       * **Từ chối (`REJECT`):** Bắt buộc nhập lý do từ chối; bản live giữ nguyên không đổi và hệ thống gửi thông báo phản hồi cho giảng viên.
-* **BR_CATALOG_005 (Nguyên tắc Môn Nền tảng Khuyến nghị Đa Khóa & Bộ máy Xếp hạng Ứng viên Có trọng số v2 - Multi-Select Soft Prerequisite & Weighted SQL Candidate Ranking Engine):**
-  * **Chính sách Mở (Open Enrollment Policy):** Nền tảng tuân thủ triết lý học tập mở tương tự Coursera. Khóa học có môn tiên quyết/nền tảng chỉ đóng vai trò khuyến nghị mềm (Soft Advisory). Hệ thống tuyệt đối **KHÔNG KHÓA CỨNG (No Hard Lock)**; học viên luôn được phép ghi danh và học trực tiếp khóa học nâng cao bất kể đã hoàn thành các môn nền tảng hay chưa.
-  * **Hỗ trợ Chọn Nhiều Môn Nền tảng (Multi-Select Architecture):**
-    * Giảng viên có quyền cấu hình một hoặc nhiều môn nền tảng (`foundational_course_ids: ARRAY(String(64))`) trực tiếp trong Course Builder hoặc Modal chỉnh sửa khóa học (ví dụ: một môn Deep Learning nâng cao có thể yêu cầu cả *Toán rời rạc* và *Python cơ bản*).
-    * Thứ tự các môn nền tảng do Giảng viên sắp đặt được bảo toàn nguyên vẹn khi lưu trữ và hiển thị cho học viên.
-  * **Bộ máy Xếp hạng Ứng viên Có trọng số tại SQL (Weighted SQL & pgvector Candidate Ranking Engine):**
-    Khi Giảng viên mở Modal chọn môn nền tảng, hệ thống chấm điểm và xếp hạng danh sách ứng viên `PUBLISHED` ngay tại tầng SQL Database (áp dụng `apply_organization_scope` chuẩn Multi-Tenant Layer 2), thay thế hoàn toàn cơ chế sort cứng 3 bậc cũ:
-    $$\text{FoundationalScore}(A \leftarrow B) = 0.50 \cdot S_{\text{vector}} + 0.20 \cdot I_{\text{subject}} + 0.15 \cdot L_{\text{fit}} + 0.10 \cdot I_{\text{affiliation}} + 0.05 \cdot R_{\text{norm}}$$
-    * $S_{\text{vector}}$ (`FOUNDATIONAL_WEIGHT_VECTOR = 0.50`): $\max(0.0, 1.0 - \text{cosine\_distance})$ trên vector đa ngôn ngữ 384 chiều (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`). Với khóa `PUBLISHED`, vector được đọc trực tiếp từ `course_embeddings`. Với khóa `DRAFT` chưa có bản ghi trong `course_embeddings`, hệ thống tính vector tạm và lưu trong **In-Memory LRU Cache giới hạn 256 mục** (`DRAFT_EMBEDDING_CACHE_MAX_SIZE = 256`, key là `SHA-256(payload)`): không ghi vào bảng `course_embeddings`, đạt Cache HIT 0ms khi chuyển trang/gõ tìm kiếm và tự động tính lại khi nội dung khóa `DRAFT` thay đổi. Khi đang tạo mới chưa lưu DB (`course_id == ""`), bỏ qua thành phần vector và xếp hạng theo 4 tín hiệu còn lại.
+* **BR_CATALOG_005 (Nguyên tắc Môn Nền tảng / Khóa học Tương tự Tự động Hậu Kiểm duyệt - Auto-Attached Foundational Courses v3):**
+  * **Chính sách Mở (Open Enrollment Policy):** Nền tảng tuân thủ triết lý học tập mở tương tự Coursera. Khóa học nền tảng chỉ đóng vai trò khuyến nghị mềm (Soft Advisory). Hệ thống tuyệt đối **KHÔNG KHÓA CỨNG (No Hard Lock)**; học viên luôn được phép ghi danh và học trực tiếp khóa học nâng cao bất kể đã hoàn thành các môn nền tảng hay chưa.
+  * **Tự động hóa 100% Hậu Kiểm duyệt (Zero Manual Instructor Config):**
+    * Giảng viên **không** cấu hình thủ công danh sách môn nền tảng khi tạo/sửa khóa học.
+    * Ngay sau khi Quản trị viên phê duyệt khóa học sang trạng thái **`PUBLISHED`** (hoặc khi cập nhật khóa `PUBLISHED` / chạy `make seed`), hệ thống tự động thực thi tuần tự:
+      1. Sinh và lưu vector ngữ nghĩa đa ngôn ngữ 384 chiều (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`) vào bảng `course_embeddings` (`sync_course_embedding`).
+      2. Chấm điểm và tự động gắn tối đa **6** khóa học `PUBLISHED` liên quan nhất (`AUTO_FOUNDATIONAL_COURSES_COUNT = 6`) vào cột `courses.foundational_course_ids` (`refresh_auto_foundational_courses`).
+      3. **Cập nhật cục bộ (Local Neighbor Refresh):** Quét tối đa **20** khóa học `PUBLISHED` cũ gần nhất với khóa vừa duyệt (`AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT = 20`, `cosine_distance <= 0.60` tức $S_{\text{vector}} \ge 0.40$) và tính lại Top 6 cho nhóm nhỏ đó từ vector sẵn có trong DB (không chạy lại model AI). Các khóa khác ngành không bị ảnh hưởng.
+  * **Công thức Chấm điểm Cân bằng & Cổng Lọc 2 Lớp (Balanced Multi-Factor Scoring & Two-Stage Gate):**
+    $$\text{AutoScore}(A \leftarrow B) = 0.50 \cdot S_{\text{vector}} + 0.20 \cdot I_{\text{subject}} + 0.15 \cdot L_{\text{fit}} + 0.10 \cdot I_{\text{affiliation}} + 0.05 \cdot R_{\text{norm}}$$
+    * $S_{\text{vector}}$ (`FOUNDATIONAL_WEIGHT_VECTOR = 0.50`): Cosine similarity chuẩn hóa trong $[0, 1]$.
     * $I_{\text{subject}}$ (`FOUNDATIONAL_WEIGHT_SUBJECT = 0.20`): $1.0$ nếu trùng lĩnh vực (`subject` hợp lệ), ngược lại $0.0$.
-    * $L_{\text{fit}}$ (`FOUNDATIONAL_WEIGHT_LEVEL_FIT = 0.15`): Độ phù hợp thứ bậc cấp độ sư phạm (`BEGINNER=1 < INTERMEDIATE=2 < ADVANCED=3`): cấp độ thấp hơn nhận `1.0`, ngang cấp nhận `0.6`, cao hơn nhận `0.0`, chưa xác định nhận `0.5`.
-    * $I_{\text{affiliation}}$ (`FOUNDATIONAL_WEIGHT_AFFILIATION = 0.10`): Tách riêng cùng Giảng viên (`owner_id`, nhận `1.0`) và cùng Tổ chức/Đối tác (`partner_name`, nhận `0.5`).
-    * $R_{\text{norm}}$ (`FOUNDATIONAL_WEIGHT_RATING = 0.05`): $\frac{\text{Rating}}{5.0}$ (cold-start nhận `0.70` tương đương 3.5 sao).
-    * **Tách bạch Gợi ý Tự động vs. Tìm kiếm Chủ động:**
-      * Khi không nhập từ khóa (`search_query == ""`) và khóa hiện tại có vector: lọc bỏ ứng viên ngoài ngữ cảnh bằng điều kiện `cosine_distance <= FOUNDATIONAL_MAX_COSINE_DISTANCE` (`0.70`, tương đương $S_{\text{vector}} \ge 0.30$) **HOẶC** trùng `subject`.
-      * Khi Giảng viên chủ động gõ từ khóa tìm kiếm (`search_query != ""`): tắt bộ lọc ngữ nghĩa cứng, chỉ lọc theo tên khóa học (`title ILIKE`) để Giảng viên vẫn có thể tìm và chọn mọi môn liên ngành.
-  * **Cơ chế Phân trang Từng đợt 10 Khóa & Tìm kiếm Real-time (Scalable Pagination & Debounced Search):**
-    * Hệ thống tải danh sách ứng viên theo từng đợt 10 khóa học (`page_size = 10`, `next_page_token`), ngăn chặn triệt để hiện tượng nghẽn mạng hay nghẽn bộ nhớ khi số lượng khóa học trên toàn hệ thống đạt hàng chục ngàn hay hàng triệu môn.
-    * Tích hợp thanh tìm kiếm theo tên khóa học có độ trễ debounce (300ms), kết hợp lọc tức thời trên nền công thức chấm điểm có trọng số.
+    * $L_{\text{fit}}$ (`FOUNDATIONAL_WEIGHT_LEVEL_FIT = 0.15`): Phù hợp cấp độ sư phạm (`BEGINNER=1 < INTERMEDIATE=2 < ADVANCED=3`): thấp hơn `1.0`, ngang cấp `0.6`, cao hơn `0.0`, chưa xác định `0.5`.
+    * $I_{\text{affiliation}}$ (`FOUNDATIONAL_WEIGHT_AFFILIATION = 0.10`): Cùng Giảng viên (`owner_id` → `1.0`), cùng Đối tác (`partner_name` → `0.5`).
+    * $R_{\text{norm}}$ (`FOUNDATIONAL_WEIGHT_RATING = 0.05`): $\frac{\text{Rating}}{5.0}$ (cold-start `0.70`).
+    * **Ngưỡng chặn rác 2 lớp (hiệu chỉnh từ số liệu thực nghiệm):** Chỉ gắn khóa $B$ khi đạt đồng thời **$S_{\text{vector}} \ge 0.40$** (`AUTO_FOUNDATIONAL_MIN_VECTOR_SIMILARITY = 0.40`) **VÀ** **$\text{AutoScore} \ge 0.45$** (`AUTO_FOUNDATIONAL_MIN_TOTAL_SCORE = 0.45`). Nếu chưa đủ khóa đạt ngưỡng thì chỉ gắn đúng số khóa đạt chuẩn (có thể rỗng `[]`), tuyệt đối không ép nhét khóa lệch ngành.
+  * **Cô lập Multi-Tenant & Đọc Tức thời $O(1)$:**
+    * Khóa thuộc hệ thống công khai (`INTERNAL_SYSTEM_ORG_ID`) chỉ tự gắn khóa công khai; khóa thuộc Tổ chức B2B (`org_X`) chỉ tự gắn khóa thuộc `org_X` hoặc công khai — tuyệt đối không gắn chéo sang tổ chức B2B khác.
+    * Khi học viên mở trang chi tiết khóa học, hệ thống đọc thẳng `foundational_course_ids` từ DB (lọc `status == PUBLISHED` và `apply_organization_scope`), tự động bỏ qua khóa đã bị gỡ xuất bản/xóa mà không cần tính lại.
   * **Mặc định là Mảng Rỗng & Trực quan hóa Giao diện Học viên (UI/UX Grid Presentation):**
-    * **Mặc định là rỗng (`{}`):** Khóa học mới tạo không bị ép buộc môn nền tảng. Khi `foundational_course_ids` rỗng, trang chi tiết khóa học của học viên tự động ẩn hoàn toàn khu vực môn nền tảng.
-    * **Hiển thị linh hoạt theo số lượng:** Nếu cấu hình đúng 1 môn, giao diện hiển thị dạng Thẻ Hero Callout nổi bật; nếu cấu hình từ 2 môn trở lên, hệ thống tự động render lưới thẻ đáp ứng chuẩn Design System đồng bộ (`grid grid-cols-1 md:grid-cols-2`).
-  * **Ràng buộc Toàn vẹn Dữ liệu & Ngăn chặn Vòng lặp Tiên quyết:**
-    * **Chống tự chọn (Self-selection):** Khóa học không thể tự chọn chính mình làm môn nền tảng ($A \leftrightarrow A$).
-    * **Chống phụ thuộc vòng 2 chiều (Circular Dependency):** Nếu khóa học B đã chọn A làm môn nền tảng, hệ thống vừa loại trừ sẵn B khỏi danh sách ứng viên khi truy vấn PostgreSQL, vừa kiên quyết từ chối khi lưu nếu A chọn B làm môn nền tảng ($A \leftrightarrow B$).
-    * **Kiểm tra tồn tại thực tế:** Toàn bộ `foundational_course_ids` gửi lên khi tạo/cập nhật khóa học bắt buộc phải tồn tại trong cơ sở dữ liệu và thuộc phạm vi tổ chức cho phép (`apply_organization_scope`).
-    * **Giới hạn số lượng:** Mỗi khóa học được cấu hình tối đa không quá 10 môn nền tảng (`MAX_FOUNDATIONAL_COURSES_COUNT = 10`). Chỉ các khóa học đã xuất bản (`status = PUBLISHED`) mới được gợi ý trong tập ứng viên.
+    * **Mặc định là rỗng (`{}`):** Khóa học mới tạo ở trạng thái `DRAFT` có `foundational_course_ids = {}`. Khi `foundational_course_ids` rỗng, trang chi tiết khóa học của học viên tự động ẩn hoàn toàn khu vực môn nền tảng.
+    * **Hiển thị linh hoạt theo số lượng:** Nếu có đúng 1 môn, giao diện hiển thị dạng Thẻ Hero Callout nổi bật; nếu có từ 2 đến 6 môn, hệ thống tự động render lưới thẻ đáp ứng chuẩn Design System đồng bộ (`grid grid-cols-1 md:grid-cols-2`).
 * **BR_CATALOG_006 (Thuật toán Gợi ý Khóa học Đề xuất v2 - Hybrid Multilingual Vector Recommendation Engine):**
   * **Công thức Chấm điểm Lai v2 (Hybrid Scoring Formula v2):**
     $$Score(A, B) = 0.60 \cdot S_{\text{vector}} + 0.15 \cdot I_{\text{subject}} + 0.15 \cdot I_{\text{affiliation}} + 0.10 \cdot R_{\text{norm}}$$
