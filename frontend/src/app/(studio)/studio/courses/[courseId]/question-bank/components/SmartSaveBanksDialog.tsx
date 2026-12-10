@@ -439,7 +439,7 @@ export function SmartSaveBanksDialog({
                       )}
                       {plan.status === "SAVING" && (
                         <Badge variant="primary" size="sm">
-                          Đang lưu...
+                          Đang lưu…
                         </Badge>
                       )}
                       {plan.status === "ERROR" && (
@@ -583,7 +583,7 @@ export function SmartSaveBanksDialog({
             >
               <Save aria-hidden="true" className="w-3.5 h-3.5" />
               <span>
-                {isSaving ? "Đang lưu..." : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
+                {isSaving ? "Đang lưu…" : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
               </span>
             </Button>
           ) : (

@@ -498,7 +498,7 @@ export function SpecializationFormModal({
               {isSubmitting ? (
                 <>
                   <Progress.Circular size="sm" />
-                  <span>{"Đang lưu..."}</span>
+                  <span>{"Đang lưu…"}</span>
                 </>
               ) : (
                 <>

@@ -79,7 +79,7 @@ export function NotesPanel({
             size="sm"
             className="w-full sm:w-auto font-bold shadow-xs"
           >
-            {savingNote ? "Đang lưu..." : "Lưu ghi chú"}
+            {savingNote ? "Đang lưu…" : "Lưu ghi chú"}
           </Button>
         </form>
       </Surface>

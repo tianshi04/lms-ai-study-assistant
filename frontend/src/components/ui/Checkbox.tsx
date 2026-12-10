@@ -46,7 +46,7 @@ function CheckboxComponent({
       indeterminate={isIndeterminate}
       className={cn(
         // Base layout & shape (Fixed MD3 Box Size: 18dp -> h-[18px] w-[18px], 2dp corner radius)
-        "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 transition-all duration-[200ms] ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
+        "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 transition-[background-color,border-color,color,transform,scale] duration-[200ms] ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
         // Focus ring
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         // Color Roles - Unselected

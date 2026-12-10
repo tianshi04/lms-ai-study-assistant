@@ -344,7 +344,7 @@ export function ThreadDetailModal({
               disabled={!replyContent.trim() || submittingReply}
               className="shrink-0 font-bold text-xs sm:text-sm px-5 py-2.5 shadow-md shadow-primary/20 h-auto sm:self-start"
             >
-              {submittingReply ? "Đang gửi..." : "Đăng phản hồi"}
+              {submittingReply ? "Đang gửi…" : "Đăng phản hồi"}
             </Button>
           </div>
         </div>
