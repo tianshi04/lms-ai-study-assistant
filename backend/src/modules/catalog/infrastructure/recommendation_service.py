@@ -1,14 +1,20 @@
-"""Hybrid Recommendation Service v2 for Course Detail Page.
+"""Unified Hybrid Recommendation & Auto-Foundational Service v3.
 
-Formula:
+Single Formula (60 / 15 / 15 / 10):
   Score(A, B) = 0.60 * VectorSimilarity(A, B)
               + 0.15 * SameSubject(A, B)
               + 0.15 * Affiliation(A, B)
               + 0.10 * NormalizedRating(B)
 
-Relevance Gate (Two-Stage):
-  1. Semantic floor: sim >= MIN_VECTOR_SIMILARITY_THRESHOLD (or same subject when vector unavailable).
-  2. Hybrid threshold: total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD.
+Two-Stage Relevance Gate:
+  1. Semantic floor: sim >= MIN_VECTOR_SIMILARITY_THRESHOLD (0.40)
+  2. Hybrid threshold: total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD (0.45)
+
+Sections:
+  1. Foundational Courses (max 4): Pre-computed on PUBLISHED approval using the unified formula
+     plus a hard pedagogical level guard: level(B) <= level(A).
+  2. Recommended Courses (max 6): Uses the same unified formula without level restriction,
+     automatically excluding courses already shown in Section 1.
 """
 
 import logging
@@ -25,21 +31,10 @@ from src.modules.catalog.domain.constants import (
     AFFILIATION_SCORE_SAME_PARTNER,
     AUTO_FOUNDATIONAL_COURSES_COUNT,
     AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE,
-    AUTO_FOUNDATIONAL_MIN_TOTAL_SCORE,
-    AUTO_FOUNDATIONAL_MIN_VECTOR_SIMILARITY,
     AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT,
     COLD_START_DEFAULT_RATING_SCORE,
     DEFAULT_RECOMMENDED_COURSES_COUNT,
     FALLBACK_SIMILARITY_SAME_SUBJECT,
-    FOUNDATIONAL_LEVEL_FIT_EQUAL,
-    FOUNDATIONAL_LEVEL_FIT_HIGHER,
-    FOUNDATIONAL_LEVEL_FIT_LOWER,
-    FOUNDATIONAL_LEVEL_FIT_UNKNOWN,
-    FOUNDATIONAL_WEIGHT_AFFILIATION,
-    FOUNDATIONAL_WEIGHT_LEVEL_FIT,
-    FOUNDATIONAL_WEIGHT_RATING,
-    FOUNDATIONAL_WEIGHT_SUBJECT,
-    FOUNDATIONAL_WEIGHT_VECTOR,
     HYBRID_WEIGHT_AFFILIATION,
     HYBRID_WEIGHT_RATING,
     HYBRID_WEIGHT_SUBJECT,
@@ -99,6 +94,46 @@ def _allowed_org_ids_for_course(course: CourseModel) -> set[str]:
     return {org_id, INTERNAL_SYSTEM_ORG_ID}
 
 
+def _compute_hybrid_score(
+    target_course: CourseModel,
+    candidate: CourseModel,
+    sim: float,
+) -> float:
+    """Compute unified 60/15/15/10 hybrid score shared across foundational and recommended courses."""
+    is_same_subject = (
+        _is_valid_subject(target_course.subject)
+        and _is_valid_subject(candidate.subject)
+        and candidate.subject == target_course.subject
+    )
+    subject_score = 1.0 if is_same_subject else 0.0
+
+    if candidate.owner_id and candidate.owner_id == target_course.owner_id:
+        affiliation_score = AFFILIATION_SCORE_SAME_OWNER
+    elif (
+        candidate.partner_name and candidate.partner_name == target_course.partner_name
+    ):
+        affiliation_score = AFFILIATION_SCORE_SAME_PARTNER
+    else:
+        affiliation_score = 0.0
+
+    max_stars = float(MAX_RATING_STARS)
+    if (
+        candidate.review_count
+        and candidate.review_count > 0
+        and candidate.average_rating is not None
+    ):
+        rating_score = min(max_stars, max(0.0, candidate.average_rating)) / max_stars
+    else:
+        rating_score = COLD_START_DEFAULT_RATING_SCORE
+
+    return (
+        (HYBRID_WEIGHT_VECTOR * sim)
+        + (HYBRID_WEIGHT_SUBJECT * subject_score)
+        + (HYBRID_WEIGHT_AFFILIATION * affiliation_score)
+        + (HYBRID_WEIGHT_RATING * rating_score)
+    )
+
+
 def compute_auto_foundational_ids(
     target_course: CourseModel,
     target_vector: Sequence[float] | None,
@@ -106,21 +141,16 @@ def compute_auto_foundational_ids(
     candidate_vectors: Mapping[str, Sequence[float]],
     max_count: int = AUTO_FOUNDATIONAL_COURSES_COUNT,
 ) -> list[str]:
-    """Compute up to `max_count` auto-attached foundational/similar course IDs for a published course.
+    """Compute up to `max_count` (default 4) auto-attached foundational course IDs.
 
-    Balanced multi-factor scoring:
-      0.50 * Vector + 0.20 * Subject + 0.15 * LevelFit + 0.10 * Affiliation + 0.05 * Rating
-    Two-stage gate:
-      sim >= AUTO_FOUNDATIONAL_MIN_VECTOR_SIMILARITY (0.40)
-      AND total_score >= AUTO_FOUNDATIONAL_MIN_TOTAL_SCORE (0.45).
+    Uses the unified 60/15/15/10 formula + two-stage gate (sim >= 0.40 & score >= 0.45)
+    plus a hard pedagogical level guard: level(candidate) <= level(target).
     """
     if not target_vector:
         return []
 
     allowed_orgs = _allowed_org_ids_for_course(target_course)
-    target_has_subject = _is_valid_subject(target_course.subject)
     target_level_rank = LEVEL_RANK_MAP.get((target_course.level or "").strip())
-    max_stars = float(MAX_RATING_STARS)
 
     scored: list[tuple[float, float, float, int, str]] = []
     for cand in candidate_courses:
@@ -130,56 +160,25 @@ def compute_auto_foundational_ids(
         if cand_org not in allowed_orgs:
             continue
 
+        # Hard pedagogical level guard: foundational course must never be harder than target
+        cand_level_rank = LEVEL_RANK_MAP.get((cand.level or "").strip())
+        if (
+            target_level_rank is not None
+            and cand_level_rank is not None
+            and cand_level_rank > target_level_rank
+        ):
+            continue
+
         cand_vec = candidate_vectors.get(cand.id)
         if not cand_vec:
             continue
 
         sim = cosine_similarity(target_vector, cand_vec)
-        if sim < AUTO_FOUNDATIONAL_MIN_VECTOR_SIMILARITY:
+        if sim < MIN_VECTOR_SIMILARITY_THRESHOLD:
             continue
 
-        is_same_subject = (
-            target_has_subject
-            and _is_valid_subject(cand.subject)
-            and cand.subject == target_course.subject
-        )
-        subject_score = 1.0 if is_same_subject else 0.0
-
-        cand_level_rank = LEVEL_RANK_MAP.get((cand.level or "").strip())
-        if target_level_rank is None or cand_level_rank is None:
-            level_fit_score = FOUNDATIONAL_LEVEL_FIT_UNKNOWN
-        elif cand_level_rank < target_level_rank:
-            level_fit_score = FOUNDATIONAL_LEVEL_FIT_LOWER
-        elif cand_level_rank == target_level_rank:
-            level_fit_score = FOUNDATIONAL_LEVEL_FIT_EQUAL
-        else:
-            level_fit_score = FOUNDATIONAL_LEVEL_FIT_HIGHER
-
-        if cand.owner_id and cand.owner_id == target_course.owner_id:
-            affiliation_score = AFFILIATION_SCORE_SAME_OWNER
-        elif cand.partner_name and cand.partner_name == target_course.partner_name:
-            affiliation_score = AFFILIATION_SCORE_SAME_PARTNER
-        else:
-            affiliation_score = 0.0
-
-        if (
-            cand.review_count
-            and cand.review_count > 0
-            and cand.average_rating is not None
-        ):
-            rating_score = min(max_stars, max(0.0, cand.average_rating)) / max_stars
-        else:
-            rating_score = COLD_START_DEFAULT_RATING_SCORE
-
-        total_score = (
-            (FOUNDATIONAL_WEIGHT_VECTOR * sim)
-            + (FOUNDATIONAL_WEIGHT_SUBJECT * subject_score)
-            + (FOUNDATIONAL_WEIGHT_LEVEL_FIT * level_fit_score)
-            + (FOUNDATIONAL_WEIGHT_AFFILIATION * affiliation_score)
-            + (FOUNDATIONAL_WEIGHT_RATING * rating_score)
-        )
-
-        if total_score >= AUTO_FOUNDATIONAL_MIN_TOTAL_SCORE:
+        total_score = _compute_hybrid_score(target_course, cand, sim)
+        if total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD:
             scored.append(
                 (
                     total_score,
@@ -200,8 +199,9 @@ async def refresh_auto_foundational_courses(
     *,
     refresh_neighbors: bool = True,
 ) -> list[str]:
-    """Auto-attach top 6 similar/foundational courses to `target_course` after approval,
-    and locally refresh up to 20 closest published neighbors without re-running AI inference.
+    """Auto-attach up to 4 foundational courses to `target_course` after approval,
+    and locally refresh up to 20 closest published neighbors (via pgvector HNSW on PostgreSQL)
+    without re-running AI inference.
     """
     if target_course.status != CourseStatus.PUBLISHED:
         return []
@@ -246,25 +246,74 @@ async def refresh_auto_foundational_courses(
         target_org = (
             target_course.organization_id or ""
         ).strip() or INTERNAL_SYSTEM_ORG_ID
-        min_neighbor_sim = 1.0 - AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE
-        neighbor_candidates: list[tuple[float, CourseModel]] = []
-        for cand in all_published:
-            if cand.id == target_course.id:
-                continue
-            # Neighbor can only reference target_course if target_org is allowed for neighbor
-            if target_org not in _allowed_org_ids_for_course(cand):
-                continue
-            cand_vec = all_vectors.get(cand.id)
-            if not cand_vec:
-                continue
-            sim = cosine_similarity(target_vector, cand_vec)
-            if sim >= min_neighbor_sim:
-                neighbor_candidates.append((sim, cand))
+        target_level_rank = LEVEL_RANK_MAP.get((target_course.level or "").strip())
+        published_by_id = {c.id: c for c in all_published}
 
-        neighbor_candidates.sort(key=lambda item: (-item[0], item[1].id))
-        for _sim, neighbor in neighbor_candidates[
-            :AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT
-        ]:
+        dialect_name = getattr(getattr(session.bind, "dialect", None), "name", "")
+        neighbors_to_refresh: list[CourseModel] = []
+
+        if dialect_name == "postgresql":
+            # Use pgvector HNSW index (idx_course_embeddings_hnsw) for O(log N) Top-20 neighbor lookup
+            dist_expr = CourseEmbeddingModel.embedding.cosine_distance(target_vector)
+            hnsw_stmt = (
+                select(CourseEmbeddingModel.course_id)
+                .where(
+                    CourseEmbeddingModel.course_id != target_course.id,
+                    dist_expr <= AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE,
+                )
+                .order_by(dist_expr.asc())
+                .limit(AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT * 2)
+            )
+            neighbor_ids = list((await session.execute(hnsw_stmt)).scalars().all())
+            for nid in neighbor_ids:
+                cand = published_by_id.get(nid)
+                if not cand:
+                    continue
+                if target_org not in _allowed_org_ids_for_course(cand):
+                    continue
+                cand_level_rank = LEVEL_RANK_MAP.get((cand.level or "").strip())
+                if (
+                    target_level_rank is not None
+                    and cand_level_rank is not None
+                    and target_level_rank > cand_level_rank
+                ):
+                    continue
+                neighbors_to_refresh.append(cand)
+                if (
+                    len(neighbors_to_refresh)
+                    >= AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT
+                ):
+                    break
+        else:
+            min_neighbor_sim = 1.0 - AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE
+            scored_neighbors: list[tuple[float, CourseModel]] = []
+            for cand in all_published:
+                if cand.id == target_course.id:
+                    continue
+                if target_org not in _allowed_org_ids_for_course(cand):
+                    continue
+                cand_level_rank = LEVEL_RANK_MAP.get((cand.level or "").strip())
+                if (
+                    target_level_rank is not None
+                    and cand_level_rank is not None
+                    and target_level_rank > cand_level_rank
+                ):
+                    continue
+                cand_vec = all_vectors.get(cand.id)
+                if not cand_vec:
+                    continue
+                sim = cosine_similarity(target_vector, cand_vec)
+                if sim >= min_neighbor_sim:
+                    scored_neighbors.append((sim, cand))
+            scored_neighbors.sort(key=lambda item: (-item[0], item[1].id))
+            neighbors_to_refresh = [
+                cand
+                for _sim, cand in scored_neighbors[
+                    :AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT
+                ]
+            ]
+
+        for neighbor in neighbors_to_refresh:
             neighbor_vec = all_vectors.get(neighbor.id)
             neighbor.foundational_course_ids = compute_auto_foundational_ids(
                 neighbor,
@@ -410,34 +459,7 @@ async def get_recommended_courses(
                 continue
             sim = FALLBACK_SIMILARITY_SAME_SUBJECT
 
-        # 2. Subject match (15%)
-        subject_score = 1.0 if is_same_subject else 0.0
-
-        # 3. Affiliation: separated owner vs partner (15%)
-        if course.owner_id and course.owner_id == current_course.owner_id:
-            affiliation_score = AFFILIATION_SCORE_SAME_OWNER
-        elif course.partner_name and course.partner_name == current_course.partner_name:
-            affiliation_score = AFFILIATION_SCORE_SAME_PARTNER
-        else:
-            affiliation_score = 0.0
-
-        # 4. Rating score (10%) - apply rating if course has actual reviews, else cold-start
-        max_stars = float(MAX_RATING_STARS)
-        if (
-            course.review_count
-            and course.review_count > 0
-            and course.average_rating is not None
-        ):
-            rating_score = min(max_stars, max(0.0, course.average_rating)) / max_stars
-        else:
-            rating_score = COLD_START_DEFAULT_RATING_SCORE
-
-        total_score = (
-            (HYBRID_WEIGHT_VECTOR * sim)
-            + (HYBRID_WEIGHT_SUBJECT * subject_score)
-            + (HYBRID_WEIGHT_AFFILIATION * affiliation_score)
-            + (HYBRID_WEIGHT_RATING * rating_score)
-        )
+        total_score = _compute_hybrid_score(current_course, course, sim)
 
         # Stage 2: Overall relevance threshold gate (no affiliation bypass)
         if total_score >= MIN_RECOMMENDATION_SCORE_THRESHOLD:

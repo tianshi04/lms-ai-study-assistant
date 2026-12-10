@@ -366,7 +366,8 @@ async def test_compute_and_refresh_auto_foundational_courses():
         "c-b2b-private": [0.99, 0.1411, 0.0],  # private B2B org -> isolated from public
     }
 
-    # 1. Pure compute: includes c-beg, excludes c-biz (low sim) & c-b2b-private (tenant isolation)
+    # 1. Pure compute for ADVANCED course: includes c-beg (beg <= adv),
+    # excludes c-biz (low sim) & c-b2b-private (tenant isolation)
     ids = compute_auto_foundational_ids(
         c_adv,
         vectors["c-adv"],
@@ -375,12 +376,22 @@ async def test_compute_and_refresh_auto_foundational_courses():
     )
     assert ids == ["c-beg"]
 
-    # 2. Full refresh_auto_foundational_courses updates target AND nearby neighbor (c-beg),
-    # while leaving distant unrelated course (c-biz) untouched
+    # 1b. Hard pedagogical level guard: BEGINNER course MUST NOT get ADVANCED course as foundational
+    beg_ids = compute_auto_foundational_ids(
+        c_beg,
+        vectors["c-beg"],
+        [c_adv, c_beg, c_biz, c_other_org],
+        vectors,
+    )
+    assert beg_ids == []
+
+    # 2. Full refresh_auto_foundational_courses when BEGINNER course c-beg is approved:
+    # c-beg itself gets [] (no easier/equal AI course), while nearby HIGHER-level c-adv
+    # is locally refreshed to include c-beg, and distant unrelated c-biz is untouched
     session = AsyncMock()
     session.get.return_value = CourseEmbeddingModel(
-        course_id="c-adv",
-        embedding=vectors["c-adv"],
+        course_id="c-beg",
+        embedding=vectors["c-beg"],
         payload_text="",
         updated_at="2026-01-01T00:00:00Z",
     )
@@ -403,11 +414,11 @@ async def test_compute_and_refresh_auto_foundational_courses():
     ]
     session.execute.side_effect = [courses_res, embs_res]
 
-    attached = await refresh_auto_foundational_courses(session, c_adv)
-    assert attached == ["c-beg"]
+    attached = await refresh_auto_foundational_courses(session, c_beg)
+    assert attached == []
+    assert c_beg.foundational_course_ids == []
+    # Nearby higher-level AI course c-adv was locally refreshed to see c-beg
     assert c_adv.foundational_course_ids == ["c-beg"]
-    # Nearby AI course c-beg was locally refreshed to see c-adv
-    assert c_beg.foundational_course_ids == ["c-adv"]
     # Distant unrelated Business course was NOT touched
     assert c_biz.foundational_course_ids == ["c-old-biz"]
     session.flush.assert_awaited_once()

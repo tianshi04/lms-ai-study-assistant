@@ -19,10 +19,14 @@ MAX_COURSE_OFFSET: int = 10_000
 MAX_EMBEDDING_DESCRIPTION_CHARS: int = 160
 MAX_EMBEDDING_SYLLABUS_CHARS: int = 220
 
-# Course Recommendation v2 defaults (Detail Page)
+# Unified Hybrid Recommendation & Auto-Foundational Constants (Single 60/15/15/10 Formula)
 DEFAULT_RECOMMENDED_COURSES_COUNT: int = 6
+AUTO_FOUNDATIONAL_COURSES_COUNT: int = 4
+AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT: int = 20
+
 MIN_VECTOR_SIMILARITY_THRESHOLD: float = 0.40
 MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.45
+AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE: float = 0.60  # equivalent to sim >= 0.40
 
 HYBRID_WEIGHT_VECTOR: float = 0.60
 HYBRID_WEIGHT_SUBJECT: float = 0.15
@@ -34,24 +38,7 @@ COLD_START_DEFAULT_RATING_SCORE: float = 0.70
 
 FALLBACK_SIMILARITY_SAME_SUBJECT: float = 0.50
 
-# Auto-Attached Foundational / Similar Courses (Post-Approval v3)
-AUTO_FOUNDATIONAL_COURSES_COUNT: int = 6
-AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT: int = 20
-AUTO_FOUNDATIONAL_MIN_VECTOR_SIMILARITY: float = 0.40
-AUTO_FOUNDATIONAL_MIN_TOTAL_SCORE: float = 0.45
-AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE: float = 0.60  # equivalent to sim >= 0.40
-
-FOUNDATIONAL_WEIGHT_VECTOR: float = 0.50
-FOUNDATIONAL_WEIGHT_SUBJECT: float = 0.20
-FOUNDATIONAL_WEIGHT_LEVEL_FIT: float = 0.15
-FOUNDATIONAL_WEIGHT_AFFILIATION: float = 0.10
-FOUNDATIONAL_WEIGHT_RATING: float = 0.05
-FOUNDATIONAL_LEVEL_FIT_LOWER: float = 1.0
-FOUNDATIONAL_LEVEL_FIT_EQUAL: float = 0.6
-FOUNDATIONAL_LEVEL_FIT_HIGHER: float = 0.0
-FOUNDATIONAL_LEVEL_FIT_UNKNOWN: float = 0.5
-
-# Pedagogical level ordering (lower number = more foundational)
+# Pedagogical level ordering (lower = more foundational; hard guard: cand_rank <= target_rank)
 LEVEL_RANK_MAP: dict[str, int] = {
     "cat-lvl-beg": 1,
     "BEGINNER": 1,
