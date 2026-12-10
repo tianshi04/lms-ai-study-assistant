@@ -936,11 +936,11 @@ export function GradedQuizRunner({
         {!isPreviewMode && !isPractice && cooldownSecondsLeft > 0 && !hasActiveDraft && (
           <div className="p-4 sm:p-5 rounded-2xl bg-warning/10 border border-warning/30 text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="size-9 rounded-full bg-warning/15 text-warning flex items-center justify-center shrink-0 mt-0.5">
+              <div className="size-9 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shrink-0 mt-0.5">
                 <Clock className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-0.5">
-                <h3 className="text-sm font-bold text-warning">
+                <h3 className="text-sm font-bold text-warning-text">
                   Bạn đã dùng hết số lượt làm bài ({maxAttempts} lượt)
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -948,7 +948,7 @@ export function GradedQuizRunner({
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-warning border border-warning/30 shrink-0 self-start sm:self-center tabular-nums">
+            <span className="px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-warning-text border border-warning/30 shrink-0 self-start sm:self-center tabular-nums">
               Mở lại sau: {formatCooldownDuration(cooldownSecondsLeft)}
             </span>
           </div>
