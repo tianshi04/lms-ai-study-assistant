@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { OpenObserveProvider } from "@/components/providers/OpenObserveProvider";
 import { ConsumerAIChatbot } from "@/components/ai/ConsumerAIChatbot";
+import { SkipToContent } from "@/components/layout/SkipToContent";
 import { getAuthServer } from "@/lib/auth_server";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -91,6 +92,7 @@ export default function RootLayout({
         <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" />
       </head>
       <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+        <SkipToContent />
         <QueryProvider>
           <ThemeProvider
             attribute="class"

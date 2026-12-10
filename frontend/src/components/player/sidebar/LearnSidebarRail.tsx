@@ -31,7 +31,7 @@ export function LearnSidebarRail({
         <button
           type="button"
           onClick={() => onTabClick("transcript")}
-          className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+          className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
           title="Phụ đề"
           aria-label="Xem Phụ đề Tương tác"
         >
@@ -63,7 +63,7 @@ export function LearnSidebarRail({
             <button
               type="button"
               onClick={() => onTabClick("notes")}
-              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
               title="Ghi chú"
               aria-label="Xem Ghi chú Cá nhân"
             >
@@ -93,7 +93,7 @@ export function LearnSidebarRail({
             <button
               type="button"
               onClick={() => onTabClick("forum")}
-              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+              className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
               title="Thảo luận"
               aria-label="Mở Thảo luận Bài học"
             >
@@ -122,7 +122,7 @@ export function LearnSidebarRail({
           <button
             type="button"
             onClick={() => onTabClick("deadlines")}
-            className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-95"
+            className="group flex flex-col items-center gap-1 cursor-pointer select-none bg-transparent border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-xl transition-transform active:scale-[0.98] disabled:active:scale-100"
             title="Thời hạn"
             aria-label="Xem Thời hạn & Tiến độ"
           >

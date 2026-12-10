@@ -460,7 +460,7 @@ export function EvaluationModal({
                     variant="tonal"
                     onClick={handleSwitchToGrading}
                     disabled={claimTaskMutation.isPending}
-                    className="h-8 px-3 text-xs font-bold rounded-xl bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 shrink-0"
+                    className="h-8 px-3 text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 shrink-0"
                   >
                     <PenLine className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
                     Chuyển sang Chấm bài
@@ -500,7 +500,7 @@ export function EvaluationModal({
                     onClick={handleRenewLock}
                     disabled={renewLockMutation.isPending}
                     title="Đặt lại 15 phút thời gian chấm bài"
-                    className="h-6 px-2.5 text-xs font-bold ml-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20 shrink-0"
+                    className="h-6 px-2.5 text-xs font-bold ml-1 bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20 shrink-0"
                   >
                     <RefreshCw
                       className={`w-3 h-3 mr-1 ${renewLockMutation.isPending ? "animate-spin" : ""}`}

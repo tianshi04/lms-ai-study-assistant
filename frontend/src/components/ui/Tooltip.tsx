@@ -23,7 +23,7 @@ function TooltipContent({
       >
         <BaseTooltip.Popup
           className={cn(
-            "overflow-hidden rounded-md bg-inverse-surface px-3 py-1.5 text-xs font-medium text-inverse-on-surface shadow-md origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:ease-[var(--ease-default)]",
+            "overflow-hidden rounded-md bg-inverse-surface px-3 py-1.5 text-xs font-medium text-inverse-on-surface shadow-md origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
             className,
           )}
         >

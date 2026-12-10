@@ -16,7 +16,7 @@ function TableComponent({
   return (
     <div
       className={cn(
-        "relative w-full overflow-auto",
+        "relative w-full overflow-auto overscroll-x-contain",
         !borderless && "rounded-lg border border-outline-variant",
         wrapperClassName,
       )}

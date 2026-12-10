@@ -393,7 +393,7 @@ function ForgotPasswordContent() {
                 type="submit"
                 variant="filled"
                 disabled={isPending}
-                className="w-full py-3 rounded-xl font-bold text-sm shadow-md"
+                className="w-full py-3 font-bold text-sm shadow-md"
               >
                 Cập nhật mật khẩu & Đăng nhập
               </Button>

@@ -318,19 +318,16 @@ export function MyLearningClient({
                   "Bạn chưa ghi danh khóa học nào hoặc đã hoàn thành tất cả. Khám phá các khóa học mới ngay!"
                 }
               </p>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-              >
+              <Button variant="filled" render={<Link href="/courses" />}>
                 {"Khám phá danh mục"}
-              </Link>
+              </Button>
             </div>
           ) : (
             <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 p-6">
               {inProgressCourses.map((course) => (
                 <div
                   key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col h-full"
+                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
                 >
                   <div className="p-6 flex-1 rounded-t-2xl">
                     <div className="flex items-center justify-between mb-3">
@@ -353,16 +350,21 @@ export function MyLearningClient({
                   </div>
 
                   <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
-                    <Link
-                      href={
-                        course.lastAccessedItemId
-                          ? `/learn/${course.courseId}?itemId=${course.lastAccessedItemId}`
-                          : `/learn/${course.courseId}`
+                    <Button
+                      variant="filled"
+                      render={
+                        <Link
+                          href={
+                            course.lastAccessedItemId
+                              ? `/learn/${course.courseId}?itemId=${course.lastAccessedItemId}`
+                              : `/learn/${course.courseId}`
+                          }
+                        />
                       }
-                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
+                      className="w-full"
                     >
                       {course.status === "NOT_STARTED" ? "Bắt đầu học" : "Tiếp tục học"}
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -401,22 +403,30 @@ export function MyLearningClient({
                           <Progress.Linear value={pct} />
                         </div>
                         <div className="flex items-center gap-2">
-                          <Link
-                            href={`/specializations/${spec.id}`}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition-colors"
+                          <Button
+                            variant="tonal"
+                            size="sm"
+                            render={<Link href={`/specializations/${spec.id}`} />}
+                            className="flex-1 text-xs font-bold"
                           >
                             <span>{"Xem lộ trình"}</span>
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </Link>
+                          </Button>
                           {earnedSpecCert && (
-                            <Link
-                              href={`/verify/${earnedSpecCert.certificateId}`}
-                              prefetch={false}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors"
+                            <Button
+                              variant="filled"
+                              size="sm"
+                              render={
+                                <Link
+                                  href={`/verify/${earnedSpecCert.certificateId}`}
+                                  prefetch={false}
+                                />
+                              }
+                              className="flex-1 text-xs font-bold"
                             >
                               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{"Xem chứng chỉ"}</span>
-                            </Link>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -452,7 +462,7 @@ export function MyLearningClient({
               {completedCourses.map((course) => (
                 <div
                   key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col h-full"
+                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
                 >
                   <div className="p-6 flex-1 rounded-t-2xl">
                     <div className="flex items-center justify-between mb-3">
@@ -477,21 +487,29 @@ export function MyLearningClient({
                   <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
                     <div className="flex items-center gap-2">
                       {courseCertByCourseId.has(course.courseId) && (
-                        <Link
-                          href={`/verify/${courseCertByCourseId.get(course.courseId)?.certificateId}`}
-                          prefetch={false}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
+                        <Button
+                          variant="filled"
+                          size="sm"
+                          render={
+                            <Link
+                              href={`/verify/${courseCertByCourseId.get(course.courseId)?.certificateId}`}
+                              prefetch={false}
+                            />
+                          }
+                          className="flex-1 bg-success text-success-foreground hover:bg-success-hover text-xs font-bold"
                         >
                           <Award className="w-4 h-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
-                        </Link>
+                        </Button>
                       )}
-                      <Link
-                        href={`/learn/${course.courseId}`}
-                        className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors cursor-pointer"
+                      <Button
+                        variant="filled"
+                        size="sm"
+                        render={<Link href={`/learn/${course.courseId}`} />}
+                        className="flex-1 text-xs font-semibold"
                       >
                         {"Đánh giá khóa học"}
-                      </Link>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -516,12 +534,9 @@ export function MyLearningClient({
               <p className="text-sm text-muted-foreground mb-6">
                 {"Bạn chưa đạt được chứng chỉ nào. Hãy hoàn thành khóa học để nhận chứng chỉ."}
               </p>
-              <Link
-                href="/courses"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-              >
+              <Button variant="filled" render={<Link href="/courses" />}>
                 {"Khám phá khóa học"}
-              </Link>
+              </Button>
             </div>
           ) : (
             <div className="space-y-6 p-6">
@@ -560,7 +575,7 @@ export function MyLearningClient({
                   return (
                     <div
                       key={cert.certificateId}
-                      className={`group relative bg-card text-card-foreground border rounded-3xl shadow-sm hover:shadow-md transition-colors duration-m3-short-4 ease-m3-emphasized flex flex-col justify-between ${
+                      className={`group relative bg-card text-card-foreground border rounded-3xl shadow-sm hover:shadow-md transition-colors duration-[200ms] ease-m3-emphasized flex flex-col justify-between ${
                         isSpec
                           ? "border-warning/50 hover:border-warning"
                           : "border-border hover:border-primary/40"
@@ -618,21 +633,27 @@ export function MyLearningClient({
 
                       {/* Footer Actions */}
                       <div className="p-4 border-t border-border bg-muted/50 flex items-center gap-2 rounded-b-3xl">
-                        <Link
-                          href={cert.verificationUrl || `/verify/${cert.certificateId}`}
-                          prefetch={false}
-                          className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
+                        <Button
+                          variant="filled"
+                          size="sm"
+                          render={
+                            <Link
+                              href={cert.verificationUrl || `/verify/${cert.certificateId}`}
+                              prefetch={false}
+                            />
+                          }
+                          className="flex-1 text-xs font-bold"
                         >
                           <Eye className="w-4 h-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
-                        </Link>
+                        </Button>
                         <Button
                           type="button"
                           variant="outlined"
                           size="sm"
                           onClick={() => downloadPdf(cert.certificateId)}
                           disabled={downloadingCertId === cert.certificateId}
-                          className="rounded-xl text-xs font-bold shrink-0"
+                          className="text-xs font-bold shrink-0"
                         >
                           <FileDown className="w-4 h-4" aria-hidden="true" />
                           <span>

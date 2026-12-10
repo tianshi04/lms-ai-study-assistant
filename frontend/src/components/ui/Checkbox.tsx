@@ -57,7 +57,7 @@ function CheckboxComponent({
         // State layer (Fixed MD3 State Layer Size: 40dp -> 40px circular overlay)
         "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-[40px] before:h-[40px] before:rounded-full before:content-[''] before:transition-colors",
         "hover:before:bg-on-surface-variant/10 data-[checked]:hover:before:bg-primary/10 data-[indeterminate]:hover:before:bg-primary/10",
-        "active:scale-95 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20 data-[indeterminate]:active:before:bg-primary/20",
+        "active:scale-[0.98] disabled:active:scale-100 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20 data-[indeterminate]:active:before:bg-primary/20",
         // Touch Target (Fixed MD3 Target Size: 48dp -> 48px touch target area for accessibility)
         "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:w-[48px] after:h-[48px] after:content-['']",
         // Disabled state (0.38 opacity, no state layer)

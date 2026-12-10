@@ -77,7 +77,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
     <Popover.Root>
       <Popover.Trigger
         className={cn(
-          "inline-flex items-center gap-1 h-8 px-2 rounded-full text-sm font-bold transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:bg-surface-container",
+          "inline-flex items-center gap-1 h-8 px-2 rounded-full text-sm font-bold tabular-nums transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:bg-surface-container",
           currentStreak === 0 ? "text-muted-foreground" : "text-warning-text",
           className,
         )}

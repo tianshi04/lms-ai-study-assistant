@@ -177,45 +177,42 @@ function VNPayReturnContent() {
 
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               {targetType === "COURSE" && targetId ? (
-                <Link
-                  href={`/courses/${targetId}`}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-5 py-3 rounded-lg font-medium transition-colors"
+                <Button
+                  variant="filled"
+                  render={<Link href={`/courses/${targetId}`} />}
+                  className="flex-1"
                 >
                   <BookOpen aria-hidden="true" className="w-4 h-4" />
                   Vào học ngay
-                </Link>
+                </Button>
               ) : targetType === "SPECIALIZATION" && targetId ? (
-                <Link
-                  href={`/specializations/${targetId}`}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-5 py-3 rounded-lg font-medium transition-colors"
+                <Button
+                  variant="filled"
+                  render={<Link href={`/specializations/${targetId}`} />}
+                  className="flex-1"
                 >
                   <BookOpen aria-hidden="true" className="w-4 h-4" />
                   Vào Chuyên ngành ngay
-                </Link>
+                </Button>
               ) : targetType === "SYSTEM_SUBSCRIPTION" ? (
-                <Link
-                  href="/billing?tab=orders"
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-5 py-3 rounded-lg font-medium transition-colors"
+                <Button
+                  variant="filled"
+                  render={<Link href="/billing?tab=orders" />}
+                  className="flex-1"
                 >
                   <ShoppingBag aria-hidden="true" className="w-4 h-4" />
                   Xem quản lý mua hàng
-                </Link>
+                </Button>
               ) : (
-                <Link
-                  href="/my-learning"
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-5 py-3 rounded-lg font-medium transition-colors"
-                >
+                <Button variant="filled" render={<Link href="/my-learning" />} className="flex-1">
                   <BookOpen aria-hidden="true" className="w-4 h-4" />
                   Góc học tập của tôi
-                </Link>
+                </Button>
               )}
-              <Link
-                href="/"
-                className="inline-flex items-center justify-center gap-2 bg-muted text-muted-foreground hover:bg-muted/80 px-5 py-3 rounded-lg font-medium transition-colors"
-              >
+              <Button variant="tonal" render={<Link href="/" />}>
                 Trang chủ
                 <ArrowRight aria-hidden="true" className="w-4 h-4" />
-              </Link>
+              </Button>
             </div>
           </div>
         ) : (
@@ -249,7 +246,7 @@ function VNPayReturnContent() {
                 type="button"
                 onClick={handleRetryPayment}
                 disabled={isRetrying}
-                className="flex-1 px-5 py-3 rounded-lg font-medium"
+                className="flex-1 px-5 py-3 font-medium"
               >
                 <RefreshCw aria-hidden="true" className="w-4 h-4" />
                 <span>{"Thử lại"}</span>

@@ -136,13 +136,10 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
         <p className="text-sm text-muted-foreground">
           {specError?.message || "Chuyên ngành này không tồn tại hoặc chưa được xuất bản."}
         </p>
-        <Link
-          href="/courses"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary-hover transition-colors"
-        >
+        <Button variant="filled" render={<Link href="/courses" />}>
           <ArrowLeft aria-hidden="true" className="w-4 h-4" />
           <span>{"Quay lại trang Khám phá"}</span>
-        </Link>
+        </Button>
       </main>
     );
   }

@@ -104,7 +104,7 @@ export default function AssessmentsPage() {
       </div>
 
       {/* Selected Assessment Runner Component */}
-      <div className="transition-colors duration-m3-medium-2 ease-m3-emphasized">
+      <div className="transition-colors duration-[300ms] ease-m3-emphasized">
         {activeAssessment === "quiz" && <GradedQuizRunner itemId={quizItemId} />}
         {activeAssessment === "lab" && <AutoGradedLabRunner itemId={labItemId} />}
         {activeAssessment === "peer" && <PeerAssignmentWorkspace itemId={peerItemId} />}

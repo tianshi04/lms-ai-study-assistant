@@ -323,29 +323,20 @@ export default function InstructorCoursesPage() {
         </div>
 
         <PageHeader.Actions>
-          <Link
-            href="/studio"
-            className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-semibold text-sm transition-colors flex items-center gap-2"
-          >
+          <Button variant="tonal" render={<Link href="/studio" />}>
             <BarChart2 className="w-5 h-5" aria-hidden="true" />
             <span>{"Bảng điều khiển"}</span>
-          </Link>
+          </Button>
 
-          <Link
-            href="/studio/financial-aid"
-            className="px-4 py-3 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-semibold text-sm transition-colors flex items-center gap-2"
-          >
+          <Button variant="outlined" render={<Link href="/studio/financial-aid" />}>
             <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
             <span>{"Duyệt Financial Aid"}</span>
-          </Link>
+          </Button>
 
-          <Link
-            href="/studio/courses/new"
-            className="px-5 py-3 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-colors flex items-center gap-2 cursor-pointer"
-          >
+          <Button variant="filled" render={<Link href="/studio/courses/new" />}>
             <Plus className="w-5 h-5" aria-hidden="true" />
             <span>{"Soạn Khóa Học Mới"}</span>
-          </Link>
+          </Button>
         </PageHeader.Actions>
       </PageHeader>
 

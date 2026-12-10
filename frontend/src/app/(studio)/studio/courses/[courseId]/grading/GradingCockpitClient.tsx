@@ -743,12 +743,14 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
                     "Đã xảy ra lỗi khi kết nối với máy chủ chấm bài. Vui lòng kiểm tra lại đường truyền."}
               </p>
               <div className="flex items-center justify-center gap-2 pt-1">
-                <Link
-                  href="/studio"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors"
+                <Button
+                  variant="filled"
+                  size="sm"
+                  render={<Link href="/studio" />}
+                  className="text-xs font-bold"
                 >
                   Quay về Tổng quan
-                </Link>
+                </Button>
                 <Button
                   type="button"
                   variant="outlined"

@@ -331,7 +331,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         variant="filled"
                         size="sm"
                         onClick={handleOpenAddQuestionDrawer}
-                        className="px-4 py-2.5 rounded-xl font-bold text-xs shadow-md gap-1.5"
+                        className="px-4 py-2.5 font-bold text-xs shadow-md gap-1.5"
                       >
                         <Plus aria-hidden="true" className="w-4 h-4" />
                         <span>{"Thêm câu hỏi"}</span>
@@ -538,7 +538,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                 variant="filled"
                 size="sm"
                 disabled={creatingBank}
-                className="rounded-xl text-xs font-bold"
+                className="text-xs font-bold"
               >
                 {"Xác nhận tạo Kho"}
               </Button>

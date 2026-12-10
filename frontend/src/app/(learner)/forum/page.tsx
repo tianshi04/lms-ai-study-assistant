@@ -1071,7 +1071,7 @@ function ForumPageContent() {
                     >
                       <ChevronUp
                         aria-hidden="true"
-                        className={`w-4 h-4 transition-transform duration-m3-short-4 ease-m3-emphasized group-hover:-translate-y-0.5 ${
+                        className={`w-4 h-4 transition-transform duration-[200ms] ease-m3-emphasized group-hover:-translate-y-0.5 ${
                           thread.isUpvotedByMe
                             ? "text-primary-foreground"
                             : "text-muted-foreground group-hover:text-primary"
@@ -1362,7 +1362,7 @@ function ForumPageContent() {
                 type="submit"
                 variant="filled"
                 disabled={submittingThread || !newTitle.trim()}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold shadow-md shadow-primary/20"
+                className="px-5 py-2.5 text-xs font-semibold shadow-md shadow-primary/20"
               >
                 {"Đăng bài"}
               </Button>
@@ -1413,7 +1413,7 @@ function ForumPageContent() {
                 type="submit"
                 variant="filled"
                 disabled={submittingEditThread || !editThreadTitle.trim()}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold shadow-md shadow-primary/20"
+                className="px-5 py-2.5 text-xs font-semibold shadow-md shadow-primary/20"
               >
                 {"Lưu thay đổi"}
               </Button>

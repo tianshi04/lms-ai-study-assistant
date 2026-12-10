@@ -37,7 +37,7 @@ function DrawerBackdrop({
 }
 
 export const drawerSideVariants = cva(
-  "fixed z-modal bg-surface-container-low text-on-surface p-6 shadow-2xl will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "fixed z-modal bg-surface-container-low text-on-surface p-6 shadow-2xl overflow-y-auto overscroll-contain will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       side: {

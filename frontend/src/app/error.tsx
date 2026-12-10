@@ -50,11 +50,11 @@ export default function ErrorPage({
         {/* Headings & Descriptions */}
         <div className="space-y-3 max-w-xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground text-balance">
-            Rất tiếc, đã xảy ra lỗi ngoài dự kiến!
+            Đã xảy ra lỗi ngoài dự kiến
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed text-balance">
-            Hệ thống đã gặp gián đoạn tạm thời khi xử lý yêu cầu của bạn. Bạn có thể thử làm mới lại
-            trang hoặc quay về trang chủ.
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Hệ thống gặp gián đoạn tạm thời khi xử lý yêu cầu. Bạn có thể tải lại trang hoặc quay về
+            trang chủ.
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export default function ErrorPage({
                 <span>Chi tiết kỹ thuật (dành cho quản trị viên)</span>
               </span>
               <ChevronDown
-                className={`w-4 h-4 transition-transform duration-m3-short-4 ease-m3-emphasized ${showDetails ? "rotate-180" : ""}`}
+                className={`w-4 h-4 transition-transform duration-[200ms] ease-m3-emphasized ${showDetails ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </Button>

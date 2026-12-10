@@ -184,12 +184,9 @@ function FinancialAidContent() {
                 "Để xin Hỗ trợ Tài chính cho một khóa học, vui lòng truy cập trang Chi tiết Khóa học tương ứng và chọn 'Financial Aid available'."
               }
             </p>
-            <Link
-              href="/courses"
-              className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors inline-flex items-center gap-2"
-            >
-              {"Khám phá danh sách Khóa học →"}
-            </Link>
+            <Button variant="filled" size="sm" render={<Link href="/courses" />}>
+              {"Khám phá danh sách khóa học →"}
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">

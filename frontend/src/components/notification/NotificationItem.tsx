@@ -74,7 +74,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
       variant="container"
       shape="2xl"
       className={cn(
-        "relative p-3.5 transition-colors duration-m3-short-4 ease-m3-emphasized",
+        "relative p-3.5 transition-colors duration-[200ms] ease-m3-emphasized",
         item.isRead
           ? "bg-surface-container-low/60 hover:bg-surface-container-low border border-transparent"
           : "bg-primary-container/25 hover:bg-primary-container/40 border border-primary/20 shadow-2xs",

@@ -64,7 +64,7 @@ export function ConsumerNavbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky transition-colors duration-m3-medium-2 ease-m3-emphasized",
+        "sticky top-0 z-sticky transition-colors duration-[300ms] ease-m3-emphasized",
         isScrolled
           ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
           : "bg-surface border-b border-transparent",
@@ -79,7 +79,11 @@ export function ConsumerNavbar() {
             <NavigationMenu.List className="gap-1 whitespace-nowrap">
               {navItems.map((item) => (
                 <NavigationMenu.Item key={item.href}>
-                  <Link href={item.href} className={getLinkClasses(item.href)}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    className={getLinkClasses(item.href)}
+                  >
                     {item.label}
                   </Link>
                 </NavigationMenu.Item>
@@ -131,21 +135,23 @@ export function ConsumerNavbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div
+        <nav
           id="consumer-mobile-nav"
+          aria-label="Điều hướng di động"
           className="lg:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
         >
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive(item.href) ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className={cn("block px-4 py-2.5 rounded-full text-sm", getLinkClasses(item.href))}
             >
               {item.label}
             </Link>
           ))}
-        </div>
+        </nav>
       )}
     </header>
   );

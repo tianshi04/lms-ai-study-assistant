@@ -419,12 +419,9 @@ export function CourseDetailClient({
           <p className="text-sm text-muted-foreground mb-6">
             {error || `Không tìm thấy khóa học "${courseId}".`}
           </p>
-          <Link
-            href="/courses"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-medium transition-colors"
-          >
+          <Button variant="filled" render={<Link href="/courses" />}>
             ← {"Quay lại Danh mục Khóa học"}
-          </Link>
+          </Button>
         </div>
       </div>
     );
@@ -532,39 +529,47 @@ export function CourseDetailClient({
               </div>
             ) : hasCert ? (
               <div className="space-y-3">
-                <Link
-                  href={`/verify/${certId}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/verify/${certId}`} />}
+                  className="w-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-sm shadow-lg"
                 >
                   <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-warning-foreground" />
                   <span>{"Xem Chứng Chỉ"}</span>
-                </Link>
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-muted hover:bg-muted/80 text-foreground text-sm font-semibold transition-colors cursor-pointer"
+                </Button>
+                <Button
+                  variant="tonal"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full text-sm font-semibold"
                 >
                   <span>{"Vào Học Lại"}</span>
-                </Link>
+                </Button>
               </div>
             ) : isPaidAccess ? (
               <div className="space-y-3">
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full font-bold text-sm shadow-lg"
                 >
                   <span>{"Vào Học Ngay (Paid Mode)"}</span>
                   <ArrowRight aria-hidden="true" className="w-4 h-4" />
-                </Link>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">
-                <Link
-                  href={`/learn/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-colors shadow-lg cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="lg"
+                  render={<Link href={`/learn/${course.id}`} />}
+                  className="w-full font-bold text-sm shadow-lg"
                 >
                   <span>{"Vào Học Ngay (Audit Mode)"}</span>
                   <ArrowRight aria-hidden="true" className="w-4 h-4" />
-                </Link>
+                </Button>
                 <Button
                   type="button"
                   variant="outlined"
@@ -728,13 +733,15 @@ export function CourseDetailClient({
                   </div>
 
                   <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
-                    <Link
-                      href={`/courses/${foundationalCourses[0].id}`}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-colors shadow-sm cursor-pointer"
+                    <Button
+                      variant="filled"
+                      size="lg"
+                      render={<Link href={`/courses/${foundationalCourses[0].id}`} />}
+                      className="w-full sm:w-auto text-sm font-semibold shadow-sm"
                     >
                       <span>{"Xem Khóa Nền Tảng"}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               </Surface>
@@ -794,13 +801,14 @@ export function CourseDetailClient({
                     </div>
 
                     <div className="pt-4 mt-2 border-t border-primary/10 flex justify-end">
-                      <Link
-                        href={`/courses/${fc.id}`}
-                        className="inline-flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-xs transition-colors cursor-pointer"
+                      <Button
+                        variant="filled"
+                        size="xs"
+                        render={<Link href={`/courses/${fc.id}`} />}
                       >
                         <span>{"Xem Khóa Nền Tảng"}</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </Link>
+                      </Button>
                     </div>
                   </Surface>
                 ))}
@@ -1740,7 +1748,7 @@ export function CourseDetailClient({
                     variant="filled"
                     size="sm"
                     disabled={submittingFinAid || !isFinAidEnoughWords || submittingFinAid}
-                    className="rounded-xl text-xs font-bold shadow-lg"
+                    className="text-xs font-bold shadow-lg"
                   >
                     {"Gửi đơn xin Hỗ trợ"}
                   </Button>

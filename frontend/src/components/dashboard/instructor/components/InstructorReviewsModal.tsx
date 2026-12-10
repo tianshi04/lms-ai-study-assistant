@@ -291,12 +291,7 @@ export function InstructorReviewsModal({
 
         {/* Modal Footer */}
         <div className="pt-3 mt-3 flex items-center justify-end">
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={onClose}
-            className="text-xs px-4 rounded-xl"
-          >
+          <Button variant="outlined" size="sm" onClick={onClose} className="text-xs px-4">
             Đóng
           </Button>
         </div>
