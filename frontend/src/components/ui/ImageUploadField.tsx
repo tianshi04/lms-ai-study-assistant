@@ -147,7 +147,7 @@ export function ImageUploadField({
             {isUploading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Đang tải...</span>
+                <span>Đang tải…</span>
               </>
             ) : value ? (
               <>

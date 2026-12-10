@@ -480,6 +480,7 @@ function RegisterContent() {
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         placeholder="Nguyễn Văn A"
+                        autoComplete="name"
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required

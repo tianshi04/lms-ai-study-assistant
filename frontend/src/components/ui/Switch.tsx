@@ -19,7 +19,7 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
         ref={ref}
         className={cn(
           // M3 Anatomy 1: Track (Container) - 52dp x 32dp, Outline width: 2dp, Shape: corner.full (rounded-full)
-          "group peer relative inline-flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-[300ms] ease-m3-emphasized box-border overflow-visible",
+          "group peer relative inline-flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 transition-[background-color,border-color] duration-[300ms] ease-m3-emphasized box-border overflow-visible",
           // Color Role 1: Surface container highest & Color Role 2: Outline (Unselected Track)
           "border-outline bg-surface-container-highest hover:border-on-surface hover:bg-surface-container-highest/80",
           // Color Role 4: Primary (Selected Track)
@@ -37,7 +37,7 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
         {/* M3 Anatomy 2: Handle (formerly "thumb") - Circular disc */}
         <BaseSwitch.Thumb
           className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-[300ms] ease-m3-emphasized shadow-xs",
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-[left,width,height,background-color,box-shadow,transform] duration-[300ms] ease-m3-emphasized shadow-xs",
             // M3 State Layer: 40dp x 40dp translucent overlay circle centered on handle
             "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-[40px] after:w-[40px] after:rounded-full after:opacity-0 after:transition-opacity after:duration-200",
             "group-hover:after:opacity-100 group-hover:after:bg-on-surface/8 group-hover:data-[checked]:after:bg-primary/12",

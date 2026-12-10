@@ -438,7 +438,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                     disabled={reviewMutation.isPending || !rejectionReason.trim()}
                   >
                     <XCircle className="w-4 h-4" aria-hidden="true" />
-                    <span>{reviewMutation.isPending ? "Đang xử lý..." : "Xác nhận từ chối"}</span>
+                    <span>{reviewMutation.isPending ? "Đang xử lý…" : "Xác nhận từ chối"}</span>
                   </Button>
                 )}
                 <Button

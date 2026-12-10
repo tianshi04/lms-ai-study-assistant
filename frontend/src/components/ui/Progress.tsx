@@ -207,7 +207,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-all duration-[400ms] ease-m3-emphasized stroke-primary"
+            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-m3-emphasized stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
             strokeLinecap="round"
@@ -218,7 +218,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-all duration-[400ms] ease-m3-emphasized stroke-primary"
+            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-m3-emphasized stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}

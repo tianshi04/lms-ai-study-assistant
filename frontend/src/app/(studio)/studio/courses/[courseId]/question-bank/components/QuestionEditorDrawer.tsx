@@ -481,7 +481,7 @@ export function QuestionEditorDrawer({
               className="text-xs font-bold shadow-md gap-1.5"
             >
               <Save aria-hidden="true" className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? "Đang lưu..." : submitLabel}</span>
+              <span>{isSubmitting ? "Đang lưu…" : submitLabel}</span>
             </Button>
           </div>
         </div>
