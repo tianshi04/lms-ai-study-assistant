@@ -46,6 +46,7 @@ import {
 
 import { Progress } from "@/components/ui/Progress";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 
 const NEAR_BOTTOM_THRESHOLD_PX = 64;
 const CHAT_VIEW_MODE_STORAGE_KEY = "lms_ai_chat_mode";
@@ -112,7 +113,12 @@ function AIChatbotPanel() {
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const {
+    scrollRef: messagesContainerRef,
+    canScrollUp,
+    canScrollDown,
+    handleScroll: handleEdgeFadeScroll,
+  } = useScrollEdgeFade<HTMLDivElement>();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
   const wasAbortedRef = useRef(false);
@@ -172,11 +178,12 @@ function AIChatbotPanel() {
   );
 
   const handleMessagesScroll = useCallback(() => {
+    handleEdgeFadeScroll();
     const el = messagesContainerRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD_PX;
-  }, []);
+  }, [handleEdgeFadeScroll, messagesContainerRef]);
 
   const { agent } = useAgent({ agentId: "default" });
   const { copilotkit } = useCopilotKit();
@@ -500,21 +507,30 @@ function AIChatbotPanel() {
             />
           )}
 
-          {/* Header Bar (MD3 Tonal Surface Header) */}
-          <div className="px-4 py-3 bg-surface-container-lowest border-b border-outline-variant/20 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
-              </div>
-              <h3 className="font-bold text-sm text-on-surface tracking-wide">Trợ lý AI</h3>
+          {/* Header Bar (Frameless MD3 Surface Header with Scroll-Edge Fade) */}
+          <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+              <h3 className="font-bold text-sm text-on-surface">Trợ lý AI</h3>
             </div>
             <div className="flex items-center gap-1">
-              <IconButton
+              <Button
                 type="button"
-                variant="standard"
-                size="xs"
+                variant="text"
+                iconOnly
+                onClick={handleNewChat}
+                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
+                title="Tạo cuộc trò chuyện mới"
+                aria-label="Tạo cuộc trò chuyện mới"
+              >
+                <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="text"
+                iconOnly
                 onClick={handleToggleViewMode}
-                className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
                 title={viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"}
                 aria-label={
                   viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"
@@ -525,40 +541,37 @@ function AIChatbotPanel() {
                 ) : (
                   <PanelRight className="w-4 h-4" aria-hidden="true" />
                 )}
-              </IconButton>
-              <IconButton
+              </Button>
+              <Button
                 type="button"
-                variant="standard"
-                size="xs"
-                onClick={handleNewChat}
-                className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-                title="Tạo cuộc trò chuyện mới"
-                aria-label="Tạo cuộc trò chuyện mới"
-              >
-                <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
-              </IconButton>
-              <IconButton
-                type="button"
-                variant="standard"
-                size="xs"
+                variant="text"
+                iconOnly
                 onClick={() => setIsOpen(false)}
-                className="w-8 h-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
                 title="Đóng Trợ lý AI"
                 aria-label="Đóng Trợ lý AI"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
-              </IconButton>
+              </Button>
             </div>
+
+            {/* Top Floating Gradient Fade Overlay */}
+            <div
+              className={`absolute top-full inset-x-0 h-8 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+                canScrollUp ? "opacity-100" : "opacity-0"
+              }`}
+              aria-hidden="true"
+            />
           </div>
 
-          {/* Messages Area */}
+          {/* Messages Area with Dynamic Scroll Edge Fade */}
           <div
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
             role="log"
             aria-live="polite"
             aria-label="Nội dung cuộc trò chuyện với Trợ lý AI"
-            className="flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest"
+            className="flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
           >
             {displayMessages && displayMessages.length > 0 ? (
               <>
@@ -638,21 +651,21 @@ function AIChatbotPanel() {
                 <div ref={messagesEndRef} />
               </>
             ) : (
-              /* Empty Chat Welcome Screen (MD3 Centered Tonal Hero) */
+              /* Empty Chat Welcome Screen & Centered Suggestion Chips */
               <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
                 <div
-                  className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3 shadow-2xs"
+                  className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
                   aria-hidden="true"
                 >
-                  <Sparkles aria-hidden="true" className="w-7 h-7" />
+                  <Sparkles aria-hidden="true" className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-on-surface mb-1.5">
-                  Xin chào. Tôi có thể giúp gì cho bạn?
+                <h3 className="text-base font-semibold text-on-surface mb-1">
+                  Xin chào. Tôi có thể giúp gì?
                 </h3>
-                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-5">
+                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-6">
                   Hỏi tôi bất kỳ điều gì về các khóa học, chứng chỉ hoặc hướng dẫn sử dụng hệ thống.
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-1.5 w-full max-w-xs">
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
                   {WELCOME_SUGGESTIONS.map((prompt) => (
                     <Chip
                       key={prompt}
@@ -660,7 +673,7 @@ function AIChatbotPanel() {
                       variant="suggestion"
                       elevation="elevated"
                       onClick={() => sendMessage(prompt)}
-                      className="h-7 px-2.5 text-xs sm:text-xs max-w-full"
+                      className="max-w-full sm:text-xs px-3"
                     >
                       {prompt}
                     </Chip>
@@ -678,8 +691,15 @@ function AIChatbotPanel() {
             }}
             autoComplete="off"
             aria-label="Khung gửi tin nhắn cho Trợ lý AI"
-            className="p-3 bg-surface-container-lowest border-t border-outline-variant/20 flex flex-col gap-2 shrink-0"
+            className="p-3 bg-surface-container-lowest flex flex-col gap-2 shrink-0 relative z-20"
           >
+            {/* Bottom Floating Gradient Fade Overlay */}
+            <div
+              className={`absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+                canScrollDown ? "opacity-100" : "opacity-0"
+              }`}
+              aria-hidden="true"
+            />
             <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/30 rounded-full pl-2 pr-1.5 py-1 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors">
               <Input
                 type="text"

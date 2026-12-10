@@ -431,9 +431,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span className="font-bold text-xs text-on-surface uppercase tracking-wider">
-              Trợ lý AI
-            </span>
+            <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
           </div>
 
           {/* Top Floating Gradient Fade Overlay */}
