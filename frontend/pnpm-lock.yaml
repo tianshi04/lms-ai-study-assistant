@@ -89,6 +89,9 @@ importers:
       katex:
         specifier: ^0.18.1
         version: 0.18.1
+      loading-dev:
+        specifier: ^0.3.8
+        version: 0.3.8(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       lucide-react:
         specifier: ^1.50.0
         version: 1.50.0(@types/react@19.3.0)(react@19.3.0)
@@ -3435,6 +3438,12 @@ packages:
 
   lit@3.3.3:
     resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
+
+  loading-dev@0.3.8:
+    resolution: {integrity: sha512-E4ZUsEnX0NXSFwtNO/I6K7JeZp6p7T6/zgOHVy/rX32hBsK/q4Ys4++HQWfxhCdPbBiMt7NJeC0hrS9qPStxgw==}
+    peerDependencies:
+      react: '>=19.0.0'
+      react-dom: '>=19.0.0'
 
   lodash-es@4.18.1:
     resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
@@ -8128,6 +8137,11 @@ snapshots:
       '@lit/reactive-element': 2.1.2
       lit-element: 4.2.2
       lit-html: 3.3.3
+
+  loading-dev@0.3.8(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
 
   lodash-es@4.18.1: {}
 

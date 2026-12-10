@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckCircle2, Loader2, Upload, X } from "lucide-react";
+import { CheckCircle2, Upload, X } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { getRpcClient } from "@/lib/connect_client";
 import { Button } from "@/components/ui/Button";
@@ -146,7 +147,7 @@ export function ImageUploadField({
           >
             {isUploading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Spinner variant="arc" size={16} />
                 <span>Đang tải…</span>
               </>
             ) : value ? (
@@ -191,7 +192,7 @@ export function ImageUploadField({
               onClick={() => fileInputRef.current?.click()}
             >
               {isUploading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <Spinner variant="arc" size={14} />
               ) : (
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               )}
@@ -236,7 +237,7 @@ export function ImageUploadField({
         >
           <div className="flex flex-col items-center gap-1.5">
             {isUploading ? (
-              <Loader2 className="w-5 h-5 text-primary animate-spin" aria-hidden="true" />
+              <Spinner variant="arc" size={20} className="text-primary" />
             ) : (
               <Upload className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
             )}

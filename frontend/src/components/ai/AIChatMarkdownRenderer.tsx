@@ -1,6 +1,7 @@
 "use client";
 
-import { Streamdown } from "streamdown";
+import { useState } from "react";
+import { Streamdown, type AnimateOptions } from "streamdown";
 import { code } from "@streamdown/code";
 import { createMathPlugin } from "@streamdown/math";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,14 @@ import { cn } from "@/lib/utils";
 const math = createMathPlugin({
   singleDollarTextMath: true,
 });
+
+const SMOOTH_STREAM_ANIMATION: AnimateOptions = {
+  animation: "fadeIn",
+  duration: 200,
+  easing: "ease-out",
+  sep: "word",
+  maxBacklogMs: 500,
+};
 
 interface AIChatMarkdownRendererProps {
   content: string;
@@ -26,24 +35,34 @@ export function AIChatMarkdownRenderer({
   as = "div",
   className,
 }: AIChatMarkdownRendererProps) {
+  // Keep streaming mode active once a message has streamed so final words finish fading smoothly
+  // instead of snapping when `isStreaming` flips to false; historical messages stay static.
+  const [hasStreamed, setHasStreamed] = useState(isStreaming);
+  if (isStreaming && !hasStreamed) {
+    setHasStreamed(true);
+  }
+  const useSmoothStreaming = isStreaming || hasStreamed;
+
   const Wrapper = as;
   return (
     <Wrapper
       className={cn(
-        "w-full text-xs text-on-surface leading-relaxed",
+        "w-full text-on-surface leading-relaxed",
+        compact
+          ? "text-xs [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ol]:my-1"
+          : "text-sm",
         as === "span" && "block",
-        compact &&
-          "[&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ol]:my-1",
         className,
       )}
     >
       <Streamdown
         plugins={{ code: code as any, math }}
-        caret="block"
         isAnimating={isStreaming}
-        mode={isStreaming ? "streaming" : "static"}
+        mode={useSmoothStreaming ? "streaming" : "static"}
+        animated={useSmoothStreaming ? SMOOTH_STREAM_ANIMATION : false}
         linkSafety={{ enabled: false }}
-        controls={controls}
+        controls={controls ? { code: { copy: true, download: false }, table: false } : false}
+        tableMaxHeight={Infinity}
         className="w-full"
       >
         {content}

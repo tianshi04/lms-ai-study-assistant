@@ -21,8 +21,8 @@ import {
   BarChart3,
   ClipboardCheck,
   ArrowLeft,
-  Loader2,
 } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 import { renderMarkdown } from "@/components/ai/AIChatMarkdownRenderer";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -263,7 +263,7 @@ export function AutoGradedLabRunner({
             >
               {isRunning ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <Spinner variant="arc" size={14} />
                   <span>Đang chấm…</span>
                 </>
               ) : (
@@ -483,7 +483,7 @@ export function AutoGradedLabRunner({
 
                 {isRunning && (
                   <div className="flex flex-col items-center justify-center py-12 gap-3">
-                    <span className="w-8 h-8 rounded-full border-3 border-primary/30 border-t-primary animate-spin" />
+                    <Spinner variant="blocks" size={28} className="text-primary" />
                     <span className="text-xs text-muted-foreground" aria-live="polite">
                       Đang biên dịch & chạy kiểm thử trong Sandbox…
                     </span>
