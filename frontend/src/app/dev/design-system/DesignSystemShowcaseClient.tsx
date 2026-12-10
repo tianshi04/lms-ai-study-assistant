@@ -124,15 +124,12 @@ export function DesignSystemShowcaseClient() {
           <Card variant="outlined" className="space-y-4">
             <h2 className="text-section-title">3. Button Scale &amp; Variants</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="filled"
-                leadingIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
-              >
+              <Button variant="filled" leadingIcon={<Plus className="size-4" aria-hidden="true" />}>
                 Filled
               </Button>
               <Button
                 variant="tonal"
-                trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                trailingIcon={<ArrowRight className="size-4" aria-hidden="true" />}
               >
                 Tonal
               </Button>
@@ -141,7 +138,7 @@ export function DesignSystemShowcaseClient() {
               <Button variant="text">Text</Button>
               <Button
                 variant="destructive"
-                leadingIcon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                leadingIcon={<Trash2 className="size-4" aria-hidden="true" />}
               >
                 Destructive
               </Button>
@@ -187,7 +184,7 @@ export function DesignSystemShowcaseClient() {
             <Input
               label="Tìm kiếm khóa học"
               placeholder="Nhập tên khóa học..."
-              startAdornment={<Search className="w-4 h-4" aria-hidden="true" />}
+              startAdornment={<Search className="size-4" aria-hidden="true" />}
             />
             <div className="space-y-1.5">
               <span className="text-sm font-medium text-foreground block">Sắp xếp theo</span>
@@ -283,7 +280,7 @@ export function DesignSystemShowcaseClient() {
               <Tooltip content="Tooltip bung từ đúng gốc nút">
                 <Button
                   variant="ghost"
-                  leadingIcon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
+                  leadingIcon={<Sparkles className="size-4" aria-hidden="true" />}
                 >
                   Di chuột xem Tooltip
                 </Button>
@@ -291,7 +288,7 @@ export function DesignSystemShowcaseClient() {
 
               <Button
                 variant="tonal"
-                leadingIcon={<Bell className="w-4 h-4" aria-hidden="true" />}
+                leadingIcon={<Bell className="size-4" aria-hidden="true" />}
                 onClick={() =>
                   toast({
                     type: "warning",
@@ -319,7 +316,7 @@ export function DesignSystemShowcaseClient() {
                   GPU Shimmer Skeleton
                 </div>
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                  <Skeleton className="size-10 rounded-full shrink-0" />
                   <div className="space-y-2 flex-1">
                     <Skeleton className="h-3.5 w-3/4" />
                     <Skeleton className="h-3 w-1/2" />
@@ -354,7 +351,7 @@ export function DesignSystemShowcaseClient() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <EmptyState
-              icon={<BookOpen className="w-6 h-6" aria-hidden="true" />}
+              icon={<BookOpen className="size-6" aria-hidden="true" />}
               title="Chưa có khóa học nào"
               description="Khám phá danh mục khóa học hoặc bắt đầu tạo khóa học đầu tiên của bạn."
               action={<Button size="sm">Khám phá khóa học</Button>}

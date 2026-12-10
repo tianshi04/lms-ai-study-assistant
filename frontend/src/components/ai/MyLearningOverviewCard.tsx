@@ -60,7 +60,7 @@ export function MyLearningOverviewLoadingCard() {
     >
       <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
         <GraduationCap
-          className="w-3.5 h-3.5 text-primary animate-pulse shrink-0"
+          className="size-3.5 text-primary animate-pulse shrink-0"
           aria-hidden="true"
         />
         <span>Đang tải tiến độ học tập &amp; chứng chỉ của bạn…</span>
@@ -102,7 +102,7 @@ export function MyLearningOverviewCard({
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-          <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+          <GraduationCap className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Tổng quan học tập của bạn</span>
         </span>
         <Button
@@ -110,7 +110,7 @@ export function MyLearningOverviewCard({
           variant="text"
           size="xs"
           onClick={() => onNavigate(viewAllUrl)}
-          trailingIcon={<ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />}
+          trailingIcon={<ArrowUpRight className="size-3.5" aria-hidden="true" />}
           className="h-6 px-2 text-xs"
         >
           Mở tất cả
@@ -148,7 +148,7 @@ export function MyLearningOverviewCard({
             variant="tonal"
             size="xs"
             onClick={() => onNavigate("/courses")}
-            leadingIcon={<BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
+            leadingIcon={<BookOpen className="size-3.5" aria-hidden="true" />}
             className="h-7 px-3 text-xs"
           >
             Khám phá khóa học
@@ -199,9 +199,9 @@ export function MyLearningOverviewCard({
                     onClick={() => onNavigate(course.resumeUrl)}
                     leadingIcon={
                       isCompleted ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                        <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
                       ) : (
-                        <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <PlayCircle className="size-3.5" aria-hidden="true" />
                       )
                     }
                     className="h-7 px-2.5 text-xs"
@@ -223,7 +223,7 @@ export function MyLearningOverviewCard({
       {certificates.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-on-surface-variant flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+            <Award className="size-3.5 text-primary shrink-0" aria-hidden="true" />
             <span>Chứng chỉ đã đạt ({certificates.length})</span>
           </p>
           <div className="flex flex-col gap-1.5">
@@ -245,7 +245,7 @@ export function MyLearningOverviewCard({
                   )}
                 </div>
                 <ArrowUpRight
-                  className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0"
+                  className="size-4 text-on-surface-variant group-hover:text-primary shrink-0"
                   aria-hidden="true"
                 />
               </button>

@@ -16,7 +16,7 @@ function OrgCertificatesContent({ params }: { params: Promise<{ slug: string }> 
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold text-foreground flex items-center gap-2">
-          <Award className="w-6 h-6 text-primary" aria-hidden="true" />
+          <Award className="size-6 text-primary" aria-hidden="true" />
           <span>Chứng chỉ Đã Cấp</span>
         </h1>
         <p className="text-sm text-muted-foreground">

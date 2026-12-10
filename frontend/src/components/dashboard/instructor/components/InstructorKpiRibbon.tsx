@@ -38,8 +38,8 @@ export function InstructorKpiRibbon({
           <p className="text-xs font-semibold text-muted-foreground truncate">
             {viewMode === "all" ? "Tổng học viên" : "Học viên ghi danh"}
           </p>
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4" aria-hidden="true" />
+          <div className="size-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+            <Users className="size-4" aria-hidden="true" />
           </div>
         </div>
         <div>
@@ -64,8 +64,8 @@ export function InstructorKpiRibbon({
           <p className="text-xs font-semibold text-muted-foreground truncate">
             Tiến độ &amp; Thời lượng học
           </p>
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
-            <Clock className="w-4 h-4" aria-hidden="true" />
+          <div className="size-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+            <Clock className="size-4" aria-hidden="true" />
           </div>
         </div>
         <div>
@@ -90,8 +90,8 @@ export function InstructorKpiRibbon({
           <p className="text-xs font-semibold text-muted-foreground truncate">
             Đánh giá chất lượng
           </p>
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
-            <Star className="w-4 h-4" aria-hidden="true" />
+          <div className="size-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+            <Star className="size-4" aria-hidden="true" />
           </div>
         </div>
         <div>
@@ -102,7 +102,7 @@ export function InstructorKpiRibbon({
               <>
                 <span>{typeof avgRating === "number" ? avgRating.toFixed(1) : avgRating}</span>
                 <Star
-                  className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-400 shrink-0"
+                  className="size-4 sm:size-5 fill-amber-400 text-amber-400 shrink-0"
                   aria-hidden="true"
                 />
               </>
@@ -118,8 +118,8 @@ export function InstructorKpiRibbon({
       <div className="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-outline-variant/70 shadow-xs flex flex-col justify-between gap-3 transition-colors hover:border-primary/40">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-muted-foreground truncate">Chứng chỉ đã cấp</p>
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
-            <Award className="w-4 h-4" aria-hidden="true" />
+          <div className="size-8 rounded-xl bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+            <Award className="size-4" aria-hidden="true" />
           </div>
         </div>
         <div>

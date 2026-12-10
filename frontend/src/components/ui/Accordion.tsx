@@ -31,7 +31,7 @@ function AccordionTrigger({
         {children}
         <ChevronDown
           aria-hidden="true"
-          className="h-4 w-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-m3-emphasized group-data-[panel-open]:rotate-180 text-muted-foreground"
+          className="size-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-m3-emphasized group-data-[panel-open]:rotate-180 text-muted-foreground"
         />
       </BaseAccordion.Trigger>
     </BaseAccordion.Header>

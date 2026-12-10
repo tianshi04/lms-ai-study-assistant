@@ -95,10 +95,10 @@ export default function TermsOfServicePage() {
           padding="lg"
           className="relative overflow-hidden text-center sm:text-left"
         >
-          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 -mt-16 -mr-16 size-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 space-y-4 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider border border-primary/20">
-              <FileText className="w-4 h-4" aria-hidden="true" />
+              <FileText className="size-4" aria-hidden="true" />
               <span>Quy định & Thỏa thuận sử dụng</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground text-balance">
@@ -112,12 +112,12 @@ export default function TermsOfServicePage() {
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <FileCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+                <FileCheck className="size-4 text-primary" aria-hidden="true" />
                 Cập nhật lần cuối: 05/08/2026
               </span>
               <span>•</span>
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
                 Áp dụng cho mọi người dùng
               </span>
             </div>
@@ -152,7 +152,7 @@ export default function TermsOfServicePage() {
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`}
                   >
-                    <IconComponent className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <IconComponent className="size-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 truncate">{sec.title}</span>
                   </Button>
                 );
@@ -169,7 +169,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <FileText className="w-6 h-6" aria-hidden="true" />
+                  <FileText className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   1. Chấp nhận Điều khoản Dịch vụ
@@ -195,7 +195,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <UserCheck className="w-6 h-6" aria-hidden="true" />
+                  <UserCheck className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   2. Quy định về Tạo & Quản lý Tài khoản
@@ -227,7 +227,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <GraduationCap className="w-6 h-6" aria-hidden="true" />
+                  <GraduationCap className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">3. Quy định đối với Học viên</h2>
               </div>
@@ -260,7 +260,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Award className="w-6 h-6" aria-hidden="true" />
+                  <Award className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   4. Quy định đối với Giảng viên & Tác giả
@@ -296,7 +296,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <CreditCard className="w-6 h-6" aria-hidden="true" />
+                  <CreditCard className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   5. Thanh toán, Hỗ trợ tài chính & Chính sách Hoàn tiền
@@ -333,7 +333,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Copyright className="w-6 h-6" aria-hidden="true" />
+                  <Copyright className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">6. Quyền Sở hữu Trí tuệ</h2>
               </div>
@@ -355,7 +355,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Bot className="w-6 h-6" aria-hidden="true" />
+                  <Bot className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   7. Giới hạn Trách nhiệm đối với Trợ lý AI Study Assistant
@@ -379,7 +379,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <AlertTriangle className="w-6 h-6" aria-hidden="true" />
+                  <AlertTriangle className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   8. Xử lý vi phạm & Chấm dứt Dịch vụ
@@ -405,7 +405,7 @@ export default function TermsOfServicePage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Gavel className="w-6 h-6" aria-hidden="true" />
+                  <Gavel className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   9. Luật áp dụng & Giải quyết Tranh chấp

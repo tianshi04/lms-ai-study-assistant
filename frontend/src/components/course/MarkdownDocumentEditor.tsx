@@ -241,7 +241,7 @@ export function MarkdownDocumentEditor({
             htmlFor={fullscreenMode ? `${id}-fullscreen` : id}
             className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5"
           >
-            <FileText className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <FileText className="size-3.5 text-primary" aria-hidden="true" />
             <span>{label}</span>
           </label>
           <Badge variant="muted" size="sm">
@@ -261,12 +261,12 @@ export function MarkdownDocumentEditor({
             >
               {isImporting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                   <span>Đang tải tệp…</span>
                 </>
               ) : (
                 <>
-                  <FileUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  <FileUp className="size-3.5" aria-hidden="true" />
                   <span>Nhập .docx / .pdf</span>
                 </>
               )}
@@ -286,7 +286,7 @@ export function MarkdownDocumentEditor({
               <ToggleGroup.Item
                 type="button"
                 value="split"
-                icon={<Columns2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                icon={<Columns2 className="size-3.5" aria-hidden="true" />}
               >
                 Chia đôi
               </ToggleGroup.Item>
@@ -294,14 +294,14 @@ export function MarkdownDocumentEditor({
             <ToggleGroup.Item
               type="button"
               value="edit"
-              icon={<Edit3 className="w-3.5 h-3.5" aria-hidden="true" />}
+              icon={<Edit3 className="size-3.5" aria-hidden="true" />}
             >
               Soạn thảo
             </ToggleGroup.Item>
             <ToggleGroup.Item
               type="button"
               value="preview"
-              icon={<Eye className="w-3.5 h-3.5" aria-hidden="true" />}
+              icon={<Eye className="size-3.5" aria-hidden="true" />}
             >
               Xem trước
             </ToggleGroup.Item>
@@ -316,12 +316,12 @@ export function MarkdownDocumentEditor({
           >
             {fullscreenMode ? (
               <>
-                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Minimize2 className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Thu nhỏ</span>
               </>
             ) : (
               <>
-                <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Maximize2 className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Mở rộng</span>
               </>
             )}
@@ -334,12 +334,12 @@ export function MarkdownDocumentEditor({
         className={cn(
           "relative grid gap-4",
           effectiveViewMode === "split" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1",
-          fullscreenMode ? "flex-1 min-h-0" : "h-[540px] sm:h-[600px]",
+          fullscreenMode ? "flex-1 min-h-0" : "h-135 sm:h-150",
         )}
       >
         {isDragging && enableDocumentImport && (
           <div className="pointer-events-none absolute inset-0 z-10 rounded-xl border-2 border-dashed border-primary bg-primary/10 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 text-primary">
-            <FileUp className="w-8 h-8" aria-hidden="true" />
+            <FileUp className="size-8" aria-hidden="true" />
             <p className="text-sm font-semibold">
               Thả tệp Word (.docx) hoặc PDF văn bản chuẩn vào đây
             </p>
@@ -353,7 +353,7 @@ export function MarkdownDocumentEditor({
           <div className="flex flex-col gap-1.5 min-h-0 h-full">
             <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" /> Soạn thảo Markdown
+                <Edit3 className="size-3.5" aria-hidden="true" /> Soạn thảo Markdown
               </span>
               <span className="font-normal normal-case text-xs">
                 Kéo thả .docx / .pdf vào đây • Hỗ trợ GFM, Bảng &amp; KaTeX
@@ -365,7 +365,7 @@ export function MarkdownDocumentEditor({
               onChange={(e) => onChange(e.target.value)}
               placeholder={placeholder}
               containerClassName="flex-1 min-h-0 flex flex-col space-y-0"
-              className="w-full flex-1 h-full min-h-0 font-mono text-sm leading-relaxed p-4 shadow-2xs resize-none"
+              className="size-full flex-1 min-h-0 font-mono text-sm leading-relaxed p-4 shadow-2xs resize-none"
             />
           </div>
         )}
@@ -373,7 +373,7 @@ export function MarkdownDocumentEditor({
         {(effectiveViewMode === "split" || effectiveViewMode === "preview") && (
           <div className="flex flex-col gap-1.5 min-h-0 h-full">
             <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Xem trước kết xuất
+              <Eye className="size-3.5" aria-hidden="true" /> Xem trước kết xuất
             </div>
             <div className="flex-1 min-h-0 p-5 rounded-xl border border-border bg-card text-sm overflow-y-auto prose prose-sm dark:prose-invert max-w-none">
               {debouncedValue.trim() ? (
@@ -402,7 +402,7 @@ export function MarkdownDocumentEditor({
           <div className="flex items-center justify-between border-b border-border pb-3 shrink-0">
             <div>
               <Dialog.Title className="text-base font-bold text-foreground flex items-center gap-2">
-                <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
+                <FileText className="size-4 text-primary" aria-hidden="true" />
                 <span>Trình soạn thảo mở rộng — {label}</span>
               </Dialog.Title>
               <Dialog.Description className="text-xs text-muted-foreground mt-0.5">
@@ -411,7 +411,7 @@ export function MarkdownDocumentEditor({
               </Dialog.Description>
             </div>
             <Button type="button" variant="filled" size="xs" onClick={() => setIsFullscreen(false)}>
-              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <Minimize2 className="size-3.5" aria-hidden="true" />
               <span>Xong &amp; Thu nhỏ</span>
             </Button>
           </div>

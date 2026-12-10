@@ -45,7 +45,7 @@ export function AIThinkingIndicator({ visible }: { visible: boolean }) {
         {visible && (
           <span className="inline-flex items-center gap-1.5 text-xs font-medium">
             <span className="ai-text-shimmer">Đang suy nghĩ</span>
-            <Spinner variant="dots" size={16} className="text-primary translate-y-[1px]" />
+            <Spinner variant="dots" size={16} className="text-primary translate-y-px" />
           </span>
         )}
       </div>
@@ -60,11 +60,11 @@ export function AIStopButton({ onClick }: { onClick: () => void }) {
       variant="filled"
       size="xs"
       onClick={onClick}
-      className="w-8 h-8 rounded-full shrink-0 bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
+      className="size-8 rounded-full shrink-0 bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
       title="Dừng phản hồi"
       aria-label="Dừng phản hồi"
     >
-      <span className="w-2.5 h-2.5 rounded-[2.5px] bg-current" aria-hidden="true" />
+      <span className="size-2.5 rounded-[2.5px] bg-current" aria-hidden="true" />
     </IconButton>
   );
 }

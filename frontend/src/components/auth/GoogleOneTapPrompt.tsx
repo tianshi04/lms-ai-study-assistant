@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { googleLoginAction } from "@/app/auth/actions";
+import { googleLoginAction } from "@/lib/actions/auth";
 import { resolveGoogleClientId } from "@/lib/google_oauth";
 import { useToast } from "@/components/ui/Toast";
 

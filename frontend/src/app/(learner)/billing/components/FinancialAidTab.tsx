@@ -189,7 +189,7 @@ function FinancialAidContent() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 aria-hidden="true" className="animate-spin h-6 w-6 text-primary" />
+          <Loader2 aria-hidden="true" className="animate-spin size-6 text-primary" />
           <span aria-live="polite" className="text-sm font-medium">
             {"Đang tải danh sách Đơn Hỗ trợ tài chính…"}
           </span>
@@ -226,8 +226,8 @@ function FinancialAidContent() {
 
         {myApps.length === 0 ? (
           <div className="bg-card border border-border rounded-3xl p-12 text-center space-y-4 shadow-sm">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <FileText aria-hidden="true" className="w-6 h-6" />
+            <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+              <FileText aria-hidden="true" className="size-6" />
             </div>
             <p className="text-muted-foreground text-sm font-medium">
               {"Bạn chưa có đơn xin Hỗ trợ Tài chính nào."}
@@ -280,7 +280,7 @@ function FinancialAidContent() {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {app.status === "PENDING" && (
                       <Badge variant="warning" className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
+                        <span className="size-2 rounded-full bg-warning animate-pulse" />
                         {`Chờ duyệt (còn ${app.reviewDeadlineDaysLeft} ngày)`}
                       </Badge>
                     )}
@@ -294,12 +294,12 @@ function FinancialAidContent() {
                           >
                             {isExpired ? (
                               <>
-                                <Clock aria-hidden="true" className="w-3.5 h-3.5" />
+                                <Clock aria-hidden="true" className="size-3.5" />
                                 {`Đã hết hạn (${expiresLabel})`}
                               </>
                             ) : (
                               <>
-                                <Check aria-hidden="true" className="w-3.5 h-3.5 text-success" />
+                                <Check aria-hidden="true" className="size-3.5 text-success" />
                                 {expiresLabel
                                   ? `Đã duyệt (đến ${expiresLabel})`
                                   : "Đã phê duyệt (180 ngày)"}
@@ -313,7 +313,7 @@ function FinancialAidContent() {
                         const { inCooldown, remainingDays } = getCooldownInfo(app);
                         return (
                           <Badge variant="error" className="flex items-center gap-1.5">
-                            <X aria-hidden="true" className="w-3.5 h-3.5 text-destructive" />
+                            <X aria-hidden="true" className="size-3.5 text-destructive" />
                             {inCooldown
                               ? `Chưa duyệt (chờ ${remainingDays} ngày để nộp lại)`
                               : "Chưa được duyệt"}
@@ -323,7 +323,7 @@ function FinancialAidContent() {
 
                     <span className="inline-flex items-center text-xs font-semibold text-primary">
                       {"Xem chi tiết"}
-                      <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 ml-1" />
+                      <ChevronRight aria-hidden="true" className="size-3.5 ml-1" />
                     </span>
                   </div>
                 </Button>
@@ -359,7 +359,7 @@ function FinancialAidContent() {
 
                 {selectedApp.status === "PENDING" && (
                   <Badge variant="warning" className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
+                    <span className="size-2 rounded-full bg-warning animate-pulse" />
                     {"Đang xét duyệt (Pending)"}
                   </Badge>
                 )}
@@ -368,7 +368,7 @@ function FinancialAidContent() {
                     variant={getValidityInfo(selectedApp).isExpired ? "warning" : "success"}
                     className="flex items-center gap-1.5"
                   >
-                    <Check aria-hidden="true" className="w-4 h-4" />
+                    <Check aria-hidden="true" className="size-4" />
                     {getValidityInfo(selectedApp).isExpired
                       ? "Đã Hết Hạn (180 ngày)"
                       : selectedApp.status === "AUTO_APPROVED"
@@ -378,7 +378,7 @@ function FinancialAidContent() {
                 )}
                 {selectedApp.status === "REJECTED" && (
                   <Badge variant="error" className="flex items-center gap-1.5">
-                    <X aria-hidden="true" className="w-4 h-4 text-destructive" />
+                    <X aria-hidden="true" className="size-4 text-destructive" />
                     {"Chưa được duyệt"}
                   </Badge>
                 )}
@@ -413,9 +413,9 @@ function FinancialAidContent() {
                     >
                       <p className="font-bold flex items-center gap-1.5">
                         {isExpired ? (
-                          <CalendarClock aria-hidden="true" className="w-4 h-4" />
+                          <CalendarClock aria-hidden="true" className="size-4" />
                         ) : (
-                          <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-success" />
+                          <CheckCircle2 aria-hidden="true" className="size-4 text-success" />
                         )}
                         {isExpired
                           ? "Đơn Hỗ trợ Tài chính đã hết hạn hiệu lực 180 ngày."
@@ -439,7 +439,7 @@ function FinancialAidContent() {
                   return (
                     <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-xs text-destructive space-y-1">
                       <p className="font-bold flex items-center gap-1.5">
-                        <AlertCircle aria-hidden="true" className="w-4 h-4 text-destructive" />
+                        <AlertCircle aria-hidden="true" className="size-4 text-destructive" />
                         {"Đơn chưa được duyệt."}
                       </p>
                       <p>
@@ -522,7 +522,7 @@ function FinancialAidContent() {
 
                 {selectedCourse && selectedCourse.financialAidEnabled === false && (
                   <div className="mt-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold flex items-center gap-2">
-                    <AlertTriangle aria-hidden="true" className="w-4 h-4 text-destructive" />
+                    <AlertTriangle aria-hidden="true" className="size-4 text-destructive" />
                     <span>
                       {"Khóa học này hiện đã bị tắt tính năng xin Hỗ trợ Tài chính (BR_FAID_003)."}
                     </span>

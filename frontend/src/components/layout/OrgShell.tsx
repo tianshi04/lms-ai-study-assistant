@@ -64,15 +64,12 @@ function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
           className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <Building2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <Building2 className="size-4 text-primary shrink-0" aria-hidden="true" />
             <span className="text-xs font-bold text-on-surface truncate">
               {currentOrg?.name || "Chọn Tổ chức"}
             </span>
           </div>
-          <ChevronDown
-            className="w-3.5 h-3.5 text-on-surface-variant shrink-0"
-            aria-hidden="true"
-          />
+          <ChevronDown className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
         </Menu.Trigger>
 
         <Menu.Content sideOffset={6} align="start" className="w-60 p-1.5 max-h-72 overflow-y-auto">
@@ -83,7 +80,7 @@ function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
               onClick={() => setOpen(false)}
               className="w-full rounded-xl px-3 py-2 text-xs font-semibold truncate"
             >
-              <Building2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+              <Building2 className="size-3.5 text-primary shrink-0" aria-hidden="true" />
               <span className="truncate">{org.name}</span>
             </Menu.Item>
           ))}

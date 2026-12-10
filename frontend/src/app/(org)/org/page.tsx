@@ -25,8 +25,8 @@ function OrgLogoAvatar({ avatarUrl, name }: { avatarUrl?: string; name?: string 
     <div
       className={
         showLogo
-          ? "w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 border border-border overflow-hidden"
-          : "w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-lg"
+          ? "size-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 border border-border overflow-hidden"
+          : "size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-lg"
       }
     >
       {showLogo && avatarUrl ? (
@@ -37,7 +37,7 @@ function OrgLogoAvatar({ avatarUrl, name }: { avatarUrl?: string; name?: string 
           height={48}
           unoptimized
           onError={() => setFailedUrl(avatarUrl)}
-          className="w-full h-full object-contain"
+          className="size-full object-contain"
         />
       ) : (
         name?.charAt(0).toUpperCase() || "O"
@@ -56,7 +56,7 @@ function MyOrganizationsContent() {
     if (roleUpper.includes("ADMIN") || roleUpper.includes("OWNER")) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+          <Shield className="size-3.5" aria-hidden="true" />
           Quản trị viên Org
         </span>
       );
@@ -64,7 +64,7 @@ function MyOrganizationsContent() {
     if (roleUpper.includes("INSTRUCTOR")) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20">
-          <Users className="w-3.5 h-3.5" aria-hidden="true" />
+          <Users className="size-3.5" aria-hidden="true" />
           Giảng viên Org
         </span>
       );
@@ -94,7 +94,7 @@ function MyOrganizationsContent() {
           <Link href="/" className="hover:text-foreground transition-colors">
             Trang chủ
           </Link>
-          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <ChevronRight className="size-3.5" aria-hidden="true" />
           <span className="text-foreground font-semibold">Tổ chức của tôi</span>
         </nav>
 
@@ -102,7 +102,7 @@ function MyOrganizationsContent() {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-sm">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-              <Building2 className="w-4 h-4" aria-hidden="true" />
+              <Building2 className="size-4" aria-hidden="true" />
               Quản lý Tổ chức & Đối tác
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
@@ -121,7 +121,7 @@ function MyOrganizationsContent() {
               onClick={() => setIsInvitationsOpen(true)}
               className="px-4 py-2.5 rounded-2xl bg-muted text-foreground hover:bg-muted/80 font-bold text-sm"
             >
-              <Mail className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Mail className="size-4 text-primary" aria-hidden="true" />
               Lời mời của tôi
             </Button>
           </div>
@@ -131,14 +131,14 @@ function MyOrganizationsContent() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-primary" aria-hidden="true" />
+              <Building2 className="size-5 text-primary" aria-hidden="true" />
               Danh sách Tổ chức ({organizations.length})
             </h2>
           </div>
 
           {isLoading ? (
             <div className="flex flex-col items-center justify-center p-12 bg-card border border-border rounded-3xl space-y-4">
-              <Loader2 className="w-8 h-8 text-primary animate-spin" aria-hidden="true" />
+              <Loader2 className="size-8 text-primary animate-spin" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">Đang tải danh sách tổ chức…</p>
             </div>
           ) : error ? (
@@ -147,8 +147,8 @@ function MyOrganizationsContent() {
             </div>
           ) : organizations.length === 0 ? (
             <div className="p-12 text-center bg-card border border-border rounded-3xl space-y-4">
-              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-                <Building2 className="w-8 h-8" aria-hidden="true" />
+              <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+                <Building2 className="size-8" aria-hidden="true" />
               </div>
               <h3 className="text-base font-bold text-foreground">Bạn chưa tham gia tổ chức nào</h3>
               <p className="text-sm text-muted-foreground max-w-md mx-auto">
@@ -166,7 +166,7 @@ function MyOrganizationsContent() {
                       ? "/studio/courses"
                       : `/org/${org.slug || org.id}`
                   }
-                  className="p-6 rounded-3xl bg-card border border-border shadow-xs hover:border-primary/50 hover:shadow-md group transition-all flex flex-col justify-between space-y-6"
+                  className="p-6 rounded-3xl bg-card border border-border shadow-xs hover:border-primary/50 hover:shadow-md group transition flex flex-col justify-between space-y-6"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-4">
@@ -190,14 +190,14 @@ function MyOrganizationsContent() {
                       <div>
                         <span className="text-muted-foreground block">Trạng thái:</span>
                         <span className="font-bold text-success flex items-center gap-1 mt-0.5">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
                           Hoạt động (Active)
                         </span>
                       </div>
                       <div>
                         <span className="text-muted-foreground block">Ngày tham gia:</span>
                         <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                          <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
                           {org.joinedAt
                             ? new Date(org.joinedAt).toLocaleDateString("vi-VN")
                             : "Gần đây"}
@@ -209,7 +209,7 @@ function MyOrganizationsContent() {
                   <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-bold text-primary group-hover:underline">
                     <span>Vào trang Quản lý Tổ chức</span>
                     <ChevronRight
-                      className="w-4 h-4 text-primary group-hover:translate-x-1 transition-transform"
+                      className="size-4 text-primary group-hover:translate-x-1 transition-transform"
                       aria-hidden="true"
                     />
                   </div>
@@ -231,7 +231,7 @@ export default function MyOrganizationsPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center min-h-[50vh] text-muted-foreground gap-2">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
           <span className="text-sm">Đang tải tổ chức…</span>
         </div>
       }

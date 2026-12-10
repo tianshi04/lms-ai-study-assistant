@@ -152,12 +152,12 @@ export function ImageUploadField({
               </>
             ) : value ? (
               <>
-                <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />
+                <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
                 <span>Đổi {itemLabel}</span>
               </>
             ) : (
               <>
-                <Upload className="w-4 h-4" aria-hidden="true" />
+                <Upload className="size-4" aria-hidden="true" />
                 <span>Tải {itemLabel}</span>
               </>
             )}
@@ -171,14 +171,14 @@ export function ImageUploadField({
               aria-label={`Xóa ${itemLabel}`}
               className="px-2 text-muted-foreground hover:text-destructive shrink-0"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </Button>
           )}
         </div>
       ) : value ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-container/50 px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
             <span className="text-sm font-medium text-foreground truncate">
               Đã tải lên {itemLabel}
             </span>
@@ -194,7 +194,7 @@ export function ImageUploadField({
               {isUploading ? (
                 <Spinner variant="arc" size={14} />
               ) : (
-                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <Upload className="size-3.5" aria-hidden="true" />
               )}
               <span>Đổi ảnh</span>
             </Button>
@@ -207,7 +207,7 @@ export function ImageUploadField({
               aria-label={`Xóa ${itemLabel}`}
               className="text-muted-foreground hover:text-destructive"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -239,7 +239,7 @@ export function ImageUploadField({
             {isUploading ? (
               <Spinner variant="arc" size={20} className="text-primary" />
             ) : (
-              <Upload className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
+              <Upload className="size-5 text-muted-foreground" aria-hidden="true" />
             )}
             <span className="text-sm font-medium text-foreground">
               {isUploading

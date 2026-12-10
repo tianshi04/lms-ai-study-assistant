@@ -151,12 +151,12 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
         <Tabs.Root defaultValue="members" className="space-y-6">
           <Tabs.List className="w-fit">
             <Tabs.Tab value="members" className="gap-2">
-              <Users className="w-4 h-4" aria-hidden="true" />
+              <Users className="size-4" aria-hidden="true" />
               Thành viên ({members.length})
             </Tabs.Tab>
             {isOwnerOrAdmin && (
               <Tabs.Tab value="invitations" className="gap-2">
-                <Mail className="w-4 h-4" aria-hidden="true" />
+                <Mail className="size-4" aria-hidden="true" />
                 Lời mời đã gửi
               </Tabs.Tab>
             )}
@@ -171,7 +171,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
             >
               <div className="relative flex-1 max-w-md">
                 <Search
-                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground z-10"
+                  className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground z-10"
                   aria-hidden="true"
                 />
                 <Input
@@ -191,7 +191,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                     setIsInviteModalOpen(true);
                   }}
                 >
-                  <UserPlus className="w-4.5 h-4.5" aria-hidden="true" />
+                  <UserPlus className="size-4.5" aria-hidden="true" />
                   Gửi Lời mời Thành viên Mới
                 </Button>
               )}
@@ -201,7 +201,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
             <Surface variant="low" shape="2xl" className="p-0 overflow-hidden">
               <div className="p-6 border-b border-border flex items-center justify-between">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" aria-hidden="true" />
+                  <Users className="size-5 text-primary" aria-hidden="true" />
                   Danh sách Thành viên ({filteredMembers.length})
                 </h2>
               </div>
@@ -213,7 +213,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                 </div>
               ) : filteredMembers.length === 0 ? (
                 <div className="p-12 text-center text-muted-foreground space-y-2">
-                  <Users className="w-10 h-10 mx-auto opacity-40" aria-hidden="true" />
+                  <Users className="size-10 mx-auto opacity-40" aria-hidden="true" />
                   <p className="text-sm font-medium">Không tìm thấy thành viên nào.</p>
                 </div>
               ) : isMobile ? (
@@ -269,17 +269,17 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                               className="text-destructive hover:bg-destructive/10 shrink-0"
                               aria-label={`Xóa thành viên ${m.fullName || m.email}`}
                             >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              <Trash2 className="size-4" aria-hidden="true" />
                             </IconButton>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                            <Shield className="w-3 h-3" aria-hidden="true" />
+                            <Shield className="size-3" aria-hidden="true" />
                             {roleLabel}
                           </span>
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success">
-                            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                            <CheckCircle2 className="size-3" aria-hidden="true" />
                             {statusLabel}
                           </span>
                         </div>
@@ -321,7 +321,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                           </Table.Cell>
                           <Table.Cell className="px-6 py-4">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                              <Shield className="w-3 h-3" aria-hidden="true" />
+                              <Shield className="size-3" aria-hidden="true" />
                               {(() => {
                                 const raw = (m.roleId || m.roleName || "INSTRUCTOR").toUpperCase();
                                 if (raw === "OWNER") return "Chủ sở hữu";
@@ -335,7 +335,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                           </Table.Cell>
                           <Table.Cell className="px-6 py-4">
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success">
-                              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                              <CheckCircle2 className="size-3" aria-hidden="true" />
                               {(() => {
                                 const st = (m.status || "ACTIVE").toUpperCase();
                                 if (st === "ACTIVE") return "Hoạt động";
@@ -360,7 +360,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                                 className="text-destructive hover:bg-destructive/10"
                                 aria-label={`Xóa thành viên ${m.fullName || m.email}`}
                               >
-                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                <Trash2 className="size-4" aria-hidden="true" />
                               </IconButton>
                             </Table.Cell>
                           )}
@@ -413,9 +413,9 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
                         className="text-xs h-7 px-2.5 shrink-0"
                       >
                         {copiedToken ? (
-                          <Check className="w-3 h-3" aria-hidden="true" />
+                          <Check className="size-3" aria-hidden="true" />
                         ) : (
-                          <Copy className="w-3 h-3" aria-hidden="true" />
+                          <Copy className="size-3" aria-hidden="true" />
                         )}
                         {copiedToken ? "Đã chép link!" : "Copy Link"}
                       </Button>
@@ -494,7 +494,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
         >
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
               <Dialog.Title>Xóa thành viên khỏi Tổ chức</Dialog.Title>
               <Dialog.Description>
                 {removingMember

@@ -286,7 +286,11 @@ function InstructorSplineChartComponent({
 
         {/* Vùng diện tích Gradient chuyển màu mờ ảo cho đường truy cập */}
         {areaPath && (
-          <path d={areaPath} fill={`url(#${gradientId})`} className="transition-all duration-300" />
+          <path
+            d={areaPath}
+            fill={`url(#${gradientId})`}
+            className="transition-[opacity,transform] duration-300"
+          />
         )}
 
         {/* Đường cong 1 (Chính): Lượt học viên truy cập (Xanh dương) */}
@@ -298,7 +302,7 @@ function InstructorSplineChartComponent({
             strokeWidth="2.75"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-all duration-300"
+            className="transition-[opacity,transform] duration-300"
           />
         )}
 
@@ -312,7 +316,7 @@ function InstructorSplineChartComponent({
             strokeDasharray="5 3"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-all duration-300"
+            className="transition-[opacity,transform] duration-300"
           />
         )}
 
@@ -383,7 +387,7 @@ function InstructorSplineChartComponent({
                   }
                   strokeWidth={isSelected || isHovered ? "2.5" : isDenseData ? "1.5" : "2"}
                   filter={isHovered ? `url(#glow-${gradientId})` : undefined}
-                  className="transition-all duration-150"
+                  className="transition-[opacity,transform] duration-150"
                 />
               )}
 
@@ -396,7 +400,7 @@ function InstructorSplineChartComponent({
                   fill="var(--color-surface)"
                   stroke="var(--color-success)"
                   strokeWidth="1.75"
-                  className="transition-all duration-150"
+                  className="transition-[opacity,transform] duration-150"
                 />
               )}
 
@@ -409,7 +413,7 @@ function InstructorSplineChartComponent({
                   fill="none"
                   stroke="currentColor"
                   strokeDasharray={isHovered ? undefined : "1 1"}
-                  className={`transition-all duration-150 ${
+                  className={`transition-[opacity,transform] duration-150 ${
                     isHovered ? "text-primary stroke-2" : "text-outline-variant/60"
                   }`}
                 />
@@ -465,7 +469,7 @@ function InstructorSplineChartComponent({
       {/* Floating Glassmorphism Tooltip đối sánh kép */}
       {activePoint && (
         <div
-          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-md border border-outline-variant/80 shadow-xl transition-all duration-75 text-xs min-w-[200px]"
+          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-md border border-outline-variant/80 shadow-xl transition-[left,top,opacity] duration-75 text-xs min-w-50"
           style={{
             left: `${(activePoint.x / width) * 100}%`,
             top: `${(activePoint.y / height) * 100}%`,
@@ -496,7 +500,7 @@ function InstructorSplineChartComponent({
             <div className="space-y-1.5 text-xs font-sans">
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
+                  <span className="size-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
                 </span>
                 <span className="font-mono font-bold text-foreground">
                   {activePoint.data.count} học viên
@@ -504,7 +508,7 @@ function InstructorSplineChartComponent({
               </div>
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className="w-2.5 h-2.5 rounded-full bg-success" /> Hoàn thành bài/quiz:
+                  <span className="size-2.5 rounded-full bg-success" /> Hoàn thành bài/quiz:
                 </span>
                 <span className="font-mono font-bold text-success">
                   {activePoint.data.completed} bài

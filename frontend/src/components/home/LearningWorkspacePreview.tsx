@@ -113,21 +113,21 @@ export function LearningWorkspacePreview() {
                 <ul className="space-y-2 text-xs">
                   <li className="flex items-center justify-between gap-2 rounded-lg bg-primary-container/50 text-on-primary-container px-3 py-2 font-medium">
                     <span className="flex items-center gap-2 min-w-0">
-                      <Play className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                      <Play className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span className="truncate">Video bài giảng kèm phụ đề</span>
                     </span>
                     <span className="font-mono tabular-nums text-xs shrink-0">08:30</span>
                   </li>
                   <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
                     <span className="flex items-center gap-2 min-w-0">
-                      <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <FileText className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài đọc tóm tắt khái niệm</span>
                     </span>
                     <span className="text-xs shrink-0">5 phút</span>
                   </li>
                   <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
                     <span className="flex items-center gap-2 min-w-0">
-                      <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <HelpCircle className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài tập ôn luyện (Practice Quiz)</span>
                     </span>
                     <span className="text-xs shrink-0">5 câu</span>
@@ -191,7 +191,7 @@ export function LearningWorkspacePreview() {
             <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
                 <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
-                  <Play className="w-3.5 h-3.5 text-primary fill-primary" aria-hidden="true" />
+                  <Play className="size-3.5 text-primary fill-primary" aria-hidden="true" />
                   <span>Phụ đề cuộn tương tác &amp; Ghi chú gắn mốc thời gian</span>
                 </div>
                 <span className="font-mono tabular-nums text-xs text-on-surface-variant">
@@ -232,7 +232,7 @@ export function LearningWorkspacePreview() {
                           </span>
                           {line.note && isActive && (
                             <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-primary">
-                              <Bookmark className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <Bookmark className="size-3.5 shrink-0" aria-hidden="true" />
                               <span>{line.note}</span>
                             </span>
                           )}
@@ -258,7 +258,7 @@ export function LearningWorkspacePreview() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant divide-y divide-outline-variant">
               <div className="p-4 flex items-start gap-3.5">
-                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <CheckCircle2 className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-on-surface">
                     Bài kiểm tra tính điểm (Graded Quiz)
@@ -271,7 +271,7 @@ export function LearningWorkspacePreview() {
               </div>
 
               <div className="p-4 flex items-start gap-3.5">
-                <FileCode2 className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <FileCode2 className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-on-surface">
                     Bài thực hành chấm tự động (Auto-Graded Lab)
@@ -285,7 +285,7 @@ export function LearningWorkspacePreview() {
 
               <div className="p-4 flex items-start gap-3.5">
                 <ClipboardCheck
-                  className="w-5 h-5 text-primary shrink-0 mt-0.5"
+                  className="size-5 text-primary shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
@@ -303,7 +303,7 @@ export function LearningWorkspacePreview() {
             <div className="lg:col-span-5 space-y-4">
               <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-on-surface">
-                  <CalendarClock className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <CalendarClock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Gia hạn lịch nộp bài linh hoạt</span>
                 </div>
                 <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
@@ -314,7 +314,7 @@ export function LearningWorkspacePreview() {
 
               <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-on-surface">
-                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Cam kết Liêm chính Học thuật</span>
                 </div>
                 <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
@@ -331,7 +331,7 @@ export function LearningWorkspacePreview() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-on-surface pb-3 border-b border-outline-variant">
-                <Bot className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                <Bot className="size-4 text-primary shrink-0" aria-hidden="true" />
                 <span>Trợ lý học tập AI theo ngữ cảnh bài giảng</span>
               </div>
 
@@ -361,7 +361,7 @@ export function LearningWorkspacePreview() {
             <div className="lg:col-span-5 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
                 <span className="flex items-center gap-2 text-sm font-bold text-on-surface">
-                  <MessageSquare className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <MessageSquare className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Diễn đàn gắn từng bài học</span>
                 </span>
                 <Badge variant="success" size="sm">
@@ -396,8 +396,8 @@ export function LearningWorkspacePreview() {
             <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-5 sm:p-6 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                    <Award className="w-6 h-6" aria-hidden="true" />
+                  <div className="size-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                    <Award className="size-6" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-xs font-medium text-on-surface-variant">
@@ -409,7 +409,7 @@ export function LearningWorkspacePreview() {
                   </div>
                 </div>
                 <div className="p-2 rounded-lg bg-surface-container text-on-surface-variant shrink-0">
-                  <QrCode className="w-7 h-7" aria-hidden="true" />
+                  <QrCode className="size-7" aria-hidden="true" />
                 </div>
               </div>
 
@@ -434,21 +434,21 @@ export function LearningWorkspacePreview() {
               <ul className="space-y-2.5 text-xs sm:text-sm text-on-surface-variant">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2
-                    className="w-4 h-4 text-success shrink-0 mt-0.5"
+                    className="size-4 text-success shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <span>Hoàn thành 100% nội dung bài giảng và bài đọc trong khóa học.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2
-                    className="w-4 h-4 text-success shrink-0 mt-0.5"
+                    className="size-4 text-success shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <span>Đạt tối thiểu 80% điểm ở tất cả các bài đánh giá tính điểm.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2
-                    className="w-4 h-4 text-success shrink-0 mt-0.5"
+                    className="size-4 text-success shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <span>Ghi danh theo hình thức trả phí, học bổng hoặc suất học tổ chức.</span>
@@ -460,7 +460,7 @@ export function LearningWorkspacePreview() {
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
               >
                 <span>Mở cổng tra cứu chứng chỉ công khai</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
           </div>

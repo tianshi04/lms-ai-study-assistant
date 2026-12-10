@@ -694,7 +694,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               href={`/studio/courses/${courseId}/question-bank`}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
             >
-              <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
               <span>Quay lại Bộ câu hỏi</span>
             </Link>
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -702,7 +702,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 Nhập câu hỏi bằng AI
               </h1>
               <Badge variant="primary" size="sm" className="gap-1">
-                <Sparkles aria-hidden="true" className="w-3 h-3" />
+                <Sparkles aria-hidden="true" className="size-3" />
                 Word • Excel • CSV • PDF
               </Badge>
             </div>
@@ -728,7 +728,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           : "bg-muted text-muted-foreground"
                     }`}
                   >
-                    {isDone ? <Check aria-hidden="true" className="w-3.5 h-3.5" /> : item.step}
+                    {isDone ? <Check aria-hidden="true" className="size-3.5" /> : item.step}
                   </span>
                   <span
                     className={isActive || isDone ? "text-foreground" : "text-muted-foreground"}
@@ -786,7 +786,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   onClick={() => fileInputRef.current?.click()}
                   className="rounded-xl text-xs font-bold gap-1.5"
                 >
-                  <FileUp aria-hidden="true" className="w-3.5 h-3.5" />
+                  <FileUp aria-hidden="true" className="size-3.5" />
                   Đổi tệp
                 </Button>
                 <Button
@@ -797,7 +797,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   className="rounded-xl text-xs font-bold gap-1"
                 >
                   <span>Mở rộng</span>
-                  <ChevronDown aria-hidden="true" className="w-4 h-4" />
+                  <ChevronDown aria-hidden="true" className="size-4" />
                 </Button>
               </div>
             </div>
@@ -822,7 +822,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       onClick={() => fileInputRef.current?.click()}
                       className="rounded-xl gap-1.5 text-xs font-bold"
                     >
-                      <FileUp aria-hidden="true" className="w-3.5 h-3.5" />
+                      <FileUp aria-hidden="true" className="size-3.5" />
                       Chọn tệp khác
                     </Button>
                   )}
@@ -835,7 +835,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       className="rounded-xl text-xs font-bold gap-1"
                     >
                       <span>Thu gọn</span>
-                      <ChevronUp aria-hidden="true" className="w-4 h-4" />
+                      <ChevronUp aria-hidden="true" className="size-4" />
                     </Button>
                   )}
                 </div>
@@ -871,8 +871,8 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                        <FileUp aria-hidden="true" className="w-6 h-6" />
+                      <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                        <FileUp aria-hidden="true" className="size-6" />
                       </div>
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">
@@ -890,12 +890,12 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 <div className="space-y-4">
                   <div className="p-4 rounded-2xl bg-card border border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         {parsedDoc.detectedFormat === "xlsx" ||
                         parsedDoc.detectedFormat === "csv" ? (
-                          <FileSpreadsheet aria-hidden="true" className="w-5 h-5" />
+                          <FileSpreadsheet aria-hidden="true" className="size-5" />
                         ) : (
-                          <FileText aria-hidden="true" className="w-5 h-5" />
+                          <FileText aria-hidden="true" className="size-5" />
                         )}
                       </div>
                       <div className="space-y-1">
@@ -954,7 +954,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           key={idx}
                           className="text-xs font-medium text-warning-text flex items-center gap-2"
                         >
-                          <AlertTriangle aria-hidden="true" className="w-4 h-4 shrink-0" />
+                          <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
                           <span>{w}</span>
                         </p>
                       ))}
@@ -1014,7 +1014,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
                     <div className="md:col-span-4 space-y-1.5">
                       <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        <Layers aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
+                        <Layers aria-hidden="true" className="size-3.5 text-primary" />
                         <span>Phạm vi xử lý (Tổng {parsedDoc.blocks.length} đoạn/dòng)</span>
                       </span>
                       <div className="grid grid-cols-2 gap-2">
@@ -1047,7 +1047,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           onClick={() => abortControllerRef.current?.abort()}
                           className="w-full rounded-xl font-bold text-destructive border-destructive/40 gap-2"
                         >
-                          <Square aria-hidden="true" className="w-4 h-4" />
+                          <Square aria-hidden="true" className="size-4" />
                           Dừng trích xuất
                         </Button>
                       ) : (
@@ -1057,7 +1057,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           onClick={handleStartExtraction}
                           className="w-full font-bold shadow-md gap-2"
                         >
-                          <Sparkles aria-hidden="true" className="w-4 h-4" />
+                          <Sparkles aria-hidden="true" className="size-4" />
                           Trích xuất bằng AI
                         </Button>
                       )}
@@ -1080,7 +1080,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               </div>
               <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-300"
+                  className="h-full bg-primary transition-[width,background-color] duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -1091,7 +1091,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
           {failedChunks.length > 0 && (
             <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 space-y-2.5">
               <p className="text-xs font-extrabold text-destructive flex items-center gap-1.5">
-                <XCircle aria-hidden="true" className="w-4 h-4" />
+                <XCircle aria-hidden="true" className="size-4" />
                 <span>
                   Có {failedChunks.length} phần xử lý thất bại (các phần khác vẫn được giữ nguyên):
                 </span>
@@ -1114,7 +1114,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       onClick={() => void handleRetryFailedChunk(fc)}
                       className="rounded-lg text-xs font-bold gap-1 shrink-0"
                     >
-                      <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+                      <RotateCcw aria-hidden="true" className="size-3.5" />
                       Thử lại phần này
                     </Button>
                   </div>
@@ -1160,7 +1160,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     onClick={handleOpenFirstError}
                     className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive-hover gap-1.5"
                   >
-                    <Wrench aria-hidden="true" className="w-3.5 h-3.5" />
+                    <Wrench aria-hidden="true" className="size-3.5" />
                     Sửa ngay {stats.error} câu lỗi
                   </Button>
                 )}
@@ -1173,7 +1173,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     onClick={() => setViewMode("TABLE")}
                     className="rounded-lg h-8 px-2.5 text-xs font-bold gap-1"
                   >
-                    <List aria-hidden="true" className="w-3.5 h-3.5" />
+                    <List aria-hidden="true" className="size-3.5" />
                     Bảng gọn
                   </Button>
                   <Button
@@ -1183,7 +1183,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     onClick={() => setViewMode("CARDS")}
                     className="rounded-lg h-8 px-2.5 text-xs font-bold gap-1"
                   >
-                    <LayoutGrid aria-hidden="true" className="w-3.5 h-3.5" />
+                    <LayoutGrid aria-hidden="true" className="size-3.5" />
                     Thẻ nhanh
                   </Button>
                 </div>
@@ -1195,7 +1195,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               <div className="relative flex-1 max-w-md">
                 <Search
                   aria-hidden="true"
-                  className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <Input
                   value={searchQuery}
@@ -1234,7 +1234,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     onClick={() => setShowBulkTopicBar((v) => !v)}
                     className="h-8 rounded-lg text-xs font-bold gap-1"
                   >
-                    <Tag aria-hidden="true" className="w-3.5 h-3.5" />
+                    <Tag aria-hidden="true" className="size-3.5" />
                     Gắn chủ đề
                   </Button>
                   <Button
@@ -1244,7 +1244,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     onClick={handleBulkDeleteSelected}
                     className="h-8 text-xs font-bold text-destructive gap-1"
                   >
-                    <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
+                    <Trash2 aria-hidden="true" className="size-3.5" />
                     Xóa
                   </Button>
                 </div>
@@ -1333,17 +1333,17 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           <td className="py-3.5 px-3 align-top">
                             {hasErr ? (
                               <Badge variant="destructive" size="sm" className="gap-1">
-                                <XCircle aria-hidden="true" className="w-3 h-3" />
+                                <XCircle aria-hidden="true" className="size-3" />
                                 Lỗi ({draft.validationErrors.length})
                               </Badge>
                             ) : hasWarn ? (
                               <Badge variant="warning" size="sm" className="gap-1">
-                                <AlertTriangle aria-hidden="true" className="w-3 h-3" />
+                                <AlertTriangle aria-hidden="true" className="size-3" />
                                 Cảnh báo
                               </Badge>
                             ) : (
                               <Badge variant="success" size="sm" className="gap-1">
-                                <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
+                                <CheckCircle2 aria-hidden="true" className="size-3" />
                                 Hợp lệ
                               </Badge>
                             )}
@@ -1368,8 +1368,8 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                     key={oIdx}
                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-xs font-bold"
                                   >
-                                    <Check aria-hidden="true" className="w-3 h-3" />
-                                    <span className="max-w-[220px] truncate">{opt.optionText}</span>
+                                    <Check aria-hidden="true" className="size-3" />
+                                    <span className="max-w-55 truncate">{opt.optionText}</span>
                                   </span>
                                 ))}
                                 <span className="text-xs text-muted-foreground">
@@ -1418,7 +1418,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 onClick={() => setEditingTempId(draft.tempId)}
                                 className="text-muted-foreground hover:text-primary"
                               >
-                                <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
+                                <Pencil aria-hidden="true" className="size-3.5" />
                               </IconButton>
                               <IconButton
                                 type="button"
@@ -1430,7 +1430,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 }
                                 className="text-muted-foreground hover:text-destructive"
                               >
-                                <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
+                                <Trash2 aria-hidden="true" className="size-3.5" />
                               </IconButton>
                             </div>
                           </td>
@@ -1520,7 +1520,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 disabled={stats.selectedValid === 0}
                 className="font-bold gap-1.5"
               >
-                <Download aria-hidden="true" className="w-4 h-4" />
+                <Download aria-hidden="true" className="size-4" />
                 Xuất JSON
               </Button>
 
@@ -1532,7 +1532,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 disabled={stats.selectedValid === 0 || exportExcelMutation.isPending}
                 className="rounded-xl font-bold gap-1.5"
               >
-                <FileSpreadsheet aria-hidden="true" className="w-4 h-4" />
+                <FileSpreadsheet aria-hidden="true" className="size-4" />
                 Xuất Excel (.xlsx)
               </Button>
 
@@ -1544,7 +1544,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 disabled={stats.selectedValid === 0 || bulkAddMutation.isPending}
                 className="rounded-xl font-bold shadow-md gap-1.5"
               >
-                <Save aria-hidden="true" className="w-4 h-4" />
+                <Save aria-hidden="true" className="size-4" />
                 {`Lưu ${stats.selectedValid} câu vào Ngân hàng`}
               </Button>
             </div>

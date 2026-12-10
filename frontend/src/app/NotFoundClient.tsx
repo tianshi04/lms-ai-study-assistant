@@ -20,7 +20,7 @@ export function NotFoundClient() {
               variant="outlined"
               className="px-3.5 py-1 text-xs font-semibold uppercase tracking-wider gap-2"
             >
-              <span className="w-2 h-2 rounded-full bg-info animate-pulse" aria-hidden="true" />
+              <span className="size-2 rounded-full bg-info animate-pulse" aria-hidden="true" />
               <span>Lỗi 404 • Không tìm thấy trang</span>
             </Badge>
           </div>
@@ -28,7 +28,7 @@ export function NotFoundClient() {
           {/* Graphical 404 Hero Illustration */}
           <div className="relative flex items-center justify-center my-4">
             <div
-              className="absolute w-64 h-64 sm:w-80 sm:h-80 bg-primary/10 rounded-full blur-3xl -z-10 animate-pulse"
+              className="absolute size-64 sm:size-80 bg-primary/10 rounded-full blur-3xl -z-10 animate-pulse"
               aria-hidden="true"
             />
             <div className="relative">
@@ -37,10 +37,10 @@ export function NotFoundClient() {
               </span>
               {/* Floating Compass / Search SVG overlay */}
               <div
-                className="absolute -top-3 -right-4 sm:-top-4 sm:-right-6 w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-primary-container text-on-primary-container border border-primary/20 shadow-md flex items-center justify-center"
+                className="absolute -top-3 -right-4 sm:-top-4 sm:-right-6 size-12 sm:size-16 rounded-2xl bg-primary-container text-on-primary-container border border-primary/20 shadow-md flex items-center justify-center"
                 aria-hidden="true"
               >
-                <Search aria-hidden="true" className="w-6 h-6 sm:w-8 sm:h-8" />
+                <Search aria-hidden="true" className="size-6 sm:size-8" />
               </div>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function NotFoundClient() {
           <div className="space-y-4 pt-2">
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Button id="btn-notfound-home" render={<Link href="/" />} size="lg" variant="filled">
-                <Home className="w-4.5 h-4.5 mr-2" aria-hidden="true" />
+                <Home className="size-4.5 mr-2" aria-hidden="true" />
                 <span>Về trang chủ</span>
               </Button>
 
@@ -70,7 +70,7 @@ export function NotFoundClient() {
                 variant="outlined"
                 size="lg"
               >
-                <BookOpen className="w-4.5 h-4.5 text-primary mr-2" aria-hidden="true" />
+                <BookOpen className="size-4.5 text-primary mr-2" aria-hidden="true" />
                 <span>Khám phá khóa học</span>
               </Button>
             </div>
@@ -81,7 +81,7 @@ export function NotFoundClient() {
                 type="button"
                 variant="text"
                 size="sm"
-                leadingIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+                leadingIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
                 onClick={() => router.back()}
               >
                 <span>Quay lại trang trước</span>

@@ -16,7 +16,7 @@ import {
   completeResetPasswordAction,
   sendEmailOtpAction,
   verifyEmailOtpAction,
-} from "@/app/auth/actions";
+} from "@/lib/actions/auth";
 import { clearPendingGoogleVerification, readPendingGoogleVerification } from "@/lib/google_oauth";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
@@ -173,8 +173,8 @@ function ForgotPasswordContent() {
       >
         {/* Header Section */}
         <Surface.Header className="text-center p-0 space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 shadow-inner">
-            <KeyRound aria-hidden="true" className="w-6 h-6" />
+          <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 shadow-inner">
+            <KeyRound aria-hidden="true" className="size-6" />
           </div>
           <Surface.Title className="text-2xl font-bold tracking-tight text-on-surface">
             Quên mật khẩu?
@@ -196,7 +196,7 @@ function ForgotPasswordContent() {
                   : "bg-muted text-muted-foreground"
               }`}
             >
-              <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5" /> 1. Xác minh Email
+              <ShieldCheck aria-hidden="true" className="size-3.5" /> 1. Xác minh Email
             </span>
             <span className="text-muted-foreground">→</span>
             <span
@@ -206,7 +206,7 @@ function ForgotPasswordContent() {
                   : "bg-muted text-muted-foreground"
               }`}
             >
-              <Lock aria-hidden="true" className="w-3.5 h-3.5" /> 2. Mật khẩu mới
+              <Lock aria-hidden="true" className="size-3.5" /> 2. Mật khẩu mới
             </span>
           </div>
 
@@ -233,7 +233,7 @@ function ForgotPasswordContent() {
                       }}
                       placeholder="name@gmail.com hoặc email trường .edu.vn"
                       autoComplete="email"
-                      startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
+                      startAdornment={<Mail aria-hidden="true" className="size-4" />}
                       disabled={otpSending || isPending}
                       error={errorMsg || undefined}
                     />
@@ -243,7 +243,7 @@ function ForgotPasswordContent() {
                       variant="filled"
                       disabled={otpSending || !otpEmail.trim() || isPending}
                       className="w-full py-3"
-                      leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+                      leadingIcon={<Send className="size-4" aria-hidden="true" />}
                     >
                       {otpSending ? "Đang gửi mã OTP…" : "Nhận mã khôi phục OTP qua Email"}
                     </Button>
@@ -268,8 +268,8 @@ function ForgotPasswordContent() {
                 <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
                   <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <Mail aria-hidden="true" className="w-4 h-4" />
+                      <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Mail aria-hidden="true" className="size-4" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-muted-foreground">
@@ -356,7 +356,7 @@ function ForgotPasswordContent() {
               />
 
               <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/15 text-xs text-foreground flex items-center gap-2.5">
-                <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-primary shrink-0" />
+                <CheckCircle2 aria-hidden="true" className="size-4 text-primary shrink-0" />
                 <div>
                   <span className="font-semibold block">{userName}</span>
                   <span className="text-muted-foreground">{userEmail}</span>
@@ -406,7 +406,7 @@ function ForgotPasswordContent() {
               href="/auth/login"
               className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
               <span>Quay lại Đăng nhập</span>
             </Link>
           </div>

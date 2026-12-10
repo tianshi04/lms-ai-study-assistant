@@ -187,8 +187,8 @@ export function SpecializationFormModal({
       <Dialog.Content size="2xl" className="max-h-[90vh] overflow-y-auto">
         <Dialog.Header>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Layers className="w-5 h-5" aria-hidden="true" />
+            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Layers className="size-5" aria-hidden="true" />
             </div>
             <div>
               <Dialog.Title>
@@ -243,7 +243,7 @@ export function SpecializationFormModal({
                   {"Số môn học đã chọn"}
                 </label>
                 <div className="h-10 px-3.5 flex items-center rounded-xl bg-muted/60 border border-border text-sm text-foreground font-semibold">
-                  <BookOpen className="w-4 h-4 mr-2 text-primary" aria-hidden="true" />
+                  <BookOpen className="size-4 mr-2 text-primary" aria-hidden="true" />
                   <span>{`${selectedCourseIds.length} khóa học`}</span>
                 </div>
               </div>
@@ -269,7 +269,7 @@ export function SpecializationFormModal({
           {/* Section 2: Platform Fixed Discount Rule Notice (Option 1 Enforced) */}
           <Surface variant="low" shape="xl" className="p-4 border border-primary/20 bg-primary/5">
             <div className="flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldCheck className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-bold text-foreground">
@@ -351,7 +351,7 @@ export function SpecializationFormModal({
                       className="flex items-center justify-between gap-3 p-3 rounded-xl bg-card border border-border/80 shadow-xs transition-colors hover:border-primary/40"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="size-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
                           {index + 1}
                         </span>
                         <div className="min-w-0">
@@ -375,7 +375,7 @@ export function SpecializationFormModal({
                           disabled={index === 0}
                           aria-label={`Di chuyển môn ${course.title} lên trên`}
                         >
-                          <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                          <ArrowUp className="size-4" aria-hidden="true" />
                         </IconButton>
                         <IconButton
                           type="button"
@@ -385,7 +385,7 @@ export function SpecializationFormModal({
                           disabled={index === selectedCourseIds.length - 1}
                           aria-label={`Di chuyển môn ${course.title} xuống dưới`}
                         >
-                          <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                          <ArrowDown className="size-4" aria-hidden="true" />
                         </IconButton>
                         <IconButton
                           type="button"
@@ -395,7 +395,7 @@ export function SpecializationFormModal({
                           aria-label={`Bỏ môn ${course.title} khỏi lộ trình`}
                           className="text-destructive hover:bg-destructive/10 ml-1"
                         >
-                          <X className="w-4 h-4" aria-hidden="true" />
+                          <X className="size-4" aria-hidden="true" />
                         </IconButton>
                       </div>
                     </div>
@@ -404,7 +404,7 @@ export function SpecializationFormModal({
               </div>
             ) : (
               <div className="text-center py-6 border border-dashed border-border rounded-2xl bg-muted/10">
-                <Info className="w-6 h-6 mx-auto text-muted-foreground mb-2" aria-hidden="true" />
+                <Info className="size-6 mx-auto text-muted-foreground mb-2" aria-hidden="true" />
                 <p className="text-sm font-medium text-foreground">
                   {"Chưa có môn học nào được thêm vào lộ trình"}
                 </p>
@@ -502,7 +502,7 @@ export function SpecializationFormModal({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  <Sparkles className="size-4" aria-hidden="true" />
                   <span>{isEdit ? "Cập nhật Chuyên ngành" : "Tạo Chuyên ngành"}</span>
                 </>
               )}

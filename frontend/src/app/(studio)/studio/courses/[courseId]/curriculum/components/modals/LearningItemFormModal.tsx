@@ -432,13 +432,13 @@ export function LearningItemFormModal({
       <Dialog.Content
         size={isWideModal ? "2xl" : "xl"}
         className={cn(
-          "max-h-[94vh] flex flex-col p-6 rounded-2xl bg-card border border-border transition-all",
+          "max-h-[94vh] flex flex-col p-6 rounded-2xl bg-card border border-border transition",
           isWideModal ? "max-w-6xl w-[95vw]" : "max-w-2xl",
         )}
       >
         <Dialog.Header className="pb-2">
           <Dialog.Title className="text-lg font-bold flex items-center gap-2">
-            <Pencil className="w-5 h-5 text-primary" />
+            <Pencil className="size-5 text-primary" />
             {isEdit ? "Chỉnh sửa Học liệu" : "Tạo Học liệu mới"}
           </Dialog.Title>
           <Dialog.Description className="text-xs text-muted-foreground">
@@ -451,7 +451,7 @@ export function LearningItemFormModal({
             {isGradingLocked && (
               <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 text-xs space-y-1">
                 <div className="font-bold text-foreground flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-warning-text shrink-0" aria-hidden="true" />
+                  <Lock className="size-3.5 text-warning-text shrink-0" aria-hidden="true" />
                   <span>
                     {"Khóa học đã xuất bản — Đề xuất sửa nội dung sẽ cần Quản trị viên phê duyệt"}
                   </span>
@@ -506,42 +506,42 @@ export function LearningItemFormModal({
                           case ItemType.VIDEO:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <VideoIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <VideoIcon className="size-3.5 text-primary shrink-0" />
                                 <span>Bài giảng Video</span>
                               </span>
                             );
                           case ItemType.READING:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <FileText className="size-3.5 text-primary shrink-0" />
                                 <span>Tài liệu Đọc</span>
                               </span>
                             );
                           case ItemType.PRACTICE_QUIZ:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <HelpCircle className="w-3.5 h-3.5 text-warning-text shrink-0" />
+                                <HelpCircle className="size-3.5 text-warning-text shrink-0" />
                                 <span>Trắc nghiệm Luyện tập</span>
                               </span>
                             );
                           case ItemType.GRADED_QUIZ:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <Award className="w-3.5 h-3.5 text-destructive shrink-0" />
+                                <Award className="size-3.5 text-destructive shrink-0" />
                                 <span>Trắc nghiệm Tính điểm</span>
                               </span>
                             );
                           case ItemType.AUTO_GRADED_LAB:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <Code className="w-3.5 h-3.5 text-success shrink-0" />
+                                <Code className="size-3.5 text-success shrink-0" />
                                 <span>Thực hành Lập trình</span>
                               </span>
                             );
                           case ItemType.PEER_REVIEW:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <Users className="w-3.5 h-3.5 text-accent shrink-0" />
+                                <Users className="size-3.5 text-accent shrink-0" />
                                 <span>Bài tập tự luận</span>
                               </span>
                             );
@@ -554,37 +554,37 @@ export function LearningItemFormModal({
                   <Select.Content>
                     <Select.Item value={String(ItemType.VIDEO)}>
                       <div className="flex items-center gap-2">
-                        <VideoIcon className="w-3.5 h-3.5 text-primary" />
+                        <VideoIcon className="size-3.5 text-primary" />
                         <span>Bài giảng Video</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.READING)}>
                       <div className="flex items-center gap-2">
-                        <FileText className="w-3.5 h-3.5 text-primary" />
+                        <FileText className="size-3.5 text-primary" />
                         <span>Tài liệu Đọc</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.PRACTICE_QUIZ)}>
                       <div className="flex items-center gap-2">
-                        <HelpCircle className="w-3.5 h-3.5 text-warning-text" />
+                        <HelpCircle className="size-3.5 text-warning-text" />
                         <span>Trắc nghiệm Luyện tập</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.GRADED_QUIZ)}>
                       <div className="flex items-center gap-2">
-                        <Award className="w-3.5 h-3.5 text-destructive" />
+                        <Award className="size-3.5 text-destructive" />
                         <span>Trắc nghiệm Tính điểm</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.AUTO_GRADED_LAB)}>
                       <div className="flex items-center gap-2">
-                        <Code className="w-3.5 h-3.5 text-success" />
+                        <Code className="size-3.5 text-success" />
                         <span>Thực hành Lập trình</span>
                       </div>
                     </Select.Item>
                     <Select.Item value={String(ItemType.PEER_REVIEW)}>
                       <div className="flex items-center gap-2">
-                        <Users className="w-3.5 h-3.5 text-accent" />
+                        <Users className="size-3.5 text-accent" />
                         <span>Bài tập tự luận</span>
                       </div>
                     </Select.Item>
@@ -616,7 +616,7 @@ export function LearningItemFormModal({
                 {/* Left Column: Video & Subtitle Uploads */}
                 <div className="lg:col-span-5 space-y-4 bg-card p-4 rounded-2xl border border-border shadow-2xs">
                   <div className="flex items-center gap-2 pb-1">
-                    <VideoIcon className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <VideoIcon className="size-4 text-primary" aria-hidden="true" />
                     <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                       Tệp Video & Phụ đề VTT
                     </h4>
@@ -673,7 +673,7 @@ export function LearningItemFormModal({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-foreground mb-1 uppercase tracking-wider flex items-center gap-1.5">
-                      <Code className="w-3.5 h-3.5 text-primary" /> Ngôn ngữ lập trình
+                      <Code className="size-3.5 text-primary" /> Ngôn ngữ lập trình
                     </label>
                     <Select
                       value={labLanguage}
@@ -711,7 +711,7 @@ export function LearningItemFormModal({
                       htmlFor="labStarterCode"
                       className="block text-xs font-bold text-foreground mb-1 uppercase tracking-wider flex items-center gap-1.5"
                     >
-                      <FileCode className="w-3.5 h-3.5 text-primary" /> Mã nguồn khởi đầu (Starter
+                      <FileCode className="size-3.5 text-primary" /> Mã nguồn khởi đầu (Starter
                       Code)
                     </label>
                     <Textarea
@@ -730,7 +730,7 @@ export function LearningItemFormModal({
                         htmlFor="labTestCasesJson"
                         className="block text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5"
                       >
-                        <Terminal className="w-3.5 h-3.5 text-primary" /> Bộ Test Cases (JSON)
+                        <Terminal className="size-3.5 text-primary" /> Bộ Test Cases (JSON)
                       </label>
                       <span className="text-xs font-mono text-muted-foreground">
                         Tối thiểu 3 test cases
@@ -739,7 +739,7 @@ export function LearningItemFormModal({
 
                     {labError && (
                       <div className="mb-2 p-2.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <AlertTriangle className="size-4 shrink-0" />
                         <span>{labError}</span>
                       </div>
                     )}
@@ -771,7 +771,7 @@ export function LearningItemFormModal({
               >
                 <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/60">
                   <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-1">
-                    <HelpCircle className="w-4 h-4 text-primary" /> Ma trận đề thi ngẫu nhiên
+                    <HelpCircle className="size-4 text-primary" /> Ma trận đề thi ngẫu nhiên
                   </h4>
                   <p className="text-xs text-muted-foreground">
                     Hệ thống sẽ bốc ngẫu nhiên câu hỏi theo từng độ khó từ Bộ câu hỏi được chỉ định
@@ -949,7 +949,7 @@ export function LearningItemFormModal({
               >
                 {peerError && (
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <AlertTriangle className="size-4 shrink-0" />
                     <span>{peerError}</span>
                   </div>
                 )}
@@ -958,7 +958,7 @@ export function LearningItemFormModal({
                 <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-primary" aria-hidden="true" /> Hình thức Chấm
+                      <Award className="size-4 text-primary" aria-hidden="true" /> Hình thức Chấm
                       điểm Bài tập tự luận
                     </span>
                   </div>
@@ -1000,7 +1000,7 @@ export function LearningItemFormModal({
                     <div className="flex flex-col justify-start">
                       <label
                         htmlFor="essayResubmissions"
-                        className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end"
+                        className="text-xs font-bold text-foreground mb-1 min-h-9 flex items-end"
                       >
                         Số lượt nộp lại
                       </label>
@@ -1018,7 +1018,7 @@ export function LearningItemFormModal({
                         placeholder="2"
                         className="w-full text-xs font-semibold h-10"
                       />
-                      <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                      <p className="text-xs text-muted-foreground mt-1.5 min-h-10 leading-relaxed">
                         {String(essayResubmissions).trim() === "0"
                           ? "0 lượt: Không cho nộp lại (học viên chỉ nộp 1 lần duy nhất)."
                           : String(essayResubmissions).trim() === ""
@@ -1030,7 +1030,7 @@ export function LearningItemFormModal({
                     {essayGradingMode === EssayGradingMode.PEER_REVIEW && (
                       <>
                         <div className="flex flex-col justify-start">
-                          <label className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
+                          <label className="text-xs font-bold text-foreground mb-1 min-h-9 flex items-end">
                             Số bài bạn học cần chấm
                           </label>
                           <Select
@@ -1050,12 +1050,12 @@ export function LearningItemFormModal({
                               ))}
                             </Select.Content>
                           </Select>
-                          <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                          <p className="text-xs text-muted-foreground mt-1.5 min-h-10 leading-relaxed">
                             Học viên phải chấm đủ số bài này để hoàn thành học phần.
                           </p>
                         </div>
                         <div className="flex flex-col justify-start">
-                          <label className="text-xs font-bold text-foreground mb-1 min-h-[2.25rem] flex items-end">
+                          <label className="text-xs font-bold text-foreground mb-1 min-h-9 flex items-end">
                             Thời gian chờ chuyển Giảng viên chấm
                           </label>
                           <Select
@@ -1077,7 +1077,7 @@ export function LearningItemFormModal({
                               <Select.Item value="72">72 giờ (3 ngày)</Select.Item>
                             </Select.Content>
                           </Select>
-                          <p className="text-xs text-muted-foreground mt-1.5 min-h-[2.5rem] leading-relaxed">
+                          <p className="text-xs text-muted-foreground mt-1.5 min-h-10 leading-relaxed">
                             Sau số giờ này nếu lớp ít bài, tự động giảm chỉ tiêu chấm.
                           </p>
                         </div>
@@ -1103,7 +1103,7 @@ export function LearningItemFormModal({
                 <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Users className="w-4 h-4 text-primary" aria-hidden="true" />
+                      <Users className="size-4 text-primary" aria-hidden="true" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Thang Tiêu chí Đánh giá (Rubric)
                       </h4>
@@ -1120,7 +1120,7 @@ export function LearningItemFormModal({
                         onClick={handleAddRubricCriterion}
                         className="gap-1.5 text-xs font-semibold"
                       >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Plus className="size-3.5" aria-hidden="true" />
                         <span>Thêm tiêu chí</span>
                       </Button>
                     </div>
@@ -1128,7 +1128,7 @@ export function LearningItemFormModal({
 
                   {peerError && (
                     <div className="p-2.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <AlertTriangle className="size-4 shrink-0" />
                       <span>{peerError}</span>
                     </div>
                   )}
@@ -1138,11 +1138,11 @@ export function LearningItemFormModal({
                     {rubricItems.map((criterion, idx) => (
                       <div
                         key={criterion.criteriaId || idx}
-                        className="p-3.5 rounded-xl bg-surface-container-lowest border border-border space-y-2.5 transition-all"
+                        className="p-3.5 rounded-xl bg-surface-container-lowest border border-border space-y-2.5 transition"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                            <span className="size-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
                               #{idx + 1}
                             </span>
                             <div className="flex-1 min-w-0">
@@ -1199,7 +1199,7 @@ export function LearningItemFormModal({
                                   : "Xóa tiêu chí này"
                               }
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="size-4" />
                             </Button>
                           </div>
                         </div>

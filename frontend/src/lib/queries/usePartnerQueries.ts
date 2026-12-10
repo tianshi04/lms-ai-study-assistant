@@ -6,7 +6,7 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
-import { revalidatePartnersCache } from "@/app/actions/revalidate";
+import { revalidatePartnersCache } from "@/lib/actions/revalidate";
 import { PartnerService, type Partner } from "@/gen/partner/v1/partner_pb";
 
 export function usePartnersQuery(options?: Partial<UseQueryOptions<Partner[], Error>>) {

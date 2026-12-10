@@ -21,9 +21,9 @@ export const badgeVariants = cva(
         muted: "bg-muted text-muted-foreground border border-border",
       },
       size: {
-        dot: "h-[6px] w-[6px] p-0 rounded-full", // Small Badge: 6dp x 6dp, 3dp corner radius, no text
+        dot: "h-1.5 w-1.5 p-0 rounded-full", // Small Badge: 6dp x 6dp, 3dp corner radius, no text
         counter:
-          "h-4 min-w-4 max-w-[34px] px-1 rounded-full text-[11px] font-medium leading-none tracking-tight overflow-hidden whitespace-nowrap", // Counter Badge: max 34px
+          "h-4 min-w-4 max-w-8.5 px-1 rounded-full text-[11px] font-medium leading-none tracking-tight overflow-hidden whitespace-nowrap", // Counter Badge: max 34px
         sm: "min-h-5 px-2 py-0.5 rounded-full text-xs font-semibold leading-tight whitespace-nowrap w-fit",
         large:
           "min-h-5 px-2.5 py-0.5 rounded-full text-xs font-semibold leading-tight whitespace-nowrap w-fit",
@@ -35,19 +35,19 @@ export const badgeVariants = cva(
         variant: "success",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "warning",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "destructive",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:w-1.5 before:h-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
     ],
     defaultVariants: {

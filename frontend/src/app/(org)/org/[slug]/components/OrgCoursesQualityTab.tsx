@@ -97,11 +97,7 @@ function CompletionProgressCell({
 
   return (
     <div className="space-y-1">
-      <Progress
-        value={isAnimated ? percent : 0}
-        label={`Tỷ lệ hoàn thành ${title}`}
-        className="[&_*]:duration-[1200ms] [&_*]:ease-out"
-      />
+      <Progress value={isAnimated ? percent : 0} label={`Tỷ lệ hoàn thành ${title}`} speed="slow" />
       <p className="text-xs font-mono text-muted-foreground">
         {formatPercent(completedCount, enrolledCount)} ({formatNumber(completedCount)}/
         {formatNumber(enrolledCount)})
@@ -236,7 +232,7 @@ export function OrgCoursesQualityTab({
                 variant="outlined"
                 render={<Link href={`/learn/${course.courseId}?preview=true`} />}
               >
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <Eye className="size-3.5" aria-hidden="true" />
                 Xem
               </Button>
               {isOwnerOrAdmin && isPendingReview && (
@@ -247,7 +243,7 @@ export function OrgCoursesQualityTab({
                     disabled={approvingId === course.courseId || reviewMutation.isPending}
                     onClick={() => handleApprove(course)}
                   >
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Check className="size-3.5" aria-hidden="true" />
                     Duyệt xuất bản
                   </Button>
                   <Button
@@ -367,7 +363,7 @@ export function OrgCoursesQualityTab({
       >
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Icon icon={<XCircle className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>Từ chối xuất bản khóa học</Dialog.Title>
             <Dialog.Description>
               Vui lòng nhập lý do từ chối để giảng viên chỉnh sửa lại nội dung khóa học{" "}

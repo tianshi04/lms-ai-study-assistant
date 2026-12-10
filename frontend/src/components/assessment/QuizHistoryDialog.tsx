@@ -150,7 +150,7 @@ export function QuizHistoryDialog({
                   onClick={() => setSelectedSubmissionId(null)}
                   className="rounded-full"
                 >
-                  <ArrowLeft className="w-5 h-5 text-foreground" />
+                  <ArrowLeft className="size-5 text-foreground" />
                 </IconButton>
               )}
               <div>
@@ -182,13 +182,13 @@ export function QuizHistoryDialog({
                   </div>
                 ) : errorHistory ? (
                   <div className="p-4 rounded-2xl bg-destructive/10 text-destructive text-center space-y-2">
-                    <XCircle className="w-8 h-8 mx-auto" />
+                    <XCircle className="size-8 mx-auto" />
                     <p className="text-sm font-semibold">{errorHistory}</p>
                   </div>
                 ) : !historyData || historyData.attempts.length === 0 ? (
                   <div className="py-16 text-center space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mx-auto text-muted-foreground">
-                      <History className="w-8 h-8" />
+                    <div className="size-16 rounded-full bg-muted/30 flex items-center justify-center mx-auto text-muted-foreground">
+                      <History className="size-8" />
                     </div>
                     <div className="space-y-1">
                       <h4 className="text-base font-bold text-foreground">
@@ -206,7 +206,7 @@ export function QuizHistoryDialog({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-primary" /> Điểm cao nhất
+                          <Award className="size-3.5 text-primary" /> Điểm cao nhất
                         </span>
                         <p className="text-lg font-black text-foreground">
                           {historyData.highestScorePercent}%
@@ -214,7 +214,7 @@ export function QuizHistoryDialog({
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <Target className="w-3.5 h-3.5 text-primary" /> Ngưỡng đạt
+                          <Target className="size-3.5 text-primary" /> Ngưỡng đạt
                         </span>
                         <p className="text-lg font-black text-foreground">
                           {historyData.passingThresholdPercent}%
@@ -222,7 +222,7 @@ export function QuizHistoryDialog({
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <History className="w-3.5 h-3.5 text-primary" /> Đã làm
+                          <History className="size-3.5 text-primary" /> Đã làm
                         </span>
                         <p className="text-lg font-black text-foreground">
                           {historyData.attempts.length} lần
@@ -230,7 +230,7 @@ export function QuizHistoryDialog({
                       </div>
                       <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <RotateCcw className="w-3.5 h-3.5 text-primary" /> Lượt còn lại
+                          <RotateCcw className="size-3.5 text-primary" /> Lượt còn lại
                         </span>
                         <p className="text-lg font-black text-foreground">
                           {historyData.attemptsLeft >= 999
@@ -245,7 +245,7 @@ export function QuizHistoryDialog({
                       historyData.aggregateTopicMastery.length > 0 && (
                         <div className="p-5 rounded-2xl bg-surface-container-high/30 border border-outline-variant/40 space-y-4">
                           <div className="flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-primary" />
+                            <Sparkles className="size-4 text-primary" />
                             <h4 className="text-sm font-bold text-foreground">
                               Chẩn đoán năng lực tổng thể theo chủ đề
                             </h4>
@@ -267,7 +267,7 @@ export function QuizHistoryDialog({
                                   </div>
                                   <div className="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
                                     <div
-                                      className={`h-full ${style.bg} transition-all duration-500`}
+                                      className={`h-full ${style.bg} transition-[width,background-color] duration-500`}
                                       style={{ width: `${Math.min(100, tm.masteryPercent)}%` }}
                                     />
                                   </div>
@@ -284,14 +284,14 @@ export function QuizHistoryDialog({
                     {/* Attempts Table List */}
                     <div className="space-y-3">
                       <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-primary" /> Danh sách các lần thi
+                        <Calendar className="size-4 text-primary" /> Danh sách các lần thi
                       </h4>
 
                       <div className="space-y-2">
                         {historyData.attempts.map((att) => (
                           <div
                             key={att.submissionId}
-                            className="p-4 rounded-2xl bg-card border border-border/80 hover:border-primary/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                            className="p-4 rounded-2xl bg-card border border-border/80 hover:border-primary/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                           >
                             <div className="flex items-center gap-3">
                               <div
@@ -335,8 +335,8 @@ export function QuizHistoryDialog({
                               onClick={() => handleSelectSubmission(att.submissionId)}
                               className="rounded-full text-xs font-bold gap-1 self-end sm:self-center"
                             >
-                              <Eye className="w-3.5 h-3.5" /> Xem chi tiết
-                              <ChevronRight className="w-3.5 h-3.5" />
+                              <Eye className="size-3.5" /> Xem chi tiết
+                              <ChevronRight className="size-3.5" />
                             </Button>
                           </div>
                         ))}
@@ -359,7 +359,7 @@ export function QuizHistoryDialog({
                   </div>
                 ) : errorDetail ? (
                   <div className="p-4 rounded-2xl bg-destructive/10 text-destructive text-center space-y-2">
-                    <XCircle className="w-8 h-8 mx-auto" />
+                    <XCircle className="size-8 mx-auto" />
                     <p className="text-sm font-semibold">{errorDetail}</p>
                     <Button
                       type="button"
@@ -413,7 +413,7 @@ export function QuizHistoryDialog({
                           }}
                           className="rounded-full text-xs font-bold gap-1.5 self-start sm:self-center"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" /> Làm lại bài thi
+                          <RotateCcw className="size-3.5" /> Làm lại bài thi
                         </Button>
                       )}
                     </div>
@@ -421,7 +421,7 @@ export function QuizHistoryDialog({
                     {/* Academic Masking Notice Banner */}
                     {detailData.isAnswerMasked && (
                       <div className="p-4 rounded-2xl bg-info/10 border border-info/30 text-info space-y-2 flex items-start gap-3 shadow-xs">
-                        <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+                        <ShieldAlert className="size-5 shrink-0 mt-0.5" />
                         <div className="space-y-1 text-xs">
                           <h5 className="font-bold">Chính sách bảo mật học thuật</h5>
                           <p className="leading-relaxed opacity-90">
@@ -437,7 +437,7 @@ export function QuizHistoryDialog({
                     {detailData.topicMastery && detailData.topicMastery.length > 0 && (
                       <div className="p-4 rounded-2xl bg-surface-container-high/40 border border-outline-variant/40 space-y-3">
                         <h5 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-primary" /> Phân tích chủ đề của lần
+                          <Sparkles className="size-3.5 text-primary" /> Phân tích chủ đề của lần
                           thi này:
                         </h5>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -528,7 +528,7 @@ export function QuizHistoryDialog({
                     {/* Empty State when no questions match filter */}
                     {filteredAnswers.length === 0 && (
                       <div className="py-12 text-center space-y-2 rounded-2xl bg-surface-container-high/30 border border-outline-variant/40 p-6">
-                        <CheckCircle2 className="w-8 h-8 text-success mx-auto" />
+                        <CheckCircle2 className="size-8 text-success mx-auto" />
                         <h5 className="text-sm font-bold text-foreground">
                           Không có câu hỏi nào trong bộ lọc này
                         </h5>
@@ -546,7 +546,7 @@ export function QuizHistoryDialog({
                         return (
                           <div
                             key={ans.questionId}
-                            className={`p-5 rounded-2xl border transition-all space-y-4 ${
+                            className={`p-5 rounded-2xl border transition space-y-4 ${
                               ans.isCorrect
                                 ? "bg-card border-border/80"
                                 : "bg-destructive/5 border-destructive/25"
@@ -564,11 +564,11 @@ export function QuizHistoryDialog({
                                 >
                                   {ans.isCorrect ? (
                                     <>
-                                      <CheckCircle2 className="w-3.5 h-3.5" /> Đúng
+                                      <CheckCircle2 className="size-3.5" /> Đúng
                                     </>
                                   ) : (
                                     <>
-                                      <XCircle className="w-3.5 h-3.5" /> Chưa chính xác
+                                      <XCircle className="size-3.5" /> Chưa chính xác
                                     </>
                                   )}
                                 </span>
@@ -613,19 +613,19 @@ export function QuizHistoryDialog({
                                 return (
                                   <div
                                     key={optIdx}
-                                    className={`p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 transition-all ${optionClass}`}
+                                    className={`p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 transition ${optionClass}`}
                                   >
                                     <div className="mt-0.5 shrink-0">
                                       {isUserSelected ? (
                                         ans.isCorrect ? (
-                                          <CheckCircle2 className="w-4 h-4 text-success" />
+                                          <CheckCircle2 className="size-4 text-success" />
                                         ) : (
-                                          <XCircle className="w-4 h-4 text-destructive" />
+                                          <XCircle className="size-4 text-destructive" />
                                         )
                                       ) : isCorrectAnswer && !detailData.isAnswerMasked ? (
-                                        <CheckCircle2 className="w-4 h-4 text-success" />
+                                        <CheckCircle2 className="size-4 text-success" />
                                       ) : (
-                                        <div className="w-4 h-4 rounded-full border border-outline-variant/60" />
+                                        <div className="size-4 rounded-full border border-outline-variant/60" />
                                       )}
                                     </div>
                                     <span className="flex-1 leading-relaxed">{optText}</span>
@@ -650,7 +650,7 @@ export function QuizHistoryDialog({
                             {!detailData.isAnswerMasked && ans.explanation && (
                               <div className="p-3.5 rounded-xl bg-surface-container-high/50 border border-outline-variant/50 space-y-1 text-xs">
                                 <span className="font-bold text-primary flex items-center gap-1.5 text-xs uppercase tracking-wider">
-                                  <Lightbulb className="w-3.5 h-3.5" /> Lời giải thích:
+                                  <Lightbulb className="size-3.5" /> Lời giải thích:
                                 </span>
                                 <p className="text-muted-foreground leading-relaxed pl-5 whitespace-pre-line">
                                   {ans.explanation}
@@ -670,7 +670,7 @@ export function QuizHistoryDialog({
           {/* Footer */}
           <div className="px-6 py-3 border-t border-border bg-surface-container-high/40 flex items-center justify-between shrink-0">
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <HelpCircle className="w-3.5 h-3.5" /> Hệ thống đánh giá năng lực thích ứng
+              <HelpCircle className="size-3.5" /> Hệ thống đánh giá năng lực thích ứng
             </span>
             <Button
               type="button"

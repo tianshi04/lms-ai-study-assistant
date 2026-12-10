@@ -117,8 +117,8 @@ export function InstructorActionTasksCard({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+          <div className="size-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <ClipboardList className="size-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
@@ -152,7 +152,7 @@ export function InstructorActionTasksCard({
                   : "bg-surface-container text-muted-foreground"
               }`}
             >
-              <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <CheckSquare className="size-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -197,7 +197,7 @@ export function InstructorActionTasksCard({
             }
           >
             <span>{effectiveGradingCount > 0 || courseId ? "Vào chấm bài" : "Xem khóa học"}</span>
-            <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            <ChevronRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
 
@@ -217,7 +217,7 @@ export function InstructorActionTasksCard({
                   : "bg-surface-container text-muted-foreground"
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <MessageSquare className="size-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -260,7 +260,7 @@ export function InstructorActionTasksCard({
             }
           >
             <span>{effectiveQaCount > 0 || courseId ? "Vào thảo luận" : "Xem diễn đàn"}</span>
-            <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            <ChevronRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
 
@@ -269,7 +269,7 @@ export function InstructorActionTasksCard({
           <div className="p-3 rounded-2xl bg-warning/10 border border-warning/35 transition-colors flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning-text">
-                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                <AlertTriangle className="size-3.5" aria-hidden="true" />
               </span>
               <div>
                 <h4 className="text-xs font-bold text-foreground">

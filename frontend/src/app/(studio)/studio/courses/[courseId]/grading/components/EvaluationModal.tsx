@@ -428,8 +428,8 @@ export function EvaluationModal({
         {/* Modal Top Header Bar */}
         <div className="px-6 py-4 border-b border-border bg-card/95 backdrop-blur-md flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 shadow-xs">
-              <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
+            <div className="size-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 shadow-xs">
+              <BookOpen className="size-5 text-primary" aria-hidden="true" />
             </div>
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2 flex-wrap">
@@ -451,7 +451,7 @@ export function EvaluationModal({
             {mode === "view" ? (
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-muted text-muted-foreground border border-border">
-                  <Eye className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <Eye className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span>Chế độ xem (Không giữ bài)</span>
                 </div>
                 {!isLockedByOther && (
@@ -462,7 +462,7 @@ export function EvaluationModal({
                     disabled={claimTaskMutation.isPending}
                     className="h-8 px-3 text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 shrink-0"
                   >
-                    <PenLine className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <PenLine className="size-3.5 mr-1" aria-hidden="true" />
                     Chuyển sang Chấm bài
                   </Button>
                 )}
@@ -480,9 +480,9 @@ export function EvaluationModal({
                 }`}
               >
                 {isLockedByOther ? (
-                  <Lock className="w-4 h-4 shrink-0 text-warning-text" aria-hidden="true" />
+                  <Lock className="size-4 shrink-0 text-warning-text" aria-hidden="true" />
                 ) : (
-                  <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Clock className="size-4 shrink-0" aria-hidden="true" />
                 )}
                 <span>
                   {isLockedByOther
@@ -516,9 +516,9 @@ export function EvaluationModal({
               type="button"
               onClick={handleClose}
               aria-label="Đóng cửa sổ"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+              className="size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -528,7 +528,7 @@ export function EvaluationModal({
           {isLoading ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+                <div className="size-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
                 <p className="text-sm font-medium text-muted-foreground">
                   Đang tải dữ liệu bài làm và thang điểm tiêu chí...
                 </p>
@@ -537,7 +537,7 @@ export function EvaluationModal({
           ) : isError || !detail ? (
             <div className="flex-1 flex items-center justify-center p-8 text-center">
               <div className="max-w-md space-y-3">
-                <AlertTriangle className="w-10 h-10 text-destructive mx-auto" aria-hidden="true" />
+                <AlertTriangle className="size-10 text-destructive mx-auto" aria-hidden="true" />
                 <h3 className="text-lg font-bold text-foreground">
                   Không thể tải thông tin bài làm
                 </h3>
@@ -559,7 +559,7 @@ export function EvaluationModal({
                     <Avatar
                       src={detail.submission?.studentAvatarUrl || ""}
                       name={detail.submission?.studentName || "Học viên"}
-                      className="w-12 h-12 border border-border shadow-xs shrink-0"
+                      className="size-12 border border-border shadow-xs shrink-0"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -572,7 +572,7 @@ export function EvaluationModal({
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
                         <Clock
-                          className="w-3.5 h-3.5 text-muted-foreground shrink-0"
+                          className="size-3.5 text-muted-foreground shrink-0"
                           aria-hidden="true"
                         />
                         <span>
@@ -602,7 +602,7 @@ export function EvaluationModal({
                         variant="warning"
                         className="font-bold text-xs bg-warning/10 text-warning-text border-warning/30 gap-1"
                       >
-                        <Lock className="w-3 h-3 text-warning-text" aria-hidden="true" />
+                        <Lock className="size-3 text-warning-text" aria-hidden="true" />
                         Đang giữ: {detail.submission?.lockedByName || "Đồng nghiệp"}
                       </Badge>
                     ) : (
@@ -620,7 +620,7 @@ export function EvaluationModal({
                             variant="error"
                             className="font-bold text-xs bg-destructive/10 text-destructive border-destructive/20 gap-1"
                           >
-                            <Clock className="w-3 h-3 text-destructive" aria-hidden="true" />
+                            <Clock className="size-3 text-destructive" aria-hidden="true" />
                             Quá hạn {coldHours}h ({detail.peerReviews?.length ?? 0}/{reqPeers} bạn
                             học)
                           </Badge>
@@ -650,7 +650,7 @@ export function EvaluationModal({
                 {isLockedByOther && (
                   <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning-text space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
-                      <Lock className="w-4 h-4 shrink-0 text-warning-text" aria-hidden="true" />
+                      <Lock className="size-4 shrink-0 text-warning-text" aria-hidden="true" />
                       <span>
                         Bài nộp đang được {detail.submission?.lockedByName || "đồng nghiệp"} tiếp
                         nhận chấm
@@ -669,7 +669,7 @@ export function EvaluationModal({
                 {isOverdue && (
                   <div className="p-4 rounded-2xl bg-destructive/10 border-l-4 border-l-destructive border-y border-r border-destructive/20 text-destructive space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
-                      <Clock className="w-4 h-4 shrink-0 text-destructive" aria-hidden="true" />
+                      <Clock className="size-4 shrink-0 text-destructive" aria-hidden="true" />
                       <span>Bài nộp quá hạn {coldHours} giờ — Cần can thiệp chấm bài</span>
                     </div>
                     <p className="text-xs text-destructive/90 leading-relaxed pl-6">
@@ -684,10 +684,7 @@ export function EvaluationModal({
                 {detail.submission?.isAppeal && detail.submission?.appealReason && (
                   <div className="p-4 rounded-2xl bg-tertiary/10 border-l-4 border-l-tertiary border-y border-r border-tertiary/30 text-tertiary space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
-                      <AlertTriangle
-                        className="w-4 h-4 shrink-0 text-tertiary"
-                        aria-hidden="true"
-                      />
+                      <AlertTriangle className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
                       <span>Lý do sinh viên khiếu nại phúc khảo:</span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed pl-6">
@@ -701,7 +698,7 @@ export function EvaluationModal({
                   <div className="p-4 rounded-2xl bg-warning/10 border-l-4 border-l-warning border-y border-r border-warning/20 text-warning-text space-y-1">
                     <div className="flex items-center gap-2 font-bold text-sm">
                       <AlertTriangle
-                        className="w-4 h-4 shrink-0 text-warning-text"
+                        className="size-4 shrink-0 text-warning-text"
                         aria-hidden="true"
                       />
                       <span>Phát hiện điểm đánh giá lệch chuẩn (Outlier Alert)</span>
@@ -718,7 +715,7 @@ export function EvaluationModal({
                 {/* Assignment Prompt / Đề bài */}
                 <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xs">
                   <div className="px-5 py-3.5 bg-muted/40 border-b border-border flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <BookOpen className="size-4 text-primary shrink-0" aria-hidden="true" />
                     <h3 className="text-sm font-bold text-foreground">Đề bài</h3>
                   </div>
                   <div className="p-5 text-sm leading-relaxed text-foreground select-text">
@@ -737,12 +734,12 @@ export function EvaluationModal({
                 {/* Submission Text Content */}
                 <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xs">
                   <div className="px-5 py-3.5 bg-card border-b border-border flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <FileText className="size-4 text-primary shrink-0" aria-hidden="true" />
                     <h3 className="text-sm font-bold text-foreground">
                       Nội dung bài làm của học viên
                     </h3>
                   </div>
-                  <div className="p-6 text-sm leading-relaxed text-foreground whitespace-pre-wrap font-sans min-h-[160px] select-text">
+                  <div className="p-6 text-sm leading-relaxed text-foreground whitespace-pre-wrap font-sans min-h-40 select-text">
                     {detail.textContent ? (
                       detail.textContent
                     ) : (
@@ -757,8 +754,8 @@ export function EvaluationModal({
                 {detail.submissionUrl && (
                   <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                      <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <ExternalLink className="size-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">
@@ -799,7 +796,7 @@ export function EvaluationModal({
                 {/* Staff Evaluations History Section */}
                 <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xs">
                   <div className="px-5 py-3.5 bg-muted/40 border-b border-border flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <ShieldCheck className="size-4 text-primary shrink-0" aria-hidden="true" />
                     <h3 className="text-sm font-bold text-foreground">
                       Lịch sử chấm điểm và đánh giá của giảng viên
                     </h3>
@@ -822,8 +819,8 @@ export function EvaluationModal({
                             key={staff.staffId || sIdx}
                             className={
                               isLatest
-                                ? "relative p-4 sm:p-5 rounded-2xl border-2 border-primary/50 bg-gradient-to-br from-primary/[0.08] via-card to-background shadow-lg shadow-primary/10 ring-2 ring-primary/20 space-y-3.5 text-xs transition-all"
-                                : "relative p-4 rounded-xl bg-muted/25 border border-border/80 space-y-3 text-xs opacity-90 transition-all"
+                                ? "relative p-4 sm:p-5 rounded-2xl border-2 border-primary/50 bg-gradient-to-br from-primary/[0.08] via-card to-background shadow-lg shadow-primary/10 ring-2 ring-primary/20 space-y-3.5 text-xs transition"
+                                : "relative p-4 rounded-xl bg-muted/25 border border-border/80 space-y-3 text-xs opacity-90 transition"
                             }
                           >
                             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -833,8 +830,8 @@ export function EvaluationModal({
                                   name={staff.staffName || "Giảng viên"}
                                   className={
                                     isLatest
-                                      ? "w-10 h-10 border-2 border-primary/40 ring-2 ring-primary/20 shrink-0 shadow-xs"
-                                      : "w-9 h-9 border border-border shrink-0"
+                                      ? "size-10 border-2 border-primary/40 ring-2 ring-primary/20 shrink-0 shadow-xs"
+                                      : "size-9 border border-border shrink-0"
                                   }
                                 />
                                 <div className="min-w-0">
@@ -864,13 +861,13 @@ export function EvaluationModal({
                                     </span>
                                     {isLatest && (
                                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-primary text-primary-foreground shadow-xs animate-pulse">
-                                        <Sparkles className="w-3 h-3" aria-hidden="true" />
+                                        <Sparkles className="size-3" aria-hidden="true" />
                                         Điểm hiện tại
                                       </span>
                                     )}
                                   </div>
                                   <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                                    <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <Clock className="size-3 shrink-0" aria-hidden="true" />
                                     {staff.gradedAt
                                       ? new Date(staff.gradedAt).toLocaleDateString("vi-VN", {
                                           hour: "2-digit",
@@ -904,7 +901,7 @@ export function EvaluationModal({
                               >
                                 <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
                                   <MessageSquare
-                                    className="w-3.5 h-3.5 text-primary shrink-0"
+                                    className="size-3.5 text-primary shrink-0"
                                     aria-hidden="true"
                                   />
                                   Nhận xét & Chú thích nhắc nhở của Giảng viên:
@@ -952,7 +949,7 @@ export function EvaluationModal({
                   <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xs">
                     <div className="px-5 py-3.5 bg-muted/40 border-b border-border flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <UserCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                        <UserCheck className="size-4 text-primary shrink-0" aria-hidden="true" />
                         <h3 className="text-sm font-bold text-foreground">
                           Lịch sử chấm điểm và đánh giá của học viên
                         </h3>
@@ -981,7 +978,7 @@ export function EvaluationModal({
                                 <Avatar
                                   src={peer.reviewerAvatarUrl}
                                   name={peer.reviewerName || `Học viên #${idx + 1}`}
-                                  className="w-9 h-9 border border-border shrink-0"
+                                  className="size-9 border border-border shrink-0"
                                 />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
@@ -993,7 +990,7 @@ export function EvaluationModal({
                                     </span>
                                   </div>
                                   <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                                    <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <Clock className="size-3 shrink-0" aria-hidden="true" />
                                     {peer.reviewedAt
                                       ? new Date(peer.reviewedAt).toLocaleDateString("vi-VN", {
                                           hour: "2-digit",
@@ -1014,7 +1011,7 @@ export function EvaluationModal({
                               <div className="p-3 rounded-xl bg-background/80 border border-border/60 text-xs text-foreground space-y-1">
                                 <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
                                   <MessageSquare
-                                    className="w-3.5 h-3.5 text-primary shrink-0"
+                                    className="size-3.5 text-primary shrink-0"
                                     aria-hidden="true"
                                   />
                                   Nhận xét của học viên:
@@ -1078,7 +1075,7 @@ export function EvaluationModal({
                           variant="warning"
                           className="text-xs font-semibold bg-warning/10 text-warning-text border-warning/30 gap-1"
                         >
-                          <Lock className="w-3 h-3 text-warning-text" aria-hidden="true" />
+                          <Lock className="size-3 text-warning-text" aria-hidden="true" />
                           Chỉ đọc
                         </Badge>
                       )}
@@ -1096,7 +1093,7 @@ export function EvaluationModal({
                     {/* Progress Bar */}
                     <div className="w-full bg-background/80 h-2 rounded-full overflow-hidden border border-border/40">
                       <div
-                        className="bg-primary h-full rounded-full transition-all duration-300"
+                        className="bg-primary h-full rounded-full transition-[width,background-color] duration-300"
                         style={{
                           width: `${Math.min(100, (currentTotalScore / (maxPossibleScore || 1)) * 100)}%`,
                         }}
@@ -1107,7 +1104,7 @@ export function EvaluationModal({
                   {/* Rubric Criteria List */}
                   <div className="space-y-4">
                     <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+                      <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
                       Tiêu chí đánh giá
                     </h3>
 
@@ -1140,7 +1137,7 @@ export function EvaluationModal({
                                   {currentScore} / {c.maxScore} điểm
                                 </span>
                               ) : (
-                                <div className="flex items-center rounded-xl border border-input bg-card px-2.5 py-1 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all shrink-0">
+                                <div className="flex items-center rounded-xl border border-input bg-card px-2.5 py-1 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition shrink-0">
                                   <input
                                     type="number"
                                     min={0}
@@ -1195,7 +1192,7 @@ export function EvaluationModal({
                       htmlFor="pedagogical-feedback-input"
                       className="text-sm font-bold text-foreground flex items-center gap-2 cursor-pointer"
                     >
-                      <MessageSquare className="w-4 h-4 text-primary" aria-hidden="true" />
+                      <MessageSquare className="size-4 text-primary" aria-hidden="true" />
                       Nhận xét cho học viên
                     </label>
                     <Textarea
@@ -1234,7 +1231,7 @@ export function EvaluationModal({
                       disabled={releaseLockMutation.isPending || submitGradingMutation.isPending}
                       className="w-full sm:w-auto text-xs font-bold border-destructive/30 text-destructive hover:bg-destructive/10"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                      <RotateCcw className="size-3.5 mr-1" aria-hidden="true" />
                       Hủy giữ bài
                     </Button>
                   ) : (
@@ -1265,7 +1262,7 @@ export function EvaluationModal({
                           disabled={claimTaskMutation.isPending}
                           className="w-full sm:w-auto text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-lg shadow-primary/20"
                         >
-                          <PenLine className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                          <PenLine className="size-4 mr-1.5" aria-hidden="true" />
                           Tiếp nhận & Chấm bài này
                         </Button>
                       )
@@ -1276,7 +1273,7 @@ export function EvaluationModal({
                         disabled
                         className="w-full sm:w-auto text-xs font-semibold bg-muted text-muted-foreground border-border cursor-not-allowed gap-1.5 opacity-80"
                       >
-                        <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <Lock className="size-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           Đang khóa bởi {detail?.submission?.lockedByName || "đồng nghiệp"}
                         </span>
@@ -1288,7 +1285,7 @@ export function EvaluationModal({
                         disabled={submitGradingMutation.isPending}
                         className="w-full sm:w-auto text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-lg shadow-primary/20"
                       >
-                        <CheckCircle2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                        <CheckCircle2 className="size-4 mr-1.5" aria-hidden="true" />
                         {submitGradingMutation.isPending ? "Đang lưu điểm..." : "Chấm điểm"}
                       </Button>
                     )}

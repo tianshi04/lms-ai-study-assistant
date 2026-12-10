@@ -155,7 +155,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
         {isInstructorOrAdmin && (
           <Surface variant="container" shape="2xl" className="space-y-4 p-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Plus className="w-5 h-5 text-primary" aria-hidden="true" />
+              <Plus className="size-5 text-primary" aria-hidden="true" />
               Tạo Thông báo Mới
             </h2>
 
@@ -245,7 +245,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                   </p>
 
                   <div className="pt-3 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
-                    <User className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <User className="size-4 text-primary" aria-hidden="true" />
                     <span>
                       Người đăng: <strong>{ann.authorName}</strong>
                     </span>

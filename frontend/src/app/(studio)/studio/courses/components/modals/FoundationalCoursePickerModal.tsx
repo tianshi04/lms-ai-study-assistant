@@ -158,7 +158,7 @@ export function FoundationalCoursePickerModal({
       <Dialog.Content size="xl" className="max-w-2xl">
         <Dialog.Header>
           <Dialog.Title className="text-xl font-bold flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
+            <BookOpen className="size-5 text-primary" aria-hidden="true" />
             <span>Chọn Môn Nền Tảng Khuyến Nghị</span>
           </Dialog.Title>
           <Dialog.Description className="text-sm text-muted-foreground mt-1">
@@ -170,7 +170,7 @@ export function FoundationalCoursePickerModal({
         {/* Search Bar with Debounce */}
         <div className="relative my-3">
           <Search
-            className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <Input
@@ -188,21 +188,21 @@ export function FoundationalCoursePickerModal({
               onClick={() => setSearchInput("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </IconButton>
           )}
         </div>
 
         {/* List of Courses */}
-        <div className="flex-1 overflow-y-auto max-h-[380px] space-y-2 pr-1 min-h-[160px]">
+        <div className="flex-1 overflow-y-auto max-h-95 space-y-2 pr-1 min-h-40">
           {isLoading && courses.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" aria-hidden="true" />
+              <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
               <span className="text-sm">Đang tải danh sách khóa học xếp hạng...</span>
             </div>
           ) : courses.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
+              <BookOpen className="size-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
               <p className="text-sm font-medium">Không tìm thấy khóa học phù hợp</p>
               {debouncedSearch && (
                 <p className="text-xs text-muted-foreground mt-1">Thử tìm kiếm với từ khóa khác</p>
@@ -226,7 +226,7 @@ export function FoundationalCoursePickerModal({
                       toggleCourse(c);
                     }
                   }}
-                  className={`p-3 rounded-xl flex items-center justify-between gap-3 transition-all border cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                  className={`p-3 rounded-xl flex items-center justify-between gap-3 transition border cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                     isSelected
                       ? "border-primary bg-primary/5 ring-1 ring-primary/20"
                       : "border-border/70 hover:border-primary/40 hover:bg-surface-container-high"
@@ -236,8 +236,8 @@ export function FoundationalCoursePickerModal({
                     <div className="shrink-0 pointer-events-none" aria-hidden="true">
                       <Checkbox checked={isSelected} tabIndex={-1} />
                     </div>
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <BookOpen className="w-5 h-5" aria-hidden="true" />
+                    <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <BookOpen className="size-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -270,7 +270,7 @@ export function FoundationalCoursePickerModal({
                           <>
                             <span>•</span>
                             <span className="flex items-center gap-0.5 text-amber-500 font-medium">
-                              <Star className="w-3 h-3 fill-amber-500" aria-hidden="true" />
+                              <Star className="size-3 fill-amber-500" aria-hidden="true" />
                               {c.averageRating.toFixed(1)}
                             </span>
                           </>
@@ -295,7 +295,7 @@ export function FoundationalCoursePickerModal({
               >
                 {isLoadingMore ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" aria-hidden="true" />
+                    <Loader2 className="size-3.5 animate-spin mr-1.5" aria-hidden="true" />
                     <span>Đang tải thêm...</span>
                   </>
                 ) : (

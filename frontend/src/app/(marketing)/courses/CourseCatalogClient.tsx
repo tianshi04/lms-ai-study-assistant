@@ -314,7 +314,7 @@ export function CourseCatalogClient({
           {/* Search Bar (MD3 Pill Input) */}
           <div className="relative flex-1">
             <Search
-              className="w-4.5 h-4.5 absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none z-10"
+              className="size-4.5 absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none z-10"
               aria-hidden="true"
             />
             <Input
@@ -339,7 +339,7 @@ export function CourseCatalogClient({
                 aria-label="Xóa tìm kiếm"
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant"
               >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="size-3.5" aria-hidden="true" />
               </IconButton>
             )}
           </div>
@@ -359,7 +359,7 @@ export function CourseCatalogClient({
                 }}
                 className="h-10 px-4 text-xs font-bold text-error bg-error-container/30 hover:bg-error-container/60 rounded-full border border-error/20 whitespace-nowrap shrink-0"
               >
-                <RotateCcw className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                <RotateCcw className="size-3.5 mr-1.5" aria-hidden="true" />
                 <span>{"Xóa bộ lọc"}</span>
               </Button>
             ) : null}
@@ -421,7 +421,7 @@ export function CourseCatalogClient({
                   tabIndex={-1}
                   className="h-8 w-9 rounded-lg border border-outline-variant shrink-0 inline-flex items-center justify-center"
                 >
-                  <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                  <MoreHorizontal className="size-4" aria-hidden="true" />
                 </button>
               </div>
 
@@ -457,12 +457,12 @@ export function CourseCatalogClient({
                         : `Xem thêm ${hiddenSubjectsCount} chủ đề`
                     }
                     onClick={() => setIsSubjectsExpanded((prev) => !prev)}
-                    className="h-8 w-9 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-primary hover:border-primary/40 active:scale-[0.98] transition-all cursor-pointer shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+                    className="h-8 w-9 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-primary hover:border-primary/40 active:scale-[0.98] transition cursor-pointer shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
                   >
                     {isSubjectsExpanded ? (
-                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                      <ChevronUp className="size-4" aria-hidden="true" />
                     ) : (
-                      <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                      <MoreHorizontal className="size-4" aria-hidden="true" />
                     )}
                   </button>
                 )}
@@ -500,7 +500,7 @@ export function CourseCatalogClient({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-warning/15 text-warning-text">
-                <Award aria-hidden="true" className="w-5 h-5" />
+                <Award aria-hidden="true" className="size-5" />
               </div>
               <div>
                 <h2
@@ -537,9 +537,9 @@ export function CourseCatalogClient({
           </p>
         </div>
       ) : courses.length === 0 ? (
-        <div className="w-full min-h-[360px] flex flex-col items-center justify-center text-center p-8 bg-surface-container-low rounded-3xl border border-dashed border-outline-variant">
-          <div className="w-16 h-16 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center mb-4">
-            <Search className="w-8 h-8" aria-hidden="true" />
+        <div className="w-full min-h-90 flex flex-col items-center justify-center text-center p-8 bg-surface-container-low rounded-3xl border border-dashed border-outline-variant">
+          <div className="size-16 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center mb-4">
+            <Search className="size-8" aria-hidden="true" />
           </div>
           <h3 className="text-lg font-bold text-on-surface mb-1">
             {"Không tìm thấy khóa học phù hợp"}
@@ -561,7 +561,7 @@ export function CourseCatalogClient({
               }}
               className="rounded-full px-6 shadow-xs flex items-center gap-2 font-bold"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>{"Xóa bộ lọc"}</span>
             </Button>
           )}

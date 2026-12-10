@@ -37,9 +37,9 @@ export function ThemeToggle() {
       title={isDark ? "Chuyển sang Chế độ Sáng" : "Chuyển sang Chế độ Tối"}
     >
       {isDark ? (
-        <Moon className="w-5 h-5" aria-hidden="true" />
+        <Moon className="size-5" aria-hidden="true" />
       ) : (
-        <Sun className="w-5 h-5" aria-hidden="true" />
+        <Sun className="size-5" aria-hidden="true" />
       )}
     </IconButton>
   );

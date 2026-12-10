@@ -86,8 +86,8 @@ export function InstructorActivityHeatmap({
       {/* HEADER VÀ TÓM TẮT GIỜ CAO ĐIỂM */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Flame className="w-5 h-5" aria-hidden="true" />
+          <div className="size-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Flame className="size-5" aria-hidden="true" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -101,7 +101,7 @@ export function InstructorActivityHeatmap({
 
         {peakCell && peakCell.count > 0 ? (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-primary/10 border border-primary/30 text-xs font-semibold text-primary">
-            <Star className="w-3.5 h-3.5 fill-primary text-primary" aria-hidden="true" />
+            <Star className="size-3.5 fill-primary text-primary" aria-hidden="true" />
             <span>
               Giờ cao điểm:{" "}
               <strong>
@@ -112,7 +112,7 @@ export function InstructorActivityHeatmap({
           </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-muted/60 border border-border text-xs text-muted-foreground">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+            <Clock className="size-3.5" aria-hidden="true" />
             <span>Chưa ghi nhận thời điểm cao điểm</span>
           </div>
         )}
@@ -120,11 +120,11 @@ export function InstructorActivityHeatmap({
 
       {/* MA TRẬN SƠ ĐỒ NHIỆT (7 NGÀY X 5 KHUNG GIỜ: PHỦ TRỌN 24H) */}
       <div className="overflow-x-auto">
-        <div className="min-w-[620px]">
+        <div className="min-w-155">
           {/* Hàng tiêu đề khung giờ */}
           <div className="grid grid-cols-6 gap-2 text-center text-xs font-semibold text-muted-foreground pb-2 border-b border-border">
             <div className="text-left pl-2 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              <Calendar className="size-3.5" aria-hidden="true" />
               <span>Thứ</span>
             </div>
             {TIME_SLOTS.map((slot) => (
@@ -155,7 +155,7 @@ export function InstructorActivityHeatmap({
                       <div
                         key={`${day}_${slot}`}
                         title={`${DAY_FULL_LABELS[day] || day}, ${slot}: ${count} học viên học bài`}
-                        className={`h-9 rounded-xl border flex items-center justify-center transition-all cursor-default select-none ${getCellIntensityStyle(
+                        className={`h-9 rounded-xl border flex items-center justify-center transition cursor-default select-none ${getCellIntensityStyle(
                           count,
                           isPeak,
                         )}`}
@@ -166,7 +166,7 @@ export function InstructorActivityHeatmap({
                           <span className="text-xs font-mono font-bold flex items-center gap-1">
                             {count}
                             {isPeak && (
-                              <Star className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                              <Star className="size-2.5 fill-current" aria-hidden="true" />
                             )}
                           </span>
                         ) : null}
@@ -186,15 +186,15 @@ export function InstructorActivityHeatmap({
           <span>Mức độ hoạt động:</span>
           <div className="flex items-center gap-1">
             <span className="text-xs">Thấp</span>
-            <span className="w-3.5 h-3.5 rounded-sm bg-muted/40 border border-border/40 inline-block" />
-            <span className="w-3.5 h-3.5 rounded-sm bg-primary/20 border border-primary/30 inline-block" />
-            <span className="w-3.5 h-3.5 rounded-sm bg-primary/50 border border-primary/60 inline-block" />
-            <span className="w-3.5 h-3.5 rounded-sm bg-primary text-primary-foreground border border-primary inline-block" />
+            <span className="size-3.5 rounded-sm bg-muted/40 border border-border/40 inline-block" />
+            <span className="size-3.5 rounded-sm bg-primary/20 border border-primary/30 inline-block" />
+            <span className="size-3.5 rounded-sm bg-primary/50 border border-primary/60 inline-block" />
+            <span className="size-3.5 rounded-sm bg-primary text-primary-foreground border border-primary inline-block" />
             <span className="text-xs">Cao điểm</span>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <Star className="w-3 h-3 text-primary fill-primary" aria-hidden="true" />
+          <Star className="size-3 text-primary fill-primary" aria-hidden="true" />
           <span>Biểu tượng sao đánh dấu khung giờ học viên học tập đông nhất</span>
         </div>
       </div>

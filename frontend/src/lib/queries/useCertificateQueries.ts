@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { revalidateCertificateCache } from "@/app/actions/revalidate";
+import { revalidateCertificateCache } from "@/lib/actions/revalidate";
 import {
   CertificateService,
   type AdminCertificateStatusFilter,

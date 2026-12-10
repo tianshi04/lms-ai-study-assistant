@@ -58,7 +58,7 @@ function KpiCard({
         <div
           className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${iconClassName}`}
         >
-          <Icon aria-hidden="true" className="w-6 h-6" />
+          <Icon aria-hidden="true" className="size-6" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
@@ -73,7 +73,7 @@ function KpiCard({
                     : "bg-muted/80 text-muted-foreground"
                 }`}
               >
-                <TrendingUp aria-hidden="true" className="w-3 h-3" />
+                <TrendingUp aria-hidden="true" className="size-3" />
                 {isSelected ? "Đang xem" : "Xu hướng"}
               </span>
             )}
@@ -116,7 +116,7 @@ function KpiCard({
       onClick={onToggleTrend}
       aria-expanded={isSelected}
       aria-controls={isSelected ? "admin-trend-panel" : undefined}
-      className="block h-full w-full text-left rounded-2xl focus-visible:outline-none"
+      className="block size-full text-left rounded-2xl focus-visible:outline-none"
     >
       {content}
     </button>
@@ -159,7 +159,7 @@ function RatingDistribution({ catalogStats }: { catalogStats?: GetAdminCatalogSt
                 value={shouldAnimate ? percent : 0}
                 thickness="thick"
                 label={`${stars} sao`}
-                className="[&_*]:duration-[1200ms] [&_*]:ease-out"
+                speed="slow"
               />
               <span className="w-20 shrink-0 text-right font-mono text-muted-foreground">
                 {catalogStats ? (

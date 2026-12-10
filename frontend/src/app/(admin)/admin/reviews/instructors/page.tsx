@@ -114,7 +114,7 @@ export default function AdminInstructorApplicationsPage() {
               aria-label="Đóng thông báo"
               className="text-success hover:text-success"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </IconButton>
           </div>
         )}
@@ -152,8 +152,8 @@ export default function AdminInstructorApplicationsPage() {
           </Surface>
         ) : applications.length === 0 ? (
           <Surface variant="low" shape="2xl" className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center mx-auto">
-              <FileText className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center mx-auto">
+              <FileText className="size-6" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-bold text-foreground">Không có đơn đăng ký nào</h3>
             <p className="text-muted-foreground text-sm max-w-sm mx-auto">
@@ -220,7 +220,7 @@ export default function AdminInstructorApplicationsPage() {
                       {app.linkedinUrl && (
                         <Chip
                           variant="assist"
-                          leadingIcon={<ExternalLink className="w-4 h-4" aria-hidden="true" />}
+                          leadingIcon={<ExternalLink className="size-4" aria-hidden="true" />}
                           render={
                             <a
                               href={app.linkedinUrl}
@@ -238,7 +238,7 @@ export default function AdminInstructorApplicationsPage() {
                       {app.cvUrl && (
                         <Chip
                           variant="assist"
-                          leadingIcon={<FileText className="w-4 h-4" aria-hidden="true" />}
+                          leadingIcon={<FileText className="size-4" aria-hidden="true" />}
                           render={
                             <a
                               href={app.cvUrl}
@@ -256,7 +256,7 @@ export default function AdminInstructorApplicationsPage() {
                       {app.demoVideoUrl && (
                         <Chip
                           variant="assist"
-                          leadingIcon={<PlayCircle className="w-4 h-4" aria-hidden="true" />}
+                          leadingIcon={<PlayCircle className="size-4" aria-hidden="true" />}
                           render={
                             <a
                               href={app.demoVideoUrl}
@@ -333,7 +333,7 @@ export default function AdminInstructorApplicationsPage() {
                             onClick={() => handleApprove(app.id)}
                             disabled={reviewMutation.isPending}
                           >
-                            <Check className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                            <Check className="size-4 mr-1.5" aria-hidden="true" />
                             <span>Phê Duyệt & Nâng Role Giảng Viên</span>
                           </Button>
                         </>
@@ -355,7 +355,7 @@ export default function AdminInstructorApplicationsPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Check className="w-6 h-6 text-primary" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Check className="size-6 text-primary" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận phê duyệt đơn Giảng viên</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn phê duyệt đơn này và nâng quyền tài khoản tương ứng thành Giảng

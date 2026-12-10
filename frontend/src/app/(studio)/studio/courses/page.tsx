@@ -324,17 +324,17 @@ export default function InstructorCoursesPage() {
 
         <PageHeader.Actions>
           <Button variant="tonal" render={<Link href="/studio" />}>
-            <BarChart2 className="w-5 h-5" aria-hidden="true" />
+            <BarChart2 className="size-5" aria-hidden="true" />
             <span>{"Bảng điều khiển"}</span>
           </Button>
 
           <Button variant="outlined" render={<Link href="/studio/financial-aid" />}>
-            <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
+            <FileText className="size-5 text-primary" aria-hidden="true" />
             <span>{"Duyệt Financial Aid"}</span>
           </Button>
 
           <Button variant="filled" render={<Link href="/studio/courses/new" />}>
-            <Plus className="w-5 h-5" aria-hidden="true" />
+            <Plus className="size-5" aria-hidden="true" />
             <span>{"Soạn Khóa Học Mới"}</span>
           </Button>
         </PageHeader.Actions>
@@ -343,7 +343,7 @@ export default function InstructorCoursesPage() {
       {/* Role Warning Banner if user is Learner */}
       {isMounted && userRole && !isInstructorOrAdmin && (
         <div className="mb-6 p-4 rounded-2xl bg-warning/10 border border-warning/25 text-warning-text text-sm flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+          <AlertTriangle className="size-5 flex-shrink-0" aria-hidden="true" />
           <span>
             <strong>{"Lưu ý Phân quyền:"}</strong>{" "}
             {
@@ -357,7 +357,7 @@ export default function InstructorCoursesPage() {
       <Tabs defaultValue="courses" className="space-y-6">
         <Tabs.List className="border-b border-border flex-wrap max-w-full">
           <Tabs.Trigger value="courses" className="gap-2 cursor-pointer whitespace-nowrap shrink-0">
-            <BookOpen className="w-4 h-4" aria-hidden="true" />
+            <BookOpen className="size-4" aria-hidden="true" />
             <span>{"Khóa học đơn lẻ"}</span>
             <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-bold bg-muted text-muted-foreground">
               {courses.length}
@@ -367,7 +367,7 @@ export default function InstructorCoursesPage() {
             value="specializations"
             className="gap-1.5 sm:gap-2 cursor-pointer flex-wrap max-w-full"
           >
-            <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Layers className="size-4 shrink-0" aria-hidden="true" />
             <span>{"Chuyên ngành"}</span>
             <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
               {"Combo -25%"}
@@ -394,7 +394,7 @@ export default function InstructorCoursesPage() {
                   key={course.id}
                   variant="low"
                   shape="2xl"
-                  className="p-5 flex flex-col justify-between h-full group hover:shadow-md transition-all border border-border/60 hover:border-primary/30"
+                  className="p-5 flex flex-col justify-between h-full group hover:shadow-md transition border border-border/60 hover:border-primary/30"
                 >
                   <div>
                     {/* Header: Partner Name + Status + Context Menu Dropdown */}
@@ -416,7 +416,7 @@ export default function InstructorCoursesPage() {
                               aria-label="Thao tác khóa học"
                               className="text-muted-foreground hover:text-foreground -mr-1"
                             >
-                              <MoreVertical className="w-4 h-4" aria-hidden="true" />
+                              <MoreVertical className="size-4" aria-hidden="true" />
                             </IconButton>
                           }
                         />
@@ -424,15 +424,12 @@ export default function InstructorCoursesPage() {
                           <DropdownMenu.Item
                             render={<Link href={`/studio/courses/${course.id}`} />}
                           >
-                            <Pencil className="w-4 h-4 text-primary" aria-hidden="true" />
+                            <Pencil className="size-4 text-primary" aria-hidden="true" />
                             <span>Biên soạn bài giảng</span>
                           </DropdownMenu.Item>
 
                           <DropdownMenu.Item onClick={() => handleOpenEditModal(course)}>
-                            <Settings
-                              className="w-4 h-4 text-muted-foreground"
-                              aria-hidden="true"
-                            />
+                            <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
                             <span>Sửa thông tin khóa học</span>
                           </DropdownMenu.Item>
 
@@ -440,7 +437,7 @@ export default function InstructorCoursesPage() {
                             render={<Link href={`/studio/courses/${course.id}/learners`} />}
                           >
                             <BarChart2
-                              className="w-4 h-4 text-muted-foreground"
+                              className="size-4 text-muted-foreground"
                               aria-hidden="true"
                             />
                             <span>Thống kê & Phân tích</span>
@@ -450,7 +447,7 @@ export default function InstructorCoursesPage() {
                             render={<Link href={`/studio/courses/${course.id}/announcements`} />}
                           >
                             <Megaphone
-                              className="w-4 h-4 text-muted-foreground"
+                              className="size-4 text-muted-foreground"
                               aria-hidden="true"
                             />
                             <span>Thông báo khóa học</span>
@@ -460,7 +457,7 @@ export default function InstructorCoursesPage() {
                             render={<Link href={`/courses/${course.id}`} target="_blank" />}
                           >
                             <ExternalLink
-                              className="w-4 h-4 text-muted-foreground"
+                              className="size-4 text-muted-foreground"
                               aria-hidden="true"
                             />
                             <span>Xem trang học viên</span>
@@ -474,7 +471,7 @@ export default function InstructorCoursesPage() {
                             }
                             className="text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
                           >
-                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            <Trash2 className="size-4" aria-hidden="true" />
                             <span>Xóa khóa học</span>
                           </DropdownMenu.Item>
                         </DropdownMenu.Content>
@@ -494,17 +491,11 @@ export default function InstructorCoursesPage() {
                     {/* Metadata Row */}
                     <div className="flex items-center gap-4 text-xs text-muted-foreground pt-3 border-t border-border/40 mb-4">
                       <div className="flex items-center gap-1.5 font-medium">
-                        <Clock
-                          className="w-3.5 h-3.5 text-muted-foreground/70"
-                          aria-hidden="true"
-                        />
+                        <Clock className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
                         <span>{course.weekModules.length} tuần học</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-medium">
-                        <Award
-                          className="w-3.5 h-3.5 text-muted-foreground/70"
-                          aria-hidden="true"
-                        />
+                        <Award className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
                         <span>
                           FinAid:{" "}
                           <strong
@@ -530,7 +521,7 @@ export default function InstructorCoursesPage() {
                       className="w-full sm:w-auto font-semibold gap-2"
                     >
                       <span>Biên soạn bài giảng</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      <ArrowRight className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </Surface>
@@ -637,7 +628,7 @@ export default function InstructorCoursesPage() {
                     onClick={() => setShowFoundationalPicker(true)}
                     className="gap-1.5 text-xs h-7"
                   >
-                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <BookOpen className="size-3.5" aria-hidden="true" />
                     <span>Quản lý ({foundationalCourses.length})</span>
                   </Button>
                 )}
@@ -651,8 +642,8 @@ export default function InstructorCoursesPage() {
                       className="p-3 rounded-xl border border-border flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                          <BookOpen className="w-4 h-4" aria-hidden="true" />
+                        <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <BookOpen className="size-4" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-foreground truncate">
@@ -672,7 +663,7 @@ export default function InstructorCoursesPage() {
                           }}
                           className="text-destructive hover:bg-destructive/10"
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          <Trash2 className="size-4" aria-hidden="true" />
                         </IconButton>
                       </div>
                     </Surface>
@@ -690,7 +681,7 @@ export default function InstructorCoursesPage() {
                     onClick={() => setShowFoundationalPicker(true)}
                     className="gap-1.5 text-xs font-semibold"
                   >
-                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <BookOpen className="size-3.5" aria-hidden="true" />
                     <span>＋ Chọn khóa học nền tảng</span>
                   </Button>
                 </div>
@@ -740,7 +731,7 @@ export default function InstructorCoursesPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xóa khóa học</Dialog.Title>
             <Dialog.Description>
               {deletingCourseTarget

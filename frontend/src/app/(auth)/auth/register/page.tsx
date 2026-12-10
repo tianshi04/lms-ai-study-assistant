@@ -9,7 +9,7 @@ import {
   completeGoogleRegistrationAction,
   sendEmailOtpAction,
   verifyEmailOtpAction,
-} from "@/app/auth/actions";
+} from "@/lib/actions/auth";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
@@ -263,7 +263,7 @@ function RegisterContent() {
                         }}
                         placeholder="name@gmail.com hoặc email trường .edu.vn"
                         autoComplete="email"
-                        startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
+                        startAdornment={<Mail aria-hidden="true" className="size-4" />}
                         disabled={otpSending}
                         error={
                           otpError && !otpError.includes("đã được đăng ký") ? otpError : undefined
@@ -296,7 +296,7 @@ function RegisterContent() {
                         variant="filled"
                         disabled={otpSending || !otpEmail.trim()}
                         className="w-full py-3"
-                        leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+                        leadingIcon={<Send className="size-4" aria-hidden="true" />}
                       >
                         {otpSending ? "Đang gửi mã OTP…" : "Nhận mã xác thực OTP qua Email"}
                       </Button>
@@ -321,8 +321,8 @@ function RegisterContent() {
                   <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
                     <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                          <Mail aria-hidden="true" className="w-4 h-4" />
+                        <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <Mail aria-hidden="true" className="size-4" />
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-muted-foreground">
@@ -429,7 +429,7 @@ function RegisterContent() {
                   <div className="flex items-center gap-2 overflow-hidden pr-2">
                     <CheckCircle2
                       aria-hidden="true"
-                      className="w-5 h-5 text-success flex-shrink-0"
+                      className="size-5 text-success flex-shrink-0"
                     />
                     <div className="min-w-0 truncate">
                       <span className="text-xs uppercase font-bold text-success block tracking-wider">
@@ -452,7 +452,7 @@ function RegisterContent() {
                     }}
                     className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium shrink-0"
                   >
-                    <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                    <ArrowLeft aria-hidden="true" className="size-3.5" />
                     Đổi
                   </Button>
                 </div>
@@ -484,7 +484,7 @@ function RegisterContent() {
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<User aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<User aria-hidden="true" className="size-5" />}
                       />
                     );
                   }}
@@ -518,7 +518,7 @@ function RegisterContent() {
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<Lock aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<Lock aria-hidden="true" className="size-5" />}
                         endAdornment={
                           <IconButton
                             type="button"
@@ -530,9 +530,9 @@ function RegisterContent() {
                             className="text-muted-foreground hover:text-foreground mr-1"
                           >
                             {showPassword ? (
-                              <EyeOff aria-hidden="true" className="w-5 h-5" />
+                              <EyeOff aria-hidden="true" className="size-5" />
                             ) : (
-                              <Eye aria-hidden="true" className="w-5 h-5" />
+                              <Eye aria-hidden="true" className="size-5" />
                             )}
                           </IconButton>
                         }
@@ -568,7 +568,7 @@ function RegisterContent() {
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<Lock aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<Lock aria-hidden="true" className="size-5" />}
                       />
                     );
                   }}

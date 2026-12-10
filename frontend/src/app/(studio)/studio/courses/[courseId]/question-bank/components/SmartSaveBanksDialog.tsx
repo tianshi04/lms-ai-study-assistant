@@ -267,7 +267,7 @@ export function SmartSaveBanksDialog({
       <Dialog.Content size="xl">
         <Dialog.Header>
           <Dialog.Title className="flex items-center gap-2">
-            <Layers aria-hidden="true" className="w-5 h-5 text-primary" />
+            <Layers aria-hidden="true" className="size-5 text-primary" />
             <span>Phân bổ &amp; Lưu {selectedQuestions.length} câu hỏi vào Ngân hàng</span>
           </Dialog.Title>
           <Dialog.Description>
@@ -336,7 +336,7 @@ export function SmartSaveBanksDialog({
                   onClick={() => setSingleTargetMode("CREATE_NEW")}
                   className="rounded-xl text-xs font-bold gap-1"
                 >
-                  <FolderPlus aria-hidden="true" className="w-3.5 h-3.5" />
+                  <FolderPlus aria-hidden="true" className="size-3.5" />
                   Tạo bộ câu hỏi mới
                 </Button>
               </div>
@@ -433,7 +433,7 @@ export function SmartSaveBanksDialog({
                     <div className="flex items-center gap-2">
                       {plan.status === "SAVED" && (
                         <Badge variant="success" size="sm" className="gap-1">
-                          <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
+                          <CheckCircle2 aria-hidden="true" className="size-3" />
                           Đã lưu
                         </Badge>
                       )}
@@ -444,7 +444,7 @@ export function SmartSaveBanksDialog({
                       )}
                       {plan.status === "ERROR" && (
                         <Badge variant="destructive" size="sm" className="gap-1">
-                          <XCircle aria-hidden="true" className="w-3 h-3" />
+                          <XCircle aria-hidden="true" className="size-3" />
                           Lỗi
                         </Badge>
                       )}
@@ -581,7 +581,7 @@ export function SmartSaveBanksDialog({
               onClick={() => void handleConfirmSingle()}
               className="rounded-xl text-xs font-bold shadow-md gap-1.5"
             >
-              <Save aria-hidden="true" className="w-3.5 h-3.5" />
+              <Save aria-hidden="true" className="size-3.5" />
               <span>
                 {isSaving ? "Đang lưu…" : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
               </span>
@@ -596,9 +596,9 @@ export function SmartSaveBanksDialog({
               className="rounded-xl text-xs font-bold shadow-md gap-1.5"
             >
               {groupPlans.some((g) => g.status === "ERROR") ? (
-                <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+                <RotateCcw aria-hidden="true" className="size-3.5" />
               ) : (
-                <Save aria-hidden="true" className="w-3.5 h-3.5" />
+                <Save aria-hidden="true" className="size-3.5" />
               )}
               <span>
                 {isSaving

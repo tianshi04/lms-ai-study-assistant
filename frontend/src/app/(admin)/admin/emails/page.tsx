@@ -75,21 +75,21 @@ function getStatusBadge(status: EmailDeliveryStatus) {
     case EmailDeliveryStatus.SENT:
       return (
         <Badge variant="success" size="sm">
-          <CheckCircle2 className="w-3 h-3 mr-1" aria-hidden="true" />
+          <CheckCircle2 className="size-3 mr-1" aria-hidden="true" />
           Đã gửi
         </Badge>
       );
     case EmailDeliveryStatus.SENDING:
       return (
         <Badge variant="secondary" size="sm">
-          <RefreshCw className="w-3 h-3 mr-1 animate-spin" aria-hidden="true" />
+          <RefreshCw className="size-3 mr-1 animate-spin" aria-hidden="true" />
           Đang gửi
         </Badge>
       );
     case EmailDeliveryStatus.FAILED:
       return (
         <Badge variant="destructive" size="sm">
-          <AlertTriangle className="w-3 h-3 mr-1" aria-hidden="true" />
+          <AlertTriangle className="size-3 mr-1" aria-hidden="true" />
           Thất bại
         </Badge>
       );
@@ -97,7 +97,7 @@ function getStatusBadge(status: EmailDeliveryStatus) {
     default:
       return (
         <Badge variant="warning" size="sm">
-          <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+          <Clock className="size-3 mr-1" aria-hidden="true" />
           Đang chờ
         </Badge>
       );
@@ -211,8 +211,8 @@ export default function AdminEmailsPage() {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center p-6">
         <Surface variant="low" shape="2xl" className="max-w-md w-full p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+          <div className="size-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+            <ShieldAlert className="size-6" aria-hidden="true" />
           </div>
           <h1 className="text-lg font-bold text-foreground">Từ chối truy cập</h1>
           <p className="text-sm text-muted-foreground">
@@ -298,14 +298,14 @@ export default function AdminEmailsPage() {
             <Button
               variant="tonal"
               onClick={handleOpenTestDialog}
-              leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+              leadingIcon={<Send className="size-4" aria-hidden="true" />}
             >
               Gửi Email Kiểm Tra
             </Button>
             <Button
               variant="filled"
               onClick={() => setComposeDialogOpen(true)}
-              leadingIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+              leadingIcon={<Plus className="size-4" aria-hidden="true" />}
             >
               Soạn Email Mới
             </Button>
@@ -316,8 +316,8 @@ export default function AdminEmailsPage() {
         <Surface variant="low" shape="2xl" className="p-5 border border-outline-variant/60">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Server className="w-5 h-5" aria-hidden="true" />
+              <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Server className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -408,7 +408,7 @@ export default function AdminEmailsPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Tìm theo email người nhận hoặc tiêu đề thư…"
-                  startAdornment={<Search className="w-4 h-4" aria-hidden="true" />}
+                  startAdornment={<Search className="size-4" aria-hidden="true" />}
                 />
               </div>
               <Button type="submit" variant="tonal" size="sm">
@@ -463,7 +463,7 @@ export default function AdminEmailsPage() {
           ) : outboxItems.length === 0 ? (
             <div className="py-14 text-center space-y-2">
               <Inbox
-                className="w-10 h-10 text-muted-foreground mx-auto opacity-60"
+                className="size-10 text-muted-foreground mx-auto opacity-60"
                 aria-hidden="true"
               />
               <p className="text-sm font-semibold text-foreground">Chưa có email nào khớp bộ lọc</p>
@@ -486,10 +486,10 @@ export default function AdminEmailsPage() {
               <Table.Body>
                 {outboxItems.map((item) => (
                   <Table.Row key={item.id}>
-                    <Table.Cell className="max-w-[220px]">
+                    <Table.Cell className="max-w-55">
                       <div className="flex items-center gap-2 min-w-0">
                         <Mail
-                          className="w-4 h-4 text-muted-foreground shrink-0"
+                          className="size-4 text-muted-foreground shrink-0"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
@@ -504,7 +504,7 @@ export default function AdminEmailsPage() {
                         </div>
                       </div>
                     </Table.Cell>
-                    <Table.Cell className="max-w-[320px]">
+                    <Table.Cell className="max-w-80">
                       <p className="text-xs font-semibold text-foreground line-clamp-1">
                         {item.subject}
                       </p>
@@ -535,7 +535,7 @@ export default function AdminEmailsPage() {
                           variant="outlined"
                           size="xs"
                           onClick={() => setPreviewItem(item)}
-                          leadingIcon={<Eye className="w-3.5 h-3.5" aria-hidden="true" />}
+                          leadingIcon={<Eye className="size-3.5" aria-hidden="true" />}
                         >
                           Xem
                         </Button>
@@ -583,7 +583,7 @@ export default function AdminEmailsPage() {
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  <ChevronLeft className="size-4" aria-hidden="true" />
                 </IconButton>
                 <IconButton
                   variant="outlined"
@@ -592,7 +592,7 @@ export default function AdminEmailsPage() {
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 >
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  <ChevronRight className="size-4" aria-hidden="true" />
                 </IconButton>
               </div>
             </div>
@@ -635,12 +635,12 @@ export default function AdminEmailsPage() {
                   sandbox=""
                   srcDoc={previewItem?.htmlBody || ""}
                   style={{ colorScheme: "light" }}
-                  className="w-full h-[420px] bg-card"
+                  className="w-full h-105 bg-card"
                 />
               </div>
             </Tabs.Content>
             <Tabs.Content value="text" className="pt-3">
-              <pre className="p-4 rounded-xl bg-muted border border-border text-xs text-foreground whitespace-pre-wrap max-h-[420px] overflow-y-auto font-mono">
+              <pre className="p-4 rounded-xl bg-muted border border-border text-xs text-foreground whitespace-pre-wrap max-h-105 overflow-y-auto font-mono">
                 {previewItem?.textBody || "(Không có nội dung văn bản thuần)"}
               </pre>
             </Tabs.Content>
@@ -687,7 +687,7 @@ export default function AdminEmailsPage() {
                 type="submit"
                 variant="filled"
                 disabled={testEmailMutation.isPending || !testRecipient.trim()}
-                leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+                leadingIcon={<Send className="size-4" aria-hidden="true" />}
               >
                 {testEmailMutation.isPending ? "Đang gửi…" : "Gửi ngay"}
               </Button>
@@ -796,7 +796,7 @@ export default function AdminEmailsPage() {
                   !composeContent.trim() ||
                   (audience === "CUSTOM" && !customEmailsText.trim())
                 }
-                leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+                leadingIcon={<Send className="size-4" aria-hidden="true" />}
               >
                 {composeMutation.isPending ? "Đang xếp hàng gửi…" : "Đưa vào hàng đợi gửi"}
               </Button>

@@ -79,7 +79,7 @@ export function AskUserCard({
         className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
       >
         <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+          <SlidersHorizontal className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Đang chuẩn bị các lựa chọn…</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -111,7 +111,7 @@ export function AskUserCard({
         shape="xl"
         className="my-1.5 px-3 py-2.5 border border-outline-variant/35 flex items-center gap-2 text-xs text-on-surface-variant w-full"
       >
-        <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+        <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
         {parsed?.skipped ? (
           <span>Đã bỏ qua lựa chọn.</span>
         ) : summaryParts.length > 0 ? (
@@ -183,8 +183,8 @@ export function AskUserCard({
       className="my-1.5 p-3.5 border border-primary/25 space-y-3 w-full shadow-2xs"
     >
       <div className="flex items-start gap-2">
-        <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-bold text-on-surface leading-snug">
@@ -230,7 +230,7 @@ export function AskUserCard({
                         }`}
                         aria-hidden="true"
                       >
-                        {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                        {isSelected && <Check className="size-3 stroke-[2.5]" />}
                       </span>
                       <span className="flex-1 whitespace-normal break-words">{option}</span>
                     </button>
@@ -266,7 +266,7 @@ export function AskUserCard({
             size="xs"
             disabled={isSubmitting}
             onClick={handleSkip}
-            leadingIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+            leadingIcon={<X className="size-3.5" aria-hidden="true" />}
             className="h-7 px-2.5 text-xs"
           >
             Bỏ qua

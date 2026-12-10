@@ -51,7 +51,7 @@ export function DeadlinesPanel({ progress, onResetDeadlines }: DeadlinesPanelPro
             onClick={onResetDeadlines}
             className="text-xs font-bold rounded-full shrink-0 border-warning/40 text-warning-text hover:bg-warning/10"
           >
-            <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 mr-1" />
+            <RotateCcw aria-hidden="true" className="size-3.5 mr-1" />
             Gia hạn
           </Button>
         </div>
@@ -66,7 +66,7 @@ export function DeadlinesPanel({ progress, onResetDeadlines }: DeadlinesPanelPro
           {deadlines.map((d) => (
             <div
               key={d.weekNumber}
-              className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between transition-all ${
+              className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between transition ${
                 d.status === 2
                   ? "bg-destructive/10 border-destructive/30 text-destructive font-medium"
                   : d.status === 3

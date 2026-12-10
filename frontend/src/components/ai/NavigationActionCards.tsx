@@ -95,7 +95,7 @@ export function NavigationActionCards({
   return (
     <div className="my-1.5 flex flex-col gap-2 w-full">
       <div className="flex items-center gap-1.5 px-0.5 text-xs font-semibold text-on-surface-variant">
-        <Compass className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+        <Compass className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>{heading || "Lối tắt điều hướng"}</span>
       </div>
 
@@ -110,8 +110,8 @@ export function NavigationActionCards({
               className="w-full text-left rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 hover:border-primary/40 p-2.5 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                  <Icon className="w-4 h-4" aria-hidden="true" />
+                <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="size-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -131,7 +131,7 @@ export function NavigationActionCards({
                   )}
                 </div>
                 <ArrowUpRight
-                  className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="size-4 text-on-surface-variant group-hover:text-primary shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden="true"
                 />
               </div>

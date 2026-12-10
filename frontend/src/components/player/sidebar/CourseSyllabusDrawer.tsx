@@ -72,7 +72,7 @@ export function CourseSyllabusDrawer({
   return (
     <div
       inert={!isSidebarOpen}
-      className={`h-full flex flex-col w-full lg:w-80 xl:w-90 lg:min-w-80 xl:min-w-90 shrink-0 transition-all duration-300 ease-m3-emphasized relative ${
+      className={`h-full flex flex-col w-full lg:w-80 xl:w-90 lg:min-w-80 xl:min-w-90 shrink-0 transition-[transform,opacity,width] duration-300 ease-m3-emphasized relative ${
         isSidebarOpen
           ? "opacity-100 translate-x-0 visible"
           : "opacity-0 -translate-x-4 invisible pointer-events-none"
@@ -91,11 +91,11 @@ export function CourseSyllabusDrawer({
           variant="text"
           iconOnly
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full shrink-0"
+          className="absolute top-2.5 right-2.5 size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full shrink-0"
           title="Ẩn Lộ trình Bài học"
           aria-label="Ẩn Lộ trình Bài học"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="size-4" aria-hidden="true" />
         </Button>
 
         {/* Top Floating Gradient Fade Overlay */}
@@ -137,7 +137,7 @@ export function CourseSyllabusDrawer({
                     </span>
                     {!unlocked && (
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                        <Lock aria-hidden="true" className="w-3 h-3" /> Bị khóa
+                        <Lock aria-hidden="true" className="size-3" /> Bị khóa
                       </span>
                     )}
                   </div>
@@ -147,9 +147,9 @@ export function CourseSyllabusDrawer({
                 </div>
                 <div className="text-on-surface-variant group-hover:text-on-surface transition-colors p-1 shrink-0 mt-0.5">
                   {isCollapsed ? (
-                    <ChevronDown aria-hidden="true" className="w-4 h-4" />
+                    <ChevronDown aria-hidden="true" className="size-4" />
                   ) : (
-                    <ChevronUp aria-hidden="true" className="w-4 h-4" />
+                    <ChevronUp aria-hidden="true" className="size-4" />
                   )}
                 </div>
               </Button>
@@ -228,19 +228,19 @@ export function CourseSyllabusDrawer({
                                 {/* Status Icon */}
                                 <div className="shrink-0 flex items-center justify-center">
                                   {itemLocked ? (
-                                    <div className="w-5 h-5 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+                                    <div className="size-5 rounded-full bg-surface-container flex items-center justify-center shrink-0">
                                       <Lock
                                         aria-hidden="true"
-                                        className="w-3 h-3 text-on-surface-variant"
+                                        className="size-3 text-on-surface-variant"
                                       />
                                     </div>
                                   ) : isDone ? (
                                     <CheckCircle2
                                       aria-hidden="true"
-                                      className="w-5 h-5 text-success fill-success/15 shrink-0"
+                                      className="size-5 text-success fill-success/15 shrink-0"
                                     />
                                   ) : (
-                                    <div className="w-5 h-5 rounded-full border-2 border-outline-variant/70 shrink-0" />
+                                    <div className="size-5 rounded-full border-2 border-outline-variant/70 shrink-0" />
                                   )}
                                 </div>
 

@@ -47,7 +47,7 @@ export function AdminTableFilters({
           placeholder={searchPlaceholder}
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
-          startAdornment={<Search className="w-4 h-4 text-muted-foreground" aria-hidden="true" />}
+          startAdornment={<Search className="size-4 text-muted-foreground" aria-hidden="true" />}
           className="text-xs"
         />
       </div>

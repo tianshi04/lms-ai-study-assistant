@@ -21,7 +21,7 @@ export const iconButtonVariants = cva(
         sm: "h-10 [&_svg]:size-6 active:rounded-md before:absolute before:content-['']", // Height 40dp, Icon 24dp
         md: "h-14 [&_svg]:size-6 active:rounded-lg", // Height 56dp, Icon 24dp
         lg: "h-24 [&_svg]:size-8 active:rounded-xl", // Height 96dp, Icon 32dp
-        xl: "h-[136px] [&_svg]:size-10 active:rounded-xl", // Height 136dp, Icon 40dp
+        xl: "h-34 [&_svg]:size-10 active:rounded-xl", // Height 136dp, Icon 40dp
       },
     },
     defaultVariants: {

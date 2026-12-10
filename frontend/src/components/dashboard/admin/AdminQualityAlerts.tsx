@@ -117,7 +117,7 @@ function LowReviewsTable({ reviews }: { reviews: AdminLowReviewAlert[] }) {
               <span className="inline-flex items-center gap-1">
                 <span>{review.ratingStars}</span>
                 <Star
-                  className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0"
+                  className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
                   aria-hidden="true"
                 />
               </span>

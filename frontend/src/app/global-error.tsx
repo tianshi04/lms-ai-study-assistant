@@ -24,10 +24,10 @@ export default function GlobalError({
           {/* Hero Icon */}
           <div className="flex justify-center">
             <div
-              className="w-20 h-20 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
+              className="size-20 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
               aria-hidden="true"
             >
-              <AlertTriangle aria-hidden="true" className="w-10 h-10 text-destructive" />
+              <AlertTriangle aria-hidden="true" className="size-10 text-destructive" />
             </div>
           </div>
 
@@ -50,7 +50,7 @@ export default function GlobalError({
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Button type="button" onClick={() => reset()} className="w-full sm:w-auto px-6 py-3">
-              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
+              <RefreshCw className="size-4 mr-2" aria-hidden="true" />
               Tải lại trang
             </Button>
 
@@ -59,7 +59,7 @@ export default function GlobalError({
               render={<Link href="/" />}
               className="w-full sm:w-auto px-6 py-3"
             >
-              <Home className="w-4 h-4" aria-hidden="true" />
+              <Home className="size-4" aria-hidden="true" />
               Về trang chủ
             </Button>
           </div>

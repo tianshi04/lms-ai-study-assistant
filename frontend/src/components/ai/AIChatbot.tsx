@@ -505,7 +505,7 @@ function AIChatbotPanel() {
           className={
             isDockedOpen
               ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
-              : "mb-3 w-[360px] sm:w-[400px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
           }
         >
           {/* Left-edge Resize Handle (Desktop Docked Mode) */}
@@ -524,7 +524,7 @@ function AIChatbotPanel() {
           {/* Header Bar (Frameless MD3 Surface Header with Scroll-Edge Fade) */}
           <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Sparkles className="size-4 text-primary" aria-hidden="true" />
               <h3 className="font-bold text-sm text-on-surface">Trợ lý AI</h3>
             </div>
             <div className="flex items-center gap-1">
@@ -533,27 +533,27 @@ function AIChatbotPanel() {
                 variant="text"
                 iconOnly
                 onClick={handleNewChat}
-                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
+                className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
                 title="Tạo cuộc trò chuyện mới"
                 aria-label="Tạo cuộc trò chuyện mới"
               >
-                <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
+                <MessageSquarePlus className="size-4" aria-hidden="true" />
               </Button>
               <Button
                 type="button"
                 variant="text"
                 iconOnly
                 onClick={handleToggleViewMode}
-                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
+                className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
                 title={viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"}
                 aria-label={
                   viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"
                 }
               >
                 {viewMode === "sidebar" ? (
-                  <PictureInPicture2 className="w-4 h-4" aria-hidden="true" />
+                  <PictureInPicture2 className="size-4" aria-hidden="true" />
                 ) : (
-                  <PanelRight className="w-4 h-4" aria-hidden="true" />
+                  <PanelRight className="size-4" aria-hidden="true" />
                 )}
               </Button>
               <Button
@@ -561,11 +561,11 @@ function AIChatbotPanel() {
                 variant="text"
                 iconOnly
                 onClick={() => setIsOpen(false)}
-                className="w-7 h-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
+                className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
                 title="Đóng Trợ lý AI"
                 aria-label="Đóng Trợ lý AI"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="size-4" aria-hidden="true" />
               </Button>
             </div>
 
@@ -649,7 +649,7 @@ function AIChatbotPanel() {
                           className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
                         >
                           <div className="flex items-start gap-2 min-w-0">
-                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
                             <span className="leading-relaxed">{chatError}</span>
                           </div>
                           {lastFailedPrompt && (
@@ -658,7 +658,7 @@ function AIChatbotPanel() {
                               variant="tonal"
                               size="xs"
                               onClick={handleRetry}
-                              leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                              leadingIcon={<RotateCcw className="size-3.5" aria-hidden="true" />}
                               className="shrink-0 h-7 px-2.5 text-xs"
                             >
                               Thử lại
@@ -674,10 +674,10 @@ function AIChatbotPanel() {
               /* Empty Chat Welcome Screen & Centered Suggestion Chips */
               <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
                 <div
-                  className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
+                  className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
                   aria-hidden="true"
                 >
-                  <Sparkles aria-hidden="true" className="w-6 h-6" />
+                  <Sparkles aria-hidden="true" className="size-6" />
                 </div>
                 <h3 className="text-base font-semibold text-on-surface mb-1">
                   Xin chào. Tôi có thể giúp gì?
@@ -751,7 +751,7 @@ function AIChatbotPanel() {
                   title="Gửi tin nhắn"
                   aria-label="Gửi tin nhắn"
                 >
-                  <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                  <ArrowUp className="size-4" aria-hidden="true" />
                 </IconButton>
               )}
             </div>
@@ -771,20 +771,20 @@ function AIChatbotPanel() {
               variant="filled"
               size="md"
               onClick={() => setIsOpen((prev) => !prev)}
-              className="w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-[0.98] disabled:active:scale-100 transition-[background-color,box-shadow,transform,scale] duration-[200ms] ease-m3-emphasized relative border-none"
+              className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 active:scale-[0.98] disabled:active:scale-100 transition-[background-color,box-shadow,transform,scale] duration-[200ms] ease-m3-emphasized relative border-none"
               aria-label="Trợ lý AI"
             >
               {isOpen ? (
                 <X
-                  className="w-6 h-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
+                  className="size-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
                   aria-hidden="true"
                 />
               ) : (
                 <>
                   {/* AI Chatbot Icon */}
-                  <BotMessageSquare className="w-7 h-7" aria-hidden="true" />
+                  <BotMessageSquare className="size-7" aria-hidden="true" />
                   {/* Active Online Status Indicator */}
-                  <span className="absolute top-1 right-1 w-3.5 h-3.5 bg-success border-2 border-background rounded-full" />
+                  <span className="absolute top-1 right-1 size-3.5 bg-success border-2 border-background rounded-full" />
                 </>
               )}
             </IconButton>

@@ -68,7 +68,7 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
   }, [course.weekModules, completedSet]);
 
   return (
-    <div className="hidden lg:flex flex-col items-center justify-between h-full w-full py-2.5 px-1.5 gap-2">
+    <div className="hidden lg:flex flex-col items-center justify-between size-full py-2.5 px-1.5 gap-2">
       {/* Top: Expand Syllabus + Course Progress Percentage */}
       <div className="flex flex-col items-center gap-2 shrink-0 w-full pb-2 border-b border-outline-variant/30">
         <Button
@@ -76,14 +76,15 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
           variant="text"
           iconOnly
           onClick={onOpenSidebar}
-          className="w-10 h-10 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+          className="size-10 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
           title="Mở Lộ trình Bài học"
           aria-label="Mở Lộ trình Bài học"
         >
-          <Menu className="w-5 h-5" aria-hidden="true" />
+          <Menu className="size-5" aria-hidden="true" />
         </Button>
 
         <div
+          role="status"
           className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold tabular-nums select-none"
           title={`Tiến độ khóa học: ${weekSummaries.overallPercent}%`}
           aria-label={`Tiến độ khóa học ${weekSummaries.overallPercent} phần trăm`}
@@ -126,7 +127,7 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
               }`}
             >
               {!unlocked ? (
-                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <Lock className="size-3.5" aria-hidden="true" />
               ) : (
                 <span>T{week.index + 1}</span>
               )}
@@ -143,11 +144,11 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
           iconOnly
           disabled={!prevItem}
           onClick={onPrevLesson}
-          className="w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
+          className="size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
           title={prevItem ? `Bài trước: ${prevItem.title}` : "Đây là bài đầu tiên"}
           aria-label={prevItem ? `Chuyển về bài trước: ${prevItem.title}` : "Đây là bài đầu tiên"}
         >
-          <ChevronUp className="w-4 h-4" aria-hidden="true" />
+          <ChevronUp className="size-4" aria-hidden="true" />
         </Button>
 
         <Button
@@ -156,13 +157,13 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
           iconOnly
           disabled={!nextItem}
           onClick={onNextLesson}
-          className="w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
+          className="size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
           title={nextItem ? `Bài tiếp theo: ${nextItem.title}` : "Đây là bài cuối cùng"}
           aria-label={
             nextItem ? `Chuyển sang bài tiếp theo: ${nextItem.title}` : "Đây là bài cuối cùng"
           }
         >
-          <ChevronDown className="w-4 h-4" aria-hidden="true" />
+          <ChevronDown className="size-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

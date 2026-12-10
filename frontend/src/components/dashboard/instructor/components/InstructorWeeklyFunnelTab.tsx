@@ -51,7 +51,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("ALL")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
                 weeklyCohortFilter === "ALL"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -62,7 +62,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("PAID")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
                 weeklyCohortFilter === "PAID"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -74,7 +74,7 @@ export function InstructorWeeklyFunnelTab({
             <button
               type="button"
               onClick={() => onSelectCohortFilter?.("AUDIT")}
-              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
                 weeklyCohortFilter === "AUDIT"
                   ? "bg-surface text-primary shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
@@ -87,12 +87,12 @@ export function InstructorWeeklyFunnelTab({
 
           {bottleneckWeek ? (
             <span className="px-2.5 py-1 rounded-lg bg-warning/15 text-foreground border border-warning/35 text-xs font-bold flex items-center gap-1.5 shrink-0">
-              <AlertTriangle className="w-3.5 h-3.5 text-warning-text" aria-hidden="true" />
+              <AlertTriangle className="size-3.5 text-warning-text" aria-hidden="true" />
               Điểm nghẽn: Tuần {bottleneckWeek.weekNumber} (-{bottleneckWeek.dropRate}%)
             </span>
           ) : (
             <span className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-xs font-bold flex items-center gap-1.5 shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <CheckCircle2 className="size-3.5" aria-hidden="true" />
               Tiến độ ổn định
             </span>
           )}
@@ -173,7 +173,7 @@ export function InstructorWeeklyFunnelTab({
                       {week.passRate > 0 && (
                         <div
                           style={{ width: `${week.passRate}%` }}
-                          className={`h-full rounded-full transition-all min-w-0 ${
+                          className={`h-full rounded-full transition-[width,background-color] min-w-0 ${
                             isBottleneck
                               ? "bg-warning"
                               : week.passRate >= 80
@@ -199,12 +199,12 @@ export function InstructorWeeklyFunnelTab({
                   <div className="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-xs w-full">
                     {isBottleneck ? (
                       <span className="text-foreground font-semibold flex items-center gap-1 text-xs">
-                        <AlertTriangle className="w-3 h-3 text-warning-text" aria-hidden="true" />{" "}
+                        <AlertTriangle className="size-3 text-warning-text" aria-hidden="true" />{" "}
                         Điểm nghẽn chính
                       </span>
                     ) : isLastWeek && week.passRate > 0 ? (
                       <span className="text-success font-bold flex items-center gap-1 text-xs">
-                        <Award className="w-3 h-3" aria-hidden="true" /> Cấp chứng chỉ
+                        <Award className="size-3" aria-hidden="true" /> Cấp chứng chỉ
                       </span>
                     ) : (
                       <span className="text-muted-foreground text-xs">

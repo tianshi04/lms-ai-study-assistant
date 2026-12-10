@@ -20,7 +20,7 @@ function SelectTrigger({
     >
       {children}
       <BaseSelect.Icon className="text-muted-foreground shrink-0">
-        <ChevronDown aria-hidden="true" className="w-4 h-4" />
+        <ChevronDown aria-hidden="true" className="size-4" />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   );
@@ -82,7 +82,7 @@ function SelectItem({
     >
       <BaseSelect.ItemText className="min-w-0 flex-1">{children}</BaseSelect.ItemText>
       <BaseSelect.ItemIndicator className="text-on-secondary-container shrink-0">
-        <Check aria-hidden="true" className="w-3.5 h-3.5" />
+        <Check aria-hidden="true" className="size-3.5" />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>
   );

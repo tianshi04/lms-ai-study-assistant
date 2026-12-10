@@ -641,7 +641,7 @@ function ForumPageContent() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b border-border pb-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-3">
-              <MessageSquare aria-hidden="true" className="w-3.5 h-3.5" />
+              <MessageSquare aria-hidden="true" className="size-3.5" />
               Diễn đàn Học tập LMS AI
             </div>
             <h1 className="text-3xl font-extrabold text-foreground text-balance">
@@ -660,7 +660,7 @@ function ForumPageContent() {
               }}
               className="px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-primary/20 gap-2"
             >
-              <Plus aria-hidden="true" className="w-4 h-4" />
+              <Plus aria-hidden="true" className="size-4" />
               {"Tạo chủ đề thảo luận mới"}
             </Button>
           </div>
@@ -673,7 +673,7 @@ function ForumPageContent() {
             type="button"
             onClick={() => setStatusFilter("ALL")}
             className={cn(
-              "p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden group",
+              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
               statusFilter === "ALL"
                 ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-xs"
                 : "bg-card border-border hover:border-primary/40 hover:bg-muted/40",
@@ -683,7 +683,7 @@ function ForumPageContent() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Tổng chủ đề
               </span>
-              <MessageSquare className="w-4 h-4 text-primary" aria-hidden="true" />
+              <MessageSquare className="size-4 text-primary" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.total}</div>
             <div className="text-xs text-muted-foreground mt-0.5">Tất cả cuộc hội thoại</div>
@@ -694,7 +694,7 @@ function ForumPageContent() {
             type="button"
             onClick={() => setStatusFilter("UNANSWERED")}
             className={cn(
-              "p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden group",
+              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
               statusFilter === "UNANSWERED"
                 ? "bg-destructive/10 border-destructive ring-2 ring-destructive/20 shadow-xs"
                 : "bg-card border-border hover:border-destructive/40 hover:bg-destructive/5",
@@ -702,10 +702,10 @@ function ForumPageContent() {
           >
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-xs font-semibold text-destructive uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
+                <span className="size-2 rounded-full bg-destructive animate-pulse" />
                 Cần giải đáp
               </span>
-              <AlertCircle className="w-4 h-4 text-destructive" aria-hidden="true" />
+              <AlertCircle className="size-4 text-destructive" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-destructive">{forumKpis.unanswered}</div>
             <div className="text-xs text-muted-foreground mt-0.5">Chưa có phản hồi từ GV</div>
@@ -716,7 +716,7 @@ function ForumPageContent() {
             type="button"
             onClick={() => setStatusFilter("ANSWERED")}
             className={cn(
-              "p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden group",
+              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
               statusFilter === "ANSWERED"
                 ? "bg-success/10 border-success ring-2 ring-success/20 shadow-xs"
                 : "bg-card border-border hover:border-success/40 hover:bg-success/5",
@@ -726,7 +726,7 @@ function ForumPageContent() {
               <span className="text-xs font-semibold text-success uppercase tracking-wider">
                 Đã giải đáp
               </span>
-              <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />
+              <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-success">{forumKpis.answered}</div>
             <div className="text-xs text-muted-foreground mt-0.5">Đã có lời giải chính thức</div>
@@ -738,7 +738,7 @@ function ForumPageContent() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Lượt trao đổi
               </span>
-              <MessageCircle className="w-4 h-4 text-primary" aria-hidden="true" />
+              <MessageCircle className="size-4 text-primary" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.totalReplies}</div>
             <div className="text-xs text-muted-foreground mt-0.5">Phản hồi & bình luận</div>
@@ -750,12 +750,12 @@ function ForumPageContent() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Tỷ lệ giải đáp
               </span>
-              <Sparkles className="w-4 h-4 text-warning-text" aria-hidden="true" />
+              <Sparkles className="size-4 text-warning-text" aria-hidden="true" />
             </div>
             <div className="text-2xl font-black text-foreground">{forumKpis.resolvedRate}%</div>
             <div className="mt-2 w-full bg-muted rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-primary h-full transition-all duration-500"
+                className="bg-primary h-full transition-[width,background-color] duration-500"
                 style={{ width: `${forumKpis.resolvedRate}%` }}
               />
             </div>
@@ -775,7 +775,7 @@ function ForumPageContent() {
                   if (val) setSelectedCourseId(val as string);
                 }}
               >
-                <Select.Trigger className="w-full sm:w-[260px] text-xs font-semibold">
+                <Select.Trigger className="w-full sm:w-65 text-xs font-semibold">
                   <Select.Value placeholder="Tất cả khóa học">
                     {(() => {
                       if (!selectedCourseId || selectedCourseId === "ALL") return "Tất cả khóa học";
@@ -809,7 +809,7 @@ function ForumPageContent() {
                     </strong>
                   </span>
                   <X
-                    className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground"
+                    className="size-3.5 text-muted-foreground hover:text-foreground"
                     aria-hidden="true"
                   />
                 </Badge>
@@ -853,7 +853,7 @@ function ForumPageContent() {
           </div>
         ) : !coursesLoading && courses.length === 0 && threads.length === 0 ? (
           <div className="text-center py-16 bg-card rounded-2xl border border-border p-8 space-y-4">
-            <BookOpen aria-hidden="true" className="w-12 h-12 text-primary mx-auto mb-3" />
+            <BookOpen aria-hidden="true" className="size-12 text-primary mx-auto mb-3" />
             <h3 className="text-lg font-bold text-foreground">
               {"Bạn chưa tham gia khóa học nào"}
             </h3>
@@ -872,7 +872,7 @@ function ForumPageContent() {
           </div>
         ) : threads.length === 0 ? (
           <div className="text-center py-16 bg-card rounded-2xl border border-border p-8 space-y-3">
-            <MessageSquare aria-hidden="true" className="w-12 h-12 text-muted-foreground mx-auto" />
+            <MessageSquare aria-hidden="true" className="size-12 text-muted-foreground mx-auto" />
             {Boolean(debouncedSearchQuery) ||
             resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ||
             (selectedCourseId !== "" && selectedCourseId !== "ALL") ? (
@@ -902,7 +902,7 @@ function ForumPageContent() {
           </div>
         ) : filteredThreads.length === 0 ? (
           <div className="text-center py-16 bg-card rounded-2xl border border-border p-8 space-y-3">
-            <CheckCircle2 aria-hidden="true" className="w-12 h-12 text-success mx-auto" />
+            <CheckCircle2 aria-hidden="true" className="size-12 text-success mx-auto" />
             <h3 className="text-base font-bold text-foreground">
               {statusFilter === "UNANSWERED"
                 ? "Tuyệt vời! Không có chủ đề nào đang chờ giải đáp"
@@ -939,7 +939,7 @@ function ForumPageContent() {
                   shape="2xl"
                   key={thread.id}
                   id={`thread-${thread.id}`}
-                  className={`p-6 transition-all duration-300 ${
+                  className={`p-6 transition duration-300 ${
                     isTargetThread
                       ? "border-primary ring-4 ring-primary/40 bg-primary/5 shadow-md"
                       : "hover:border-accent-hover"
@@ -951,7 +951,7 @@ function ForumPageContent() {
                       <div className="flex items-center gap-2 flex-wrap mb-2 min-w-0">
                         {isTargetThread && (
                           <Badge variant="primary" className="animate-pulse gap-1">
-                            <Pin className="w-3 h-3" aria-hidden="true" />
+                            <Pin className="size-3" aria-hidden="true" />
                             <span>Bài thảo luận mục tiêu</span>
                           </Badge>
                         )}
@@ -963,7 +963,7 @@ function ForumPageContent() {
                           (thread.authorRole || "").toUpperCase().includes("INSTRUCTOR"),
                         ) && (
                           <Badge variant="primary" className="text-xs font-bold gap-1">
-                            <Megaphone className="w-3 h-3" aria-hidden="true" />
+                            <Megaphone className="size-3" aria-hidden="true" />
                             <span>Thông báo GV</span>
                           </Badge>
                         )}
@@ -978,7 +978,7 @@ function ForumPageContent() {
                               onClick={() => setSelectedCourseId(thread.courseId)}
                               title={`Lọc chỉ xem khóa học: ${courseTitle}`}
                             >
-                              <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <BookOpen className="size-3 shrink-0" aria-hidden="true" />
                               <span className="truncate">{courseTitle}</span>
                             </Badge>
                           );
@@ -1067,7 +1067,7 @@ function ForumPageContent() {
                       variant={thread.isUpvotedByMe ? "filled" : "outlined"}
                       onClick={() => handleVote(thread.id, true)}
                       aria-label="Tăng điểm thảo luận"
-                      className="group flex-col h-auto px-3.5 py-2.5 rounded-xl min-w-[54px]"
+                      className="group flex-col h-auto px-3.5 py-2.5 rounded-xl min-w-13.5"
                     >
                       <ChevronUp
                         aria-hidden="true"
@@ -1191,7 +1191,7 @@ function ForumPageContent() {
                                     onClick={() => handleVote(reply.id, true)}
                                     className="rounded-full text-xs gap-1 px-3 py-1 h-auto"
                                   >
-                                    <ChevronUp aria-hidden="true" className="w-3.5 h-3.5" />
+                                    <ChevronUp aria-hidden="true" className="size-3.5" />
                                     <span className="font-bold">{reply.upvoteCount}</span>
                                   </Button>
                                 </div>
@@ -1246,7 +1246,7 @@ function ForumPageContent() {
                           >
                             <Reply
                               aria-hidden="true"
-                              className="w-4 h-4 mr-2 text-muted-foreground group-hover:text-primary transition-colors"
+                              className="size-4 mr-2 text-muted-foreground group-hover:text-primary transition-colors"
                             />
                             <span>{"Nội dung thắc mắc hoặc thảo luận chi tiết…"}</span>
                           </Button>
@@ -1471,7 +1471,7 @@ function ForumPageContent() {
       >
         <Dialog.Content>
           <Dialog.Icon
-            icon={<AlertTriangle className="w-6 h-6 text-error" aria-hidden="true" />}
+            icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />}
             className="bg-error/10 text-error"
           />
           <Dialog.Header>
@@ -1505,7 +1505,7 @@ function ForumPageContent() {
       >
         <Dialog.Content>
           <Dialog.Icon
-            icon={<AlertTriangle className="w-6 h-6 text-error" aria-hidden="true" />}
+            icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />}
             className="bg-error/10 text-error"
           />
           <Dialog.Header>

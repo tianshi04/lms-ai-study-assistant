@@ -1052,7 +1052,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
         className="min-h-screen bg-surface-container-low text-muted-foreground flex items-center justify-center"
       >
         <div className="flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           <span>Đang mở Trình phát bài học…</span>
         </div>
       </div>
@@ -1076,11 +1076,11 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
               variant="text"
               iconOnly
               onClick={() => setIsSidebarOpen((prev) => !prev)}
-              className="lg:hidden w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface shrink-0"
+              className="lg:hidden size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface shrink-0"
               title="Mở Lộ trình Bài học"
               aria-label="Mở Lộ trình Bài học"
             >
-              <Menu className="w-5 h-5" aria-hidden="true" />
+              <Menu className="size-5" aria-hidden="true" />
             </Button>
           )}
           <BrandLogo
@@ -1099,7 +1099,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                 onClick={() => setShowCompletionModal(true)}
                 className="px-4 py-1.5 rounded-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-xs shadow-xs hover:shadow"
               >
-                <CheckCircle2 className="w-4 h-4 text-warning-foreground" aria-hidden="true" />
+                <CheckCircle2 className="size-4 text-warning-foreground" aria-hidden="true" />
                 <span>{"Xem Chứng Chỉ"}</span>
               </Button>
             )}
@@ -1166,7 +1166,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
 
             <aside
               inert={isLeftRailHiddenDesktop}
-              className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
+              className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition duration-300 ease-m3-emphasized ${
                 isSidebarOpen
                   ? "translate-x-0 visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
                   : isLeftRailHiddenDesktop
@@ -1240,9 +1240,9 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                   iconOnly
                   onClick={() => setLockNotice("")}
                   aria-label="Đóng thông báo"
-                  className="p-1 h-6 w-6 text-warning-text hover:opacity-75"
+                  className="p-1 size-6 text-warning-text hover:opacity-75"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="size-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -1312,10 +1312,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                     aria-label={`Chuyển sang: ${nextItem.title}`}
                   >
                     <span>{"Bài tiếp theo"}</span>
-                    <ChevronRight
-                      className="w-3.5 h-3.5 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
+                    <ChevronRight className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   </Button>
                 </div>
               )}
@@ -1391,7 +1388,7 @@ export function CoursePlayerClient({ initialCourse }: CoursePlayerClientProps) {
           className="min-h-screen bg-surface-container-low flex items-center justify-center text-muted-foreground"
         >
           <div className="flex items-center gap-3">
-            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             <span aria-live="polite">Đang mở Trình phát bài học…</span>
           </div>
         </div>

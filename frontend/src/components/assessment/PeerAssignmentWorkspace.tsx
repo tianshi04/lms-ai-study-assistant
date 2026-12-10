@@ -453,9 +453,9 @@ export function PeerAssignmentWorkspace({
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="primary" size="pill" className="gap-1.5">
               {isInstructorOnly ? (
-                <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                <Award className="size-3.5" aria-hidden="true" />
               ) : (
-                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                <Users className="size-3.5" aria-hidden="true" />
               )}
               <span>BÀI TẬP TỰ LUẬN</span>
             </Badge>
@@ -502,7 +502,7 @@ export function PeerAssignmentWorkspace({
             className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
           >
             <span>1. Bài nộp &amp; Kết quả</span>
-            {hasSubmitted && <Check aria-hidden="true" className="w-3.5 h-3.5 text-success" />}
+            {hasSubmitted && <Check aria-hidden="true" className="size-3.5 text-success" />}
           </Button>
 
           {!isInstructorOnly && (
@@ -521,7 +521,7 @@ export function PeerAssignmentWorkspace({
             >
               <span>2. Chấm bài bạn học</span>
               {!hasSubmitted ? (
-                <Lock aria-hidden="true" className="w-3 h-3 text-muted-foreground" />
+                <Lock aria-hidden="true" className="size-3 text-muted-foreground" />
               ) : (
                 <span className="px-1.5 py-0.2 rounded-full text-xs bg-primary/15 text-primary font-bold">
                   {completedReviews}/{targetReviews}
@@ -544,7 +544,7 @@ export function PeerAssignmentWorkspace({
             className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
           >
             <span>{isInstructorOnly ? "2. Phúc khảo điểm" : "3. Khiếu nại điểm"}</span>
-            {!hasSubmitted && <Lock aria-hidden="true" className="w-3 h-3 text-muted-foreground" />}
+            {!hasSubmitted && <Lock aria-hidden="true" className="size-3 text-muted-foreground" />}
           </Button>
         </div>
       </div>
@@ -562,7 +562,7 @@ export function PeerAssignmentWorkspace({
             <div className="p-5 rounded-2xl border border-border bg-card shadow-2xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
                   <span className="text-sm font-bold text-foreground">
                     Trạng thái Bài nộp (Lần #{attemptNumber})
                   </span>
@@ -594,7 +594,7 @@ export function PeerAssignmentWorkspace({
               {!scoreLockedByDuty && statusData.staffFeedback && (
                 <div className="p-3.5 rounded-xl bg-surface-container-low border border-border space-y-1">
                   <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
                     <span>Nhận xét từ Giảng viên / Trợ giảng:</span>
                   </div>
                   <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
@@ -652,7 +652,7 @@ export function PeerAssignmentWorkspace({
                                   className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive gap-1"
                                   title="Báo cáo lượt chấm chéo bất thường / không khách quan (BR_PEER_005)"
                                 >
-                                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <Flag className="size-3.5" aria-hidden="true" />
                                   <span>Báo cáo</span>
                                 </Button>
                               )}
@@ -689,7 +689,7 @@ export function PeerAssignmentWorkspace({
               {/* Dual-Release / Peer Duty Guidance */}
               {isInstructorOnly && !statusData.isGraded && (
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <Clock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>
                     Bài làm của bạn đã được gửi tới Giảng viên / Trợ giảng. Điểm số và nhận xét sẽ
                     hiển thị tại đây ngay sau khi chấm xong.
@@ -699,7 +699,7 @@ export function PeerAssignmentWorkspace({
 
               {!isInstructorOnly && dutyStatus === "WAITING_POOL" && statusData.isGraded && (
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <Clock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>
                     Bài của bạn đã có điểm. Điểm chi tiết sẽ hiển thị sau khi hoàn tất chấm bài bạn
                     học hoặc hết thời gian chờ.
@@ -732,7 +732,7 @@ export function PeerAssignmentWorkspace({
           {resolvedInstructions && (
             <div className="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-border space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Yêu cầu &amp; Đề bài bài tập</span>
               </h4>
               <div className="text-xs text-foreground prose prose-sm dark:prose-invert max-w-none leading-relaxed">
@@ -745,7 +745,7 @@ export function PeerAssignmentWorkspace({
           {referenceRubrics.length > 0 && (
             <div className="p-4 rounded-2xl bg-surface-container-lowest border border-border space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <HelpCircle className="size-3.5 text-primary" aria-hidden="true" />
                 <span>Tiêu chí đánh giá tham khảo</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -798,12 +798,12 @@ export function PeerAssignmentWorkspace({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                     <span>Đang nộp…</span>
                   </>
                 ) : (
                   <>
-                    <Send aria-hidden="true" className="w-3.5 h-3.5" />
+                    <Send aria-hidden="true" className="size-3.5" />
                     <span>
                       {hasSubmitted
                         ? `Nộp lại Bài tập Tự luận (Lần ${attemptNumber + 1}/${maxAttempts})`
@@ -843,21 +843,21 @@ export function PeerAssignmentWorkspace({
           <div className="space-y-4">
             {isLoadingReviews ? (
               <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-3">
-                <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" aria-hidden="true" />
+                <Loader2 className="size-6 animate-spin text-primary mx-auto" aria-hidden="true" />
                 <p className="text-xs text-muted-foreground font-semibold">
                   Đang tải bài làm của bạn học để bạn chấm…
                 </p>
               </div>
             ) : peerItems.length === 0 && dutyStatus === "COMPLETED" ? (
               <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-success mx-auto" aria-hidden="true" />
+                <CheckCircle2 className="size-8 text-success mx-auto" aria-hidden="true" />
                 <h4 className="font-bold text-sm text-foreground">
                   Đã hoàn tất chấm bài bạn học ({completedReviews}/{targetReviews} bài)
                 </h4>
               </div>
             ) : peerItems.length === 0 && dutyStatus === "WAIVED_EMPTY_POOL" ? (
               <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-success mx-auto" aria-hidden="true" />
+                <CheckCircle2 className="size-8 text-success mx-auto" aria-hidden="true" />
                 <p className="text-xs font-medium text-muted-foreground max-w-md mx-auto">
                   {statusData?.reviewDutyWaivedReason ||
                     "Hiện không còn bài làm nào khác để chấm. Bạn được miễn phần chấm bài bạn học."}
@@ -865,7 +865,7 @@ export function PeerAssignmentWorkspace({
               </div>
             ) : peerItems.length === 0 ? (
               <div className="p-8 rounded-2xl border border-dashed border-border bg-card text-center space-y-3">
-                <Users className="w-8 h-8 text-muted-foreground mx-auto" aria-hidden="true" />
+                <Users className="size-8 text-muted-foreground mx-auto" aria-hidden="true" />
                 <h4 className="font-bold text-sm text-foreground">
                   Hiện chưa có bài làm mới để chấm
                 </h4>
@@ -891,7 +891,7 @@ export function PeerAssignmentWorkspace({
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-primary" />
+                      <span className="size-2 rounded-full bg-primary" />
                       Bài nộp của Bạn học #{pIdx + 1} (Ẩn danh)
                     </h4>
                     {getSafeExternalUrl(peer.submissionUrl) ? (
@@ -901,7 +901,7 @@ export function PeerAssignmentWorkspace({
                         rel="noopener noreferrer"
                         className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
                       >
-                        <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
+                        <ExternalLink aria-hidden="true" className="size-3.5" />
                         <span>Mở liên kết bài làm</span>
                       </a>
                     ) : peer.submissionUrl ? (
@@ -914,7 +914,7 @@ export function PeerAssignmentWorkspace({
                   {peer.textContent && (
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                        <FileText className="size-3.5" aria-hidden="true" />
                         <span>Nội dung bài tự luận / Tóm tắt giải pháp:</span>
                       </div>
                       <p className="text-xs text-foreground bg-surface-container-lowest p-3.5 rounded-xl border border-border whitespace-pre-wrap leading-relaxed">
@@ -1003,9 +1003,9 @@ export function PeerAssignmentWorkspace({
                 <div className="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-border space-y-3">
                   <div className="flex items-center gap-2">
                     {appealInfo.isResolved ? (
-                      <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                      <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
                     ) : (
-                      <Clock className="w-4 h-4 text-warning-text shrink-0" aria-hidden="true" />
+                      <Clock className="size-4 text-warning-text shrink-0" aria-hidden="true" />
                     )}
                     <span className="text-xs font-semibold text-foreground">
                       Trạng thái đơn phúc khảo:
@@ -1020,7 +1020,7 @@ export function PeerAssignmentWorkspace({
                   {appealInfo.isResolved && statusData.staffFeedback && (
                     <div className="p-3.5 rounded-xl bg-card border border-border/80 space-y-1">
                       <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        <MessageSquare className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
                         <span>Nhận xét từ Giảng viên / Trợ giảng:</span>
                       </div>
                       <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
@@ -1080,7 +1080,7 @@ export function PeerAssignmentWorkspace({
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Flag className="w-5 h-5 text-destructive" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Flag className="size-5 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>
               Báo cáo lượt chấm chéo ({reportingReview?.feedbackLabel || "Bạn học"})
             </Dialog.Title>

@@ -85,7 +85,7 @@ export function InstructorCourseComparisonTab({
           >
             <Select.Trigger
               aria-label="Sắp xếp danh sách khóa học"
-              className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+              className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
             >
               <Select.Value>
                 {compareSortBy === "rate"
@@ -95,7 +95,7 @@ export function InstructorCourseComparisonTab({
                     : "Đánh giá cao nhất"}
               </Select.Value>
             </Select.Trigger>
-            <Select.Content className="w-[180px]">
+            <Select.Content className="w-45">
               <Select.Item value="rate" className="text-xs py-1.5">
                 Hoàn thành cao nhất
               </Select.Item>
@@ -122,7 +122,7 @@ export function InstructorCourseComparisonTab({
               type="button"
               key={course.id}
               onClick={() => onSelectCourse(course.id)}
-              className="w-full text-left group p-4 rounded-2xl border border-outline-variant/60 bg-surface hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-full text-left group p-4 rounded-2xl border border-outline-variant/60 bg-surface hover:border-primary/50 hover:shadow-sm transition cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -130,20 +130,20 @@ export function InstructorCourseComparisonTab({
                     {formatSubjectName(course.subject)}
                   </span>
                   <span className="text-foreground font-bold text-xs flex items-center gap-1 font-mono tabular-nums">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+                    <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {course.rating.toFixed(1)}
                   </span>
                 </div>
 
-                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 min-h-[32px]">
+                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 min-h-8">
                   {course.title}
                 </h4>
               </div>
 
               {/* Vòng tròn SVG Radial Donut */}
               <div className="my-3 flex items-center justify-center">
-                <div className="relative w-28 h-28 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                <div className="relative size-28 flex items-center justify-center">
+                  <svg className="size-full -rotate-90" viewBox="0 0 80 80">
                     <circle
                       cx="40"
                       cy="40"
@@ -165,10 +165,10 @@ export function InstructorCourseComparisonTab({
                       fill="transparent"
                       className={
                         course.compRate >= 70
-                          ? "text-success transition-all duration-700"
+                          ? "text-success transition duration-700"
                           : course.compRate >= 30
-                            ? "text-primary transition-all duration-700"
-                            : "text-muted-foreground transition-all duration-700"
+                            ? "text-primary transition duration-700"
+                            : "text-muted-foreground transition duration-700"
                       }
                     />
                   </svg>
@@ -187,17 +187,17 @@ export function InstructorCourseComparisonTab({
               <div className="pt-2.5 border-t border-outline-variant/40 space-y-2 w-full">
                 <div className="grid grid-cols-2 text-xs font-mono text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                    <Users className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <span>{course.totalStudents} học viên</span>
                   </span>
                   <span className="flex items-center justify-end gap-1 text-right">
-                    <BookOpen className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                    <BookOpen className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <span>{course.weekCount} tuần học</span>
                   </span>
                 </div>
                 <div className="text-xs font-bold text-primary flex items-center justify-between group-hover:underline">
                   <span>Mở chi tiết lớp</span>
-                  <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </div>
             </button>

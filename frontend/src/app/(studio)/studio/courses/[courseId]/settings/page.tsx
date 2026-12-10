@@ -55,7 +55,7 @@ function CourseAuditLogsPanel({ courseId }: { courseId: string }) {
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
           <h2 className="text-base font-extrabold text-foreground flex items-center gap-2">
-            <History className="w-4 h-4 text-primary" aria-hidden="true" />
+            <History className="size-4 text-primary" aria-hidden="true" />
             <span>Nhật ký Đội ngũ Giảng dạy (Course Audit Logs)</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -72,7 +72,7 @@ function CourseAuditLogsPanel({ courseId }: { courseId: string }) {
         </div>
       ) : logs.length === 0 ? (
         <EmptyState
-          icon={<History className="w-6 h-6 text-muted-foreground" aria-hidden="true" />}
+          icon={<History className="size-6 text-muted-foreground" aria-hidden="true" />}
           title="Chưa có biến động đội ngũ giảng dạy"
           description="Mọi thao tác mời, thêm mới hoặc gỡ cộng tác viên/trợ giảng sẽ được ghi nhận bất biến tại đây."
         />
@@ -187,7 +187,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
             onClick={() => setShowCollaborators(true)}
             className="gap-2 shrink-0"
           >
-            <Users className="w-4 h-4" aria-hidden="true" />
+            <Users className="size-4" aria-hidden="true" />
             <span>Quản lý Cộng tác viên &amp; Trợ giảng</span>
           </Button>
         </div>
@@ -235,7 +235,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
           <div className="p-4 rounded-2xl bg-surface-container border border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-foreground flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
+                <BookOpen className="size-4 text-primary" aria-hidden="true" />
                 <span>Khóa học Nền tảng (Foundational Courses)</span>
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -259,9 +259,9 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
           <div className="flex justify-end pt-2">
             <Button type="submit" variant="filled" disabled={saving} className="gap-2">
               {saving ? (
-                <Check className="w-4 h-4 animate-pulse" aria-hidden="true" />
+                <Check className="size-4 animate-pulse" aria-hidden="true" />
               ) : (
-                <Save className="w-4 h-4" aria-hidden="true" />
+                <Save className="size-4" aria-hidden="true" />
               )}
               <span>{saving ? "Đang lưu…" : "Lưu thay đổi khóa học"}</span>
             </Button>

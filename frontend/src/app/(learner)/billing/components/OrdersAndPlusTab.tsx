@@ -237,7 +237,7 @@ function MyPurchasesContent() {
       {/* VNPay Inline Cancellation & Action Notice Banner (NO TOAST) */}
       {actionNotice && (
         <div
-          className={`mb-8 p-5 rounded-2xl border shadow-xs transition-all flex items-start justify-between gap-4 ${
+          className={`mb-8 p-5 rounded-2xl border shadow-xs transition flex items-start justify-between gap-4 ${
             actionNotice.type === "cancelled"
               ? "bg-destructive/5 border-destructive/20 text-foreground"
               : actionNotice.type === "success"
@@ -254,9 +254,9 @@ function MyPurchasesContent() {
               }`}
             >
               {actionNotice.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                <CheckCircle2 className="size-5" aria-hidden="true" />
               ) : (
-                <XCircle className="w-5 h-5" aria-hidden="true" />
+                <XCircle className="size-5" aria-hidden="true" />
               )}
             </div>
             <div className="space-y-1">
@@ -274,7 +274,7 @@ function MyPurchasesContent() {
             aria-label="Đóng thông báo"
             className="shrink-0 text-muted-foreground hover:text-foreground"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
       )}
@@ -288,8 +288,8 @@ function MyPurchasesContent() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="w-9 h-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" aria-hidden="true" />
+              <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+                <Sparkles className="size-5" aria-hidden="true" />
               </div>
               <h2 className="text-xl md:text-2xl font-bold text-foreground">{"LMS AI Plus"}</h2>
               {isPlusActive ? (
@@ -330,7 +330,7 @@ function MyPurchasesContent() {
               disabled={createVNPayMutation.isPending}
               className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
             >
-              <CreditCard className="w-4 h-4" aria-hidden="true" />
+              <CreditCard className="size-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Tháng (+30d)" : "Đăng ký Gói Tháng (790k)"}</span>
             </Button>
 
@@ -341,7 +341,7 @@ function MyPurchasesContent() {
               disabled={createVNPayMutation.isPending}
               className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
             >
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <Sparkles className="size-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Năm (+365d)" : "Nâng cấp Gói Năm (5.9Tr)"}</span>
             </Button>
           </div>
@@ -355,8 +355,8 @@ function MyPurchasesContent() {
           shape="xl"
           className="p-5 bg-card border-border flex items-center gap-4"
         >
-          <div className="w-10 h-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
-            <Receipt className="w-5 h-5" aria-hidden="true" />
+          <div className="size-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
+            <Receipt className="size-5" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">{"Tổng số đơn hàng"}</p>
@@ -369,8 +369,8 @@ function MyPurchasesContent() {
           shape="xl"
           className="p-5 bg-card border-border flex items-center gap-4"
         >
-          <div className="w-10 h-10 rounded-lg bg-surface-container text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+          <div className="size-10 rounded-lg bg-surface-container text-success flex items-center justify-center shrink-0">
+            <CheckCircle2 className="size-5" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">{"Khóa học đã hoàn tất"}</p>
@@ -386,8 +386,8 @@ function MyPurchasesContent() {
           shape="xl"
           className="p-5 bg-card border-border flex items-center gap-4"
         >
-          <div className="w-10 h-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
-            <CreditCard className="w-5 h-5" aria-hidden="true" />
+          <div className="size-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
+            <CreditCard className="size-5" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">{"Tổng tiền đã chi"}</p>
@@ -444,8 +444,8 @@ function MyPurchasesContent() {
         </div>
       ) : filteredOrders.length === 0 ? (
         <Surface variant="low" shape="2xl" className="p-12 text-center max-w-xl mx-auto my-8">
-          <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-5">
-            <ShoppingBag className="w-8 h-8" aria-hidden="true" />
+          <div className="size-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-5">
+            <ShoppingBag className="size-8" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-foreground mb-2">{"Chưa có đơn hàng nào"}</h2>
           <p className="text-sm text-muted-foreground mb-8 max-w-md mx-auto leading-relaxed">
@@ -459,7 +459,7 @@ function MyPurchasesContent() {
             </Button>
             <Button variant="filled" render={<Link href="/courses" />}>
               <span>{"Khám phá khóa học"}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </Surface>
@@ -488,35 +488,35 @@ function MyPurchasesContent() {
                     {/* Status Badge */}
                     {isCompleted && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/15 border border-success/30 text-success text-xs font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
                         <span>{"Đã mở khóa (Paid Mode)"}</span>
                       </span>
                     )}
 
                     {isPending && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning-text text-xs font-bold">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Clock className="size-3.5" aria-hidden="true" />
                         <span>{"Đang chờ thanh toán (VNPay)"}</span>
                       </span>
                     )}
 
                     {isExpired && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-muted-foreground border border-border text-xs font-bold">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Clock className="size-3.5" aria-hidden="true" />
                         <span>{"Đã hết hạn (15 phút)"}</span>
                       </span>
                     )}
 
                     {isCancelled && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
-                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{"Đã hủy giao dịch (VNPay)"}</span>
                       </span>
                     )}
 
                     {isFailed && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/15 border border-destructive/30 text-destructive text-xs font-bold">
-                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{"Thanh toán thất bại"}</span>
                       </span>
                     )}
@@ -528,25 +528,25 @@ function MyPurchasesContent() {
 
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Calendar className="size-3.5" aria-hidden="true" />
                       <span>{formatDate(order.createdAt)}</span>
                     </span>
 
                     <span className="flex items-center gap-1.5">
-                      <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                      <CreditCard className="size-3.5" aria-hidden="true" />
                       <span>{"VNPay Gateway Sandbox"}</span>
                     </span>
 
                     {order.targetType === PaymentTargetType.SYSTEM_SUBSCRIPTION && (
                       <span className="flex items-center gap-1 text-primary font-semibold">
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Sparkles className="size-3.5" aria-hidden="true" />
                         <span>{"Gói Thuê Bao hệ thống"}</span>
                       </span>
                     )}
 
                     {order.targetType === PaymentTargetType.SPECIALIZATION && (
                       <span className="flex items-center gap-1 text-warning-text font-semibold">
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Sparkles className="size-3.5" aria-hidden="true" />
                         <span>{"Gói Combo Chuyên ngành"}</span>
                       </span>
                     )}
@@ -570,7 +570,7 @@ function MyPurchasesContent() {
                       }
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
                     >
-                      <BookOpen className="w-4 h-4" aria-hidden="true" />
+                      <BookOpen className="size-4" aria-hidden="true" />
                       <span>
                         {order.targetType === PaymentTargetType.SPECIALIZATION
                           ? "Vào Chuyên ngành"
@@ -604,7 +604,7 @@ function MyPurchasesContent() {
                         }
                         className="px-5 py-2.5 rounded-xl bg-warning hover:bg-warning/90 text-warning-foreground text-sm font-semibold"
                       >
-                        <CreditCard className="w-4 h-4" aria-hidden="true" />
+                        <CreditCard className="size-4" aria-hidden="true" />
                         <span>{"Tiếp tục thanh toán"}</span>
                       </Button>
                     </div>
@@ -628,7 +628,7 @@ function MyPurchasesContent() {
         <Dialog.Content>
           <Dialog.Header>
             <Dialog.Icon
-              icon={<AlertTriangle className="w-6 h-6 text-error" aria-hidden="true" />}
+              icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận hủy đơn hàng</Dialog.Title>
             <Dialog.Description>

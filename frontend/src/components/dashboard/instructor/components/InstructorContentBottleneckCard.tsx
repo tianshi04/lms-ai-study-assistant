@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import { Button as BaseButton } from "@base-ui/react/button";
+import { ButtonPrimitive } from "@/components/ui/Button";
 import type { EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
 import type { CalculatedWeek } from "../types";
 
@@ -80,7 +80,7 @@ export function InstructorContentBottleneckCard({
               bottleneckWeek ? "bg-warning/15 text-warning-text" : "bg-primary/10 text-primary"
             }`}
           >
-            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            <AlertTriangle className="size-3.5" aria-hidden="true" />
           </div>
           <h3 className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
             Điểm Nghẽn Bài Giảng
@@ -104,12 +104,12 @@ export function InstructorContentBottleneckCard({
         <div className="space-y-3.5">
           {/* 1. Tuần chững nhiều nhất */}
           {bottleneckWeek ? (
-            <BaseButton
+            <ButtonPrimitive
               type="button"
               onClick={() =>
                 onSelectWeekFilter(isBottleneckSelected ? null : bottleneckWeek.weekNumber)
               }
-              className={`w-full text-left p-3 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+              className={`w-full text-left p-3 rounded-2xl border transition cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                 isBottleneckSelected
                   ? "bg-warning/10 border-warning/50"
                   : "bg-surface border-outline-variant/60 hover:border-primary/40"
@@ -144,7 +144,7 @@ export function InstructorContentBottleneckCard({
               <div className="mt-2 flex items-center gap-2.5">
                 <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${
+                    className={`h-full rounded-full transition-[width,background-color] ${
                       bottleneckWeek.dropRate >= 35 ? "bg-warning" : "bg-primary"
                     }`}
                     style={{ width: `${Math.min(100, Math.max(4, bottleneckWeek.dropRate))}%` }}
@@ -160,7 +160,7 @@ export function InstructorContentBottleneckCard({
                   ? "Đang lọc danh sách học viên theo tuần này (bấm để bỏ lọc)"
                   : "Bấm để lọc danh sách học viên đang ở tuần này"}
               </div>
-            </BaseButton>
+            </ButtonPrimitive>
           ) : (
             <div className="p-3 rounded-2xl bg-surface border border-outline-variant/60 text-xs text-muted-foreground">
               Chưa ghi nhận tuần có tỷ lệ dừng lại bất thường.
@@ -209,12 +209,12 @@ export function InstructorContentBottleneckCard({
 
             {assessmentSignals.cooldownCount > 0 ? (
               <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                <span className="size-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
                 Tạm khóa kiểm tra: {assessmentSignals.cooldownCount} học viên
               </span>
             ) : assessmentSignals.peerOverdueCount > 0 ? (
               <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                <span className="size-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
                 Quá hạn chấm chéo: {assessmentSignals.peerOverdueCount} học viên
               </span>
             ) : (

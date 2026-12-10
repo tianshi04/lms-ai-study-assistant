@@ -164,12 +164,12 @@ export function QuestionEditorDrawer({
               </Drawer.Title>
               {isValid ? (
                 <Badge variant="success" size="sm" className="gap-1">
-                  <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
+                  <CheckCircle2 aria-hidden="true" className="size-3" />
                   Hợp lệ
                 </Badge>
               ) : (
                 <Badge variant="destructive" size="sm" className="gap-1">
-                  <XCircle aria-hidden="true" className="w-3 h-3" />
+                  <XCircle aria-hidden="true" className="size-3" />
                   {validationErrors.length} lỗi
                 </Badge>
               )}
@@ -192,7 +192,7 @@ export function QuestionEditorDrawer({
                   onClick={navigation.onPrev}
                   aria-label="Câu hỏi trước"
                 >
-                  <ChevronLeft aria-hidden="true" className="w-4 h-4" />
+                  <ChevronLeft aria-hidden="true" className="size-4" />
                 </IconButton>
                 <span className="text-xs font-bold text-foreground px-1.5 tabular-nums">
                   {navigation.currentIndex + 1}/{navigation.totalCount}
@@ -205,7 +205,7 @@ export function QuestionEditorDrawer({
                   onClick={navigation.onNext}
                   aria-label="Câu hỏi tiếp theo"
                 >
-                  <ChevronRight aria-hidden="true" className="w-4 h-4" />
+                  <ChevronRight aria-hidden="true" className="size-4" />
                 </IconButton>
               </div>
             )}
@@ -235,7 +235,7 @@ export function QuestionEditorDrawer({
                   key={`err-${i}`}
                   className="flex items-start gap-2 text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-3.5 py-2.5 rounded-xl"
                 >
-                  <XCircle aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
+                  <XCircle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
                   <span>{err}</span>
                 </div>
               ))}
@@ -244,7 +244,7 @@ export function QuestionEditorDrawer({
                   key={`warn-${i}`}
                   className="flex items-start gap-2 text-xs font-medium text-warning-text bg-warning/10 border border-warning/25 px-3.5 py-2.5 rounded-xl"
                 >
-                  <AlertTriangle aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
+                  <AlertTriangle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
                   <span>{w}</span>
                 </div>
               ))}
@@ -366,7 +366,7 @@ export function QuestionEditorDrawer({
                 }
                 className="h-auto py-1 px-2 text-xs font-bold text-primary gap-1"
               >
-                <Plus aria-hidden="true" className="w-3.5 h-3.5" />
+                <Plus aria-hidden="true" className="size-3.5" />
                 Thêm lựa chọn
               </Button>
             </div>
@@ -420,7 +420,7 @@ export function QuestionEditorDrawer({
                       }
                       className="text-muted-foreground hover:text-destructive"
                     >
-                      <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
+                      <Trash2 aria-hidden="true" className="size-3.5" />
                     </IconButton>
                   )}
                 </div>
@@ -469,7 +469,7 @@ export function QuestionEditorDrawer({
                 className="rounded-xl text-xs font-bold border-primary/40 text-primary gap-1"
               >
                 <span>Lưu &amp; Sang lỗi tiếp ({navigation.nextErrorCount})</span>
-                <ChevronRight aria-hidden="true" className="w-3.5 h-3.5" />
+                <ChevronRight aria-hidden="true" className="size-3.5" />
               </Button>
             )}
             <Button
@@ -480,7 +480,7 @@ export function QuestionEditorDrawer({
               disabled={!isValid || isSubmitting}
               className="text-xs font-bold shadow-md gap-1.5"
             >
-              <Save aria-hidden="true" className="w-3.5 h-3.5" />
+              <Save aria-hidden="true" className="size-3.5" />
               <span>{isSubmitting ? "Đang lưu…" : submitLabel}</span>
             </Button>
           </div>

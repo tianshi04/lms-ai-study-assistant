@@ -127,7 +127,7 @@ export function StudentNudgeDrawer({
       />
       <section
         aria-label="Soạn thông báo học tập"
-        className="absolute inset-y-0 right-0 z-30 w-full sm:w-[410px] bg-surface border-l border-border shadow-2xl flex flex-col animate-slide-in-right"
+        className="absolute inset-y-0 right-0 z-30 w-full sm:w-102.5 bg-surface border-l border-border shadow-2xl flex flex-col animate-slide-in-right"
       >
         <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -146,7 +146,7 @@ export function StudentNudgeDrawer({
             aria-label="Đóng bảng soạn thông báo"
             className="text-muted-foreground hover:text-foreground shrink-0"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
 
@@ -154,7 +154,7 @@ export function StudentNudgeDrawer({
           {sentSuccessTime && (
             <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-success/10 border border-success/30 text-xs text-success">
               <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                 <span className="font-medium">
                   Đã gửi cho {student.userName} lúc {sentSuccessTime}.
                 </span>
@@ -225,7 +225,7 @@ export function StudentNudgeDrawer({
             onClick={handleReset}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
-            <RotateCcw className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+            <RotateCcw className="size-3.5 mr-1" aria-hidden="true" />
             Đặt lại mẫu
           </Button>
 
@@ -239,12 +239,12 @@ export function StudentNudgeDrawer({
           >
             {sendReminderMutation.isPending ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-3.5 mr-1.5 animate-spin" aria-hidden="true" />
                 Đang gửi…
               </>
             ) : (
               <>
-                <Send className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                <Send className="size-3.5 mr-1.5" aria-hidden="true" />
                 Gửi thông báo ngay
               </>
             )}

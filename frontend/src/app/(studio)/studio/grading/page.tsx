@@ -286,7 +286,7 @@ export default function StudioGradingPage() {
                             variant={isLockedByMe ? "primary" : "warning"}
                             className="text-xs font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
                           >
-                            <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <Lock className="size-3 shrink-0" aria-hidden="true" />
                             <span>
                               {isLockedByMe
                                 ? "Đang giữ: Bạn"
@@ -322,7 +322,7 @@ export default function StudioGradingPage() {
                           aria-label={`Xem chi tiết bài làm của ${sub.studentName}`}
                           title="Xem chi tiết"
                         >
-                          <Eye className="w-4 h-4" aria-hidden="true" />
+                          <Eye className="size-4" aria-hidden="true" />
                         </IconButton>
                         {isLockedByOther ? (
                           <Button
@@ -332,7 +332,7 @@ export default function StudioGradingPage() {
                             className="gap-1 opacity-75 cursor-not-allowed whitespace-nowrap"
                             title={`Bài này đang được ${sub.lockedByName || "nhân sự khác"} giữ để chấm`}
                           >
-                            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Lock className="size-3.5" aria-hidden="true" />
                             <span>Đang khóa</span>
                           </Button>
                         ) : (
@@ -379,7 +379,7 @@ export default function StudioGradingPage() {
                             {sub.submittedAt}
                           </div>
                         </Table.Cell>
-                        <Table.Cell className="max-w-[260px]">
+                        <Table.Cell className="max-w-65">
                           <div
                             className="font-bold text-sm text-foreground truncate"
                             title={sub.itemTitle}
@@ -429,7 +429,7 @@ export default function StudioGradingPage() {
                                 variant={isLockedByMe ? "primary" : "warning"}
                                 className="text-xs font-semibold gap-1 px-2 py-0.5 whitespace-nowrap"
                               >
-                                <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <Lock className="size-3 shrink-0" aria-hidden="true" />
                                 <span>
                                   {isLockedByMe
                                     ? "Đang giữ: Bạn"
@@ -448,7 +448,7 @@ export default function StudioGradingPage() {
                               aria-label={`Xem chi tiết bài làm của ${sub.studentName}`}
                               title="Xem chi tiết"
                             >
-                              <Eye className="w-4 h-4" aria-hidden="true" />
+                              <Eye className="size-4" aria-hidden="true" />
                             </IconButton>
                             {isLockedByOther ? (
                               <Button
@@ -458,7 +458,7 @@ export default function StudioGradingPage() {
                                 className="gap-1 opacity-75 cursor-not-allowed whitespace-nowrap"
                                 title={`Bài này đang được ${sub.lockedByName || "nhân sự khác"} giữ để chấm`}
                               >
-                                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                                <Lock className="size-3.5" aria-hidden="true" />
                                 <span>Đang khóa</span>
                               </Button>
                             ) : (

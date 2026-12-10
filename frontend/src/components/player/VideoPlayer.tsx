@@ -194,7 +194,7 @@ export function VideoPlayer({
 
   if (!activeItem) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-surface-container-low">
+      <div className="size-full flex items-center justify-center text-muted-foreground bg-surface-container-low">
         {"Chọn bài học từ danh sách bên trái để bắt đầu."}
       </div>
     );
@@ -212,9 +212,9 @@ export function VideoPlayer({
       (activeItem.type === 4 || activeItem.type === 5 || activeItem.type === 6)
     ) {
       return (
-        <div className="w-full min-h-[400px] p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-fade-in">
-          <div className="w-16 h-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shadow-inner">
-            <Lock className="w-8 h-8 stroke-[2.5]" aria-hidden="true" />
+        <div className="w-full min-h-100 p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-fade-in">
+          <div className="size-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shadow-inner">
+            <Lock className="size-8 stroke-[2.5]" aria-hidden="true" />
           </div>
 
           <div className="max-w-md space-y-2">
@@ -238,7 +238,7 @@ export function VideoPlayer({
               render={<Link href="/billing?tab=orders" />}
               className="font-bold text-xs sm:text-sm shadow-xs"
             >
-              <Sparkles className="w-4 h-4 fill-current" aria-hidden="true" />
+              <Sparkles className="size-4 fill-current" aria-hidden="true" />
               Nâng cấp LMS AI Plus ngay
             </Button>
           </div>
@@ -255,7 +255,7 @@ export function VideoPlayer({
             <div className="pb-4 border-b border-border">
               <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-start gap-3">
                 <FileText
-                  className="w-6 h-6 sm:w-7 sm:h-7 text-success shrink-0 mt-0.5"
+                  className="size-6 sm:size-7 text-success shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <span className="min-w-0">{activeItem.title}</span>
@@ -285,7 +285,7 @@ export function VideoPlayer({
                       : "bg-success hover:bg-success-hover text-success-foreground shadow-md"
                   }`}
                 >
-                  <Check className="w-4 h-4" aria-hidden="true" />
+                  <Check className="size-4" aria-hidden="true" />
                   {isCompleted ? "Đã Hoàn Thành Bài Đọc" : "Đánh dấu Hoàn Thành Bài Đọc này"}
                 </Button>
               </div>
@@ -377,14 +377,14 @@ export function VideoPlayer({
             title={activeItem.title || "Video bài giảng"}
             captionUrl={computedCaptionUrl}
             onNextLesson={onNextLesson}
-            className="w-full h-full object-contain"
+            className="size-full object-contain"
           />
 
           {/* Floating Top Left Control Overlay for Video Preview Mode */}
           {isPreviewMode && (
             <div className="absolute top-4 left-4 z-20">
               <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-warning text-warning-foreground shadow-lg flex items-center gap-1.5 animate-pulse">
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <Eye className="size-3.5" aria-hidden="true" />
                 <span>{"Chế độ Xem trước"}</span>
               </span>
             </div>
@@ -435,7 +435,7 @@ export function VideoPlayer({
                       >
                         <span>{option}</span>
                         {quizSubmitted && isCorrect && (
-                          <Check className="w-4 h-4 text-success" aria-hidden="true" />
+                          <Check className="size-4 text-success" aria-hidden="true" />
                         )}
                       </Button>
                     );
@@ -466,7 +466,7 @@ export function VideoPlayer({
                       className="px-5 py-2.5 rounded-full bg-success hover:bg-success-hover text-success-foreground font-bold text-xs shadow-md"
                     >
                       {"Tiếp Tục Xem Video"}
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      <ArrowRight className="size-4" aria-hidden="true" />
                     </Button>
                   )}
                 </div>
@@ -501,7 +501,7 @@ export function VideoPlayer({
                   : "bg-success hover:bg-success-hover text-success-foreground shadow-sm"
               }`}
             >
-              <Check className="w-4 h-4" aria-hidden="true" />
+              <Check className="size-4" aria-hidden="true" />
               {isCompleted ? "Đã hoàn thành" : "Đánh dấu đã hoàn thành"}
             </Button>
           )}
@@ -515,7 +515,7 @@ export function VideoPlayer({
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold text-on-surface">
                 Tìm hiểu sâu hơn về chủ đề này
               </span>
@@ -525,14 +525,14 @@ export function VideoPlayer({
               variant="standard"
               size="xs"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="p-1 h-7 w-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+              className="p-1 size-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
               title={isExpanded ? "Thu gọn gợi ý AI" : "Mở rộng gợi ý AI"}
               aria-label={isExpanded ? "Thu gọn gợi ý AI" : "Mở rộng gợi ý AI"}
             >
               {isExpanded ? (
-                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                <ChevronUp className="size-4" aria-hidden="true" />
               ) : (
-                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                <ChevronDown className="size-4" aria-hidden="true" />
               )}
             </IconButton>
           </div>
@@ -564,7 +564,7 @@ export function VideoPlayer({
   }
 
   return (
-    <div className="w-full h-full flex flex-col min-h-0 relative">
+    <div className="size-full flex flex-col min-h-0 relative">
       {/* Top Floating Gradient Fade Overlay (Dynamically appears when scrolling down) */}
       <div
         className={`absolute top-0 inset-x-0 h-8 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${

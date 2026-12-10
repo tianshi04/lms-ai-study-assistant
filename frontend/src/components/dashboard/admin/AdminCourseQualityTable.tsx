@@ -77,11 +77,7 @@ function CompletionProgressCell({
 
   return (
     <div className="space-y-1">
-      <Progress
-        value={isAnimated ? percent : 0}
-        label={`Tỷ lệ hoàn thành ${title}`}
-        className="[&_*]:duration-[1200ms] [&_*]:ease-out"
-      />
+      <Progress value={isAnimated ? percent : 0} label={`Tỷ lệ hoàn thành ${title}`} speed="slow" />
       <p className="text-xs font-mono text-muted-foreground">
         {formatPercent(completedCount, enrolledCount)} ({formatNumber(completedCount)}/
         {formatNumber(enrolledCount)})
@@ -129,7 +125,7 @@ const columns: ColumnDef<AdminCourseQualityMetric>[] = [
       row.original.reviewCount > 0 ? (
         <span className="inline-flex items-center gap-1 font-mono">
           <span>{row.original.averageRating.toFixed(1)}</span>
-          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+          <Star className="size-3.5 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
           <span className="text-xs text-muted-foreground">
             ({formatNumber(row.original.reviewCount)})
           </span>
@@ -273,7 +269,7 @@ export function AdminCourseQualityTable() {
                             <>
                               <span>{course.averageRating.toFixed(1)}</span>
                               <Star
-                                className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0"
+                                className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
                                 aria-hidden="true"
                               />
                             </>

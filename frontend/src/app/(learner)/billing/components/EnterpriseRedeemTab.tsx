@@ -47,8 +47,8 @@ export function EnterpriseRedeemTab() {
   return (
     <Surface variant="low" shape="2xl" className="p-6 sm:p-8 max-w-2xl space-y-6">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <Building2 className="w-6 h-6" aria-hidden="true" />
+        <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <Building2 className="size-6" aria-hidden="true" />
         </div>
         <div className="space-y-1">
           <h2 className="text-lg font-extrabold text-foreground">
@@ -71,9 +71,9 @@ export function EnterpriseRedeemTab() {
           }`}
         >
           {message.type === "success" ? (
-            <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Check className="size-4 shrink-0" aria-hidden="true" />
           ) : (
-            <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <X className="size-4 shrink-0" aria-hidden="true" />
           )}
           <span>{message.text}</span>
         </div>
@@ -97,7 +97,7 @@ export function EnterpriseRedeemTab() {
             disabled={saveKeyMutation.isPending || !enterpriseKey.trim()}
             className="gap-2"
           >
-            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            <KeyRound className="size-4" aria-hidden="true" />
             <span>
               {saveKeyMutation.isPending ? "Đang kích hoạt…" : "Lưu & Kích hoạt Suất học"}
             </span>

@@ -322,7 +322,7 @@ export function InstructorCourseDeepDiveView({
                     value="bar"
                     className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <BarChart3 className="size-3.5" aria-hidden="true" />
                     <span>Hoạt động</span>
                   </Tabs.Tab>
 
@@ -330,7 +330,7 @@ export function InstructorCourseDeepDiveView({
                     value="heatmap"
                     className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Flame className="size-3.5" aria-hidden="true" />
                     <span>Khung giờ học</span>
                   </Tabs.Tab>
 
@@ -338,7 +338,7 @@ export function InstructorCourseDeepDiveView({
                     value="funnel"
                     className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    <TrendingDown className="size-3.5" aria-hidden="true" />
                     <span>Tiến độ theo tuần ({calculatedWeeks.length} tuần)</span>
                   </Tabs.Tab>
 
@@ -346,7 +346,7 @@ export function InstructorCourseDeepDiveView({
                     value="certs"
                     className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
                   >
-                    <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Award className="size-3.5" aria-hidden="true" />
                     <span>Chứng chỉ đã cấp</span>
                   </Tabs.Tab>
                 </Tabs.List>
@@ -356,7 +356,7 @@ export function InstructorCourseDeepDiveView({
               {chartTab === "bar" || chartTab === "heatmap" ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-                    <Filter className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <Filter className="size-3.5 text-primary" aria-hidden="true" />
                     <span>Bộ lọc hiển thị:</span>
                   </div>
 
@@ -372,7 +372,7 @@ export function InstructorCourseDeepDiveView({
                     >
                       <Select.Trigger
                         aria-label="Chọn khoảng thời gian biểu đồ môn học"
-                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
                       >
                         <Select.Value>
                           {chartDateRange === "today"
@@ -392,7 +392,7 @@ export function InstructorCourseDeepDiveView({
                                         : chartDateRange}
                         </Select.Value>
                       </Select.Trigger>
-                      <Select.Content className="w-[160px]">
+                      <Select.Content className="w-40">
                         <Select.Item value="today" className="text-xs py-1.5">
                           Hôm nay
                         </Select.Item>
@@ -447,7 +447,7 @@ export function InstructorCourseDeepDiveView({
                     >
                       <Select.Trigger
                         aria-label="Phân khúc đối tượng học viên"
-                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition-all gap-1.5"
+                        className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
                       >
                         <Select.Value>
                           {chartLearnerFilter === "all"
@@ -461,7 +461,7 @@ export function InstructorCourseDeepDiveView({
                                   : chartLearnerFilter}
                         </Select.Value>
                       </Select.Trigger>
-                      <Select.Content className="w-[230px]">
+                      <Select.Content className="w-57.5">
                         <Select.Item value="all" className="text-xs py-1.5">
                           Nhóm: Tất cả học viên
                         </Select.Item>
@@ -482,7 +482,7 @@ export function InstructorCourseDeepDiveView({
             </div>
 
             {/* VÙNG NỘI DUNG BIỂU ĐỒ VỚI CHIỀU CAO TỐI THIỂU CHUẨN HÓA (CHỐNG GIẬT LAYOUT SHIFT) */}
-            <div className="min-h-[420px] transition-opacity duration-200 animate-fade-in">
+            <div className="min-h-105 transition-opacity duration-200 animate-fade-in">
               {/* Tab 1: Biểu đồ Hoạt động học tập (Spline Chart) */}
               {chartTab === "bar" && (
                 <div className="space-y-3">
@@ -490,10 +490,10 @@ export function InstructorCourseDeepDiveView({
                     <span>Lượng học viên tương tác hàng ngày:</span>
                     <div className="flex items-center gap-3 text-xs">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập
+                        <span className="size-2.5 rounded-full bg-primary" /> Lượt truy cập
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-success" /> Hoàn thành bài học
+                        <span className="size-2.5 rounded-full bg-success" /> Hoàn thành bài học
                       </span>
                     </div>
                   </div>
@@ -521,8 +521,8 @@ export function InstructorCourseDeepDiveView({
                   {/* Hàng 3 thẻ tóm tắt nhanh dữ liệu kỳ hoạt động */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <Users className="w-4 h-4" aria-hidden="true" />
+                      <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Users className="size-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
@@ -538,8 +538,8 @@ export function InstructorCourseDeepDiveView({
                     </div>
 
                     <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                      <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      <div className="size-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="size-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
@@ -555,8 +555,8 @@ export function InstructorCourseDeepDiveView({
                     </div>
 
                     <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Sparkles className="size-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">

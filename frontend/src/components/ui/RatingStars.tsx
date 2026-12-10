@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 export const ratingStarVariants = cva("", {
   variants: {
     size: {
-      sm: "w-3.5 h-3.5",
-      md: "w-4 h-4",
-      lg: "w-6 h-6",
+      sm: "size-3.5",
+      md: "size-4",
+      lg: "size-6",
     },
   },
   defaultVariants: {

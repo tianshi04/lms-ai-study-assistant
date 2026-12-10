@@ -4,6 +4,9 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/Spinner";
 
+/** Unstyled interactive button primitive wrapping Base UI for custom clickable surfaces (cards, bars, segmented controls). */
+export const ButtonPrimitive = BaseButton;
+
 export const buttonVariants = cva(
   "inline-flex items-center justify-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
   {
@@ -164,7 +167,7 @@ export function Button({
     isToggle && toggleStyleClass,
     iconOnly && iconOnlySizeMap[activeSize],
     expandedTouchTarget &&
-      "before:absolute before:inset-y-[-6px] before:inset-x-0 before:content-['']",
+      "before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
     className,
   );
 

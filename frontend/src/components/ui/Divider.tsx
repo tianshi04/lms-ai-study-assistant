@@ -26,13 +26,13 @@ export function Divider({
   // Base M3 Line Styling
   const lineClasses = cn(
     "shrink-0 bg-outline-variant transition-colors",
-    isHorizontal ? "h-[1px] w-full" : "w-[1px] h-full self-stretch",
+    isHorizontal ? "h-px w-full" : "w-px h-full self-stretch",
     // Layout Variants (Horizontal Insets)
-    isHorizontal && variant === "inset" && "ml-[16px] w-[calc(100%-16px)]",
-    isHorizontal && variant === "middle-inset" && "mx-[16px] w-[calc(100%-32px)]",
+    isHorizontal && variant === "inset" && "ml-4 w-[calc(100%-16px)]",
+    isHorizontal && variant === "middle-inset" && "mx-4 w-[calc(100%-32px)]",
     // Layout Variants (Vertical Insets)
-    !isHorizontal && variant === "inset" && "mt-[16px] h-[calc(100%-16px)]",
-    !isHorizontal && variant === "middle-inset" && "my-[16px] h-[calc(100%-32px)]",
+    !isHorizontal && variant === "inset" && "mt-4 h-[calc(100%-16px)]",
+    !isHorizontal && variant === "middle-inset" && "my-4 h-[calc(100%-32px)]",
     className,
   );
 
@@ -47,7 +47,7 @@ export function Divider({
     return (
       <div className="flex flex-col w-full gap-1 mb-2">
         <BaseSeparator ref={ref} orientation="horizontal" className={lineClasses} {...props} />
-        <div className="text-caption font-medium text-muted-foreground mr-2 px-[16px]">
+        <div className="text-caption font-medium text-muted-foreground mr-2 px-4">
           {labelContent}
         </div>
       </div>
@@ -57,9 +57,7 @@ export function Divider({
   return (
     <div className="flex items-center gap-1 mr-2 self-stretch">
       <BaseSeparator ref={ref} orientation="vertical" className={lineClasses} {...props} />
-      <div className="text-caption font-medium text-muted-foreground mb-2 py-[16px]">
-        {labelContent}
-      </div>
+      <div className="text-caption font-medium text-muted-foreground mb-2 py-4">{labelContent}</div>
     </div>
   );
 }

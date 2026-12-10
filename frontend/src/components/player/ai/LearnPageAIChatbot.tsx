@@ -438,12 +438,12 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     return (
       <section
         aria-label="Trợ lý AI Học Tập"
-        className="flex flex-col h-full w-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
+        className="flex flex-col size-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
       >
         {/* Drawer Header */}
         <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+            <Sparkles className="size-4 text-primary" aria-hidden="true" />
             <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
           </div>
 
@@ -518,7 +518,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                               title="Phóng to toàn khung"
                               aria-label="Phóng to minh họa tương tác"
                             >
-                              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Maximize2 className="size-3.5" aria-hidden="true" />
                               <span>Phóng to</span>
                             </Button>
                           </div>
@@ -592,7 +592,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                         className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
                       >
                         <div className="flex items-start gap-2 min-w-0">
-                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
                           <span className="leading-relaxed">{chatError}</span>
                         </div>
                         {lastFailedPrompt && (
@@ -601,7 +601,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                             variant="tonal"
                             size="xs"
                             onClick={handleRetry}
-                            leadingIcon={<RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                            leadingIcon={<RotateCcw className="size-3.5" aria-hidden="true" />}
                             className="shrink-0 h-7 px-2.5 text-xs"
                           >
                             Thử lại
@@ -617,10 +617,10 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             /* Empty Chat Welcome Screen & Centered Suggestion Chips */
             <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
               <div
-                className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
+                className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
                 aria-hidden="true"
               >
-                <Sparkles aria-hidden="true" className="w-6 h-6" />
+                <Sparkles aria-hidden="true" className="size-6" />
               </div>
               <h3 className="text-base font-semibold text-on-surface mb-1">
                 Xin chào. Tôi có thể giúp gì?
@@ -696,7 +696,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 title="Gửi tin nhắn"
                 aria-label="Gửi tin nhắn"
               >
-                <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                <ArrowUp className="size-4" aria-hidden="true" />
               </IconButton>
             )}
           </div>

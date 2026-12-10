@@ -101,9 +101,9 @@ export default function BecomeAnInstructorPage() {
           shape="3xl"
           className="p-8 sm:p-10 text-center relative overflow-hidden"
         >
-          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 -mt-12 -mr-12 size-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-info/10 text-info text-xs font-bold uppercase tracking-wider mb-4 border border-info/20">
-            <GraduationCap className="w-4 h-4" aria-hidden="true" />
+            <GraduationCap className="size-4" aria-hidden="true" />
             <span>Dành cho Chuyên gia & Đào tạo Cá nhân</span>
           </div>
 
@@ -131,8 +131,8 @@ export default function BecomeAnInstructorPage() {
         ) : isInstructor ? (
           /* View for already instructor */
           <div className="bg-success/10 border border-success/30 rounded-3xl p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-success/20 text-success rounded-2xl flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
+            <div className="size-16 bg-success/20 text-success rounded-2xl flex items-center justify-center mx-auto">
+              <CheckCircle2 className="size-8" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-bold text-foreground">
               Tài khoản của bạn đã sở hữu vai trò Giảng viên!
@@ -144,15 +144,15 @@ export default function BecomeAnInstructorPage() {
             <div className="pt-2">
               <Button render={<Link href="/studio/courses" />} variant="filled" size="md">
                 <span>Truy cập Cổng Giảng viên</span>
-                <ArrowRight className="w-4 h-4 ml-2" aria-hidden="true" />
+                <ArrowRight className="size-4 ml-2" aria-hidden="true" />
               </Button>
             </div>
           </div>
         ) : !userName ? (
           /* View for not logged in */
           <div className="bg-warning/10 border border-warning/30 rounded-3xl p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-warning/20 text-warning-text rounded-2xl flex items-center justify-center mx-auto">
-              <Lock className="w-8 h-8" aria-hidden="true" />
+            <div className="size-16 bg-warning/20 text-warning-text rounded-2xl flex items-center justify-center mx-auto">
+              <Lock className="size-8" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-bold text-foreground">Vui lòng Đăng nhập để Nộp Đơn</h2>
             <p className="text-muted-foreground max-w-lg mx-auto">
@@ -190,7 +190,7 @@ export default function BecomeAnInstructorPage() {
             </div>
 
             <div className="p-4 rounded-2xl bg-warning/10 border border-warning/30 text-foreground text-sm flex items-start gap-3">
-              <Info className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
+              <Info className="size-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-bold">Hồ sơ của bạn đã được ghi nhận thành công.</p>
                 <p className="mt-0.5 text-muted-foreground">
@@ -283,7 +283,7 @@ export default function BecomeAnInstructorPage() {
 
             <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-sm space-y-2">
               <div className="flex items-center gap-2 font-bold text-base">
-                <XCircle className="w-5 h-5 text-destructive" aria-hidden="true" />
+                <XCircle className="size-5 text-destructive" aria-hidden="true" />
                 <span>Hồ sơ chưa được phê duyệt</span>
               </div>
               <p>
@@ -299,7 +299,7 @@ export default function BecomeAnInstructorPage() {
 
             <div className="pt-2 flex justify-start">
               <Button type="button" variant="filled" onClick={handleStartReapply}>
-                <FileEdit className="w-4 h-4 mr-2" aria-hidden="true" />
+                <FileEdit className="size-4 mr-2" aria-hidden="true" />
                 Chỉnh Sửa & Nộp Lại Đơn Mới
               </Button>
             </div>
@@ -313,7 +313,7 @@ export default function BecomeAnInstructorPage() {
           >
             <div className="border-b border-border pb-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
+                <FileText className="size-5 text-primary" aria-hidden="true" />
                 <span>
                   {isReapplying ? "Soạn Lại Đơn Đăng Ký Mới" : "Thông tin Hồ sơ Thẩm định"}
                 </span>
@@ -343,7 +343,7 @@ export default function BecomeAnInstructorPage() {
 
             {errorMessage && (
               <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-sm font-semibold flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -413,7 +413,7 @@ export default function BecomeAnInstructorPage() {
             <div className="pt-4 flex justify-end">
               <Button type="submit" variant="filled" disabled={submitMutation.isPending} size="lg">
                 Gửi đơn xin cấp quyền Giảng viên
-                <ArrowRight className="w-4 h-4 ml-2" aria-hidden="true" />
+                <ArrowRight className="size-4 ml-2" aria-hidden="true" />
               </Button>
             </div>
           </Surface>

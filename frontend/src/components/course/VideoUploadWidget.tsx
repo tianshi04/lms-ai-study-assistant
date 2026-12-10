@@ -172,8 +172,8 @@ export function VideoUploadWidget({
       {value && !isUploading ? (
         <div className="p-3 rounded-2xl bg-success/10 border border-success/30 flex items-center justify-between gap-3 animate-fade-in shadow-2xs">
           <div className="flex items-center gap-2.5 overflow-hidden text-xs min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-success/20 text-success flex items-center justify-center shrink-0 border border-success/30">
-              <CheckCircle2 className="w-4.5 h-4.5" aria-hidden="true" />
+            <div className="size-8 rounded-xl bg-success/20 text-success flex items-center justify-center shrink-0 border border-success/30">
+              <CheckCircle2 className="size-4.5" aria-hidden="true" />
             </div>
             <div className="overflow-hidden min-w-0">
               <div className="flex items-center gap-2">
@@ -243,10 +243,10 @@ export function VideoUploadWidget({
           >
             <div
               className={`rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs ${
-                compact ? "w-8 h-8 mb-2" : "w-12 h-12 mb-3"
+                compact ? "size-8 mb-2" : "size-12 mb-3"
               }`}
             >
-              <Upload aria-hidden="true" className={compact ? "w-4 h-4" : "w-6 h-6"} />
+              <Upload aria-hidden="true" className={compact ? "size-4" : "size-6"} />
             </div>
 
             <p className="text-xs font-bold text-foreground">

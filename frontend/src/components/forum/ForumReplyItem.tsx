@@ -67,7 +67,7 @@ export function ForumReplyItem({
 
   return (
     <div
-      className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
+      className={`p-3.5 sm:p-4 rounded-2xl border transition ${
         reply.isStaffAnswer
           ? "bg-warning/5 border-warning/30 shadow-xs"
           : "bg-card border-border/70 hover:border-border shadow-xs"
@@ -91,7 +91,7 @@ export function ForumReplyItem({
                   size="pill"
                   className="gap-0.5 text-warning-text font-bold text-xs py-0 px-1.5"
                 >
-                  <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-warning-text" />
+                  <CheckCircle2 aria-hidden="true" className="size-3 text-warning-text" />
                   <span>Phản hồi chính thức</span>
                 </Badge>
               )}

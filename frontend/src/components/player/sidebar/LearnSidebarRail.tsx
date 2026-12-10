@@ -42,7 +42,7 @@ export function LearnSidebarRail({
                 : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
             }`}
           >
-            <AlignLeft className="w-4 h-4" aria-hidden="true" />
+            <AlignLeft className="size-4" aria-hidden="true" />
           </div>
           <span
             className={`text-xs tracking-tight leading-none transition-colors ${
@@ -74,7 +74,7 @@ export function LearnSidebarRail({
                     : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
                 }`}
               >
-                <FileText className="w-4 h-4" aria-hidden="true" />
+                <FileText className="size-4" aria-hidden="true" />
               </div>
               <span
                 className={`text-xs tracking-tight leading-none transition-colors ${
@@ -104,7 +104,7 @@ export function LearnSidebarRail({
                     : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
                 }`}
               >
-                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                <MessageSquare className="size-4" aria-hidden="true" />
               </div>
               <span
                 className={`text-xs tracking-tight leading-none transition-colors ${
@@ -133,7 +133,7 @@ export function LearnSidebarRail({
                   : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
               }`}
             >
-              <Clock className="w-4 h-4" aria-hidden="true" />
+              <Clock className="size-4" aria-hidden="true" />
             </div>
             <span
               className={`text-xs tracking-tight leading-none transition-colors ${

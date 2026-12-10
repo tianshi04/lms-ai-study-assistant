@@ -34,7 +34,7 @@ export function InstructorPacingCohortsCard({
         <div>
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-              <TrendingUp className="w-4 h-4" aria-hidden="true" />
+              <TrendingUp className="size-4" aria-hidden="true" />
             </div>
             <h2 className="text-sm font-bold text-foreground">
               Kiểm Soát Nhịp Độ Học Tập Toàn Hệ Thống
@@ -62,9 +62,9 @@ export function InstructorPacingCohortsCard({
               <button
                 type="button"
                 aria-label="Xem tiêu chí phân loại nhịp độ học tập"
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center size-5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
-                <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                <Info className="size-3.5" aria-hidden="true" />
               </button>
             </Tooltip>
           </div>
@@ -78,7 +78,7 @@ export function InstructorPacingCohortsCard({
           className="rounded-xl text-xs font-bold gap-1.5 shrink-0"
         >
           <span>Xem danh sách học viên & Nhắc nhở</span>
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <ArrowRight className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
 
@@ -89,7 +89,7 @@ export function InstructorPacingCohortsCard({
             <button
               type="button"
               style={{ width: `${aheadPercent}%` }}
-              className="h-full rounded-full bg-success transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
+              className="h-full rounded-full bg-success transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
               title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
               aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
               onClick={() => onOpenModal("AHEAD")}
@@ -99,7 +99,7 @@ export function InstructorPacingCohortsCard({
             <button
               type="button"
               style={{ width: `${onTrackPercent}%` }}
-              className="h-full rounded-full bg-primary transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
+              className="h-full rounded-full bg-primary transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
               title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
               aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
               onClick={() => onOpenModal("ON_TRACK")}
@@ -109,7 +109,7 @@ export function InstructorPacingCohortsCard({
             <button
               type="button"
               style={{ width: `${behindPercent}%` }}
-              className="h-full rounded-full bg-warning transition-all duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
+              className="h-full rounded-full bg-warning transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
               title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
               aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
               onClick={() => onOpenModal("BEHIND")}
@@ -118,13 +118,13 @@ export function InstructorPacingCohortsCard({
         </div>
         <div className="flex items-center justify-between text-xs font-mono text-muted-foreground px-1">
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-success" /> {aheadPercent}% Vượt tiến độ
+            <span className="size-2 rounded-full bg-success" /> {aheadPercent}% Vượt tiến độ
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-primary" /> {onTrackPercent}% Đúng tiến độ
+            <span className="size-2 rounded-full bg-primary" /> {onTrackPercent}% Đúng tiến độ
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-warning" /> {behindPercent}% Cần hỗ trợ
+            <span className="size-2 rounded-full bg-warning" /> {behindPercent}% Cần hỗ trợ
           </span>
         </div>
       </div>
@@ -135,11 +135,11 @@ export function InstructorPacingCohortsCard({
         <button
           type="button"
           onClick={() => onOpenModal("AHEAD")}
-          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-success/50 transition-all cursor-pointer space-y-2 group text-left w-full"
+          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-success/50 transition cursor-pointer space-y-2 group text-left w-full"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-success" /> VƯỢT TIẾN ĐỘ
+              <Zap className="size-3.5 text-success" /> VƯỢT TIẾN ĐỘ
             </span>
             <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-success/10 text-success">
               {aheadPercent}%
@@ -154,7 +154,7 @@ export function InstructorPacingCohortsCard({
           </p>
           <div className="pt-1 text-xs font-bold text-success group-hover:underline flex items-center gap-1">
             <span>Lọc {aheadCount} học viên nhanh</span>
-            <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
           </div>
         </button>
 
@@ -162,11 +162,11 @@ export function InstructorPacingCohortsCard({
         <button
           type="button"
           onClick={() => onOpenModal("ON_TRACK")}
-          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/50 transition-all cursor-pointer space-y-2 group text-left w-full"
+          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/50 transition cursor-pointer space-y-2 group text-left w-full"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-primary" /> ĐÚNG TIẾN ĐỘ
+              <Clock className="size-3.5 text-primary" /> ĐÚNG TIẾN ĐỘ
             </span>
             <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-primary/10 text-primary">
               {onTrackPercent}%
@@ -181,7 +181,7 @@ export function InstructorPacingCohortsCard({
           </p>
           <div className="pt-1 text-xs font-bold text-primary group-hover:underline flex items-center gap-1">
             <span>Lọc {onTrackCount} học viên ổn định</span>
-            <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
           </div>
         </button>
 
@@ -235,7 +235,7 @@ export function InstructorPacingCohortsCard({
                 : "Chưa ghi nhận học viên cần hỗ trợ"}
             </span>
             <ArrowRight
-              className="w-3 h-3 transition-transform group-hover:translate-x-0.5"
+              className="size-3 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </div>

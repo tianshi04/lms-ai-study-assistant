@@ -107,14 +107,14 @@ export function AssistantMessageItem({
           variant="standard"
           size="xs"
           onClick={handleCopy}
-          className="w-6 h-6 text-on-surface-variant/70 hover:text-primary mt-1 animate-fade-in"
+          className="size-6 text-on-surface-variant/70 hover:text-primary mt-1 animate-fade-in"
           title="Sao chép câu trả lời"
           aria-label="Sao chép câu trả lời"
         >
           {copied ? (
-            <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+            <Check className="size-3.5 text-success" aria-hidden="true" />
           ) : (
-            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            <Copy className="size-3.5" aria-hidden="true" />
           )}
         </IconButton>
       )}

@@ -194,7 +194,7 @@ export function InstructorDateRangeForm({
           title="Chọn ngày bắt đầu từ lịch"
           aria-label="Chọn ngày bắt đầu từ lịch"
         >
-          <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+          <Calendar className="size-3.5" aria-hidden="true" />
           <input
             ref={startPickerRef}
             type="date"
@@ -262,7 +262,7 @@ export function InstructorDateRangeForm({
           title="Chọn ngày kết thúc từ lịch"
           aria-label="Chọn ngày kết thúc từ lịch"
         >
-          <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+          <Calendar className="size-3.5" aria-hidden="true" />
           <input
             ref={endPickerRef}
             type="date"

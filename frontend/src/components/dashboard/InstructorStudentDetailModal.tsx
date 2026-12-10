@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Button as BaseButton } from "@base-ui/react/button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import {
   AlertTriangle,
   BookOpen,
@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
@@ -327,13 +326,13 @@ export function InstructorStudentDetailModal({
       <Dialog.Content
         size="2xl"
         showCloseButton={false}
-        className={`p-0 overflow-hidden bg-surface text-foreground border border-border rounded-2xl shadow-2xl flex flex-row relative h-[86vh] max-h-[820px] ${
+        className={`p-0 overflow-hidden bg-surface text-foreground border border-border rounded-2xl shadow-2xl flex flex-row relative h-[86vh] max-h-205 ${
           hasMasterSidebar ? "max-w-6xl" : "max-w-4xl"
         }`}
       >
         {/* CỘT TRÁI: DANH SÁCH HỌC VIÊN (MASTER-DETAIL) */}
         {hasMasterSidebar && (
-          <aside className="hidden lg:flex w-[272px] shrink-0 border-r border-border bg-muted/20 flex-col">
+          <aside className="hidden lg:flex w-68 shrink-0 border-r border-border bg-muted/20 flex-col">
             <div className="p-3.5 border-b border-border bg-surface space-y-2.5 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground">Danh sách lớp</span>
@@ -344,7 +343,7 @@ export function InstructorStudentDetailModal({
 
               <div className="relative">
                 <Search
-                  className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <Input
@@ -358,7 +357,7 @@ export function InstructorStudentDetailModal({
               </div>
 
               <div className="grid grid-cols-2 gap-1">
-                <BaseButton
+                <ButtonPrimitive
                   type="button"
                   onClick={() => setRosterFilter("ALL")}
                   className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
@@ -368,8 +367,8 @@ export function InstructorStudentDetailModal({
                   }`}
                 >
                   Tất cả ({students?.length || 0})
-                </BaseButton>
-                <BaseButton
+                </ButtonPrimitive>
+                <ButtonPrimitive
                   type="button"
                   onClick={() => setRosterFilter("ATTENTION")}
                   className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
@@ -379,7 +378,7 @@ export function InstructorStudentDetailModal({
                   }`}
                 >
                   Cần lưu ý ({attentionCount})
-                </BaseButton>
+                </ButtonPrimitive>
               </div>
             </div>
 
@@ -393,7 +392,7 @@ export function InstructorStudentDetailModal({
                   const isActive = item.userId === student.userId;
                   const wasNudged = Boolean(nudgedStudentIds?.has(item.userId));
                   return (
-                    <BaseButton
+                    <ButtonPrimitive
                       key={item.userId}
                       type="button"
                       onClick={() => handleSelectRosterStudent(item)}
@@ -423,13 +422,13 @@ export function InstructorStudentDetailModal({
                           </span>
                           {wasNudged && (
                             <CheckCircle2
-                              className="w-3 h-3 text-success shrink-0"
+                              className="size-3 text-success shrink-0"
                               aria-label="Đã gửi thông báo gần đây"
                             />
                           )}
                         </div>
                       </div>
-                    </BaseButton>
+                    </ButtonPrimitive>
                   );
                 })
               )}
@@ -452,7 +451,7 @@ export function InstructorStudentDetailModal({
                     </Badge>
                     {effectiveIsNudged && (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
                         Đã gửi thông báo
                       </span>
                     )}
@@ -474,7 +473,7 @@ export function InstructorStudentDetailModal({
                   onClick={() => openNudgeDrawer(risk.primaryActionTemplate)}
                   className="text-xs font-semibold px-3 whitespace-nowrap"
                 >
-                  <Send className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                  <Send className="size-3.5 mr-1.5" aria-hidden="true" />
                   Gửi thông báo
                 </Button>
                 <IconButton
@@ -485,7 +484,7 @@ export function InstructorStudentDetailModal({
                   aria-label="Đóng cửa sổ"
                   className="text-muted-foreground hover:text-foreground absolute right-0 top-0 sm:relative"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="size-4" aria-hidden="true" />
                 </IconButton>
               </div>
             </div>
@@ -542,7 +541,7 @@ export function InstructorStudentDetailModal({
                     </div>
                     <div className="h-1 w-full bg-muted rounded-full overflow-hidden mt-1.5">
                       <div
-                        className={`h-full transition-all duration-300 ${
+                        className={`h-full transition-[width,background-color] duration-300 ${
                           risk.isDone ? "bg-success" : "bg-primary"
                         }`}
                         style={{
@@ -630,7 +629,7 @@ export function InstructorStudentDetailModal({
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs font-bold text-foreground">Hoạt động học tập</h3>
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/50 border border-border/60">
-                    <BaseButton
+                    <ButtonPrimitive
                       type="button"
                       onClick={() => setMode("30d")}
                       className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
@@ -640,8 +639,8 @@ export function InstructorStudentDetailModal({
                       }`}
                     >
                       30 ngày
-                    </BaseButton>
-                    <BaseButton
+                    </ButtonPrimitive>
+                    <ButtonPrimitive
                       type="button"
                       onClick={() => setMode("all")}
                       className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
@@ -651,7 +650,7 @@ export function InstructorStudentDetailModal({
                       }`}
                     >
                       Toàn khóa
-                    </BaseButton>
+                    </ButtonPrimitive>
                   </div>
 
                   {activeMode === "30d" && (activityData.canGoPrev || activityData.canGoNext) && (
@@ -664,9 +663,9 @@ export function InstructorStudentDetailModal({
                         disabled={!activityData.canGoPrev}
                         onClick={() => shiftWindow(1)}
                         aria-label="Xem 30 ngày trước"
-                        className="h-6 w-6"
+                        className="size-6"
                       >
-                        <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ChevronLeft className="size-3.5" aria-hidden="true" />
                       </IconButton>
                       <IconButton
                         type="button"
@@ -676,9 +675,9 @@ export function InstructorStudentDetailModal({
                         disabled={!activityData.canGoNext}
                         onClick={() => shiftWindow(-1)}
                         aria-label="Xem 30 ngày tiếp theo"
-                        className="h-6 w-6"
+                        className="size-6"
                       >
-                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ChevronRight className="size-3.5" aria-hidden="true" />
                       </IconButton>
                     </div>
                   )}
@@ -707,7 +706,7 @@ export function InstructorStudentDetailModal({
                     : "";
 
                   return (
-                    <BaseButton
+                    <ButtonPrimitive
                       key={b.key}
                       type="button"
                       aria-label={`${b.readoutLabel}: ${b.totalMinutes} phút`}
@@ -722,7 +721,7 @@ export function InstructorStudentDetailModal({
                             : ""
                         }`}
                       />
-                    </BaseButton>
+                    </ButtonPrimitive>
                   );
                 })}
               </div>
@@ -746,22 +745,19 @@ export function InstructorStudentDetailModal({
               {/* Chú giải màu các mốc hoạt động */}
               <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-xs text-muted-foreground pt-0.5">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-primary" aria-hidden="true" />
+                  <span className="size-2.5 rounded-xs bg-primary" aria-hidden="true" />
                   Học tích cực (≥ {DEEP_STUDY_MINUTES}p)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-primary/70" aria-hidden="true" />
+                  <span className="size-2.5 rounded-xs bg-primary/70" aria-hidden="true" />
                   Học ổn định ({STREAK_MIN_MINUTES}–{DEEP_STUDY_MINUTES - 1}p)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-primary/40" aria-hidden="true" />
+                  <span className="size-2.5 rounded-xs bg-primary/40" aria-hidden="true" />
                   Học ngắn (&lt; {STREAK_MIN_MINUTES}p)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="w-2.5 h-2.5 rounded-xs bg-outline-variant/60"
-                    aria-hidden="true"
-                  />
+                  <span className="size-2.5 rounded-xs bg-outline-variant/60" aria-hidden="true" />
                   Không hoạt động
                 </span>
               </div>
@@ -850,7 +846,7 @@ export function InstructorStudentDetailModal({
                           { key: "PASSED", label: "Đạt" },
                         ] as { key: AssessmentFilter; label: string }[]
                       ).map((tab) => (
-                        <BaseButton
+                        <ButtonPrimitive
                           key={tab.key}
                           type="button"
                           onClick={() => setAssessmentFilter(tab.key)}
@@ -861,7 +857,7 @@ export function InstructorStudentDetailModal({
                           }`}
                         >
                           {tab.label}
-                        </BaseButton>
+                        </ButtonPrimitive>
                       ))}
                     </div>
                   )}
@@ -872,7 +868,7 @@ export function InstructorStudentDetailModal({
                     href={`/studio/courses/${effectiveCourseId}/gradebook?search=${encodeURIComponent(student.userEmail)}`}
                     className="text-xs text-primary hover:underline font-semibold inline-flex items-center gap-1"
                   >
-                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <BookOpen className="size-3.5" aria-hidden="true" />
                     Mở sổ điểm
                   </Link>
                 )}

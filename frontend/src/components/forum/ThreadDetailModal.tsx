@@ -119,7 +119,7 @@ export function ThreadDetailModal({
       <Dialog.Content size="xl" className="p-6 max-h-[90vh] flex flex-col">
         <Dialog.Header>
           <Dialog.Icon
-            icon={<MessageSquare className="w-6 h-6 text-primary" aria-hidden="true" />}
+            icon={<MessageSquare className="size-6 text-primary" aria-hidden="true" />}
           />
           <Dialog.Title>{"Chi tiết bài thảo luận"}</Dialog.Title>
           <Dialog.Description>{"Xem thông tin câu hỏi và toàn bộ thảo luận"}</Dialog.Description>
@@ -135,7 +135,7 @@ export function ThreadDetailModal({
                     variant="primary"
                     className="gap-1.5 px-3 py-1 shadow-xs font-bold text-xs"
                   >
-                    <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <Pin className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>Bài viết từ thông báo</span>
                   </Badge>
                 )}
@@ -148,7 +148,7 @@ export function ThreadDetailModal({
                     variant="primary"
                     className="gap-1.5 px-3 py-1 shadow-xs font-bold text-xs"
                   >
-                    <Megaphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <Megaphone className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>Thông báo từ Giảng viên</span>
                   </Badge>
                 )}
@@ -157,7 +157,7 @@ export function ThreadDetailModal({
                     variant="warning"
                     className="gap-1.5 px-3 py-1 shadow-xs text-xs font-bold"
                   >
-                    <Pin aria-hidden="true" className="w-3.5 h-3.5 text-warning-text shrink-0" />
+                    <Pin aria-hidden="true" className="size-3.5 text-warning-text shrink-0" />
                     <span>Giảng viên đã ghim</span>
                   </Badge>
                 )}
@@ -172,7 +172,7 @@ export function ThreadDetailModal({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-hover hover:underline transition-colors bg-primary/10 px-3 py-1 rounded-lg border border-primary/20"
                 >
                   <span>Mở trong phòng học</span>
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -270,7 +270,7 @@ export function ThreadDetailModal({
           {/* Action bar info */}
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60">
             <div className="flex items-center gap-1.5 font-semibold">
-              <MessageSquare aria-hidden="true" className="w-4 h-4 text-primary" />
+              <MessageSquare aria-hidden="true" className="size-4 text-primary" />
               <span>{thread.replies.length} Phản hồi</span>
             </div>
             {isThreadAuthor && (

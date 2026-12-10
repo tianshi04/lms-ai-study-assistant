@@ -92,7 +92,7 @@ export function LessonCard({
               </span>
             </div>
           )}
-          <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
+          <FileText className="size-4 text-primary" aria-hidden="true" />
           <span className="font-bold text-sm text-foreground">{lesson.title}</span>
           <span className="text-xs font-mono text-muted-foreground">
             ({lesson.estimatedMinutes} {"phút"})
@@ -108,7 +108,7 @@ export function LessonCard({
               onClick={() => onEditLesson(lesson)}
               className="bg-muted text-foreground text-xs font-semibold hover:bg-muted/80 h-7 px-2"
             >
-              <Pencil className="w-3 h-3" aria-hidden="true" />
+              <Pencil className="size-3" aria-hidden="true" />
               <span>{"Sửa Bài"}</span>
             </Button>
 
@@ -119,7 +119,7 @@ export function LessonCard({
               onClick={() => onDeleteLesson(lesson.id, lesson.title)}
               className="bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/20 h-7 px-2 border-transparent"
             >
-              <Trash2 className="w-3 h-3" aria-hidden="true" />
+              <Trash2 className="size-3" aria-hidden="true" />
               <span>{"Xóa Bài"}</span>
             </Button>
 
@@ -129,7 +129,7 @@ export function LessonCard({
               onClick={() => onAddItem(lesson.id)}
               className="bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 h-7 px-2.5 shadow-none"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="size-3.5" aria-hidden="true" />
               <span>{"Thêm Học liệu"}</span>
             </Button>
           </div>

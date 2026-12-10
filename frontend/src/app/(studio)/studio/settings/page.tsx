@@ -140,9 +140,9 @@ export default function InstructorProfilePage() {
         >
           <div className="flex items-center gap-2">
             {statusMessage.type === "success" ? (
-              <Check className="w-5 h-5 text-success" aria-hidden="true" />
+              <Check className="size-5 text-success" aria-hidden="true" />
             ) : (
-              <X className="w-5 h-5 text-destructive" aria-hidden="true" />
+              <X className="size-5 text-destructive" aria-hidden="true" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -154,7 +154,7 @@ export default function InstructorProfilePage() {
             aria-label="Đóng thông báo"
             className="opacity-70 hover:opacity-100"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
       )}
@@ -227,7 +227,7 @@ export default function InstructorProfilePage() {
                 Xem trước Chữ ký hiển thị trên Giấy chứng nhận:
               </p>
               <div className="flex items-center space-x-6">
-                <div className="p-3 bg-card rounded-xl border border-border inline-flex items-center justify-center min-w-[140px] min-h-[56px]">
+                <div className="p-3 bg-card rounded-xl border border-border inline-flex items-center justify-center min-w-35 min-h-14">
                   {signatureImgError ? (
                     <span className="text-xs text-muted-foreground px-2 text-center">
                       Không thể tải ảnh chữ ký
@@ -263,7 +263,7 @@ export default function InstructorProfilePage() {
             disabled={updateMutation.isPending}
             className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3 text-sm shadow-md flex items-center gap-2"
           >
-            <Check className="w-4 h-4" aria-hidden="true" />
+            <Check className="size-4" aria-hidden="true" />
             Lưu Hồ sơ Giảng viên
           </Button>
         </div>

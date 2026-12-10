@@ -17,7 +17,7 @@ export function PlayerToolLoadingCard({ label }: { label: string }) {
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2 w-full"
     >
       <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-        <Sparkles className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
+        <Sparkles className="size-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </div>
       <Skeleton className="h-8 w-3/4 rounded-lg" />
@@ -74,7 +74,7 @@ export function SaveNoteCard({
       className="my-1.5 p-3 flex flex-col gap-2 border border-outline-variant/40 w-full"
     >
       <div className="text-xs text-on-surface-variant font-medium flex items-center gap-1.5">
-        <BookmarkPlus className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+        <BookmarkPlus className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>Gợi ý lưu vào Ghi chú cá nhân:</span>
       </div>
       <blockquote className="text-xs text-on-surface italic bg-surface/50 p-2 rounded-lg border-l-2 border-primary whitespace-pre-wrap break-words">
@@ -82,7 +82,7 @@ export function SaveNoteCard({
       </blockquote>
       {saveError && (
         <div role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{saveError}</span>
         </div>
       )}
@@ -99,9 +99,9 @@ export function SaveNoteCard({
         }`}
         leadingIcon={
           isSaved ? (
-            <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+            <Check className="size-3.5 text-success" aria-hidden="true" />
           ) : (
-            <BookmarkPlus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <BookmarkPlus className="size-3.5 text-primary" aria-hidden="true" />
           )
         }
       >
@@ -140,7 +140,7 @@ export function TimestampSeekCard({
       className="my-1.5 p-3 flex flex-col gap-2 border border-outline-variant/40 w-full"
     >
       <div className="text-xs text-on-surface-variant font-medium flex items-center gap-1.5">
-        <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+        <Sparkles className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>{reason || "Gợi ý xem đoạn video liên quan:"}</span>
       </div>
       {onSeek && (
@@ -150,9 +150,7 @@ export function TimestampSeekCard({
           disabled={isFromPreviousLesson}
           onClick={() => onSeek(seconds)}
           className="w-fit max-w-full bg-primary/10 hover:bg-primary/20 text-primary text-xs sm:text-xs font-semibold border-primary/20"
-          leadingIcon={
-            <Play className="w-3.5 h-3.5 fill-primary text-primary" aria-hidden="true" />
-          }
+          leadingIcon={<Play className="size-3.5 fill-primary text-primary" aria-hidden="true" />}
         >
           {isFromPreviousLesson
             ? `Đoạn [${displayLabel}] (thuộc bài học trước)`

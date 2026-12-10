@@ -126,9 +126,9 @@ export function ConsumerNavbar() {
             aria-label={mobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
           >
             {mobileMenuOpen ? (
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" aria-hidden="true" />
+              <Menu className="size-5" aria-hidden="true" />
             )}
           </IconButton>
         </div>

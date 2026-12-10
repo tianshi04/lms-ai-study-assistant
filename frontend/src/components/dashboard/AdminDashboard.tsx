@@ -70,7 +70,7 @@ function QuickAction({
       <div
         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconClassName}`}
       >
-        <Icon aria-hidden="true" className="w-5 h-5" />
+        <Icon aria-hidden="true" className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="font-bold text-xs text-foreground group-hover:text-primary transition-colors truncate">
@@ -82,7 +82,8 @@ function QuickAction({
       </div>
       {count !== undefined ? (
         <span
-          className={`min-w-7 h-5 px-2 rounded-full text-xs font-black font-mono shrink-0 inline-flex items-center justify-center transition-all duration-300 ease-out animate-fade-in ${
+          role="status"
+          className={`min-w-7 h-5 px-2 rounded-full text-xs font-black font-mono shrink-0 inline-flex items-center justify-center transition duration-300 ease-out animate-fade-in ${
             hasPending ? "bg-warning text-warning-foreground" : "bg-muted text-muted-foreground"
           }`}
           aria-label={isPendingQueue ? `${count} mục đang chờ xử lý` : `${count} mục`}
@@ -173,7 +174,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-primary text-primary-foreground rounded-3xl p-6 sm:p-8 shadow-lg">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-primary-foreground/10 text-primary-foreground border border-primary-foreground/20">
-              <span className="w-2 h-2 rounded-full bg-primary-foreground" aria-hidden="true" />
+              <span className="size-2 rounded-full bg-primary-foreground" aria-hidden="true" />
               Bảng Điều Khiển Quản Trị Hệ Thống
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
@@ -190,9 +191,9 @@ export function AdminDashboard({ userName }: { userName: string }) {
               href="/admin/courses"
               className="relative inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-primary-foreground text-primary hover:bg-primary-foreground/95 font-bold text-sm shadow-md transition-colors"
             >
-              <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Briefcase className="size-4 shrink-0" aria-hidden="true" />
               <span>Quản lý Chất lượng Khóa học</span>
-              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               {totalActionablePending > 0 && (
                 <Badge
                   variant="error"
@@ -215,7 +216,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             className="px-4 py-3 border border-error/25 bg-error/5 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <CircleAlert className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
+              <CircleAlert className="size-4 text-error shrink-0" aria-hidden="true" />
               <span>
                 Đang có{" "}
                 <strong className="font-mono text-error">

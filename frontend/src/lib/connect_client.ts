@@ -1,7 +1,7 @@
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { createClient, Client, Interceptor, ConnectError, Code } from "@connectrpc/connect";
 import type { DescService } from "@bufbuild/protobuf";
-import { refreshSessionAction } from "@/app/auth/actions";
+import { refreshSessionAction } from "@/lib/actions/auth";
 
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;

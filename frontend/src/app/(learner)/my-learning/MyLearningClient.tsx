@@ -61,13 +61,13 @@ function CertificatePartnerIcon({
         height={28}
         unoptimized
         onError={() => setImgError(true)}
-        className="w-7 h-7 object-contain rounded dark:brightness-200 dark:contrast-200"
+        className="size-7 object-contain rounded dark:brightness-200 dark:contrast-200"
       />
     );
   }
 
   return (
-    <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
+    <div className="size-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
       {partnerName.slice(0, 2).toUpperCase()}
     </div>
   );
@@ -256,15 +256,15 @@ export function MyLearningClient({
               />
               <Button variant="filled" render={<Link href={continueHref} />} className="gap-2">
                 <span>Tiếp tục bài học</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
             <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Layers className="w-5 h-5" aria-hidden="true" />
+              <div className="size-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <Layers className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold text-on-surface-variant">Đang theo học</p>
@@ -272,8 +272,8 @@ export function MyLearningClient({
               </div>
             </div>
             <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
-                <Award className="w-5 h-5" aria-hidden="true" />
+              <div className="size-11 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+                <Award className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold text-on-surface-variant">Chứng chỉ đạt được</p>
@@ -307,7 +307,7 @@ export function MyLearningClient({
           ) : inProgressCourses.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
               <BookOpen
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
+                className="size-16 mx-auto text-muted-foreground/50 mb-4"
                 aria-hidden="true"
               />
               <h3 className="text-lg font-bold text-foreground mb-2">
@@ -375,7 +375,7 @@ export function MyLearningClient({
           {activeSpecializations.length > 0 && (
             <div className="px-6 pb-8 pt-2 space-y-4">
               <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Award className="w-5 h-5 text-warning-text" aria-hidden="true" />
+                <Award className="size-5 text-warning-text" aria-hidden="true" />
                 <span>{"Chuyên ngành của tôi"}</span>
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -410,7 +410,7 @@ export function MyLearningClient({
                             className="flex-1 text-xs font-bold"
                           >
                             <span>{"Xem lộ trình"}</span>
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            <ArrowRight className="size-3.5" aria-hidden="true" />
                           </Button>
                           {earnedSpecCert && (
                             <Button
@@ -424,7 +424,7 @@ export function MyLearningClient({
                               }
                               className="flex-1 text-xs font-bold"
                             >
-                              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Eye className="size-3.5" aria-hidden="true" />
                               <span>{"Xem chứng chỉ"}</span>
                             </Button>
                           )}
@@ -447,7 +447,7 @@ export function MyLearningClient({
           ) : completedCourses.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
               <CheckCircle2
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
+                className="size-16 mx-auto text-muted-foreground/50 mb-4"
                 aria-hidden="true"
               />
               <h3 className="text-lg font-bold text-foreground mb-2">
@@ -498,7 +498,7 @@ export function MyLearningClient({
                           }
                           className="flex-1 bg-success text-success-foreground hover:bg-success-hover text-xs font-bold"
                         >
-                          <Award className="w-4 h-4" aria-hidden="true" />
+                          <Award className="size-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
                         </Button>
                       )}
@@ -526,10 +526,7 @@ export function MyLearningClient({
             <TabErrorMessage message={certsError.message} />
           ) : certificates.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
-              <Award
-                className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4"
-                aria-hidden="true"
-              />
+              <Award className="size-16 mx-auto text-muted-foreground/50 mb-4" aria-hidden="true" />
               <h3 className="text-lg font-bold text-foreground mb-2">{"Chưa có chứng chỉ nào"}</h3>
               <p className="text-sm text-muted-foreground mb-6">
                 {"Bạn chưa đạt được chứng chỉ nào. Hãy hoàn thành khóa học để nhận chứng chỉ."}
@@ -594,7 +591,7 @@ export function MyLearningClient({
                             </span>
                           </div>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20 shrink-0">
-                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Check className="size-3.5" aria-hidden="true" />
                             {"Đã xác minh"}
                           </span>
                         </div>
@@ -624,7 +621,7 @@ export function MyLearningClient({
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="font-medium">{"Mã chứng chỉ"}:</span>
-                            <span className="font-mono text-xs font-bold text-primary min-w-0 truncate max-w-[150px]">
+                            <span className="font-mono text-xs font-bold text-primary min-w-0 truncate max-w-37.5">
                               {cert.certificateId}
                             </span>
                           </div>
@@ -644,7 +641,7 @@ export function MyLearningClient({
                           }
                           className="flex-1 text-xs font-bold"
                         >
-                          <Eye className="w-4 h-4" aria-hidden="true" />
+                          <Eye className="size-4" aria-hidden="true" />
                           <span>{"Xem chứng chỉ"}</span>
                         </Button>
                         <Button
@@ -655,7 +652,7 @@ export function MyLearningClient({
                           disabled={downloadingCertId === cert.certificateId}
                           className="text-xs font-bold shrink-0"
                         >
-                          <FileDown className="w-4 h-4" aria-hidden="true" />
+                          <FileDown className="size-4" aria-hidden="true" />
                           <span>
                             {downloadingCertId === cert.certificateId ? "Đang tải…" : "Tải PDF"}
                           </span>

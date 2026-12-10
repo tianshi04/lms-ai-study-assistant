@@ -5,7 +5,7 @@ import {
   googleLoginAction,
   googleRegisterVerifyAction,
   googleResetPasswordVerifyAction,
-} from "@/app/auth/actions";
+} from "@/lib/actions/auth";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { consumeGoogleTransaction, storePendingGoogleVerification } from "@/lib/google_oauth";
 import { resolvePostLoginDestination } from "@/lib/post_login_redirect";

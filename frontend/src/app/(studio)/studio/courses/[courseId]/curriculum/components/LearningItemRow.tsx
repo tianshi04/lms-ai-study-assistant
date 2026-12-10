@@ -99,7 +99,7 @@ export function LearningItemRow({
         {revision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
           <span className="inline-flex items-center gap-1">
             <Badge variant="warning" size="sm">
-              <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+              <Clock className="size-3 mr-1" aria-hidden="true" />
               {"Chờ duyệt cập nhật"}
             </Badge>
             {onCancelRevision && (
@@ -111,7 +111,7 @@ export function LearningItemRow({
                 title={"Hủy đề xuất cập nhật này"}
                 aria-label={"Hủy đề xuất cập nhật này"}
               >
-                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <XCircle className="size-3.5" aria-hidden="true" />
               </IconButton>
             )}
           </span>
@@ -130,7 +130,7 @@ export function LearningItemRow({
           title={"Xem trước nội dung trong Trình phát bài học"}
           aria-label={"Xem trước nội dung trong Trình phát bài học"}
         >
-          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+          <Eye className="size-3.5" aria-hidden="true" />
         </Link>
 
         {isInstructorOrAdmin && (
@@ -143,7 +143,7 @@ export function LearningItemRow({
               title={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
               aria-label={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
             >
-              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <Pencil className="size-3.5" aria-hidden="true" />
             </IconButton>
             {!isPublished && (
               <IconButton
@@ -154,7 +154,7 @@ export function LearningItemRow({
                 title={"Xóa học liệu"}
                 aria-label={"Xóa học liệu"}
               >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Trash2 className="size-3.5" aria-hidden="true" />
               </IconButton>
             )}
           </>

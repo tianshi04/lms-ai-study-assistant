@@ -125,10 +125,7 @@ function VNPayReturnContent() {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
         <div className="bg-card border border-border rounded-xl p-8 max-w-md w-full text-center shadow-lg">
-          <Loader2
-            aria-hidden="true"
-            className="w-12 h-12 text-primary animate-spin mx-auto mb-4"
-          />
+          <Loader2 aria-hidden="true" className="size-12 text-primary animate-spin mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Đang xác nhận giao dịch</h2>
           <p className="text-sm text-muted-foreground">
             Vui lòng chờ trong giây lát, hệ thống đang đối soát chữ ký bảo mật với VNPay…
@@ -143,8 +140,8 @@ function VNPayReturnContent() {
       <div className="bg-card border border-border rounded-2xl p-8 max-w-lg w-full text-center shadow-xl">
         {success ? (
           <div className="space-y-6">
-            <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto text-success">
-              <CheckCircle2 aria-hidden="true" className="w-10 h-10" />
+            <div className="size-16 bg-success/10 rounded-full flex items-center justify-center mx-auto text-success">
+              <CheckCircle2 aria-hidden="true" className="size-10" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Thanh toán thành công!</h1>
@@ -182,7 +179,7 @@ function VNPayReturnContent() {
                   render={<Link href={`/courses/${targetId}`} />}
                   className="flex-1"
                 >
-                  <BookOpen aria-hidden="true" className="w-4 h-4" />
+                  <BookOpen aria-hidden="true" className="size-4" />
                   Vào học ngay
                 </Button>
               ) : targetType === "SPECIALIZATION" && targetId ? (
@@ -191,7 +188,7 @@ function VNPayReturnContent() {
                   render={<Link href={`/specializations/${targetId}`} />}
                   className="flex-1"
                 >
-                  <BookOpen aria-hidden="true" className="w-4 h-4" />
+                  <BookOpen aria-hidden="true" className="size-4" />
                   Vào Chuyên ngành ngay
                 </Button>
               ) : targetType === "SYSTEM_SUBSCRIPTION" ? (
@@ -200,25 +197,25 @@ function VNPayReturnContent() {
                   render={<Link href="/billing?tab=orders" />}
                   className="flex-1"
                 >
-                  <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+                  <ShoppingBag aria-hidden="true" className="size-4" />
                   Xem quản lý mua hàng
                 </Button>
               ) : (
                 <Button variant="filled" render={<Link href="/my-learning" />} className="flex-1">
-                  <BookOpen aria-hidden="true" className="w-4 h-4" />
+                  <BookOpen aria-hidden="true" className="size-4" />
                   Góc học tập của tôi
                 </Button>
               )}
               <Button variant="tonal" render={<Link href="/" />}>
                 Trang chủ
-                <ArrowRight aria-hidden="true" className="w-4 h-4" />
+                <ArrowRight aria-hidden="true" className="size-4" />
               </Button>
             </div>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto text-destructive">
-              <XCircle aria-hidden="true" className="w-10 h-10" />
+            <div className="size-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto text-destructive">
+              <XCircle aria-hidden="true" className="size-10" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">
@@ -248,7 +245,7 @@ function VNPayReturnContent() {
                 disabled={isRetrying}
                 className="flex-1 px-5 py-3 font-medium"
               >
-                <RefreshCw aria-hidden="true" className="w-4 h-4" />
+                <RefreshCw aria-hidden="true" className="size-4" />
                 <span>{"Thử lại"}</span>
               </Button>
               <Link
@@ -270,7 +267,7 @@ export default function VNPayReturnPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-          <Loader2 aria-hidden="true" className="w-8 h-8 text-primary animate-spin" />
+          <Loader2 aria-hidden="true" className="size-8 text-primary animate-spin" />
         </div>
       }
     >

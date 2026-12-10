@@ -38,6 +38,7 @@ export interface LinearProgressProps extends Omit<
   thickness?: "default" | "thick";
   inset?: boolean; // 4dp Screen Inset Rule
   showStopIndicator?: boolean;
+  speed?: "default" | "slow";
 }
 
 export function LinearProgress({
@@ -49,6 +50,7 @@ export function LinearProgress({
   thick = false,
   inset = false,
   showStopIndicator = true,
+  speed = "default",
   className,
   ref,
   ...props
@@ -67,7 +69,7 @@ export function LinearProgress({
       ref={ref}
       value={isIndeterminate ? null : normalizedValue}
       aria-label={label}
-      className={cn("w-full min-w-[40px] space-y-1.5", inset && "px-1", className)}
+      className={cn("w-full min-w-10 space-y-1.5", inset && "px-1", className)}
       {...props}
     >
       {showLabel && (
@@ -81,16 +83,19 @@ export function LinearProgress({
       <BaseProgress.Track className={cn(linearTrackVariants({ thickness: variantKey }))}>
         {isIndeterminate ? (
           /* Anatomy 1: Active indicator */
-          <div className="w-full h-full bg-secondary-container rounded-full overflow-hidden relative">
+          <div className="size-full bg-secondary-container rounded-full overflow-hidden relative">
             <div className="h-full w-1/2 rounded-full animate-linear-indeterminate rtl:animate-linear-indeterminate-rtl flex items-center overflow-visible bg-primary" />
           </div>
         ) : (
-          <div className="h-full w-full flex items-center gap-1 rtl:flex-row-reverse relative">
+          <div className="size-full flex items-center gap-1 rtl:flex-row-reverse relative">
             {/* Anatomy 1: Active indicator (Primary Color Roles: bg-primary) */}
             <BaseProgress.Indicator
               className={cn(
-                "h-full transition-[width,opacity] duration-[400ms] ease-m3-emphasized relative flex items-center shrink-0 rounded-full bg-primary",
-                normalizedValue > 0 ? "min-w-[8px] opacity-100" : "min-w-0 opacity-0",
+                "h-full transition-[width,opacity] relative flex items-center shrink-0 rounded-full bg-primary",
+                speed === "slow"
+                  ? "duration-[1200ms] ease-out"
+                  : "duration-[400ms] ease-m3-emphasized",
+                normalizedValue > 0 ? "min-w-2 opacity-100" : "min-w-0 opacity-0",
               )}
               style={{ width: `${normalizedValue}%` }}
             />
@@ -98,7 +103,8 @@ export function LinearProgress({
             {/* Anatomy 2: Inactive Track (Secondary Container Color Role: bg-secondary-container) */}
             <div
               className={cn(
-                "flex-1 rounded-full bg-secondary-container relative transition-[flex,opacity] duration-[400ms]",
+                "flex-1 rounded-full bg-secondary-container relative transition-[flex,opacity]",
+                speed === "slow" ? "duration-[1200ms] ease-out" : "duration-[400ms]",
                 inactiveHeightClass,
                 normalizedValue >= 100 && "hidden",
               )}
@@ -107,7 +113,7 @@ export function LinearProgress({
             {/* Anatomy 3: Stop indicator dot (4dp circle dot, exact 2dp right offset, centered vertically) */}
             {showStopIndicator && normalizedValue < 100 && (
               <span
-                className="absolute right-[2px] rtl:right-auto rtl:left-[2px] top-1/2 -translate-y-1/2 rounded-full w-[4px] h-[4px] shrink-0 z-10 bg-primary"
+                className="absolute right-0.5 rtl:right-auto rtl:left-0.5 top-1/2 -translate-y-1/2 rounded-full w-1 h-1 shrink-0 z-10 bg-primary"
                 aria-hidden="true"
               />
             )}
@@ -124,15 +130,15 @@ export function LinearProgress({
 // Standard indicatorSize: 40dp, trackThickness: 4dp
 // Thick Expressive indicatorSize: 52dp, trackThickness: 8dp
 export const circularSizeVariants = cva(
-  "relative inline-flex items-center justify-center shrink-0 min-w-[24px] max-w-[240px]",
+  "relative inline-flex items-center justify-center shrink-0 min-w-6 max-w-60",
   {
     variants: {
       size: {
-        sm: "w-6 h-6", // 24dp M3 Small (Min size 24dp)
-        md: "w-10 h-10", // 40dp M3 Medium Standard (Widget.Material3.CircularProgressIndicator)
-        lg: "w-12 h-12", // 48dp M3 Large
-        xl: "w-[52px] h-[52px]", // 52dp M3 Expressive Thick (Widget.Material3Expressive.CircularProgressIndicator)
-        huge: "w-60 h-60", // 240dp M3 Max Size Desktop
+        sm: "size-6", // 24dp M3 Small (Min size 24dp)
+        md: "size-10", // 40dp M3 Medium Standard (Widget.Material3.CircularProgressIndicator)
+        lg: "size-12", // 48dp M3 Large
+        xl: "w-13 h-13", // 52dp M3 Expressive Thick (Widget.Material3Expressive.CircularProgressIndicator)
+        huge: "size-60", // 240dp M3 Max Size Desktop
       },
     },
     defaultVariants: {
@@ -185,7 +191,7 @@ export function CircularProgress({
       {/* Clockwise rotation from top (-rotate-90), no mirroring needed for Circular in RTL */}
       <svg
         className={cn(
-          "w-full h-full transform -rotate-90 overflow-visible",
+          "size-full transform -rotate-90 overflow-visible",
           isIndeterminate && "animate-spin",
         )}
         viewBox="0 0 40 40"

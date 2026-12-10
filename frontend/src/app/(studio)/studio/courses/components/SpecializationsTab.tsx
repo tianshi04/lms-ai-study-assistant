@@ -88,8 +88,8 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
       {/* Subheader action bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-card border border-border/80 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" aria-hidden="true" />
+          <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Layers className="size-5" aria-hidden="true" />
           </div>
           <div>
             <h3 className="text-base font-bold text-foreground">{"Lộ trình Chuyên ngành"}</h3>
@@ -104,7 +104,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
           variant="filled"
           className="gap-2 shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="size-4" aria-hidden="true" />
           <span>{"Tạo Chuyên ngành mới"}</span>
         </Button>
       </div>
@@ -116,8 +116,8 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
           shape="2xl"
           className="p-12 text-center border border-dashed border-border"
         >
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
-            <Layers className="w-8 h-8" aria-hidden="true" />
+          <div className="size-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+            <Layers className="size-8" aria-hidden="true" />
           </div>
           <h4 className="text-lg font-bold text-foreground mb-2">
             {"Chưa có Chuyên ngành nào được tạo"}
@@ -128,7 +128,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
             }
           </p>
           <Button onClick={handleOpenCreate} variant="filled" className="gap-2 cursor-pointer">
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            <Plus className="size-4" aria-hidden="true" />
             <span>{"Tạo Chuyên ngành đầu tiên"}</span>
           </Button>
         </Surface>
@@ -147,14 +147,14 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                 key={spec.id}
                 variant="low"
                 shape="2xl"
-                className="p-6 border border-border transition-all hover:border-primary/40 hover:shadow-md"
+                className="p-6 border border-border transition hover:border-primary/40 hover:shadow-md"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
                   {/* Left Column: Details & Roadmap */}
                   <div className="space-y-4 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Award className="size-3.5" aria-hidden="true" />
                         <span>{"Chuyên ngành"}</span>
                       </span>
 
@@ -164,7 +164,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
                       {hasCombo && (
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30 flex items-center gap-1">
-                          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ShieldCheck className="size-3.5" aria-hidden="true" />
                           <span>{"Giảm 25%"}</span>
                         </span>
                       )}
@@ -182,7 +182,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                     {/* Courses Sequence Roadmap */}
                     <div className="space-y-2 pt-2">
                       <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
                         <span>{`Lộ trình gồm ${coursesList.length} khóa học:`}</span>
                       </p>
 
@@ -193,7 +193,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                               key={c.id}
                               className="flex items-center gap-2.5 p-2 rounded-xl bg-card border border-border/80 text-xs"
                             >
-                              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-xs">
+                              <span className="size-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-xs">
                                 {index + 1}
                               </span>
                               <span className="font-semibold text-foreground truncate flex-1">
@@ -247,7 +247,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                           aria-label={`Xem trang chi tiết khóa học đầu tiên trong chuyên ngành ${spec.title}`}
                           title="Xem trang chi tiết môn đầu tiên"
                         >
-                          <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                          <ExternalLink className="size-4" aria-hidden="true" />
                         </Link>
                       )}
 
@@ -257,7 +257,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                         onClick={() => handleOpenEdit(spec)}
                         className="gap-1.5"
                       >
-                        <Pencil className="w-4 h-4" aria-hidden="true" />
+                        <Pencil className="size-4" aria-hidden="true" />
                         <span>{"Chỉnh sửa"}</span>
                       </Button>
 
@@ -269,7 +269,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                         aria-label={`Xóa chuyên ngành ${spec.title}`}
                         title="Xóa chuyên ngành"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -296,8 +296,8 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
         <Dialog.Content size="md">
           <Dialog.Header>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangle className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <Dialog.Title>{"Xác nhận xóa Chuyên ngành"}</Dialog.Title>
@@ -337,7 +337,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                 </>
               ) : (
                 <>
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <Trash2 className="size-4" aria-hidden="true" />
                   <span>{"Xóa Chuyên ngành"}</span>
                 </>
               )}

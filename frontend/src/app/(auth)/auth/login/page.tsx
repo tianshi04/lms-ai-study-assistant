@@ -4,7 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
-import { loginAction } from "@/app/auth/actions";
+import { loginAction } from "@/lib/actions/auth";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -114,8 +114,8 @@ function LoginFormContent() {
         {/* Instant smooth redirect transition overlay */}
         {isSuccessRedirecting && (
           <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center space-y-4 p-6 text-center animate-scale-up">
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-inner">
-              <Loader2 className="w-7 h-7 text-primary animate-spin" />
+            <div className="size-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-inner">
+              <Loader2 className="size-7 text-primary animate-spin" />
             </div>
             <div className="space-y-1">
               <h3 className="font-bold text-lg text-foreground">Đang vào hệ thống học tập…</h3>
@@ -246,9 +246,9 @@ function LoginFormContent() {
                           className="text-muted-foreground hover:text-foreground mr-1"
                         >
                           {showPassword ? (
-                            <EyeOff className="w-4 h-4" aria-hidden="true" />
+                            <EyeOff className="size-4" aria-hidden="true" />
                           ) : (
-                            <Eye className="w-4 h-4" aria-hidden="true" />
+                            <Eye className="size-4" aria-hidden="true" />
                           )}
                         </IconButton>
                       }
@@ -276,7 +276,7 @@ function LoginFormContent() {
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="size-4 animate-spin" />
                       <span>{"Đang đăng nhập…"}</span>
                     </>
                   ) : (
@@ -293,7 +293,7 @@ function LoginFormContent() {
               <div className="mt-6 p-4 rounded-2xl bg-muted/60 border border-border/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                    <Zap aria-hidden="true" className="w-4 h-4 text-warning-text fill-warning" />
+                    <Zap aria-hidden="true" className="size-4 text-warning-text fill-warning" />
                     {"1-Click Đăng nhập nhanh"}
                   </span>
                   <span className="text-xs font-mono text-muted-foreground">
@@ -357,7 +357,7 @@ function LoginFormContent() {
                         variant="outlined"
                         disabled={isAnyLoading}
                         onClick={() => handleQuickLogin(acc.email, acc.roleTag)}
-                        className="w-full text-left p-2.5 h-auto rounded-xl bg-card border border-border hover:border-primary/80 hover:shadow-sm text-xs font-medium flex items-center justify-between group cursor-pointer transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed justify-between"
+                        className="w-full text-left p-2.5 h-auto rounded-xl bg-card border border-border hover:border-primary/80 hover:shadow-sm text-xs font-medium flex items-center justify-between group cursor-pointer transition duration-150 disabled:opacity-60 disabled:cursor-not-allowed justify-between"
                       >
                         <div className="min-w-0 flex-1 pr-1.5 text-left">
                           <div className="font-semibold text-foreground group-hover:text-primary min-w-0 truncate text-xs">
@@ -369,7 +369,7 @@ function LoginFormContent() {
                         </div>
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           {isCurrentLoading ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                            <Loader2 className="size-3.5 animate-spin text-primary" />
                           ) : (
                             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                               {acc.roleTag}

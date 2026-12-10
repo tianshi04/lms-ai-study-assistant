@@ -35,7 +35,7 @@ export function FlashcardDeckLoadingCard({ title }: { title?: string }) {
       className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
     >
       <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-        <Layers className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
+        <Layers className="size-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span className="truncate">
           {title ? `Đang tạo bộ thẻ: ${title}…` : "Đang tạo bộ thẻ ghi nhớ…"}
         </span>
@@ -112,7 +112,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Layers className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+          <Layers className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span className="text-xs font-bold text-on-surface truncate">
             {args?.title || "Bộ thẻ ghi nhớ"}
           </span>
@@ -128,7 +128,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
           if (typeof window !== "undefined" && window.getSelection()?.toString()) return;
           setIsFlipped((prev) => !prev);
         }}
-        className={`w-full min-h-[116px] p-3.5 rounded-xl border text-left transition-colors duration-[200ms] ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
+        className={`w-full min-h-29 p-3.5 rounded-xl border text-left transition-colors duration-[200ms] ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
           isFlipped
             ? "bg-primary-container/35 border-primary/35"
             : "bg-surface-container-lowest border-outline-variant/40 hover:border-primary/40"
@@ -167,7 +167,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
               e.stopPropagation();
               setIsFlipped((prev) => !prev);
             }}
-            leadingIcon={<RotateCw className="w-3 h-3" aria-hidden="true" />}
+            leadingIcon={<RotateCw className="size-3" aria-hidden="true" />}
             className="h-6 px-2 text-xs text-on-surface-variant hover:text-on-surface"
           >
             {isFlipped ? "Nhấn để xem câu hỏi" : "Nhấn để lật xem đáp án"}
@@ -183,7 +183,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
             variant="outlined"
             size="xs"
             onClick={() => handleMarkRecall("review")}
-            className="flex-1 min-w-[110px] h-8 text-xs"
+            className="flex-1 min-w-27.5 h-8 text-xs"
           >
             Cần ôn lại
           </Button>
@@ -192,8 +192,8 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
             variant="tonal"
             size="xs"
             onClick={() => handleMarkRecall("known")}
-            leadingIcon={<CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />}
-            className="flex-1 min-w-[110px] h-8 text-xs"
+            leadingIcon={<CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />}
+            className="flex-1 min-w-27.5 h-8 text-xs"
           >
             Đã nhớ
           </Button>
@@ -218,7 +218,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
                   variant="text"
                   size="xs"
                   onClick={handleReset}
-                  leadingIcon={<RotateCcw className="w-3 h-3" aria-hidden="true" />}
+                  leadingIcon={<RotateCcw className="size-3" aria-hidden="true" />}
                   className="h-6 px-1.5 text-xs"
                 >
                   Ôn lại
@@ -240,9 +240,9 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
               onClick={() => goToCard(safeIndex - 1)}
               aria-label="Thẻ trước"
               title="Thẻ trước"
-              className="w-7 h-7"
+              className="size-7"
             >
-              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
             </IconButton>
             <IconButton
               type="button"
@@ -252,9 +252,9 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
               onClick={() => goToCard(safeIndex + 1)}
               aria-label="Thẻ tiếp theo"
               title="Thẻ tiếp theo"
-              className="w-7 h-7"
+              className="size-7"
             >
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronRight className="size-3.5" aria-hidden="true" />
             </IconButton>
           </div>
         )}

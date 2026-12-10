@@ -53,7 +53,7 @@ export function AccountHeader() {
             href={returnTarget.href}
             className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors truncate"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{returnTarget.label}</span>
           </Link>
         </div>
@@ -94,7 +94,7 @@ export function AccountSidebar() {
                 : "text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container-high/60",
             )}
           >
-            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );

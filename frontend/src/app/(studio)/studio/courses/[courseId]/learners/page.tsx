@@ -105,7 +105,7 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <div key={idx} className="flex items-center justify-between gap-4 py-2">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+                      <Skeleton className="size-9 rounded-full shrink-0" />
                       <div className="space-y-1.5 flex-1">
                         <Skeleton className="h-4 w-40 max-w-full" />
                         <Skeleton className="h-3 w-52 max-w-full" />
@@ -155,7 +155,7 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
                 </span>
                 <div className="text-3xl font-black text-warning-text flex items-center gap-1.5">
                   <span>{analytics.averageRating.toFixed(1)}</span>
-                  <Star className="w-5 h-5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  <Star className="size-5 fill-amber-400 text-amber-400" aria-hidden="true" />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Dựa trên {analytics.reviewCount} nhận xét
@@ -175,7 +175,7 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
             <Surface variant="low" shape="2xl" className="space-y-4 p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                  <Users className="w-5 h-5 text-success" aria-hidden="true" />
+                  <Users className="size-5 text-success" aria-hidden="true" />
                   Danh sách Học viên Lớp học ({analytics.students.length})
                 </h2>
               </div>

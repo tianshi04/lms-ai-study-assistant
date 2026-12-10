@@ -88,7 +88,7 @@ const COLUMNS: ColumnDef<AdminCertificateSummary>[] = [
           variant="outlined"
           render={<Link href={`/verify/${row.original.certificateId}`} />}
         >
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          <ExternalLink className="size-3.5" aria-hidden="true" />
           Xác minh
         </Button>
       </div>

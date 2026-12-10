@@ -27,32 +27,32 @@ export interface ToastOptions {
 // Icon Components using lucide-react icons
 const VariantIcons: Record<ToastType, React.ReactNode> = {
   default: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-      <Bell className="h-5 w-5" aria-hidden="true" />
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <Bell className="size-5" aria-hidden="true" />
     </div>
   ),
   success: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+      <CheckCircle2 className="size-5" aria-hidden="true" />
     </div>
   ),
   error: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
-      <AlertCircle className="h-5 w-5" aria-hidden="true" />
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+      <AlertCircle className="size-5" aria-hidden="true" />
     </div>
   ),
   warning: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text">
-      <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text">
+      <AlertTriangle className="size-5" aria-hidden="true" />
     </div>
   ),
   info: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-info/15 text-info">
-      <Info className="h-5 w-5" aria-hidden="true" />
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info/15 text-info">
+      <Info className="size-5" aria-hidden="true" />
     </div>
   ),
   loading: (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
       <Progress.Circular size="sm" ariaLabel="Đang xử lý" />
     </div>
   ),
@@ -119,7 +119,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast }) => {
         aria-label="Đóng thông báo"
         className="shrink-0 rounded-lg p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer -mr-1 -mt-1"
       >
-        <X className="h-4 w-4" aria-hidden="true" />
+        <X className="size-4" aria-hidden="true" />
       </BaseToast.Close>
     </BaseToast.Root>
   );

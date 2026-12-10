@@ -83,10 +83,10 @@ function AcceptInvitationContent() {
 
   const getTargetIcon = (type: InvitationType) => {
     if (type === InvitationType.ORGANIZATION_MEMBER)
-      return <Building2 className="w-8 h-8 text-primary" aria-hidden="true" />;
+      return <Building2 className="size-8 text-primary" aria-hidden="true" />;
     if (type === InvitationType.COURSE_CO_INSTRUCTOR)
-      return <BookOpen className="w-8 h-8 text-primary" aria-hidden="true" />;
-    return <Award className="w-8 h-8 text-primary" aria-hidden="true" />;
+      return <BookOpen className="size-8 text-primary" aria-hidden="true" />;
+    return <Award className="size-8 text-primary" aria-hidden="true" />;
   };
 
   const getVietnameseStatus = (status: InvitationStatus) => {
@@ -111,7 +111,7 @@ function AcceptInvitationContent() {
       <Surface variant="low" shape="2xl" className="max-w-md w-full p-6 text-foreground space-y-6">
         <Surface.Header className="flex flex-col items-center text-center space-y-2 p-0">
           <div className="p-3 rounded-full bg-primary/10 mb-2">
-            <Mail className="w-8 h-8 text-primary" aria-hidden="true" />
+            <Mail className="size-8 text-primary" aria-hidden="true" />
           </div>
           <Surface.Title className="text-2xl font-bold tracking-tight text-on-surface">
             Lời mời tham gia
@@ -131,7 +131,7 @@ function AcceptInvitationContent() {
 
           {isError && (
             <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm text-center space-y-2">
-              <XCircle className="w-6 h-6 mx-auto" aria-hidden="true" />
+              <XCircle className="size-6 mx-auto" aria-hidden="true" />
               <p>{error?.message || "Lời mời không hợp lệ hoặc đã hết hạn."}</p>
               <Link href="/" className="inline-block text-xs font-semibold underline mt-2">
                 Trở về Trang chủ
@@ -172,7 +172,7 @@ function AcceptInvitationContent() {
                 <div className="flex justify-between items-center">
                   <span>Trạng thái:</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />{" "}
+                    <Clock className="size-3.5" aria-hidden="true" />{" "}
                     {getVietnameseStatus(invitation.status)}
                   </span>
                 </div>
@@ -187,9 +187,9 @@ function AcceptInvitationContent() {
                   }`}
                 >
                   {feedback.type === "success" ? (
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
                   ) : (
-                    <XCircle className="w-4 h-4" aria-hidden="true" />
+                    <XCircle className="size-4" aria-hidden="true" />
                   )}
                   <span>{feedback.message}</span>
                 </div>
@@ -218,7 +218,7 @@ function AcceptInvitationContent() {
                       }
                     >
                       <span>Đăng ký</span>
-                      <ArrowRight className="w-4 h-4 ml-1" aria-hidden="true" />
+                      <ArrowRight className="size-4 ml-1" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

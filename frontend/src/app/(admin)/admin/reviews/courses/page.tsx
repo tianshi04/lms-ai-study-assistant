@@ -273,7 +273,7 @@ export default function CourseReviewerPortalPage() {
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
                   <Chip
                     variant="assist"
-                    leadingIcon={<Eye className="w-4 h-4" aria-hidden="true" />}
+                    leadingIcon={<Eye className="size-4" aria-hidden="true" />}
                     render={<Link href={`/courses/${course.id}`} target="_blank" />}
                   >
                     Xem trước (Chế độ Học viên)
@@ -318,7 +318,7 @@ export default function CourseReviewerPortalPage() {
         >
           <Dialog.Content size="md">
             <Dialog.Header>
-              <Dialog.Icon icon={<XCircle className="w-6 h-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
               <Dialog.Title>{"Từ chối Phê duyệt Khóa học"}</Dialog.Title>
             </Dialog.Header>
             <div className="space-y-4 pt-2">

@@ -385,7 +385,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
         className="w-full bg-surface-container-low/50 border border-outline-variant/60 rounded-2xl p-4 space-y-3"
       >
         <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-2">
-          <MessageSquarePlus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+          <MessageSquarePlus className="size-3.5 text-primary" aria-hidden="true" />
           <span>{"Thảo luận bài học"}</span>
         </h4>
         <Input
@@ -402,7 +402,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
               onChange={(e) => setNewContent(e.target.value)}
               placeholder="Chi tiết câu hỏi (nếu có)…"
               rows={2}
-              className="bg-surface-container-lowest flex-1 min-h-[60px]"
+              className="bg-surface-container-lowest flex-1 min-h-15"
             />
             <Button
               type="submit"
@@ -429,7 +429,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
       {/* Threads List */}
       {threads.length === 0 ? (
         <div className="w-full border border-dashed border-outline-variant/70 bg-surface-container-low/30 p-6 rounded-2xl text-center text-xs text-on-surface-variant flex flex-col items-center justify-center gap-2">
-          <MessageSquare className="w-6 h-6 text-on-surface-variant/50" aria-hidden="true" />
+          <MessageSquare className="size-6 text-on-surface-variant/50" aria-hidden="true" />
           {Boolean(debouncedSearchQuery) ||
           resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ? (
             <>
@@ -470,20 +470,20 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                   isTarget
                     ? "border-primary ring-2 ring-primary/40 bg-primary-container/20"
                     : "border-outline-variant/70 hover:border-primary/40 shadow-2xs"
-                } rounded-2xl p-4 text-xs space-y-2.5 transition-all`}
+                } rounded-2xl p-4 text-xs space-y-2.5 transition`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap mb-1">
                       {isTarget && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30">
-                          <Pin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <Pin className="size-3 shrink-0" aria-hidden="true" />
                           <span>Thảo luận từ thông báo</span>
                         </span>
                       )}
                       {thread.isStaffPinned && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30">
-                          <Pin aria-hidden="true" className="w-3 h-3 text-warning-text" />
+                          <Pin aria-hidden="true" className="size-3 text-warning-text" />
                           Staff Pinned
                         </span>
                       )}
@@ -694,7 +694,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
           <Dialog.Header>
             <Dialog.Icon
               className="bg-destructive/10 text-destructive"
-              icon={<Trash2 className="w-6 h-6 text-destructive" aria-hidden="true" />}
+              icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận xóa bài viết</Dialog.Title>
             <Dialog.Description>
@@ -727,7 +727,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
           <Dialog.Header>
             <Dialog.Icon
               className="bg-destructive/10 text-destructive"
-              icon={<Trash2 className="w-6 h-6 text-destructive" aria-hidden="true" />}
+              icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận xóa phản hồi</Dialog.Title>
             <Dialog.Description>

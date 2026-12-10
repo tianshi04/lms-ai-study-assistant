@@ -129,7 +129,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
     <Menu open={open} onOpenChange={setOpen}>
       <Menu.Trigger
         id="user-menu-trigger"
-        className="relative inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden outline-none ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring transition-all cursor-pointer shrink-0 bg-primary-container"
+        className="relative inline-flex items-center justify-center size-9 rounded-full overflow-hidden outline-none ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring transition cursor-pointer shrink-0 bg-primary-container"
         aria-label={displayUserName || "Tài khoản người dùng"}
       >
         <Image
@@ -138,7 +138,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
           width={36}
           height={36}
           unoptimized
-          className="block w-full h-full object-cover pointer-events-none"
+          className="block size-full object-cover pointer-events-none"
         />
       </Menu.Trigger>
 
@@ -155,7 +155,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
             width={44}
             height={44}
             unoptimized
-            className="w-11 h-11 rounded-full bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
+            className="size-11 rounded-full bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
           />
           <div className="min-w-0 flex-1">
             <p
@@ -184,7 +184,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
                   variant="secondary"
                   className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25 gap-1"
                 >
-                  <Sparkles className="w-2.5 h-2.5 text-primary shrink-0" aria-hidden="true" />
+                  <Sparkles className="size-2.5 text-primary shrink-0" aria-hidden="true" />
                   <span>PLUS</span>
                 </Badge>
               )}
@@ -198,7 +198,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
             <div className="mx-1 my-1.5 p-3 rounded-xl bg-primary-container/20 border border-primary/20 flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
-                  <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <Sparkles className="size-4 text-primary" aria-hidden="true" />
                   <span>LMS AI Plus</span>
                 </div>
                 <Badge size="sm" variant="success" className="font-bold">
@@ -220,7 +220,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
           ) : (
             <div className="mx-1 my-1.5 p-3 rounded-xl bg-surface-container-high border border-outline-variant/40 flex flex-col gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
-                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
                 <span>LMS AI Plus</span>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -284,7 +284,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
           }}
           className="text-error hover:bg-error-container/40 cursor-pointer px-3.5 py-2.5 text-sm font-medium justify-start gap-3 w-full rounded-xl my-0.5 transition-colors"
         >
-          <LogOut aria-hidden="true" className="w-4 h-4 text-error shrink-0" />
+          <LogOut aria-hidden="true" className="size-4 text-error shrink-0" />
           <span>Đăng xuất</span>
         </Menu.Item>
       </Menu.Content>

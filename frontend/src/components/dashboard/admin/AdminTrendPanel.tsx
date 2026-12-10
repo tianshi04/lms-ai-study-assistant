@@ -368,8 +368,8 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <TrendingUp aria-hidden="true" className="w-5 h-5" />
+          <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <TrendingUp aria-hidden="true" className="size-5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-extrabold text-foreground">{series.title}</h3>
@@ -411,7 +411,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             aria-label="Đóng biểu đồ xu hướng"
             className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
       </div>
@@ -438,12 +438,13 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
       {/* Interactive Chart Body */}
       {series.isLoading ? (
         <div
+          role="status"
           aria-label="Đang tải dữ liệu biểu đồ"
           className="h-56 rounded-xl bg-muted/40 animate-pulse"
         />
       ) : series.isError ? (
         <div className="h-44 rounded-xl border border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-2 text-center px-4">
-          <AlertCircle className="w-5 h-5 text-destructive" />
+          <AlertCircle className="size-5 text-destructive" />
           <p className="text-sm font-semibold text-foreground">
             Không thể tải dữ liệu biểu đồ theo thời gian.
           </p>
@@ -452,7 +453,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             onClick={series.refetch}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="size-3.5" />
             Thử lại
           </button>
         </div>

@@ -87,11 +87,11 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
         {/* Tonal Category Icon Container */}
         <div
           className={cn(
-            "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs",
+            "size-10 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs",
             bgClass,
           )}
         >
-          <IconComponent className="w-5 h-5" aria-hidden="true" />
+          <IconComponent className="size-5" aria-hidden="true" />
         </div>
 
         <div className="flex-1 min-w-0 pr-2">
@@ -177,7 +177,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
                 className="text-xs font-bold text-on-surface-variant hover:text-primary p-1 h-auto"
                 title="Đánh dấu đã đọc"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-primary mr-1" aria-hidden="true" />
+                <CheckCircle2 className="size-3.5 text-primary mr-1" aria-hidden="true" />
                 <span>Đánh dấu đã đọc</span>
               </Button>
             </div>

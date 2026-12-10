@@ -80,7 +80,7 @@ function DrawerContent({
           {children}
           {showCloseButton && (
             <BaseDrawer.Close className="absolute right-4 top-4 rounded-full p-2 text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer">
-              <X aria-hidden="true" className="h-4 w-4" />
+              <X aria-hidden="true" className="size-4" />
               <span className="sr-only font-medium">Đóng</span>
             </BaseDrawer.Close>
           )}

@@ -27,7 +27,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
     const { certificates } = props;
     return (
       <div className="space-y-3">
-        <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-[380px] max-h-[410px] overflow-y-auto">
+        <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-95 max-h-102.5 overflow-y-auto">
           <Table>
             <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
               <Table.Row className="bg-muted/40 text-xs">
@@ -77,7 +77,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
   const { completedStudents } = props;
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-[380px] max-h-[410px] overflow-y-auto">
+      <div className="rounded-2xl border border-outline-variant/60 overflow-hidden bg-surface min-h-95 max-h-102.5 overflow-y-auto">
         <Table>
           <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
             <Table.Row className="bg-muted/40 text-xs">
