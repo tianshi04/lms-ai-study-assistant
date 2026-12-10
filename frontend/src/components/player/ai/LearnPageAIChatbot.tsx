@@ -19,7 +19,7 @@ import {
   type ActivityMessage,
   type AssistantMessage,
 } from "@copilotkit/react-core/v2";
-import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw } from "lucide-react";
+import { Sparkles, ArrowUp, Square, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
 import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import {
@@ -38,6 +38,7 @@ import { useStudyTools } from "@/components/ai/tools/useStudyTools";
 import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
@@ -113,6 +114,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const [sessionStartIndex, setSessionStartIndex] = useState(0);
     const [chatError, setChatError] = useState<string | null>(null);
     const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+    const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
     const [lessonDividers, setLessonDividers] = useState<LessonSwitchDivider[]>([]);
     const [trackedItemId, setTrackedItemId] = useState<string | undefined>(activeItem?.id);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -143,6 +145,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       if (!agentMessages) return [];
       return agentMessages.slice(sessionStartIndex);
     }, [agentMessages, sessionStartIndex]);
+
+    const expandedActivityMessage = useMemo<ActivityMessage | null>(() => {
+      if (!expandedActivityId) return null;
+      const found = displayMessages.find(
+        (m) => m.id === expandedActivityId && (m.role as string) === "activity",
+      );
+      return found ? (found as ActivityMessage) : null;
+    }, [displayMessages, expandedActivityId]);
 
     // Thinking indicator should ONLY show before AI emits text or interactive tool UI
     const showThinkingIndicator = useMemo(() => {
@@ -480,6 +490,23 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                       {dividerNode}
                       {renderedActivity && (
                         <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
+                            <span className="text-xs font-medium text-on-surface-variant truncate">
+                              Minh họa tương tác
+                            </span>
+                            <Button
+                              type="button"
+                              variant="text"
+                              size="sm"
+                              onClick={() => setExpandedActivityId(msg.id)}
+                              className="h-6 px-2 text-xs gap-1 text-on-surface-variant hover:text-primary rounded-full shrink-0"
+                              title="Phóng to toàn khung"
+                              aria-label="Phóng to minh họa tương tác"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Phóng to</span>
+                            </Button>
+                          </div>
                           {renderedActivity}
                         </div>
                       )}
@@ -672,6 +699,27 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             AI có thể mắc sai sót. Vui lòng kiểm tra lại thông tin quan trọng.
           </p>
         </form>
+
+        <Dialog
+          open={Boolean(expandedActivityMessage)}
+          onOpenChange={(open) => {
+            if (!open) setExpandedActivityId(null);
+          }}
+        >
+          <Dialog.Content
+            size="2xl"
+            className="p-0 overflow-hidden max-h-[85dvh] flex flex-col bg-surface-container-lowest"
+          >
+            <Dialog.Header className="px-6 py-4 pr-14 border-b border-outline-variant/40 bg-surface-container-low/60">
+              <Dialog.Title className="text-base font-semibold text-on-surface">
+                Minh họa tương tác
+              </Dialog.Title>
+            </Dialog.Header>
+            <div className="flex-1 min-h-[60vh] overflow-y-auto p-4 bg-surface-container-lowest">
+              {expandedActivityMessage && renderActivityMessage(expandedActivityMessage)}
+            </div>
+          </Dialog.Content>
+        </Dialog>
       </section>
     );
   },
