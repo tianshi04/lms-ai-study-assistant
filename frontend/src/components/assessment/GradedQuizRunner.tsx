@@ -44,6 +44,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/utils";
 
 interface QuizSessionQuestionOption {
   optionIndex: number;
@@ -935,8 +936,8 @@ export function GradedQuizRunner({
         {!isPreviewMode && !isPractice && cooldownSecondsLeft > 0 && !hasActiveDraft && (
           <div className="p-4 sm:p-5 rounded-2xl bg-warning/10 border border-warning/30 text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-warning/15 text-warning flex items-center justify-center shrink-0 mt-0.5">
-                <Clock className="w-5 h-5" aria-hidden="true" />
+              <div className="size-9 rounded-full bg-warning/15 text-warning flex items-center justify-center shrink-0 mt-0.5">
+                <Clock className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-0.5">
                 <h3 className="text-sm font-bold text-warning">
@@ -986,11 +987,12 @@ export function GradedQuizRunner({
         {/* Highest Score Achieved Banner */}
         {historicalResult ? (
           <div
-            className={`p-6 rounded-2xl border ${
+            className={cn(
+              "p-6 rounded-2xl border space-y-4 shadow-xs",
               historicalResult.passed
                 ? "bg-success/10 border-success/30 text-success"
-                : "bg-warning/10 border-warning/30 text-warning-text"
-            } space-y-4 shadow-xs`}
+                : "bg-warning/10 border-warning/30 text-warning-text",
+            )}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1009,11 +1011,12 @@ export function GradedQuizRunner({
                 </div>
               </div>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-extrabold border uppercase shrink-0 self-start sm:self-center ${
+                className={cn(
+                  "px-3 py-1 rounded-full text-xs font-extrabold border uppercase shrink-0 self-start sm:self-center",
                   historicalResult.passed
                     ? "bg-success/20 border-success/40 text-success"
-                    : "bg-warning/20 border-warning/40 text-warning-text"
-                }`}
+                    : "bg-warning/20 border-warning/40 text-warning-text",
+                )}
               >
                 {historicalResult.passed ? "ĐÃ ĐẠT" : "CHƯA ĐẠT"}
               </span>
@@ -1191,11 +1194,12 @@ export function GradedQuizRunner({
         <div className="flex items-center gap-2 flex-wrap">
           {renderDraftSyncBadge()}
           <span
-            className={`px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition ${
+            className={cn(
+              "px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition",
               remainingSeconds < LOW_TIME_WARNING_SECONDS
                 ? "bg-destructive/15 text-destructive border-destructive/30 animate-pulse"
-                : "bg-primary/10 text-primary border-primary/20"
-            }`}
+                : "bg-primary/10 text-primary border-primary/20",
+            )}
           >
             <Clock className="size-3.5" aria-hidden="true" />
             <span>Thời gian còn lại: {formatLiveTimer(remainingSeconds)}</span>
@@ -1206,26 +1210,27 @@ export function GradedQuizRunner({
       {/* Sticky Compact Header - Zero-height wrapper prevents layout-shift jitter loop */}
       <div className="sticky -top-2 sm:-top-4 z-30 h-0 overflow-visible pointer-events-none">
         <div
-          className={`w-full pt-3 pb-2.5 px-4 bg-surface-container-lowest/95 backdrop-blur-xl border-b border-border/60 shadow-xs space-y-2 transition-[opacity,transform] duration-200 ease-m3-emphasized ${
+          className={cn(
+            "w-full pt-3 pb-2.5 px-4 bg-surface-container-lowest/95 backdrop-blur-xl border-b border-border/60 shadow-xs space-y-2 transition-[opacity,transform] duration-200 ease-m3-emphasized",
             isHeaderStuck
               ? "opacity-100 translate-y-0 pointer-events-auto"
-              : "opacity-0 -translate-y-2 pointer-events-none"
-          }`}
+              : "opacity-0 -translate-y-2 pointer-events-none",
+          )}
           aria-hidden={!isHeaderStuck}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             {/* Left: Badge + Quiz Title */}
             <div className="flex items-center gap-2 min-w-0">
               {isPreviewMode ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
                   XEM TRƯỚC
                 </span>
               ) : isPractice ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-info/15 text-info border border-info/30 shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-info/15 text-info border border-info/30 shrink-0">
                   LUYỆN TẬP
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
                   CÓ TÍNH ĐIỂM
                 </span>
               )}
@@ -1238,11 +1243,12 @@ export function GradedQuizRunner({
             <div className="flex items-center gap-2.5 text-xs text-muted-foreground shrink-0 flex-wrap">
               {renderDraftSyncBadge()}
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono border ${
+                className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-mono border",
                   remainingSeconds < LOW_TIME_WARNING_SECONDS
                     ? "bg-destructive/10 text-destructive border-destructive/30"
-                    : "bg-surface-container-high text-on-surface-variant border-outline-variant"
-                }`}
+                    : "bg-surface-container-high text-on-surface-variant border-outline-variant",
+                )}
               >
                 Còn lại: {formatLiveTimer(remainingSeconds)}
               </span>
@@ -1306,18 +1312,20 @@ export function GradedQuizRunner({
       {/* Quiz Results Panel (Prominently rendered at TOP when previous results exist) */}
       {activeQuizResult && (
         <div
-          className={`p-5 sm:p-6 rounded-2xl border ${
+          className={cn(
+            "p-5 sm:p-6 rounded-2xl border space-y-4 shadow-xs",
             activeQuizResult.passed
               ? "bg-success/10 border-success/30"
-              : "bg-destructive/10 border-destructive/30"
-          } space-y-4 shadow-xs`}
+              : "bg-destructive/10 border-destructive/30",
+          )}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
-                className={`size-9 rounded-full flex items-center justify-center shrink-0 ${
-                  activeQuizResult.passed ? "bg-success/15" : "bg-destructive/15"
-                }`}
+                className={cn(
+                  "size-9 rounded-full flex items-center justify-center shrink-0",
+                  activeQuizResult.passed ? "bg-success/15" : "bg-destructive/15",
+                )}
               >
                 {activeQuizResult.passed ? (
                   <Check aria-hidden="true" className="size-5 text-success" />
@@ -1327,9 +1335,10 @@ export function GradedQuizRunner({
               </div>
               <div>
                 <h3
-                  className={`text-base sm:text-lg font-bold ${
-                    activeQuizResult.passed ? "text-success" : "text-destructive"
-                  }`}
+                  className={cn(
+                    "text-base sm:text-lg font-bold",
+                    activeQuizResult.passed ? "text-success" : "text-destructive",
+                  )}
                 >
                   {activeQuizResult.passed
                     ? "Chúc mừng! Bạn đã vượt qua bài thi"
@@ -1353,9 +1362,10 @@ export function GradedQuizRunner({
 
             <div className="flex items-center gap-3 self-end sm:self-center">
               <span
-                className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${
-                  activeQuizResult.passed ? "text-success" : "text-destructive"
-                }`}
+                className={cn(
+                  "text-2xl sm:text-3xl font-extrabold tabular-nums",
+                  activeQuizResult.passed ? "text-success" : "text-destructive",
+                )}
               >
                 {activeQuizResult.scorePercent}%
               </span>
