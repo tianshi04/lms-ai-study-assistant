@@ -23,8 +23,8 @@ function MeterComponent({ label, showValue = true, className, ref, ...props }: M
         className={cn("relative w-full overflow-hidden rounded-full bg-muted h-2", className)}
         {...props}
       >
-        <BaseMeter.Track className="h-full w-full">
-          <BaseMeter.Indicator className="h-full bg-primary transition-colors duration-m3-medium-2 ease-m3-emphasized rounded-full" />
+        <BaseMeter.Track className="size-full">
+          <BaseMeter.Indicator className="h-full bg-primary transition-colors duration-[300ms] ease-m3-emphasized rounded-full" />
         </BaseMeter.Track>
       </BaseMeter.Root>
     </div>

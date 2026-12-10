@@ -30,6 +30,9 @@ import {
   type RubricCriteria,
   type ListAdminAssessmentAlertsResponse,
   type GetMyPeerSubmissionStatusResponse,
+  type ParseQuestionDocumentResponse,
+  type BulkAddQuestionsToBankResponse,
+  type ExportQuestionsToExcelResponse,
 } from "@/gen/assessment/v1/assessment_pb";
 
 /**
@@ -224,6 +227,7 @@ export function useAddQuestionToBankMutation(
         difficulty: string;
         text: string;
         explanation: string;
+        topic?: string;
         options: Partial<QuestionOption>[];
       }
     >
@@ -239,6 +243,7 @@ export function useAddQuestionToBankMutation(
       difficulty: string;
       text: string;
       explanation: string;
+      topic?: string;
       options: Partial<QuestionOption>[];
     }
   >({
@@ -248,6 +253,7 @@ export function useAddQuestionToBankMutation(
       difficulty,
       text,
       explanation,
+      topic = "Tổng quan",
       options: questionOptions,
     }) => {
       const client = getRpcClient(AssessmentService);
@@ -257,6 +263,7 @@ export function useAddQuestionToBankMutation(
         difficulty,
         text,
         explanation,
+        topic,
         options: questionOptions as QuestionOption[],
       });
       if (!res.question) throw new Error("Failed to add question to bank");
@@ -265,6 +272,122 @@ export function useAddQuestionToBankMutation(
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["questionBanks"] });
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+    ...options,
+  });
+}
+
+export function useParseQuestionDocumentMutation(
+  options?: Partial<
+    UseMutationOptions<
+      ParseQuestionDocumentResponse,
+      Error,
+      {
+        courseId: string;
+        filename: string;
+        fileBytes: Uint8Array;
+        selectedSheets?: string[];
+      }
+    >
+  >,
+) {
+  return useMutation<
+    ParseQuestionDocumentResponse,
+    Error,
+    {
+      courseId: string;
+      filename: string;
+      fileBytes: Uint8Array;
+      selectedSheets?: string[];
+    }
+  >({
+    mutationFn: async ({ courseId, filename, fileBytes, selectedSheets = [] }) => {
+      const client = getRpcClient(AssessmentService);
+      return await client.parseQuestionDocument({
+        courseId,
+        filename,
+        fileBytes,
+        selectedSheets,
+      });
+    },
+    ...options,
+  });
+}
+
+export interface BulkQuestionPayload {
+  questionType: string;
+  difficulty: string;
+  text: string;
+  explanation: string;
+  topic: string;
+  options: Array<{ optionText: string; isCorrect: boolean }>;
+}
+
+export function useBulkAddQuestionsToBankMutation(
+  options?: Partial<
+    UseMutationOptions<
+      BulkAddQuestionsToBankResponse,
+      Error,
+      {
+        bankId: string;
+        questions: BulkQuestionPayload[];
+      }
+    >
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    BulkAddQuestionsToBankResponse,
+    Error,
+    {
+      bankId: string;
+      questions: BulkQuestionPayload[];
+    }
+  >({
+    mutationFn: async ({ bankId, questions }) => {
+      const client = getRpcClient(AssessmentService);
+      return await client.bulkAddQuestionsToBank({
+        bankId,
+        questions,
+      });
+    },
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["questionBanks"] });
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+    ...options,
+  });
+}
+
+export function useExportQuestionsToExcelMutation(
+  options?: Partial<
+    UseMutationOptions<
+      ExportQuestionsToExcelResponse,
+      Error,
+      {
+        courseId: string;
+        title: string;
+        questions: BulkQuestionPayload[];
+      }
+    >
+  >,
+) {
+  return useMutation<
+    ExportQuestionsToExcelResponse,
+    Error,
+    {
+      courseId: string;
+      title: string;
+      questions: BulkQuestionPayload[];
+    }
+  >({
+    mutationFn: async ({ courseId, title, questions }) => {
+      const client = getRpcClient(AssessmentService);
+      return await client.exportQuestionsToExcel({
+        courseId,
+        title,
+        questions,
+      });
     },
     ...options,
   });
@@ -281,6 +404,7 @@ export function useUpdateQuestionMutation(
         difficulty: string;
         text: string;
         explanation: string;
+        topic?: string;
         options: Partial<QuestionOption>[];
       }
     >
@@ -295,6 +419,7 @@ export function useUpdateQuestionMutation(
       difficulty: string;
       text: string;
       explanation: string;
+      topic?: string;
       options: Partial<QuestionOption>[];
     }
   >({
@@ -304,6 +429,7 @@ export function useUpdateQuestionMutation(
       difficulty,
       text,
       explanation,
+      topic = "Tổng quan",
       options: questionOptions,
     }) => {
       const client = getRpcClient(AssessmentService);
@@ -313,6 +439,7 @@ export function useUpdateQuestionMutation(
         difficulty,
         text,
         explanation,
+        topic,
         options: questionOptions as QuestionOption[],
       });
       if (!res.question) throw new Error("Failed to update question");

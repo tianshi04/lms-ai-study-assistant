@@ -67,7 +67,7 @@ export function HonorCodeModal({
     >
       <Dialog.Content size="md">
         <Dialog.Header>
-          <Dialog.Icon icon={<ShieldCheck className="w-6 h-6 text-primary" aria-hidden="true" />} />
+          <Dialog.Icon icon={<ShieldCheck className="size-6 text-primary" aria-hidden="true" />} />
           <Dialog.Title>Xác nhận Nộp bài & Cam kết Trung thực</Dialog.Title>
           <Dialog.Description>
             Vui lòng kiểm tra kỹ bài làm và cam kết liêm chính học thuật trước khi nộp.
@@ -82,7 +82,7 @@ export function HonorCodeModal({
 
           <div className="p-4 rounded-xl bg-warning/10 border border-warning/30 text-foreground space-y-2">
             <h4 className="font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 text-warning-text">
-              <AlertTriangle className="w-4 h-4 text-warning-text shrink-0" aria-hidden="true" />
+              <AlertTriangle className="size-4 text-warning-text shrink-0" aria-hidden="true" />
               <span>Quy định liêm chính học thuật:</span>
             </h4>
             <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">
@@ -114,7 +114,7 @@ export function HonorCodeModal({
           </Button>
           <Button variant="filled" onClick={handleSubmit} disabled={!isChecked || busy}>
             {busy ? "Đang chấm điểm…" : "Đồng ý & Nộp bài ngay"}
-            {!busy && <Send aria-hidden="true" className="w-3.5 h-3.5 ml-1.5" />}
+            {!busy && <Send aria-hidden="true" className="size-3.5 ml-1.5" />}
           </Button>
         </Dialog.Footer>
       </Dialog.Content>

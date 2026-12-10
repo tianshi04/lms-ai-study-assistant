@@ -82,8 +82,8 @@ export function NotificationCenterClient() {
         {/* Header Title Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-surface-container-low border border-outline-variant/40 shadow-2xs">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-2xs">
-              <Bell className="w-6 h-6" aria-hidden="true" />
+            <div className="size-12 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-2xs">
+              <Bell className="size-6" aria-hidden="true" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -112,9 +112,9 @@ export function NotificationCenterClient() {
                 className="rounded-full text-xs font-bold bg-surface-container-high text-primary hover:bg-primary-container/40 border border-outline-variant/40"
               >
                 {markAllAsReadMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <CheckCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <CheckCheck className="size-4 text-primary" aria-hidden="true" />
                 )}
                 <span>Đánh dấu tất cả đã đọc</span>
               </Button>
@@ -125,7 +125,7 @@ export function NotificationCenterClient() {
               variant="outlined"
               className="rounded-full text-xs font-bold bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-outline-variant/40"
             >
-              <Settings className="w-4 h-4" aria-hidden="true" />
+              <Settings className="size-4" aria-hidden="true" />
               <span>Cài đặt</span>
             </Button>
           </div>
@@ -150,7 +150,7 @@ export function NotificationCenterClient() {
                       : "bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:text-on-surface hover:bg-surface-container-high"
                   }`}
                 >
-                  <IconComp className="w-4 h-4" aria-hidden="true" />
+                  <IconComp className="size-4" aria-hidden="true" />
                   <span>{cat.label}</span>
                 </Button>
               );
@@ -175,7 +175,7 @@ export function NotificationCenterClient() {
             <span>Chỉ xem chưa đọc</span>
             {unreadCount > 0 && (
               <span
-                className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full transition-colors ${
+                className={`px-2 py-0.5 text-xs font-extrabold rounded-full transition-colors ${
                   unreadOnly
                     ? "bg-primary text-on-primary"
                     : "bg-primary/10 text-primary border border-primary/20"
@@ -190,13 +190,13 @@ export function NotificationCenterClient() {
         {/* Notifications Grid List */}
         {isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center text-on-surface-variant bg-surface-container-low border border-outline-variant/40 rounded-3xl">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mb-3" aria-hidden="true" />
+            <Loader2 className="size-8 animate-spin text-primary mb-3" aria-hidden="true" />
             <p className="text-sm font-bold">Đang tải danh sách thông báo…</p>
           </div>
         ) : notifications.length === 0 ? (
           <div className="py-20 text-center px-4 bg-surface-container-low border border-outline-variant/40 rounded-3xl shadow-2xs">
-            <div className="w-16 h-16 rounded-3xl bg-primary-container text-on-primary-container flex items-center justify-center mx-auto mb-4 shadow-2xs">
-              <Bell className="w-8 h-8" aria-hidden="true" />
+            <div className="size-16 rounded-3xl bg-primary-container text-on-primary-container flex items-center justify-center mx-auto mb-4 shadow-2xs">
+              <Bell className="size-8" aria-hidden="true" />
             </div>
             <h3 className="text-lg font-extrabold text-on-surface">Không tìm thấy thông báo</h3>
             <p className="text-sm text-on-surface-variant max-w-sm mx-auto mt-1">

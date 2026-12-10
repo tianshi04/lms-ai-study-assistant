@@ -20,6 +20,7 @@ message Partner {
   string created_at = 13;
   string updated_at = 14;
   repeated string historical_public_keys = 15;
+  string status = 16; // ACTIVE, SUSPENDED
 }
 
 message CreatePartnerRequest {
@@ -89,6 +90,15 @@ message RotatePartnerKeyPairResponse {
   string public_key_pem = 1;
 }
 
+message SetPartnerStatusRequest {
+  string id = 1;
+  string status = 2; // ACTIVE, SUSPENDED
+}
+
+message SetPartnerStatusResponse {
+  Partner partner = 1;
+}
+
 service PartnerService {
   rpc CreatePartner(CreatePartnerRequest) returns (CreatePartnerResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
@@ -106,6 +116,9 @@ service PartnerService {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc RotatePartnerKeyPair(RotatePartnerKeyPairRequest) returns (RotatePartnerKeyPairResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc SetPartnerStatus(SetPartnerStatusRequest) returns (SetPartnerStatusResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
 }

@@ -29,10 +29,7 @@ export default function ErrorPage({
             variant="error"
             className="px-3.5 py-1 text-xs font-semibold uppercase tracking-wider gap-2"
           >
-            <span
-              className="w-2 h-2 rounded-full bg-destructive animate-pulse"
-              aria-hidden="true"
-            />
+            <span className="size-2 rounded-full bg-destructive animate-pulse" aria-hidden="true" />
             <span>Sự cố hệ thống</span>
           </Badge>
         </div>
@@ -40,21 +37,21 @@ export default function ErrorPage({
         {/* M3 Tonal Hero Icon Avatar */}
         <div className="relative flex items-center justify-center">
           <div
-            className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
+            className="size-20 sm:size-24 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
             aria-hidden="true"
           >
-            <AlertTriangle aria-hidden="true" className="w-10 h-10 sm:w-12 sm:h-12" />
+            <AlertTriangle aria-hidden="true" className="size-10 sm:size-12" />
           </div>
         </div>
 
         {/* Headings & Descriptions */}
         <div className="space-y-3 max-w-xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground text-balance">
-            Rất tiếc, đã xảy ra lỗi ngoài dự kiến!
+            Đã xảy ra lỗi ngoài dự kiến
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed text-balance">
-            Hệ thống đã gặp gián đoạn tạm thời khi xử lý yêu cầu của bạn. Bạn có thể thử làm mới lại
-            trang hoặc quay về trang chủ.
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Hệ thống gặp gián đoạn tạm thời khi xử lý yêu cầu. Bạn có thể tải lại trang hoặc quay về
+            trang chủ.
           </p>
         </div>
 
@@ -69,11 +66,11 @@ export default function ErrorPage({
               aria-expanded={showDetails}
             >
               <span className="flex items-center gap-2">
-                <Bug className="w-4 h-4 text-destructive" aria-hidden="true" />
+                <Bug className="size-4 text-destructive" aria-hidden="true" />
                 <span>Chi tiết kỹ thuật (dành cho quản trị viên)</span>
               </span>
               <ChevronDown
-                className={`w-4 h-4 transition-transform duration-m3-short-4 ease-m3-emphasized ${showDetails ? "rotate-180" : ""}`}
+                className={`w-4 h-4 transition-transform duration-[200ms] ease-m3-emphasized ${showDetails ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </Button>
@@ -108,7 +105,7 @@ export default function ErrorPage({
             onClick={() => reset()}
             className="w-full sm:w-auto shadow-sm"
           >
-            <RefreshCw className="w-4.5 h-4.5 mr-2" aria-hidden="true" />
+            <RefreshCw className="size-4.5 mr-2" aria-hidden="true" />
             Thử lại trang
           </Button>
 
@@ -118,7 +115,7 @@ export default function ErrorPage({
             size="lg"
             className="w-full sm:w-auto"
           >
-            <Home className="w-4.5 h-4.5 mr-2" aria-hidden="true" />
+            <Home className="size-4.5 mr-2" aria-hidden="true" />
             Về Trang Chủ
           </Button>
 
@@ -129,7 +126,7 @@ export default function ErrorPage({
             onClick={() => window.history.back()}
             className="w-full sm:w-auto"
           >
-            <ArrowLeft className="w-4.5 h-4.5 mr-2" aria-hidden="true" />
+            <ArrowLeft className="size-4.5 mr-2" aria-hidden="true" />
             Quay lại
           </Button>
         </div>

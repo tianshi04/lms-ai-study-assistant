@@ -61,10 +61,10 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
 
   const getTargetIcon = (type: InvitationType) => {
     if (type === InvitationType.ORGANIZATION_MEMBER)
-      return <Building2 className="w-5 h-5 text-primary" aria-hidden="true" />;
+      return <Building2 className="size-5 text-primary" aria-hidden="true" />;
     if (type === InvitationType.COURSE_CO_INSTRUCTOR)
-      return <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />;
-    return <Award className="w-5 h-5 text-primary" aria-hidden="true" />;
+      return <BookOpen className="size-5 text-primary" aria-hidden="true" />;
+    return <Award className="size-5 text-primary" aria-hidden="true" />;
   };
 
   const pendingList = invitations?.filter((i) => i.status === InvitationStatus.PENDING);
@@ -80,7 +80,7 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
       <Drawer.Content side="right" className="flex flex-col h-full">
         {/* Header */}
         <Drawer.Header className="flex items-center space-x-2">
-          <Mail className="w-5 h-5 text-primary" aria-hidden="true" />
+          <Mail className="size-5 text-primary" aria-hidden="true" />
           <Drawer.Title className="text-lg font-semibold">Lời mời của tôi</Drawer.Title>
         </Drawer.Header>
 
@@ -95,7 +95,7 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
 
           {!isLoading && (!invitations || invitations.length === 0) && (
             <div className="text-center py-16 text-muted-foreground space-y-2">
-              <Inbox className="w-10 h-10 mx-auto opacity-40" aria-hidden="true" />
+              <Inbox className="size-10 mx-auto opacity-40" aria-hidden="true" />
               <p className="text-sm font-medium">Bạn chưa có lời mời nào.</p>
             </div>
           )}
@@ -193,9 +193,9 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
                     {inv.status === InvitationStatus.ACCEPTED ? (
                       <Chip
                         variant="assist"
-                        className="h-6 text-[10px] bg-success/10 text-success border-success/20 hover:bg-success/15 pointer-events-none cursor-default font-semibold"
+                        className="h-6 text-xs sm:text-xs bg-success/10 text-success border-success/20 hover:bg-success/15 pointer-events-none cursor-default font-semibold"
                         leadingIcon={
-                          <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                          <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
                         }
                       >
                         Đã nhận
@@ -203,10 +203,10 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
                     ) : (
                       <Chip
                         variant="assist"
-                        className="h-6 text-[10px] bg-surface-container-high text-on-surface-variant border-outline-variant hover:bg-surface-container-high pointer-events-none cursor-default font-semibold"
+                        className="h-6 text-xs sm:text-xs bg-surface-container-high text-on-surface-variant border-outline-variant hover:bg-surface-container-high pointer-events-none cursor-default font-semibold"
                         leadingIcon={
                           <XCircle
-                            className="w-3.5 h-3.5 text-on-surface-variant"
+                            className="size-3.5 text-on-surface-variant"
                             aria-hidden="true"
                           />
                         }

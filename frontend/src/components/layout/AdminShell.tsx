@@ -61,7 +61,7 @@ function AdminSidebarBody() {
                   <p className="text-sm font-extrabold text-foreground leading-tight truncate">
                     LMS Admin
                   </p>
-                  <p className="text-xs font-semibold text-primary tracking-wide leading-tight">
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
                     Điều hành Hệ thống
                   </p>
                 </div>

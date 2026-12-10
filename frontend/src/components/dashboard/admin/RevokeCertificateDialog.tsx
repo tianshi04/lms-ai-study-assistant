@@ -53,7 +53,7 @@ export function RevokeCertificateDialog({ certificate, onClose }: RevokeCertific
       <Dialog.Content size="md">
         <Dialog.Header>
           <Dialog.Icon
-            icon={<ShieldAlert className="w-6 h-6 text-destructive" aria-hidden="true" />}
+            icon={<ShieldAlert className="size-6 text-destructive" aria-hidden="true" />}
           />
           <Dialog.Title>Thu hồi chứng chỉ</Dialog.Title>
         </Dialog.Header>

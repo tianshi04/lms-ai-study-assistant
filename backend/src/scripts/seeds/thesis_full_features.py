@@ -401,7 +401,7 @@ async def _normalize_logos_and_legacy_partner(
                     WHEN slug = 'neu-business-school' THEN 'neu'
                     ELSE slug
                 END || '-signature.png'
-            WHERE slug NOT LIKE 'tech-uni-%'
+            WHERE slug NOT LIKE 'tech-uni-%' AND id != 'partner_community'
             """
         ),
         {"logo_prefix": logo_prefix, "sig_prefix": sig_prefix},
@@ -409,10 +409,50 @@ async def _normalize_logos_and_legacy_partner(
     await session.execute(
         text(
             """
+            UPDATE partners SET
+                name = CASE
+                    WHEN name = 'Coursera Project Network' OR name = '' THEN 'LMS AI Platform'
+                    ELSE name
+                END,
+                slug = CASE
+                    WHEN slug = 'coursera-project-network' OR slug = '' THEN 'lms-ai-platform'
+                    ELSE slug
+                END,
+                logo_url = CASE
+                    WHEN logo_url LIKE '%coursera-project-network%' OR logo_url = '' OR logo_url IS NULL
+                        THEN :logo_prefix || 'lms-ai-platform.png'
+                    ELSE logo_url
+                END,
+                signature_image_url = CASE
+                    WHEN signature_image_url LIKE '%coursera-project-network%'
+                        OR signature_image_url = '' OR signature_image_url IS NULL
+                        THEN :default_sig
+                    ELSE signature_image_url
+                END
+            WHERE id = 'partner_community'
+            """
+        ),
+        {"logo_prefix": logo_prefix, "default_sig": default_sig},
+    )
+    await session.execute(
+        text(
+            """
             UPDATE organizations SET
+                name = CASE
+                    WHEN id = 'partner_community' AND name = 'Coursera Project Network'
+                        THEN 'LMS AI Platform'
+                    ELSE name
+                END,
+                slug = CASE
+                    WHEN id = 'partner_community' AND slug = 'coursera-project-network'
+                        THEN 'lms-ai-platform'
+                    ELSE slug
+                END,
                 avatar_url = :logo_prefix || CASE
                     WHEN slug = 'neu-business-school' THEN 'neu'
                     WHEN slug LIKE 'tech-uni-%' THEN 'vnu-uet'
+                    WHEN slug IN ('coursera-project-network', 'lms-ai-platform')
+                        THEN 'lms-ai-platform'
                     ELSE slug
                 END || '.png'
             WHERE slug != 'system-internal'
@@ -424,6 +464,10 @@ async def _normalize_logos_and_legacy_partner(
         text(
             """
             UPDATE courses c SET
+                partner_name = CASE
+                    WHEN c.partner_name = 'Coursera Project Network' THEN p.name
+                    ELSE c.partner_name
+                END,
                 partner_logo_url = p.logo_url
             FROM partners p
             WHERE c.issuer_partner_id = p.id
@@ -434,6 +478,10 @@ async def _normalize_logos_and_legacy_partner(
         text(
             """
             UPDATE courses SET
+                partner_name = CASE
+                    WHEN partner_name = 'Coursera Project Network' THEN 'LMS AI Platform'
+                    ELSE partner_name
+                END,
                 partner_logo_url = CASE
                     WHEN partner_logo_url LIKE '%Meta%' THEN :logo_prefix || 'meta.png'
                     WHEN partner_logo_url LIKE '%Stanford%' THEN :logo_prefix || 'stanford-online.png'
@@ -441,7 +489,9 @@ async def _normalize_logos_and_legacy_partner(
                         THEN :logo_prefix || 'neu.png'
                     WHEN partner_logo_url LIKE '%Google_Cloud%' THEN :logo_prefix || 'google-cloud.png'
                     WHEN partner_logo_url LIKE '%deeplearning-ai%' THEN :logo_prefix || 'deeplearning-ai.png'
-                    ELSE COALESCE(NULLIF(partner_logo_url, ''), :logo_prefix || 'coursera-project-network.png')
+                    WHEN partner_logo_url LIKE '%coursera-project-network%'
+                        THEN :logo_prefix || 'lms-ai-platform.png'
+                    ELSE COALESCE(NULLIF(partner_logo_url, ''), :logo_prefix || 'lms-ai-platform.png')
                 END
             WHERE issuer_partner_id IS NULL
             """
@@ -452,9 +502,13 @@ async def _normalize_logos_and_legacy_partner(
         text(
             """
             UPDATE specializations s SET
+                partner_name = CASE
+                    WHEN s.partner_name = 'Coursera Project Network' THEN p.name
+                    ELSE s.partner_name
+                END,
                 partner_logo_url = COALESCE(
                     p.logo_url,
-                    :logo_prefix || 'coursera-project-network.png'
+                    :logo_prefix || 'lms-ai-platform.png'
                 )
             FROM partners p
             WHERE s.issuer_partner_id = p.id
@@ -465,20 +519,80 @@ async def _normalize_logos_and_legacy_partner(
     await session.execute(
         text(
             """
+            UPDATE specializations SET
+                partner_name = CASE
+                    WHEN partner_name = 'Coursera Project Network' THEN 'LMS AI Platform'
+                    ELSE partner_name
+                END,
+                partner_logo_url = CASE
+                    WHEN partner_logo_url LIKE '%coursera-project-network%'
+                        OR partner_logo_url = '' OR partner_logo_url IS NULL
+                        THEN :logo_prefix || 'lms-ai-platform.png'
+                    ELSE partner_logo_url
+                END
+            WHERE issuer_partner_id IS NULL
+               OR partner_name = 'Coursera Project Network'
+               OR partner_logo_url LIKE '%coursera-project-network%'
+            """
+        ),
+        {"logo_prefix": logo_prefix},
+    )
+    await session.execute(
+        text(
+            """
             UPDATE verified_certificates vc SET
-                partner_logo_url = COALESCE(p.logo_url, vc.partner_logo_url),
+                partner_name = CASE
+                    WHEN vc.partner_name = 'Coursera Project Network'
+                        THEN COALESCE(p.name, 'LMS AI Platform')
+                    ELSE vc.partner_name
+                END,
+                partner_logo_url = CASE
+                    WHEN vc.partner_logo_url LIKE '%coursera-project-network%'
+                        THEN COALESCE(p.logo_url, :logo_prefix || 'lms-ai-platform.png')
+                    ELSE COALESCE(p.logo_url, vc.partner_logo_url)
+                END,
                 signature_image_url = COALESCE(p.signature_image_url, :default_sig)
             FROM courses c
             LEFT JOIN partners p ON p.id = c.issuer_partner_id
             WHERE vc.course_id = c.id
             """
         ),
-        {"default_sig": default_sig},
+        {"logo_prefix": logo_prefix, "default_sig": default_sig},
+    )
+    await session.execute(
+        text(
+            """
+            UPDATE verified_certificates SET
+                partner_name = CASE
+                    WHEN partner_name = 'Coursera Project Network' THEN 'LMS AI Platform'
+                    ELSE partner_name
+                END,
+                partner_logo_url = CASE
+                    WHEN partner_logo_url LIKE '%coursera-project-network%'
+                        THEN :logo_prefix || 'lms-ai-platform.png'
+                    ELSE partner_logo_url
+                END,
+                signature_image_url = CASE
+                    WHEN signature_image_url LIKE '%coursera-project-network%'
+                        THEN :default_sig
+                    ELSE signature_image_url
+                END
+            WHERE partner_name = 'Coursera Project Network'
+               OR partner_logo_url LIKE '%coursera-project-network%'
+               OR signature_image_url LIKE '%coursera-project-network%'
+            """
+        ),
+        {"logo_prefix": logo_prefix, "default_sig": default_sig},
     )
     await session.execute(
         text(
             """
             UPDATE notifications SET
+                title = CASE
+                    WHEN title = 'Chào mừng bạn đến với Nền tảng Học tập Coursera AI!'
+                        THEN 'Chào mừng bạn đến với Nền tảng Học tập LMS AI Platform!'
+                    ELSE title
+                END,
                 actor_avatar_url = CASE
                     WHEN actor_avatar_url LIKE '%DeepLearning%' OR actor_avatar_url LIKE '%deeplearning-ai%'
                         THEN :logo_prefix || 'deeplearning-ai.png'

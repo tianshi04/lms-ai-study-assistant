@@ -16,7 +16,7 @@ type DayRange = (typeof DAY_RANGES)[number];
 
 const SVG_WIDTH = 720;
 const SVG_HEIGHT = 232;
-const PADDING = { top: 20, right: 18, bottom: 32, left: 60 } as const;
+const PADDING = { top: 20, right: 24, bottom: 32, left: 68 } as const;
 const PLOT_WIDTH = SVG_WIDTH - PADDING.left - PADDING.right;
 const PLOT_HEIGHT = SVG_HEIGHT - PADDING.top - PADDING.bottom;
 
@@ -364,12 +364,12 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
       variant="low"
       shape="2xl"
       aria-live="polite"
-      className="p-5 space-y-4 border border-primary/20 animate-in fade-in slide-in-from-top-2 duration-200"
+      className="p-5 space-y-4 border border-primary/20 animate-fade-in"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <TrendingUp aria-hidden="true" className="w-5 h-5" />
+          <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <TrendingUp aria-hidden="true" className="size-5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-extrabold text-foreground">{series.title}</h3>
@@ -411,7 +411,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             aria-label="Đóng biểu đồ xu hướng"
             className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
       </div>
@@ -438,12 +438,13 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
       {/* Interactive Chart Body */}
       {series.isLoading ? (
         <div
+          role="status"
           aria-label="Đang tải dữ liệu biểu đồ"
           className="h-56 rounded-xl bg-muted/40 animate-pulse"
         />
       ) : series.isError ? (
         <div className="h-44 rounded-xl border border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-2 text-center px-4">
-          <AlertCircle className="w-5 h-5 text-destructive" />
+          <AlertCircle className="size-5 text-destructive" />
           <p className="text-sm font-semibold text-foreground">
             Không thể tải dữ liệu biểu đồ theo thời gian.
           </p>
@@ -452,7 +453,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             onClick={series.refetch}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="size-3.5" />
             Thử lại
           </button>
         </div>
@@ -466,7 +467,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
             className="relative rounded-xl bg-background/60 border border-border/50 p-3"
           >
             {!hasAnyData && (
-              <div className="absolute top-3 right-4 z-10 rounded-full bg-muted/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <div className="absolute top-3 right-4 z-10 rounded-full bg-muted/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 Chưa phát sinh hoạt động trong {days} ngày gần đây
               </div>
             )}
@@ -482,7 +483,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                   {formatIsoDay(activePoint.date, true)}
                 </p>
                 {activePoint.tooltipLines.map((line) => (
-                  <p key={line} className="font-mono text-[11px] text-muted-foreground">
+                  <p key={line} className="font-mono text-xs text-muted-foreground">
                     {line}
                   </p>
                 ))}
@@ -523,7 +524,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                       x={PADDING.left - 8}
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-muted-foreground text-[10px] font-mono"
+                      className="fill-muted-foreground text-xs font-mono"
                     >
                       {series.formatYTick(tickVal)}
                     </text>
@@ -541,7 +542,7 @@ export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
                     x={xForIndex(idx, series.points.length)}
                     y={SVG_HEIGHT - 8}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[10px] font-mono"
+                    className="fill-muted-foreground text-xs font-mono"
                   >
                     {formatIsoDay(pt.date)}
                   </text>

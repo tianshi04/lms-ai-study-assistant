@@ -205,7 +205,7 @@ export default function AdminCategoriesPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xóa danh mục</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn xóa danh mục này? Thao tác này không thể hoàn tác.

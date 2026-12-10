@@ -26,6 +26,7 @@ def _to_pb_partner(partner: Partner) -> pb.Partner:
         created_at=partner.created_at,
         updated_at=partner.updated_at,
         historical_public_keys=partner.historical_public_keys,
+        status=partner.status,
     )
 
 
@@ -144,6 +145,26 @@ class PartnerHandler(PartnerService):
                 partner_id=request.partner_id, current_user=current_user
             )
             return pb.RotatePartnerKeyPairResponse(public_key_pem=new_pem)
+        except PermissionError as err:
+            raise ConnectError(Code.PERMISSION_DENIED, str(err))
+        except KeyError as err:
+            raise ConnectError(Code.NOT_FOUND, str(err))
+        except ValueError as err:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(err))
+
+    async def set_partner_status(
+        self,
+        request: pb.SetPartnerStatusRequest,
+        ctx: RequestContext[pb.SetPartnerStatusRequest, pb.SetPartnerStatusResponse],
+    ) -> pb.SetPartnerStatusResponse:
+        current_user = require_current_user()
+        try:
+            partner = await self._use_case.set_partner_status(
+                partner_id=request.id,
+                status=request.status,
+                current_user=current_user,
+            )
+            return pb.SetPartnerStatusResponse(partner=_to_pb_partner(partner))
         except PermissionError as err:
             raise ConnectError(Code.PERMISSION_DENIED, str(err))
         except KeyError as err:

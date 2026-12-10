@@ -62,14 +62,14 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         id: "student",
         header: () => (
           <div className="flex items-center gap-2 font-bold text-foreground">
-            <Users className="w-4 h-4 text-primary" aria-hidden="true" />
+            <Users className="size-4 text-primary" aria-hidden="true" />
             <span>Học viên</span>
           </div>
         ),
         cell: ({ row }) => {
           const student = row.original;
           return (
-            <div className="flex items-center gap-3 min-w-[180px]">
+            <div className="flex items-center gap-3 min-w-45">
               <Avatar name={student.fullName || student.email} src={student.avatarUrl} size="md" />
               <div className="flex flex-col min-w-0">
                 <span className="font-semibold text-foreground text-sm truncate">
@@ -78,17 +78,17 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                 <span className="text-xs text-muted-foreground truncate">{student.email}</span>
                 <div className="mt-1">
                   {student.isCourseCompleted ? (
-                    <Badge variant="success" className="gap-1 text-[10px] px-1.5 py-0.5">
-                      <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                    <Badge variant="success" className="gap-1 text-xs px-1.5 py-0.5">
+                      <CheckCircle2 className="size-3" aria-hidden="true" />
                       Đã tốt nghiệp
                     </Badge>
                   ) : student.enrollmentStatus === "IN_PROGRESS" ? (
-                    <Badge variant="warning" className="gap-1 text-[10px] px-1.5 py-0.5">
-                      <Clock className="w-3 h-3" aria-hidden="true" />
+                    <Badge variant="warning" className="gap-1 text-xs px-1.5 py-0.5">
+                      <Clock className="size-3" aria-hidden="true" />
                       Đang học
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5">
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
                       Hoạt động
                     </Badge>
                   )}
@@ -102,7 +102,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         id: "finalGrade",
         header: () => (
           <div className="flex items-center gap-1.5 font-bold text-foreground whitespace-nowrap">
-            <Award className="w-4 h-4 text-warning" aria-hidden="true" />
+            <Award className="size-4 text-warning-text" aria-hidden="true" />
             <span>Điểm tổng kết</span>
           </div>
         ),
@@ -110,7 +110,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           const grade = row.original.finalWeightedGrade;
           const isPassed = grade >= 80.0;
           return (
-            <div className="min-w-[130px] space-y-1">
+            <div className="min-w-32.5 space-y-1">
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   className={`text-base font-extrabold ${
@@ -119,7 +119,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                 >
                   {grade.toFixed(1)}%
                 </span>
-                <span className="text-[10px] text-muted-foreground">Chuẩn: 80%</span>
+                <span className="text-xs text-muted-foreground">Chuẩn: 80%</span>
               </div>
               <Progress.Linear
                 value={Math.min(100, grade)}
@@ -147,14 +147,14 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
       cols.push({
         id: `item_${itemCol.itemId}`,
         header: () => (
-          <div className="min-w-[125px] max-w-[165px] space-y-1 text-left">
+          <div className="min-w-31.25 max-w-41.25 space-y-1 text-left">
             <div
               className="text-xs font-semibold text-foreground truncate"
               title={itemCol.itemTitle}
             >
               {itemCol.itemTitle}
             </div>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <span className="font-medium bg-muted px-1.5 py-0.5 rounded">
                 {ITEM_TYPE_LABELS[itemCol.itemType] ?? itemCol.itemType}
               </span>
@@ -174,7 +174,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           const isPassed = cellData.isPassed;
 
           return (
-            <div className="min-w-[120px] space-y-1">
+            <div className="min-w-30 space-y-1">
               <div className="flex items-center gap-2">
                 <span
                   className={`text-sm font-bold ${
@@ -182,36 +182,36 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                   }`}
                 >
                   {cellData.score.toFixed(1)}
-                  <span className="text-[10px] text-muted-foreground font-normal">
+                  <span className="text-xs text-muted-foreground font-normal">
                     /{itemCol.maxScore || 100}
                   </span>
                 </span>
                 {isPassed && (
                   <CheckCircle2
-                    className="w-3.5 h-3.5 text-success inline shrink-0"
+                    className="size-3.5 text-success inline shrink-0"
                     aria-hidden="true"
                   />
                 )}
               </div>
               <div className="flex items-center gap-1">
                 {prov === "TA" && (
-                  <Badge variant="primary" className="text-[9px] px-1 py-0 gap-0.5">
-                    <UserCheck className="w-2.5 h-2.5" aria-hidden="true" /> TA
+                  <Badge variant="primary" className="text-xs px-1 py-0 gap-0.5">
+                    <UserCheck className="size-2.5" aria-hidden="true" /> TA
                   </Badge>
                 )}
                 {prov === "INSTRUCTOR" && (
-                  <Badge variant="primary" className="text-[9px] px-1 py-0 gap-0.5">
-                    <ShieldCheck className="w-2.5 h-2.5" aria-hidden="true" /> Giảng viên
+                  <Badge variant="primary" className="text-xs px-1 py-0 gap-0.5">
+                    <ShieldCheck className="size-2.5" aria-hidden="true" /> Giảng viên
                   </Badge>
                 )}
                 {prov === "PEER" && (
-                  <Badge variant="secondary" className="text-[9px] px-1 py-0 gap-0.5">
-                    <Users className="w-2.5 h-2.5" aria-hidden="true" /> Bạn học
+                  <Badge variant="secondary" className="text-xs px-1 py-0 gap-0.5">
+                    <Users className="size-2.5" aria-hidden="true" /> Bạn học
                   </Badge>
                 )}
                 {prov === "AUTO" && (
-                  <Badge variant="outlined" className="text-[9px] px-1 py-0 gap-0.5">
-                    <Cpu className="w-2.5 h-2.5" aria-hidden="true" /> Máy
+                  <Badge variant="outlined" className="text-xs px-1 py-0 gap-0.5">
+                    <Cpu className="size-2.5" aria-hidden="true" /> Máy
                   </Badge>
                 )}
               </div>
@@ -302,7 +302,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-6 rounded-3xl border border-border shadow-sm">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-7 h-7 text-primary" aria-hidden="true" />
+              <GraduationCap className="size-7 text-primary" aria-hidden="true" />
               <h1 className="text-2xl font-black text-foreground tracking-tight">
                 Sổ điểm Khóa học
               </h1>
@@ -321,7 +321,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
               disabled={rowsData.length === 0}
               className="w-full sm:w-auto text-xs font-bold gap-1.5"
             >
-              <Download className="w-4 h-4" aria-hidden="true" />
+              <Download className="size-4" aria-hidden="true" />
               <span>Xuất file CSV</span>
             </Button>
             <Button
@@ -330,7 +330,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
               render={<Link href={`/studio/courses/${courseId}/grading`} />}
               className="w-full sm:w-auto text-xs font-bold gap-1.5 shrink-0"
             >
-              <UserCheck className="w-4 h-4" aria-hidden="true" />
+              <UserCheck className="size-4" aria-hidden="true" />
               <span>Bàn làm việc Chấm bài</span>
             </Button>
           </div>
@@ -341,14 +341,14 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-semibold">Tổng học viên ghi danh</span>
-              <Users className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Users className="size-4 text-primary" aria-hidden="true" />
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-16" />
             ) : (
               <div className="text-2xl font-black text-foreground">{totalStudents}</div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Bao gồm toàn bộ học viên đang học và đã hoàn thành
             </p>
           </div>
@@ -356,7 +356,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-semibold">Tỷ lệ tốt nghiệp (≥80%)</span>
-              <Award className="w-4 h-4 text-success" aria-hidden="true" />
+              <Award className="size-4 text-success" aria-hidden="true" />
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-20" />
@@ -370,7 +370,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
             {isLoading ? (
               <Skeleton className="h-3.5 w-44" />
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {`${completedCount} / ${totalStudents} học viên đã hoàn thành điều kiện cấp bằng`}
               </p>
             )}
@@ -379,14 +379,14 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-semibold">Điểm trung bình toàn lớp</span>
-              <ArrowUpDown className="w-4 h-4 text-warning" aria-hidden="true" />
+              <ArrowUpDown className="size-4 text-warning-text" aria-hidden="true" />
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <div className="text-2xl font-black text-foreground">{avgGrade.toFixed(1)}%</div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Tính toán tự động theo trọng số từng cột bài tập
             </p>
           </div>
@@ -396,7 +396,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
           <div className="relative w-full sm:w-80">
             <Search
-              className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <Input
@@ -447,7 +447,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
             {Array.from({ length: 5 }).map((_, idx) => (
               <div key={idx} className="flex items-center justify-between gap-4 py-2">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+                  <Skeleton className="size-8 rounded-full shrink-0" />
                   <div className="space-y-1.5 flex-1">
                     <Skeleton className="h-4 w-36 max-w-full" />
                     <Skeleton className="h-3 w-48 max-w-full" />
@@ -459,7 +459,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           </div>
         ) : isError ? (
           <div className="p-8 text-center text-destructive bg-destructive/10 rounded-2xl border border-destructive/20 space-y-2">
-            <AlertCircle className="w-6 h-6 mx-auto" aria-hidden="true" />
+            <AlertCircle className="size-6 mx-auto" aria-hidden="true" />
             <h3 className="font-bold text-sm">Không thể tải Sổ điểm khóa học</h3>
             <p className="text-xs text-muted-foreground">
               {error?.message || "Đã xảy ra lỗi khi kết nối tới máy chủ."}
@@ -468,7 +468,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
         ) : rowsData.length === 0 ? (
           <div className="p-16 text-center text-muted-foreground bg-card rounded-2xl border border-dashed border-border space-y-3">
             <GraduationCap
-              className="w-10 h-10 mx-auto text-muted-foreground/60"
+              className="size-10 mx-auto text-muted-foreground/60"
               aria-hidden="true"
             />
             <h3 className="font-semibold text-foreground text-sm">Chưa có dữ liệu học viên</h3>

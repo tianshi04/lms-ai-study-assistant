@@ -260,8 +260,8 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
           <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-10" />
 
           {/* Trophy SVG Icon */}
-          <div className="relative z-20 mx-auto w-16 h-16 bg-primary-foreground/10 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 border border-primary-foreground/20 shadow-inner">
-            <Trophy className="w-9 h-9 text-warning-text" aria-hidden="true" />
+          <div className="relative z-20 mx-auto size-16 bg-primary-foreground/10 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 border border-primary-foreground/20 shadow-inner">
+            <Trophy className="size-9 text-primary-foreground" aria-hidden="true" />
           </div>
 
           <h2 className="relative z-20 text-2xl font-extrabold tracking-tight">
@@ -275,7 +275,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
             <div className="relative z-20 mt-5 mx-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-foreground/15 text-primary-foreground text-xs font-semibold backdrop-blur-sm border border-primary-foreground/10">
               <Progress.Circular
                 size="sm"
-                className="w-3.5 h-3.5"
+                className="size-3.5"
                 color="warning"
                 ariaLabel="Đang tải chứng chỉ"
               />
@@ -285,7 +285,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
             <div className="relative z-20 mt-5 mx-auto max-w-sm p-4 rounded-xl bg-destructive/20 border border-destructive/30 text-primary-foreground text-xs text-left backdrop-blur-sm space-y-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle
-                  className="w-4 h-4 text-destructive-foreground shrink-0 mt-0.5"
+                  className="size-4 text-destructive-foreground shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div>
@@ -302,14 +302,14 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                 onClick={handleClaimCertificate}
                 className="bg-warning hover:bg-warning-hover text-warning-foreground shadow-lg"
               >
-                <CheckCircle2 className="w-5 h-5 mr-1.5" aria-hidden="true" />
+                <CheckCircle2 className="size-5 mr-1.5" aria-hidden="true" />
                 <span>{"Xem Chứng Chỉ Khóa Học"}</span>
               </Button>
 
               {specialization && (earnedSpecCert || canClaimSpecCert) && (
                 <div className="w-full max-w-md rounded-2xl bg-primary-foreground/15 border border-warning/40 p-3.5 text-left backdrop-blur-sm space-y-2.5">
-                  <div className="flex items-center gap-2 text-warning font-bold text-xs uppercase tracking-wider">
-                    <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-primary-foreground font-bold text-xs uppercase tracking-wider">
+                    <Award className="size-4 shrink-0" aria-hidden="true" />
                     <span>{"Hoàn thành Chuyên ngành!"}</span>
                   </div>
                   <p className="text-xs text-primary-foreground/95 leading-snug">
@@ -324,7 +324,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                         window.open(`/verify/${earnedSpecCert.certificateId}`, "_blank")
                       }
                     >
-                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <Award className="size-4 mr-1.5 text-warning-text" aria-hidden="true" />
                       <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
                     </Button>
                   ) : (
@@ -346,7 +346,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                         )
                       }
                     >
-                      <Award className="w-4 h-4 mr-1.5 text-warning" aria-hidden="true" />
+                      <Award className="size-4 mr-1.5 text-warning-text" aria-hidden="true" />
                       <span>
                         {issueSpecMutation.isPending
                           ? "Đang cấp chứng chỉ…"
@@ -374,8 +374,8 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
 
             {submitted ? (
               <div className="bg-success/10 border border-success/30 p-4 rounded-xl text-center space-y-2">
-                <div className="w-10 h-10 bg-success/20 rounded-full flex items-center justify-center mx-auto text-success">
-                  <Check className="w-6 h-6" aria-hidden="true" />
+                <div className="size-10 bg-success/20 rounded-full flex items-center justify-center mx-auto text-success">
+                  <Check className="size-6" aria-hidden="true" />
                 </div>
                 <h4 className="text-sm font-bold text-success">{"Đã gửi đánh giá thành công!"}</h4>
                 <p className="text-xs text-success">
@@ -389,7 +389,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                     onClick={() => setSubmitted(false)}
                     className="text-primary"
                   >
-                    <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <Pencil className="size-3.5 mr-1" aria-hidden="true" />
                     <span>{"Đánh giá"}</span>
                   </Button>
                 </div>
@@ -413,7 +413,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                           onClick={() => setRating(star)}
                           onMouseEnter={() => setHoverRating(star)}
                           onMouseLeave={() => setHoverRating(0)}
-                          className="h-9 w-9 p-1"
+                          className="size-9 p-1"
                           aria-label={`Đánh giá ${star} sao`}
                         >
                           <Star

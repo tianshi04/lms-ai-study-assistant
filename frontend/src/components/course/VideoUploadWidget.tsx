@@ -170,21 +170,21 @@ export function VideoUploadWidget({
       </div>
 
       {value && !isUploading ? (
-        <div className="p-3 rounded-2xl bg-success/10 border border-success/30 flex items-center justify-between gap-3 animate-in fade-in duration-m3-short-3 ease-m3-decelerate shadow-2xs">
+        <div className="p-3 rounded-2xl bg-success/10 border border-success/30 flex items-center justify-between gap-3 animate-fade-in shadow-2xs">
           <div className="flex items-center gap-2.5 overflow-hidden text-xs min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-success/20 text-success flex items-center justify-center shrink-0 border border-success/30">
-              <CheckCircle2 className="w-4.5 h-4.5" aria-hidden="true" />
+            <div className="size-8 rounded-xl bg-success/20 text-success flex items-center justify-center shrink-0 border border-success/30">
+              <CheckCircle2 className="size-4.5" aria-hidden="true" />
             </div>
             <div className="overflow-hidden min-w-0">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-success text-success-foreground font-bold text-[10px] uppercase tracking-wider shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-success text-success-foreground font-bold text-xs uppercase tracking-wider shrink-0">
                   {isSubtitle ? "Đã chọn Phụ đề" : "Đã chọn Video"}
                 </span>
                 <span className="font-mono text-foreground text-xs min-w-0 truncate font-semibold">
                   {value.split("/").pop() || value}
                 </span>
               </div>
-              <p className="text-[10px] text-muted-foreground font-mono min-w-0 truncate mt-0.5">
+              <p className="text-xs text-muted-foreground font-mono min-w-0 truncate mt-0.5">
                 {value}
               </p>
             </div>
@@ -243,17 +243,17 @@ export function VideoUploadWidget({
           >
             <div
               className={`rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs ${
-                compact ? "w-8 h-8 mb-2" : "w-12 h-12 mb-3"
+                compact ? "size-8 mb-2" : "size-12 mb-3"
               }`}
             >
-              <Upload aria-hidden="true" className={compact ? "w-4 h-4" : "w-6 h-6"} />
+              <Upload aria-hidden="true" className={compact ? "size-4" : "size-6"} />
             </div>
 
             <p className="text-xs font-bold text-foreground">
               {dropText || defaultDropText}{" "}
               <span className="text-primary underline">bấm để chọn tệp</span>
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
               {fileTypesHint || defaultFileTypesHint}
             </p>
           </Button>

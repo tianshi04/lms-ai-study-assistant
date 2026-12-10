@@ -85,7 +85,7 @@ const CueSpan = memo(function CueSpan({ index, startTime, text, isActive, onSeek
           onSeek(startTime);
         }
       }}
-      className={`inline cursor-pointer transition-colors duration-m3-short-2 rounded px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
+      className={`inline cursor-pointer transition-colors duration-[100ms] rounded px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
         isActive
           ? "bg-primary/15 text-primary font-semibold"
           : "hover:bg-surface-container-highest/60 hover:text-primary"
@@ -388,7 +388,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
 
       {/* Back to the playing cue after the user scrolled away (arrow points toward the cue) */}
       {!isFollowing && !isActiveVisible && activeIndex !== -1 && (
-        <div className="absolute bottom-3 right-3 z-10 animate-in fade-in duration-m3-short-4 ease-m3-decelerate">
+        <div className="absolute bottom-3 right-3 z-10 animate-fade-in">
           <Button
             type="button"
             variant="elevated"

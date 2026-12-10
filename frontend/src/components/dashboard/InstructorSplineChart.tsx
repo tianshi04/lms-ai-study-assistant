@@ -100,7 +100,7 @@ function InstructorSplineChartComponent({
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const padding = { top: 24, right: 24, bottom: 38, left: 38 };
+  const padding = { top: 24, right: 32, bottom: 42, left: 46 };
   const width = 680;
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
@@ -276,7 +276,7 @@ function InstructorSplineChartComponent({
                 x={padding.left - 8}
                 y={yPos + 3.5}
                 textAnchor="end"
-                className="fill-muted-foreground text-[10px] font-mono select-none"
+                className="fill-muted-foreground text-xs font-mono select-none"
               >
                 {tickVal}
               </text>
@@ -286,7 +286,11 @@ function InstructorSplineChartComponent({
 
         {/* Vùng diện tích Gradient chuyển màu mờ ảo cho đường truy cập */}
         {areaPath && (
-          <path d={areaPath} fill={`url(#${gradientId})`} className="transition-all duration-300" />
+          <path
+            d={areaPath}
+            fill={`url(#${gradientId})`}
+            className="transition-[opacity,transform] duration-300"
+          />
         )}
 
         {/* Đường cong 1 (Chính): Lượt học viên truy cập (Xanh dương) */}
@@ -298,7 +302,7 @@ function InstructorSplineChartComponent({
             strokeWidth="2.75"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-all duration-300"
+            className="transition-[opacity,transform] duration-300"
           />
         )}
 
@@ -312,7 +316,7 @@ function InstructorSplineChartComponent({
             strokeDasharray="5 3"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-all duration-300"
+            className="transition-[opacity,transform] duration-300"
           />
         )}
 
@@ -383,7 +387,7 @@ function InstructorSplineChartComponent({
                   }
                   strokeWidth={isSelected || isHovered ? "2.5" : isDenseData ? "1.5" : "2"}
                   filter={isHovered ? `url(#glow-${gradientId})` : undefined}
-                  className="transition-all duration-150"
+                  className="transition-[opacity,transform] duration-150"
                 />
               )}
 
@@ -396,7 +400,7 @@ function InstructorSplineChartComponent({
                   fill="var(--color-surface)"
                   stroke="var(--color-success)"
                   strokeWidth="1.75"
-                  className="transition-all duration-150"
+                  className="transition-[opacity,transform] duration-150"
                 />
               )}
 
@@ -409,7 +413,7 @@ function InstructorSplineChartComponent({
                   fill="none"
                   stroke="currentColor"
                   strokeDasharray={isHovered ? undefined : "1 1"}
-                  className={`transition-all duration-150 ${
+                  className={`transition-[opacity,transform] duration-150 ${
                     isHovered ? "text-primary stroke-2" : "text-outline-variant/60"
                   }`}
                 />
@@ -432,7 +436,7 @@ function InstructorSplineChartComponent({
                     x={pt.x}
                     y={padding.top + innerHeight + 16}
                     textAnchor="middle"
-                    className={`text-[10px] font-sans transition-colors ${
+                    className={`text-xs font-sans transition-colors ${
                       isFuture
                         ? "fill-muted-foreground/60 italic font-normal"
                         : isSelected || isHovered
@@ -446,9 +450,9 @@ function InstructorSplineChartComponent({
                     <text
                       suppressHydrationWarning
                       x={pt.x}
-                      y={padding.top + innerHeight + 28}
+                      y={padding.top + innerHeight + 32}
                       textAnchor="middle"
-                      className={`text-[9px] font-mono ${
+                      className={`text-xs font-mono ${
                         isFuture ? "fill-muted-foreground/40" : "fill-muted-foreground"
                       }`}
                     >
@@ -465,7 +469,7 @@ function InstructorSplineChartComponent({
       {/* Floating Glassmorphism Tooltip đối sánh kép */}
       {activePoint && (
         <div
-          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-md border border-outline-variant/80 shadow-xl transition-all duration-75 text-xs min-w-[200px]"
+          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-md border border-outline-variant/80 shadow-xl transition-[left,top,opacity] duration-75 text-xs min-w-50"
           style={{
             left: `${(activePoint.x / width) * 100}%`,
             top: `${(activePoint.y / height) * 100}%`,
@@ -478,7 +482,7 @@ function InstructorSplineChartComponent({
                 `${activePoint.data.day} (${activePoint.data.date})`}
             </span>
             {activePoint.data.isFuture ? (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-muted text-muted-foreground">
+              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-muted text-muted-foreground">
                 Chưa diễn ra
               </span>
             ) : (
@@ -489,14 +493,14 @@ function InstructorSplineChartComponent({
           </div>
 
           {activePoint.data.isFuture ? (
-            <div className="text-[11px] text-muted-foreground italic py-1">
+            <div className="text-xs text-muted-foreground italic py-1">
               Chưa tới ngày, chưa có dữ liệu học tập.
             </div>
           ) : (
-            <div className="space-y-1.5 text-[11px] font-sans">
+            <div className="space-y-1.5 text-xs font-sans">
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
+                  <span className="size-2.5 rounded-full bg-primary" /> Lượt truy cập học tập:
                 </span>
                 <span className="font-mono font-bold text-foreground">
                   {activePoint.data.count} học viên
@@ -504,13 +508,13 @@ function InstructorSplineChartComponent({
               </div>
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className="w-2.5 h-2.5 rounded-full bg-success" /> Hoàn thành bài/quiz:
+                  <span className="size-2.5 rounded-full bg-success" /> Hoàn thành bài/quiz:
                 </span>
                 <span className="font-mono font-bold text-success">
                   {activePoint.data.completed} bài
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/30 text-[10px]">
+              <div className="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/30 text-xs">
                 <span className="text-muted-foreground">Hiệu suất hoàn thành:</span>
                 <span className="font-mono font-bold text-foreground">
                   {activePoint.data.count > 0
@@ -523,7 +527,7 @@ function InstructorSplineChartComponent({
           )}
 
           {!activePoint.data.isFuture && (
-            <div className="mt-1.5 pt-1 border-t border-outline-variant/30 text-[9px] text-muted-foreground italic flex items-center justify-between">
+            <div className="mt-1.5 pt-1 border-t border-outline-variant/30 text-xs text-muted-foreground italic flex items-center justify-between">
               <span>Nhấp để lọc học viên</span>
               <span className="text-primary font-mono font-bold">↵</span>
             </div>

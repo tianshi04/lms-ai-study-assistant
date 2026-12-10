@@ -210,12 +210,12 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     <div className="space-y-4 p-4 rounded-2xl bg-card border border-border">
       <div className="flex items-center justify-between border-b border-border pb-2">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+          <span className="size-2.5 rounded-full bg-primary animate-pulse" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
             Cấu hình Câu hỏi Kiểm thử Trực tiếp trên Video (In-Video Quizzes)
           </h4>
         </div>
-        <span className="text-[11px] font-mono text-primary font-semibold">
+        <span className="text-xs font-mono text-primary font-semibold">
           {quizzes.length} mốc đã chèn
         </span>
       </div>
@@ -240,16 +240,16 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               onClick={captureCurrentTime}
               className="bg-primary/10 text-primary border-primary/20 text-xs font-bold hover:bg-primary/20"
             >
-              <Clock className="w-4 h-4" aria-hidden="true" />
+              <Clock className="size-4" aria-hidden="true" />
               <span>Lấy mốc thời gian hiện tại từ Video</span>
             </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-2xl bg-muted/40 text-muted-foreground text-xs shadow-2xs">
-          <Video className="w-10 h-10 mb-2 text-muted-foreground" aria-hidden="true" />
+          <Video className="size-10 mb-2 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold text-foreground">Chưa có video được chọn</span>
-          <span className="text-[10px] text-muted-foreground mt-1 font-medium text-center">
+          <span className="text-xs text-muted-foreground mt-1 font-medium text-center">
             Vui lòng nhập đường dẫn URL hoặc upload video ở trên để bắt đầu cấu hình In-Video Quiz.
           </span>
         </div>
@@ -267,7 +267,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               variant="text"
               size="sm"
               onClick={resetForm}
-              className="text-[11px] font-semibold text-muted-foreground hover:text-foreground h-auto p-0"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground h-auto p-0"
             >
               Hủy sửa
             </Button>
@@ -278,7 +278,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-1">
             <label
               htmlFor="timestampInput"
-              className="block text-[11px] font-bold text-muted-foreground mb-1"
+              className="block text-xs font-bold text-muted-foreground mb-1"
             >
               Mốc thời gian (mm:ss)
             </label>
@@ -314,7 +314,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-2">
             <label
               htmlFor="quizQuestion"
-              className="block text-[11px] font-bold text-muted-foreground mb-1"
+              className="block text-xs font-bold text-muted-foreground mb-1"
             >
               Nội dung câu hỏi
             </label>
@@ -332,7 +332,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         {/* Dynamic Options List */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between">
-            <span className="block text-[11px] font-bold text-muted-foreground">
+            <span className="block text-xs font-bold text-muted-foreground">
               Phương án trả lời (Tích chọn nút tròn để chỉ định Đáp án Đúng):
             </span>
             <Button
@@ -340,9 +340,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               variant="text"
               size="sm"
               onClick={handleAddOption}
-              className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer h-auto py-0.5 px-1.5"
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer h-auto py-0.5 px-1.5"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="size-3.5" aria-hidden="true" />
               <span>+ Thêm phương án</span>
             </Button>
           </div>
@@ -384,11 +384,11 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                       variant="standard"
                       size="xs"
                       onClick={() => handleRemoveOption(idx)}
-                      className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors cursor-pointer w-7 h-7"
+                      className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors cursor-pointer size-7"
                       title="Xóa phương án này"
                       aria-label="Xóa phương án này"
                     >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Trash2 className="size-3.5" aria-hidden="true" />
                     </IconButton>
                   )}
                 </div>
@@ -400,7 +400,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         <div>
           <label
             htmlFor="quizExplanation"
-            className="block text-[11px] font-bold text-muted-foreground mb-1"
+            className="block text-xs font-bold text-muted-foreground mb-1"
           >
             Lời giải thích chi tiết (Hiển thị sau khi học viên nộp bài)
           </label>
@@ -418,9 +418,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <Button
             type="button"
             onClick={handleAddOrUpdateQuiz}
-            className="px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 font-bold text-xs shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            <Plus className="size-4" aria-hidden="true" />
             <span>{editingIndex !== null ? "Lưu cập nhật mốc" : "Chèn mốc câu hỏi vào Video"}</span>
           </Button>
         </div>
@@ -440,14 +440,14 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               >
                 <div className="flex items-center gap-3">
                   <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-mono font-extrabold text-xs flex items-center gap-1.5 border border-primary/20">
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Clock className="size-3.5" aria-hidden="true" />
                     <span>
                       {formatSeconds(q.timestampSeconds)} ({q.timestampSeconds}s)
                     </span>
                   </span>
                   <div>
                     <div className="font-bold text-foreground">{q.question}</div>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                    <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                       <span>{q.options.length} đáp án</span>
                       <span>•</span>
                       <span className="text-success font-semibold">
@@ -463,22 +463,22 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                     variant="standard"
                     size="xs"
                     onClick={() => handleEditQuiz(idx)}
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground bg-muted"
+                    className="size-7 text-muted-foreground hover:text-foreground bg-muted"
                     title="Sửa mốc câu hỏi"
                     aria-label="Sửa mốc câu hỏi"
                   >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Pencil className="size-3.5" aria-hidden="true" />
                   </IconButton>
                   <IconButton
                     type="button"
                     variant="standard"
                     size="xs"
                     onClick={() => handleDeleteQuiz(idx)}
-                    className="h-7 w-7 text-destructive hover:bg-destructive/20 bg-destructive/10"
+                    className="size-7 text-destructive hover:bg-destructive/20 bg-destructive/10"
                     title="Xóa mốc câu hỏi"
                     aria-label="Xóa mốc câu hỏi"
                   >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Trash2 className="size-3.5" aria-hidden="true" />
                   </IconButton>
                 </div>
               </div>

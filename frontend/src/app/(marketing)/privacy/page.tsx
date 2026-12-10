@@ -96,10 +96,10 @@ export default function PrivacyPolicyPage() {
           padding="lg"
           className="relative overflow-hidden text-center sm:text-left"
         >
-          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 -mt-16 -mr-16 size-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 space-y-4 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider border border-primary/20">
-              <Shield className="w-4 h-4" aria-hidden="true" />
+              <Shield className="size-4" aria-hidden="true" />
               <span>Bảo vệ quyền riêng tư người dùng</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground text-balance">
@@ -112,12 +112,12 @@ export default function PrivacyPolicyPage() {
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <FileCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+                <FileCheck className="size-4 text-primary" aria-hidden="true" />
                 Cập nhật lần cuối: 05/08/2026
               </span>
               <span>•</span>
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
                 Phiên bản chính thức v1.0.0
               </span>
             </div>
@@ -153,7 +153,7 @@ export default function PrivacyPolicyPage() {
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`}
                   >
-                    <IconComponent className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <IconComponent className="size-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 truncate">{sec.title}</span>
                   </Button>
                 );
@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Shield className="w-6 h-6" aria-hidden="true" />
+                  <Shield className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   1. Tổng quan & Cam kết Bảo mật
@@ -197,7 +197,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Database className="w-6 h-6" aria-hidden="true" />
+                  <Database className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">2. Dữ liệu cá nhân thu thập</h2>
               </div>
@@ -238,7 +238,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Eye className="w-6 h-6" aria-hidden="true" />
+                  <Eye className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">3. Mục đích sử dụng thông tin</h2>
               </div>
@@ -281,7 +281,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Bot className="w-6 h-6" aria-hidden="true" />
+                  <Bot className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   4. Thu thập & Xử lý dữ liệu AI Study Assistant
@@ -293,7 +293,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <div className="p-4 rounded-2xl bg-info/10 border border-info/20 space-y-2 text-sm">
                 <div className="flex items-center gap-2 font-bold text-info">
-                  <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
                   <span>Cam kết Không Huấn luyện Mô hình Công khai</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -311,7 +311,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Award className="w-6 h-6" aria-hidden="true" />
+                  <Award className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   5. Mã hóa & Xác thực Chứng chỉ số OpenBadges 2.0
@@ -337,7 +337,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <CreditCard className="w-6 h-6" aria-hidden="true" />
+                  <CreditCard className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   6. An toàn thanh toán qua VNPay & Cổng đối tác
@@ -363,7 +363,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <UserCheck className="w-6 h-6" aria-hidden="true" />
+                  <UserCheck className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   7. Quyền hạn của bạn đối với dữ liệu
@@ -402,7 +402,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Lock className="w-6 h-6" aria-hidden="true" />
+                  <Lock className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   8. Bảo mật & Thời gian lưu trữ
@@ -428,7 +428,7 @@ export default function PrivacyPolicyPage() {
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
-                  <Mail className="w-6 h-6" aria-hidden="true" />
+                  <Mail className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
                   9. Thông tin liên hệ Bộ phận Bảo vệ Dữ liệu (DPO)

@@ -18,16 +18,16 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="vi">
-      <body className="bg-background text-foreground antialiased min-h-screen flex items-center justify-center p-4">
+    <html lang="vi" className="antialiased">
+      <body className="bg-background text-foreground min-h-screen flex items-center justify-center p-4">
         <main className="w-full max-w-xl mx-auto space-y-6 text-center">
           {/* Hero Icon */}
           <div className="flex justify-center">
             <div
-              className="w-20 h-20 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
+              className="size-20 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
               aria-hidden="true"
             >
-              <AlertTriangle aria-hidden="true" className="w-10 h-10 text-destructive" />
+              <AlertTriangle aria-hidden="true" className="size-10 text-destructive" />
             </div>
           </div>
 
@@ -50,17 +50,18 @@ export default function GlobalError({
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Button type="button" onClick={() => reset()} className="w-full sm:w-auto px-6 py-3">
-              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
+              <RefreshCw className="size-4 mr-2" aria-hidden="true" />
               Tải lại trang
             </Button>
 
-            <Link
-              href="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full border border-outline text-primary font-medium hover:bg-primary/10 transition-colors duration-m3-short-4 ease-m3-emphasized cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <Button
+              variant="outlined"
+              render={<Link href="/" />}
+              className="w-full sm:w-auto px-6 py-3"
             >
-              <Home className="w-4 h-4 mr-2" aria-hidden="true" />
-              Về Trang Chủ
-            </Link>
+              <Home className="size-4" aria-hidden="true" />
+              Về trang chủ
+            </Button>
           </div>
         </main>
       </body>

@@ -163,15 +163,15 @@ function AccountSettingsContent() {
       <Tabs.Root value={activeTab} onValueChange={(v) => handleTabChange(String(v))}>
         <Tabs.List className="mb-6 flex-wrap max-w-full">
           <Tabs.Tab value="profile" className="gap-2">
-            <User className="w-4 h-4" aria-hidden="true" />
+            <User className="size-4" aria-hidden="true" />
             <span>Hồ sơ cá nhân</span>
           </Tabs.Tab>
           <Tabs.Tab value="notifications" className="gap-2">
-            <Bell className="w-4 h-4" aria-hidden="true" />
+            <Bell className="size-4" aria-hidden="true" />
             <span>Tùy chọn thông báo</span>
           </Tabs.Tab>
           <Tabs.Tab value="security" className="gap-2">
-            <Shield className="w-4 h-4" aria-hidden="true" />
+            <Shield className="size-4" aria-hidden="true" />
             <span>Bảo mật &amp; Đăng nhập</span>
           </Tabs.Tab>
         </Tabs.List>
@@ -185,7 +185,7 @@ function AccountSettingsContent() {
                 width={72}
                 height={72}
                 unoptimized
-                className="w-18 h-18 rounded-2xl bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
+                className="size-18 rounded-2xl bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
               />
               <div className="space-y-1.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -207,7 +207,7 @@ function AccountSettingsContent() {
                 </Button>
               )}
               <Button variant="outlined" size="sm" render={<Link href="/billing?tab=redeem" />}>
-                <KeyRound className="w-4 h-4" aria-hidden="true" />
+                <KeyRound className="size-4" aria-hidden="true" />
                 <span>Kích hoạt Mã Doanh nghiệp</span>
               </Button>
             </div>

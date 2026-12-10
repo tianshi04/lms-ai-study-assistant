@@ -64,7 +64,7 @@ export function ConsumerNavbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky transition-colors duration-m3-medium-2 ease-m3-emphasized",
+        "sticky top-0 z-sticky transition-colors duration-[300ms] ease-m3-emphasized",
         isScrolled
           ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
           : "bg-surface border-b border-transparent",
@@ -72,14 +72,18 @@ export function ConsumerNavbar() {
     >
       {!userName && <GoogleOneTapPrompt />}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+        <div className="flex items-center gap-3 @min-[960px]/main:gap-6 min-w-0">
           <BrandLogo size="md" href={brandHref} />
 
-          <NavigationMenu.Root className="hidden lg:flex items-center">
+          <NavigationMenu.Root className="hidden @min-[960px]/main:flex items-center">
             <NavigationMenu.List className="gap-1 whitespace-nowrap">
               {navItems.map((item) => (
                 <NavigationMenu.Item key={item.href}>
-                  <Link href={item.href} className={getLinkClasses(item.href)}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    className={getLinkClasses(item.href)}
+                  >
                     {item.label}
                   </Link>
                 </NavigationMenu.Item>
@@ -118,34 +122,36 @@ export function ConsumerNavbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="consumer-mobile-nav"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden rounded-xl text-muted-foreground hover:bg-muted shrink-0"
+            className="@min-[960px]/main:hidden rounded-xl text-muted-foreground hover:bg-muted shrink-0"
             aria-label={mobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
           >
             {mobileMenuOpen ? (
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" aria-hidden="true" />
+              <Menu className="size-5" aria-hidden="true" />
             )}
           </IconButton>
         </div>
       </div>
 
       {mobileMenuOpen && (
-        <div
+        <nav
           id="consumer-mobile-nav"
-          className="lg:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
+          aria-label="Điều hướng di động"
+          className="@min-[960px]/main:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
         >
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive(item.href) ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className={cn("block px-4 py-2.5 rounded-full text-sm", getLinkClasses(item.href))}
             >
               {item.label}
             </Link>
           ))}
-        </div>
+        </nav>
       )}
     </header>
   );

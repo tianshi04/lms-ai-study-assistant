@@ -199,7 +199,7 @@ export default function NewCoursePage() {
           padding="lg"
           className="relative overflow-hidden space-y-4"
         >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 size-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
               Xem trước thẻ khóa học
@@ -210,7 +210,7 @@ export default function NewCoursePage() {
           <div className="space-y-2">
             {/* Offered by Partner Badge */}
             <div className="flex items-center gap-2 text-xs text-primary font-semibold">
-              <Building2 className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Building2 className="size-4 text-primary" aria-hidden="true" />
               <span>
                 Cung cấp bởi{" "}
                 <strong className="text-foreground underline decoration-primary decoration-2">
@@ -232,7 +232,7 @@ export default function NewCoursePage() {
               width={40}
               height={40}
               unoptimized
-              className="w-10 h-10 rounded-full border border-border bg-muted object-cover"
+              className="size-10 rounded-full border border-border bg-muted object-cover"
             />
             <div>
               <p className="text-xs text-muted-foreground font-medium">Giảng dạy bởi</p>
@@ -281,7 +281,7 @@ export default function NewCoursePage() {
                     <Select.Value placeholder="Chọn Partner / Tổ chức">
                       {selectedOrgId === "partner_community" ? (
                         <span className="inline-flex items-center gap-2">
-                          <Globe className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                           <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
                         </span>
                       ) : (
@@ -290,7 +290,7 @@ export default function NewCoursePage() {
                           return p ? (
                             <span className="inline-flex items-center gap-2">
                               <Building2
-                                className="w-3.5 h-3.5 shrink-0 text-primary"
+                                className="size-3.5 shrink-0 text-primary"
                                 aria-hidden="true"
                               />
                               <span>{`${p.name} (${p.slug})`}</span>
@@ -305,7 +305,7 @@ export default function NewCoursePage() {
                   <Select.Content>
                     <Select.Item value="partner_community">
                       <span className="inline-flex items-center gap-2">
-                        <Globe className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
+                        <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                         <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
                       </span>
                     </Select.Item>
@@ -315,7 +315,7 @@ export default function NewCoursePage() {
                         <Select.Item key={p.id} value={p.id}>
                           <span className="inline-flex items-center gap-2">
                             <Building2
-                              className="w-3.5 h-3.5 shrink-0 text-primary"
+                              className="size-3.5 shrink-0 text-primary"
                               aria-hidden="true"
                             />
                             <span>{`${p.name} (${p.slug})`}</span>
@@ -519,7 +519,7 @@ export default function NewCoursePage() {
                     id="financialAidEnabled"
                     checked={financialAidEnabled}
                     onCheckedChange={(checked) => setFinancialAidEnabled(Boolean(checked))}
-                    checkedIcon={<Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
+                    checkedIcon={<Check className="size-4 stroke-[2.5]" aria-hidden="true" />}
                   />
                 </div>
               </Field.Root>
@@ -538,9 +538,9 @@ export default function NewCoursePage() {
               type="submit"
               variant="filled"
               disabled={submitting}
-              className="px-6 py-2.5 rounded-xl text-xs font-bold gap-1.5"
+              className="px-6 py-2.5 text-xs font-bold gap-1.5"
             >
-              <Rocket className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <Rocket className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Bắt Đầu Tạo Khóa Học</span>
             </Button>
           </div>

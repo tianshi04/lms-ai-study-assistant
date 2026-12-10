@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@copilotkit/react-core/v2/styles.css";
 @import "katex/dist/katex.min.css";
+@import "streamdown/styles.css";
 
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/code/dist/*.js";
@@ -149,7 +150,6 @@
   --ease-default: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-expo: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-in-quick: cubic-bezier(0.3, 0, 1, 1);
-  --duration-default: 200ms;
   --ease-m3-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --ease-m3-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-m3-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -162,9 +162,6 @@
   --animate-slide-in-right: slideInRight var(--duration-m3-medium-2) var(--ease-m3-decelerate)
     forwards;
   --animate-scale-up: scaleUp var(--duration-m3-short-4) var(--ease-m3-decelerate) forwards;
-  --animate-collapse-down: collapseDown var(--duration-m3-medium-2) var(--ease-m3-emphasized)
-    forwards;
-  --animate-collapse-up: collapseUp var(--duration-m3-short-4) var(--ease-m3-accelerate) forwards;
 }
 
 /* Stacking & Layer Tokens (Tailwind CSS v4 Recommended Official Syntax) */
@@ -329,15 +326,6 @@
   --input: oklch(0.8 0.008 260);
   --ring: oklch(0.546 0.215 262.881);
 
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
-  --radius-full: 9999px;
-
   --scrollbar-thumb: var(--outline-variant);
   --scrollbar-thumb-hover: var(--outline);
   --scrollbar-track: transparent;
@@ -445,6 +433,7 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-padding-block-start: 4.5rem;
 }
 
 html,
@@ -473,6 +462,17 @@ h6 {
 
 p {
   text-wrap: pretty;
+}
+
+a {
+  text-underline-position: from-font;
+  text-decoration-thickness: from-font;
+}
+
+/* Prevent double tap flash on controls that render their own pressed state */
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Hide native browser password reveal icon */
@@ -573,6 +573,86 @@ input::-ms-clear {
   background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 0.08) 50%, transparent 100%);
 }
 
+/* Anti-flash 150ms delayed reveal for Skeleton (prevents sub-150ms instant-nav flicker) */
+.skeleton-delayed {
+  opacity: 0;
+  animation: skeletonReveal 160ms var(--ease-m3-decelerate) 150ms forwards;
+}
+
+@keyframes skeletonReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* AI Chatbot pure shimmer text & silky grid-row collapse transitions */
+.ai-text-shimmer {
+  background: linear-gradient(
+    110deg,
+    var(--on-surface-variant) 30%,
+    var(--on-surface) 50%,
+    var(--on-surface-variant) 70%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aiTextShimmer 1.8s linear infinite;
+}
+
+@keyframes aiTextShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.ai-smooth-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease-out,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ai-smooth-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ai-smooth-collapse > div {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-delayed {
+    opacity: 1;
+    animation: none !important;
+  }
+
+  .ai-text-shimmer {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--on-surface-variant);
+    animation: none !important;
+  }
+
+  .ai-smooth-collapse {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 /* Layout Keyframe Animations */
 @keyframes fadeIn {
   from {
@@ -607,28 +687,6 @@ input::-ms-clear {
   }
 }
 
-@keyframes collapseDown {
-  from {
-    height: 0;
-    opacity: 0;
-  }
-  to {
-    height: var(--radix-collapsible-content-height, auto);
-    opacity: 1;
-  }
-}
-
-@keyframes collapseUp {
-  from {
-    height: var(--radix-collapsible-content-height, auto);
-    opacity: 1;
-  }
-  to {
-    height: 0;
-    opacity: 0;
-  }
-}
-
 /* CopilotKit Popup Positioning & Layout Fixes */
 [data-copilotkit] {
   z-index: var(--z-index-widget) !important;
@@ -640,7 +698,7 @@ input::-ms-clear {
   bottom: 1.5rem !important;
   right: 1.5rem !important;
   max-width: calc(100vw - 2rem) !important;
-  max-height: calc(100vh - 2rem) !important;
+  max-height: calc(100dvh - 2rem) !important;
 }
 
 /* Custom CopilotChat Material Design 3 Theme Styling */
@@ -827,6 +885,10 @@ input::-ms-clear {
 }
 ::view-transition-group(root) {
   animation-duration: 0s !important;
+}
+
+html[data-ai-sidebar-resizing="true"] body {
+  transition: none !important;
 }
 
 .learn-view-transition-panel {

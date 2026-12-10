@@ -91,13 +91,13 @@ function SidebarRoot({
       aria-label={ariaLabel}
       data-collapsed={collapsed ? "true" : "false"}
       className={cn(
-        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-surface-container-low text-on-surface border-r border-outline-variant sticky top-0 h-screen transition-[width] duration-m3-medium-1 ease-m3-emphasized z-sticky",
-        collapsed ? "w-[72px]" : "w-64",
+        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-surface-container-low text-on-surface border-r border-outline-variant sticky top-0 h-dvh transition-[width] duration-[var(--duration-normal)] ease-m3-emphasized z-sticky",
+        collapsed ? "w-18" : "w-64",
         className,
       )}
       {...props}
     >
-      <div className={cn("flex flex-col h-full shrink-0", collapsed ? "w-[72px]" : "w-64")}>
+      <div className={cn("flex flex-col h-full shrink-0", collapsed ? "w-18" : "w-64")}>
         {children}
       </div>
     </aside>
@@ -148,7 +148,7 @@ function SidebarMobileTrigger({ className }: { className?: string }) {
       aria-expanded={mobileOpen}
       className={cn("lg:hidden text-on-surface-variant hover:text-on-surface", className)}
     >
-      <MenuIcon className="w-5 h-5" aria-hidden="true" />
+      <MenuIcon className="size-5" aria-hidden="true" />
     </IconButton>
   );
 }
@@ -186,9 +186,9 @@ function SidebarCollapseButton({ className }: { className?: string }) {
         )}
       >
         {collapsed ? (
-          <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+          <PanelLeftOpen className="size-4" aria-hidden="true" />
         ) : (
-          <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+          <PanelLeftClose className="size-4" aria-hidden="true" />
         )}
       </IconButton>
     </Tooltip>
@@ -267,8 +267,8 @@ function SidebarItem({
   };
 
   const itemClasses = cn(
-    "relative flex items-center gap-3 rounded-xl text-sm whitespace-nowrap transition-colors duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5 w-full",
+    "relative flex items-center gap-3 rounded-xl text-sm whitespace-nowrap transition-colors duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    collapsed ? "justify-center size-10 mx-auto px-0" : "px-3 py-2.5 w-full",
     active
       ? "bg-secondary-container text-on-secondary-container font-bold shadow-2xs"
       : "text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container-high/60",
@@ -288,7 +288,7 @@ function SidebarItem({
     >
       <Icon
         className={cn(
-          "w-4.5 h-4.5 shrink-0",
+          "size-4.5 shrink-0",
           active ? "text-on-secondary-container" : "text-on-surface-variant",
         )}
         aria-hidden="true"
@@ -301,8 +301,9 @@ function SidebarItem({
       )}
       {collapsed && hasBadge && (
         <span
+          role="status"
           aria-label={`${badgeCount} mục đang chờ`}
-          className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-warning ring-2 ring-surface-container-low"
+          className="absolute top-1.5 right-1.5 size-2 rounded-full bg-warning ring-2 ring-surface-container-low"
         />
       )}
     </Link>
@@ -351,7 +352,7 @@ function SidebarCollapsedLogoToggle({
         onClick={toggleCollapsed}
         aria-label="Mở rộng thanh bên"
         className={cn(
-          "group/logo relative inline-flex items-center justify-center w-10 h-10 rounded-xl transition-colors duration-m3-short-4 ease-m3-emphasized hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+          "group/logo relative inline-flex items-center justify-center size-10 rounded-xl transition-colors duration-[200ms] ease-m3-emphasized hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
           className,
         )}
       >
@@ -362,7 +363,7 @@ function SidebarCollapsedLogoToggle({
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100 text-on-surface"
         >
-          <PanelLeftOpen className="w-5 h-5" aria-hidden="true" />
+          <PanelLeftOpen className="size-5" aria-hidden="true" />
         </span>
       </button>
     </Tooltip>

@@ -43,18 +43,25 @@ for (const file of files) {
       );
     }
 
+    // 2. Disallow dead animate-in / animate-out plugin utilities across entire frontend/src
+    if (/\banimate-(in|out)\b/.test(line)) {
+      violations.push(
+        `${rel}:${lineNo} — Dead \`animate-in/out\` class (tailwindcss-animate not installed). Use Base UI \`data-[starting-style]\`/\`data-[ending-style]\` or \`animate-fade-in\` / \`animate-scale-up\`.`,
+      );
+    }
+
+    // 3. Enforce 12px minimum Vietnamese typography floor (allow Badge.tsx numeric counter)
+    if (rel !== "components/ui/Badge.tsx" && /text-\[(8|9|10|11)px\]/.test(line)) {
+      violations.push(
+        `${rel}:${lineNo} — Micro-text below 12px harms Vietnamese diacritic readability. Use \`text-xs\` or \`text-caption\` (12px floor).`,
+      );
+    }
+
     if (isUiPrimitive) {
-      // 2. Disallow legacy Radix data-[state=...] (except Table.tsx row selection)
+      // 4. Disallow legacy Radix data-[state=...] (except Table.tsx row selection)
       if (rel !== "components/ui/Table.tsx" && /data-\[state=|--radix-/.test(line)) {
         violations.push(
           `${rel}:${lineNo} — Legacy Radix selector detected in Base UI primitive. Use Base UI \`data-[starting-style]\` / \`data-[ending-style]\` / \`data-[checked]\` / \`data-[pressed]\`.`,
-        );
-      }
-
-      // 3. Disallow dead animate-in / animate-out plugin utilities
-      if (/\banimate-(in|out)\b/.test(line)) {
-        violations.push(
-          `${rel}:${lineNo} — Dead \`animate-in/out\` class in UI primitive. Use Base UI CSS transitions with \`data-[starting-style]\` / \`data-[ending-style]\`.`,
         );
       }
     }

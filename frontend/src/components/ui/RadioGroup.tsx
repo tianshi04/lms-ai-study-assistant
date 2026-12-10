@@ -36,7 +36,7 @@ export function RadioItem({
       id={radioId}
       className={cn(
         // Base layout & shape (Fixed MD3 Icon Size: 20dp -> h-5 w-5)
-        "peer relative h-5 w-5 shrink-0 rounded-full border-2 transition-all duration-m3-short-4 ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
+        "peer relative size-5 shrink-0 rounded-full border-2 transition-[background-color,border-color,transform,scale] duration-[200ms] ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
         // Focus ring
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         // Color Roles - Unselected
@@ -44,18 +44,18 @@ export function RadioItem({
         // Color Roles - Selected
         "data-[checked]:border-primary data-[checked]:bg-transparent",
         // State layer (Fixed MD3 State Layer Size: 40dp -> 40px circular overlay)
-        "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-[40px] before:h-[40px] before:rounded-full before:content-[''] before:transition-colors",
+        "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-10 before:h-10 before:rounded-full before:content-[''] before:transition-colors",
         "hover:before:bg-on-surface-variant/10 data-[checked]:hover:before:bg-primary/10",
-        "active:scale-95 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20",
+        "active:scale-[0.98] disabled:active:scale-100 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20",
         // Touch Target (Fixed MD3 Target Size: 48dp -> 48px touch target area for accessibility)
-        "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:w-[48px] after:h-[48px] after:content-['']",
+        "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:w-12 after:h-12 after:content-['']",
         // Disabled state (0.38 opacity, no state layer)
         "disabled:cursor-not-allowed disabled:border-on-surface/38 disabled:opacity-38 data-disabled:opacity-38 disabled:before:hidden disabled:after:hidden",
         className,
       )}
       {...props}
     >
-      <BaseRadio.Indicator className="h-[10px] w-[10px] rounded-full bg-primary transition-[scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-default)] data-[checked]:scale-100 data-[unchecked]:scale-0 flex items-center justify-center shrink-0" />
+      <BaseRadio.Indicator className="h-2.5 w-2.5 rounded-full bg-primary transition-[scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-default)] data-[checked]:scale-100 data-[unchecked]:scale-0 flex items-center justify-center shrink-0" />
     </BaseRadio.Root>
   );
 
@@ -67,7 +67,7 @@ export function RadioItem({
     <label
       htmlFor={radioId}
       className={cn(
-        "group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-m3-short-4 hover:bg-surface-container-low/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38",
+        "group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-[200ms] hover:bg-surface-container-low/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38",
         containerClassName,
       )}
     >

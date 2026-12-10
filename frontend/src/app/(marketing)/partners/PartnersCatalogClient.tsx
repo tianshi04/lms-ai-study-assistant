@@ -145,7 +145,7 @@ export function PartnersCatalogClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide">
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <Sparkles className="size-4" aria-hidden="true" />
               <span>Mạng lưới Đối tác Chiến lược & Cấp chứng chỉ</span>
             </div>
 
@@ -163,7 +163,7 @@ export function PartnersCatalogClient({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
               <div className="bg-card border border-border p-4 rounded-2xl shadow-xs">
                 <div className="flex items-center space-x-2 text-primary mb-1">
-                  <Building2 className="w-5 h-5" aria-hidden="true" />
+                  <Building2 className="size-5" aria-hidden="true" />
                   {partnersLoading ? (
                     <Skeleton className="h-8 w-12" />
                   ) : (
@@ -175,7 +175,7 @@ export function PartnersCatalogClient({
 
               <div className="bg-card border border-border p-4 rounded-2xl shadow-xs">
                 <div className="flex items-center space-x-2 text-primary mb-1">
-                  <BookOpen className="w-5 h-5" aria-hidden="true" />
+                  <BookOpen className="size-5" aria-hidden="true" />
                   {partnersLoading || coursesLoading ? (
                     <Skeleton className="h-8 w-12" />
                   ) : (
@@ -187,7 +187,7 @@ export function PartnersCatalogClient({
 
               <div className="bg-card border border-border p-4 rounded-2xl sm:col-span-1 col-span-2 shadow-xs">
                 <div className="flex items-center space-x-2 text-primary mb-1">
-                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                  <ShieldCheck className="size-5" aria-hidden="true" />
                   <span className="text-2xl font-black">OpenBadges</span>
                 </div>
                 <p className="text-xs text-muted-foreground font-medium">Xác thực Mật mã Ký số</p>
@@ -204,7 +204,7 @@ export function PartnersCatalogClient({
           {/* Search Input */}
           <div className="relative flex-1 max-w-md">
             <Search
-              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
@@ -229,7 +229,7 @@ export function PartnersCatalogClient({
                 aria-label="Xóa từ khóa tìm kiếm"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
-                <X aria-hidden="true" className="w-4 h-4" />
+                <X aria-hidden="true" className="size-4" />
               </IconButton>
             )}
           </div>
@@ -263,7 +263,7 @@ export function PartnersCatalogClient({
           <div className="text-center py-16 bg-card border border-border rounded-3xl p-8 max-w-md mx-auto">
             <Building2
               aria-hidden="true"
-              className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-60"
+              className="size-12 text-muted-foreground mx-auto mb-3 opacity-60"
             />
             <h3 className="text-lg font-bold text-foreground mb-1">Không tìm thấy đối tác nào</h3>
             <p className="text-xs text-muted-foreground mb-6">
@@ -306,7 +306,7 @@ export function PartnersCatalogClient({
                       {/* Logo & Info Body */}
                       <div className="px-6 pt-0 pb-4 relative">
                         {/* Logo Box */}
-                        <div className="w-20 h-20 -mt-12 rounded-2xl bg-card border-2 border-border shadow-md p-2 flex items-center justify-center overflow-hidden mb-4 shrink-0 group-hover:scale-105 transition-transform duration-300">
+                        <div className="size-20 -mt-12 rounded-2xl bg-card border-2 border-border shadow-md p-2 flex items-center justify-center overflow-hidden mb-4 shrink-0 group-hover:scale-105 transition-transform duration-300">
                           <PartnerLogoBox logoUrl={partner.logoUrl} name={partner.name} />
                         </div>
 
@@ -315,7 +315,7 @@ export function PartnersCatalogClient({
                             {partner.name}
                           </h2>
                           <ArrowRight
-                            className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-colors shrink-0"
+                            className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-colors shrink-0"
                             aria-hidden="true"
                           />
                         </div>
@@ -330,7 +330,7 @@ export function PartnersCatalogClient({
                     {/* Footer Action Area */}
                     <div className="px-6 pb-5 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground mt-2">
                       <span className="flex items-center gap-1.5 font-medium">
-                        <BookOpen className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
                         {courseCount} Khóa học phát hành
                       </span>
 
@@ -344,10 +344,10 @@ export function PartnersCatalogClient({
                             e.stopPropagation();
                             window.open(partner.websiteUrl, "_blank", "noopener,noreferrer");
                           }}
-                          className="h-7 px-2 text-[11px] font-semibold text-muted-foreground hover:text-primary gap-1"
+                          className="h-7 px-2 text-xs font-semibold text-muted-foreground hover:text-primary gap-1"
                           title="Trang web chính thức"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
                           <span>Website</span>
                         </Button>
                       )}
@@ -383,7 +383,7 @@ export function PartnersCatalogClient({
                     aria-label="Trang trước"
                     className="rounded-xl disabled:opacity-40"
                   >
-                    <ChevronLeft aria-hidden="true" className="w-4 h-4" />
+                    <ChevronLeft aria-hidden="true" className="size-4" />
                   </IconButton>
 
                   {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
@@ -412,7 +412,7 @@ export function PartnersCatalogClient({
                     aria-label="Trang tiếp"
                     className="rounded-xl disabled:opacity-40"
                   >
-                    <ChevronRight aria-hidden="true" className="w-4 h-4" />
+                    <ChevronRight aria-hidden="true" className="size-4" />
                   </IconButton>
                 </div>
               </div>
@@ -424,7 +424,7 @@ export function PartnersCatalogClient({
         <section className="bg-card border border-border rounded-3xl p-8 sm:p-10 shadow-xs relative overflow-hidden">
           <div className="max-w-3xl space-y-4 relative">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
-              <Award className="w-4 h-4" aria-hidden="true" />
+              <Award className="size-4" aria-hidden="true" />
               <span>Chứng chỉ Ký số Xác thực OpenBadges</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
@@ -439,7 +439,7 @@ export function PartnersCatalogClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-8 relative">
             <div className="bg-background border border-border p-5 rounded-2xl space-y-2">
-              <ShieldCheck className="w-6 h-6 text-primary" aria-hidden="true" />
+              <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
               <h3 className="text-sm font-bold text-foreground">Xác minh Mã hóa Public Key</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Mã chữ ký số duy nhất được tạo ra bởi khóa công khai của trường đối tác, đảm bảo
@@ -448,7 +448,7 @@ export function PartnersCatalogClient({
             </div>
 
             <div className="bg-background border border-border p-5 rounded-2xl space-y-2">
-              <GraduationCap className="w-6 h-6 text-primary" aria-hidden="true" />
+              <GraduationCap className="size-6 text-primary" aria-hidden="true" />
               <h3 className="text-sm font-bold text-foreground">Chuẩn OpenBadges 2.0</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Tiêu chuẩn chứng chỉ số toàn cầu được công nhận bởi hàng ngàn nhà tuyển dụng và tổ
@@ -457,7 +457,7 @@ export function PartnersCatalogClient({
             </div>
 
             <div className="bg-background border border-border p-5 rounded-2xl space-y-2">
-              <Users className="w-6 h-6 text-primary" aria-hidden="true" />
+              <Users className="size-6 text-primary" aria-hidden="true" />
               <h3 className="text-sm font-bold text-foreground">Chia sẻ Hồ sơ Chuyên nghiệp</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Dễ dàng đính kèm vào hồ sơ LinkedIn, mạng xã hội hoặc gửi liên kết xác thực công
@@ -504,7 +504,7 @@ export function PartnersCatalogClient({
 
             <div className="bg-muted p-4 rounded-2xl border border-border space-y-2">
               <div className="flex items-center space-x-2 text-primary font-semibold text-xs">
-                <Mail aria-hidden="true" className="w-4 h-4" />
+                <Mail aria-hidden="true" className="size-4" />
                 <span>Email liên hệ đối tác:</span>
               </div>
               <p className="font-mono text-xs text-foreground font-bold selection:bg-primary">

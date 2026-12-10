@@ -45,10 +45,10 @@
 			window 1m
 		}
 
-		# Zone 2: Bảo vệ Quota và chi phí cho trợ lý AI LLM CopilotKit (tối đa 30 req/phút/IP)
+		# Zone 2: Bảo vệ Quota và chi phí cho trợ lý AI LLM CopilotKit & AI Importer (tối đa 30 req/phút/IP)
 		zone ai_zone {
 			match {
-				path /copilotkit/*
+				path /copilotkit/* /api/ai/*
 			}
 			key {client_ip}
 			ipv6_prefix 64
@@ -97,6 +97,15 @@
 	handle /coursera-assets/* {
 		reverse_proxy {$BACKEND_UPSTREAM:127.0.0.1:8000} {
 			flush_interval -1
+		}
+	}
+
+	# 5b. Next.js AI Extraction Streaming Routes (/api/ai/*) -> Đi vào Frontend Next.js (tắt buffer cho NDJSON streaming)
+	handle /api/ai/* {
+		reverse_proxy {$FRONTEND_UPSTREAM:127.0.0.1:3000} {
+			flush_interval -1
+			header_up Host {host}
+			header_up X-Real-IP {remote_host}
 		}
 	}
 

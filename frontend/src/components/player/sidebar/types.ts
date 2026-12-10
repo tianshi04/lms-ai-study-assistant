@@ -34,4 +34,6 @@ export interface LearnSidebarWorkspaceProps {
   onDeleteNote: (noteId: string) => void;
   onResetDeadlines: () => void;
   onExternalPromptConsumed: () => void;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
 }

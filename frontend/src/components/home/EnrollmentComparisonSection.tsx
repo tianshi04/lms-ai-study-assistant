@@ -51,7 +51,7 @@ function AccessCell({ value }: { value: string | boolean }) {
   if (value === true) {
     return (
       <span className="inline-flex items-center gap-1.5 text-success font-medium">
-        <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <Check className="size-4 shrink-0" aria-hidden="true" />
         <span>Có</span>
       </span>
     );
@@ -59,7 +59,7 @@ function AccessCell({ value }: { value: string | boolean }) {
   if (value === false) {
     return (
       <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
-        <Minus className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <Minus className="size-4 shrink-0" aria-hidden="true" />
         <span>Không gồm</span>
       </span>
     );
@@ -94,7 +94,7 @@ export function EnrollmentComparisonSection() {
           aria-labelledby="enrollment-comparison-heading"
           className="w-full overflow-x-auto rounded-2xl border border-outline-variant bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-sm">
+          <table className="w-full min-w-170 border-separate border-spacing-0 text-left text-sm">
             <caption className="sr-only">
               Bảng so sánh quyền lợi giữa bốn hình thức ghi danh khóa học
             </caption>
@@ -102,7 +102,7 @@ export function EnrollmentComparisonSection() {
               <tr className="bg-surface-container/70 text-on-surface">
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 bg-surface-container px-4 sm:px-5 py-4 font-bold border-b border-outline-variant min-w-[230px]"
+                  className="sticky left-0 z-10 bg-surface-container px-4 sm:px-5 py-4 font-bold border-b border-outline-variant min-w-57.5"
                 >
                   Quyền lợi học tập
                 </th>
@@ -168,14 +168,14 @@ export function EnrollmentComparisonSection() {
             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
           >
             <span>Tìm hiểu quy trình Hỗ trợ tài chính</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <Link
             href="/partners"
             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
           >
             <span>Xem các trường học và doanh nghiệp đối tác</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

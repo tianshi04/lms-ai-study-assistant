@@ -117,15 +117,15 @@ export function InstructorActionTasksCard({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+          <div className="size-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <ClipboardList className="size-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
               Việc Cần Xử Lý
             </h3>
             <span
-              className="text-[10px] text-muted-foreground block truncate"
+              className="text-xs text-muted-foreground block truncate"
               title={courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
             >
               {courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
@@ -152,7 +152,7 @@ export function InstructorActionTasksCard({
                   : "bg-surface-container text-muted-foreground"
               }`}
             >
-              <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <CheckSquare className="size-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -160,12 +160,12 @@ export function InstructorActionTasksCard({
                   Hàng Chờ Chấm Bài
                 </h4>
                 {effectiveGradingCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
                     {effectiveGradingCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingGrading
                   ? "Đang tải dữ liệu bài nộp..."
                   : effectiveGradingCount > 0
@@ -175,7 +175,7 @@ export function InstructorActionTasksCard({
                     : "Không có bài nộp nào cần chấm"}
               </p>
               {isOverview && topGradingTask?.courseTitle && effectiveGradingCount > 0 && (
-                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
+                <p className="text-xs text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên chấm: </span>
                   <span className="font-bold">{topGradingTask.courseTitle}</span>
                 </p>
@@ -197,7 +197,7 @@ export function InstructorActionTasksCard({
             }
           >
             <span>{effectiveGradingCount > 0 || courseId ? "Vào chấm bài" : "Xem khóa học"}</span>
-            <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            <ChevronRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
 
@@ -217,7 +217,7 @@ export function InstructorActionTasksCard({
                   : "bg-surface-container text-muted-foreground"
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <MessageSquare className="size-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -225,12 +225,12 @@ export function InstructorActionTasksCard({
                   Hỏi Đáp & Thảo Luận
                 </h4>
                 {effectiveQaCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
                     {effectiveQaCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingQa
                   ? "Đang tải dữ liệu thảo luận..."
                   : effectiveQaCount > 0
@@ -240,7 +240,7 @@ export function InstructorActionTasksCard({
                     : "Không có câu hỏi nào cần giải đáp"}
               </p>
               {isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
-                <p className="text-[10px] text-primary font-medium mt-0.5 truncate">
+                <p className="text-xs text-primary font-medium mt-0.5 truncate">
                   <span className="text-muted-foreground">Ưu tiên phản hồi: </span>
                   <span className="font-bold">{topQaTask.courseTitle}</span>
                 </p>
@@ -260,7 +260,7 @@ export function InstructorActionTasksCard({
             }
           >
             <span>{effectiveQaCount > 0 || courseId ? "Vào thảo luận" : "Xem diễn đàn"}</span>
-            <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            <ChevronRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
 
@@ -269,13 +269,13 @@ export function InstructorActionTasksCard({
           <div className="p-3 rounded-2xl bg-warning/10 border border-warning/35 transition-colors flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning-text">
-                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                <AlertTriangle className="size-3.5" aria-hidden="true" />
               </span>
               <div>
                 <h4 className="text-xs font-bold text-foreground">
                   {effectiveBehindCount} Học Viên Cần Hỗ Trợ
                 </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {courseId
                     ? "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá"
                     : "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá trên các lớp"}

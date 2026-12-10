@@ -1,29 +1,33 @@
 "use client";
 
-import React, { useState, use, Suspense } from "react";
-import { Plus, HelpCircle, FolderOpen, Pencil, Trash2, Info, Check } from "lucide-react";
+import React, { Suspense, use, useState } from "react";
+import Link from "next/link";
+import { Check, FolderOpen, HelpCircle, Info, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 
-import { Dialog } from "@/components/ui/Dialog";
-import { Progress } from "@/components/ui/Progress";
-
-import { useToast } from "@/components/ui/Toast";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { RadioGroup } from "@/components/ui/RadioGroup";
-import { Surface } from "@/components/ui/Surface";
+import { Progress } from "@/components/ui/Progress";
 import { Select } from "@/components/ui/Select";
-
+import { Surface } from "@/components/ui/Surface";
+import { Textarea } from "@/components/ui/Textarea";
+import { useToast } from "@/components/ui/Toast";
 import {
-  useQuestionBanksQuery,
-  useCreateQuestionBankMutation,
   useAddQuestionToBankMutation,
-  useUpdateQuestionMutation,
+  useCreateQuestionBankMutation,
   useDeleteQuestionMutation,
+  useQuestionBanksQuery,
+  useUpdateQuestionMutation,
 } from "@/lib/query_hooks";
-import { type Question } from "@/gen/assessment/v1/assessment_pb";
+import type { Question } from "@/gen/assessment/v1/assessment_pb";
+import type { QuestionDifficultyValue, QuestionTypeValue } from "@/lib/ai/question_import_schema";
+import {
+  EMPTY_QUESTION_VALUE,
+  QuestionEditorDrawer,
+  type QuestionEditorValue,
+} from "./components/QuestionEditorDrawer";
 
 function QuestionBankContent({ params }: { params: Promise<{ courseId: string }> }) {
   const resolvedParams = use(params);
@@ -39,11 +43,17 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
 
   // Selected state
   const [selectedBankId, setSelectedBankId] = useState<string | null>(null);
-  const selectedBank = banks.find((b) => b.id === selectedBankId) || null;
+  const effectiveBankId = selectedBankId ?? banks[0]?.id ?? null;
+  const selectedBank = banks.find((b) => b.id === effectiveBankId) || null;
 
-  // Modals visibility
+  // Modals & Drawer visibility
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);
-  const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
+  const [editorDrawerOpen, setEditorDrawerOpen] = useState(false);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [editorInitialValue, setEditorInitialValue] =
+    useState<QuestionEditorValue>(EMPTY_QUESTION_VALUE);
+  const [submittingQuestion, setSubmittingQuestion] = useState(false);
+  const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
 
   // New Bank Form States
   const [newBankTitle, setNewBankTitle] = useState("");
@@ -51,20 +61,6 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   const [newBankDesc, setNewBankDesc] = useState("");
   const [creatingBank, setCreatingBank] = useState(false);
 
-  // New/Edit Question Form States
-  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
-  const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
-  const [qText, setQText] = useState("");
-  const [qType, setQType] = useState("SINGLE_CHOICE");
-  const [qDifficulty, setQDifficulty] = useState("EASY");
-  const [qExplanation, setQExplanation] = useState("");
-  const [qOptions, setQOptions] = useState<Array<{ optionText: string; isCorrect: boolean }>>([
-    { optionText: "", isCorrect: false },
-    { optionText: "", isCorrect: false },
-  ]);
-  const [submittingQuestion, setSubmittingQuestion] = useState(false);
-
-  // Handlers
   const handleCreateBank = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBankTitle.trim()) return;
@@ -82,7 +78,6 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       setNewBankTitle("");
       setNewBankDesc("");
       await refetch();
-      // Auto-select the newly created bank
       if (newBank && newBank.id) {
         setSelectedBankId(newBank.id);
       }
@@ -94,44 +89,76 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     }
   };
 
-  const handleAddOption = () => {
-    setQOptions([...qOptions, { optionText: "", isCorrect: false }]);
-  };
-
-  const handleRemoveOption = (index: number) => {
-    if (qOptions.length <= 2) return;
-    setQOptions(qOptions.filter((_, idx) => idx !== index));
-  };
-
-  const handleOptionChange = (index: number, text: string) => {
-    const updated = [...qOptions];
-    updated[index].optionText = text;
-    setQOptions(updated);
-  };
-
-  const handleOptionCorrectChange = (index: number, checked: boolean) => {
-    const updated = qOptions.map((opt, idx) => {
-      if (qType === "SINGLE_CHOICE" || qType === "TRUE_FALSE") {
-        return { ...opt, isCorrect: idx === index ? checked : false };
-      }
-      return idx === index ? { ...opt, isCorrect: checked } : opt;
+  const handleOpenAddQuestionDrawer = () => {
+    setEditingQuestionId(null);
+    setEditorInitialValue({
+      ...EMPTY_QUESTION_VALUE,
+      topic: selectedBank?.title || "Tổng quan",
     });
-    setQOptions(updated);
+    setEditorDrawerOpen(true);
   };
 
-  const handleOpenEditQuestionModal = (q: Question) => {
+  const handleOpenEditQuestionDrawer = (q: Question) => {
     setEditingQuestionId(q.id);
-    setQText(q.text);
-    setQExplanation(q.explanation || "");
-    setQType(q.questionType);
-    setQDifficulty(q.difficulty);
-    setQOptions(
-      q.options.map((opt) => ({
+    setEditorInitialValue({
+      text: q.text,
+      questionType: (q.questionType || "SINGLE_CHOICE") as QuestionTypeValue,
+      difficulty: (q.difficulty || "MEDIUM") as QuestionDifficultyValue,
+      topic: q.topic || "Tổng quan",
+      explanation: q.explanation || "",
+      options: q.options.map((opt) => ({
         optionText: opt.optionText,
         isCorrect: opt.isCorrect,
       })),
-    );
-    setShowAddQuestionModal(true);
+    });
+    setEditorDrawerOpen(true);
+  };
+
+  const handleSaveQuestionFromDrawer = async (value: QuestionEditorValue) => {
+    if (!effectiveBankId && !editingQuestionId) return;
+
+    const cleanOptions = value.options
+      .filter((o) => o.optionText.trim().length > 0)
+      .map((o) => ({
+        optionText: o.optionText.trim(),
+        isCorrect: value.questionType === "FILL_IN_BLANK" ? true : o.isCorrect,
+      }));
+
+    setSubmittingQuestion(true);
+    try {
+      if (editingQuestionId) {
+        await updateQuestionMutation.mutateAsync({
+          questionId: editingQuestionId,
+          questionType: value.questionType,
+          difficulty: value.difficulty,
+          text: value.text.trim(),
+          explanation: value.explanation.trim(),
+          topic: value.topic.trim() || "Tổng quan",
+          options: cleanOptions,
+        });
+        toast.success("Đã cập nhật câu hỏi thành công!");
+      } else {
+        await addQuestionMutation.mutateAsync({
+          bankId: effectiveBankId!,
+          questionType: value.questionType,
+          difficulty: value.difficulty,
+          text: value.text.trim(),
+          explanation: value.explanation.trim(),
+          topic: value.topic.trim() || "Tổng quan",
+          options: cleanOptions,
+        });
+        toast.success("Đã thêm câu hỏi vào Kho thành công!");
+      }
+
+      setEditorDrawerOpen(false);
+      setEditingQuestionId(null);
+      await refetch();
+    } catch (err: unknown) {
+      console.error(err);
+      toast.error(editingQuestionId ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.");
+    } finally {
+      setSubmittingQuestion(false);
+    }
   };
 
   const handleDeleteQuestion = async () => {
@@ -152,84 +179,9 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     }
   };
 
-  const handleAddQuestion = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedBankId && !editingQuestionId) return;
-
-    // Validations
-    if (!qText.trim()) {
-      toast.error("Vui lòng nhập nội dung câu hỏi.");
-      return;
-    }
-    if (qOptions.length < 2) {
-      toast.error("Vui lòng thêm ít nhất 2 tùy chọn đáp án.");
-      return;
-    }
-    if (qOptions.some((opt) => !opt.optionText.trim())) {
-      toast.error("Nội dung tùy chọn không được để trống.");
-      return;
-    }
-    if (qOptions.every((opt) => !opt.isCorrect)) {
-      toast.error("Vui lòng chọn ít nhất một đáp án đúng.");
-      return;
-    }
-
-    // Normalize options for single-choice question types
-    let finalOptions = qOptions;
-    if (qType === "SINGLE_CHOICE" || qType === "TRUE_FALSE") {
-      let foundCorrect = false;
-      finalOptions = qOptions.map((opt) => {
-        if (opt.isCorrect && !foundCorrect) {
-          foundCorrect = true;
-          return opt;
-        }
-        return { ...opt, isCorrect: false };
-      });
-    }
-
-    setSubmittingQuestion(true);
-    try {
-      if (editingQuestionId) {
-        await updateQuestionMutation.mutateAsync({
-          questionId: editingQuestionId,
-          questionType: qType,
-          difficulty: qDifficulty,
-          text: qText,
-          explanation: qExplanation,
-          options: finalOptions,
-        });
-        toast.success("Đã cập nhật câu hỏi thành công!");
-      } else {
-        await addQuestionMutation.mutateAsync({
-          bankId: selectedBankId!,
-          questionType: qType,
-          difficulty: qDifficulty,
-          text: qText,
-          explanation: qExplanation,
-          options: finalOptions,
-        });
-        toast.success("Đã thêm câu hỏi vào Kho thành công!");
-      }
-
-      setShowAddQuestionModal(false);
-      // Reset form
-      setEditingQuestionId(null);
-      setQText("");
-      setQExplanation("");
-      setQType("SINGLE_CHOICE");
-      setQDifficulty("EASY");
-      setQOptions([
-        { optionText: "", isCorrect: false },
-        { optionText: "", isCorrect: false },
-      ]);
-      await refetch();
-    } catch (err: unknown) {
-      console.error(err);
-      toast.error(editingQuestionId ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.");
-    } finally {
-      setSubmittingQuestion(false);
-    }
-  };
+  const importHref = selectedBank
+    ? `/studio/courses/${courseId}/question-bank/import?bankId=${encodeURIComponent(selectedBank.id)}`
+    : `/studio/courses/${courseId}/question-bank/import`;
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
@@ -253,14 +205,23 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               }
             </p>
           </div>
-          <Button
-            variant="filled"
-            onClick={() => setShowCreateBankModal(true)}
-            className="px-5 py-3 rounded-xl font-bold text-sm shadow-md gap-2"
-          >
-            <Plus aria-hidden="true" className="w-4 h-4" />
-            <span>{"Tạo bộ câu hỏi"}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={importHref}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
+            >
+              <Sparkles aria-hidden="true" className="size-4" />
+              <span>{"Nhập bằng AI (Word/Excel)"}</span>
+            </Link>
+            <Button
+              variant="filled"
+              onClick={() => setShowCreateBankModal(true)}
+              className="px-5 py-3 rounded-xl font-bold text-sm shadow-md gap-2"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              <span>{"Tạo bộ câu hỏi"}</span>
+            </Button>
+          </div>
         </Surface>
 
         {isLoading ? (
@@ -283,7 +244,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               ) : (
                 <div className="space-y-3">
                   {banks.map((bank) => {
-                    const isSelected = bank.id === selectedBankId;
+                    const isSelected = bank.id === effectiveBankId;
                     return (
                       <Button
                         type="button"
@@ -297,7 +258,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         }`}
                       >
                         <div className="flex items-center justify-between w-full">
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                          <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
                             {bank.category === "MODULE_EXAM"
                               ? "Tuần"
                               : bank.category === "FINAL_EXAM"
@@ -314,7 +275,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                           </p>
                         )}
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 border-t border-border pt-2 w-full">
-                          <HelpCircle aria-hidden="true" className="w-3.5 h-3.5" />
+                          <HelpCircle aria-hidden="true" className="size-3.5" />
                           <span>{bank.questions?.length || 0} câu hỏi</span>
                         </div>
                       </Button>
@@ -330,7 +291,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                 <div className="py-20 text-center bg-card rounded-3xl border border-border p-8 space-y-4">
                   <FolderOpen
                     aria-hidden="true"
-                    className="w-16 h-16 mx-auto text-muted-foreground/40"
+                    className="size-16 mx-auto text-muted-foreground/40"
                   />
                   <div>
                     <h3 className="text-base font-bold text-foreground">Chưa chọn bộ câu hỏi</h3>
@@ -349,9 +310,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                     className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-lg font-black text-foreground">{selectedBank.title}</h2>
-                      </div>
+                      <h2 className="text-lg font-black text-foreground">{selectedBank.title}</h2>
                       {selectedBank.description && (
                         <p className="text-xs text-muted-foreground">{selectedBank.description}</p>
                       )}
@@ -360,26 +319,24 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                       </p>
                     </div>
 
-                    <Button
-                      variant="filled"
-                      size="sm"
-                      onClick={() => {
-                        setEditingQuestionId(null);
-                        setQText("");
-                        setQExplanation("");
-                        setQType("SINGLE_CHOICE");
-                        setQDifficulty("EASY");
-                        setQOptions([
-                          { optionText: "", isCorrect: false },
-                          { optionText: "", isCorrect: false },
-                        ]);
-                        setShowAddQuestionModal(true);
-                      }}
-                      className="px-4 py-2.5 rounded-xl font-bold text-xs shadow-md gap-1.5 shrink-0"
-                    >
-                      <Plus aria-hidden="true" className="w-4 h-4" />
-                      <span>{"Thêm Câu hỏi vào Kho"}</span>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Link
+                        href={`/studio/courses/${courseId}/question-bank/import?bankId=${encodeURIComponent(selectedBank.id)}`}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
+                      >
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                        <span>{"Nhập bằng AI"}</span>
+                      </Link>
+                      <Button
+                        variant="filled"
+                        size="sm"
+                        onClick={handleOpenAddQuestionDrawer}
+                        className="px-4 py-2.5 font-bold text-xs shadow-md gap-1.5"
+                      >
+                        <Plus aria-hidden="true" className="size-4" />
+                        <span>{"Thêm câu hỏi"}</span>
+                      </Button>
+                    </div>
                   </Surface>
 
                   {/* Questions List */}
@@ -387,116 +344,120 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                     <div className="py-16 text-center bg-card rounded-3xl border border-dashed border-border text-muted-foreground p-8 space-y-3">
                       <HelpCircle
                         aria-hidden="true"
-                        className="w-10 h-10 mx-auto text-muted-foreground/50"
+                        className="size-10 mx-auto text-muted-foreground/50"
                       />
                       <p className="text-sm font-semibold">
-                        {"Kho đề này chưa có câu hỏi nào. Hãy thêm câu hỏi đầu tiên!"}
+                        {
+                          "Kho đề này chưa có câu hỏi nào. Hãy thêm thủ công hoặc nhập nhanh bằng AI!"
+                        }
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {selectedBank.questions.map((q, idx) => {
-                        return (
-                          <Surface key={q.id} variant="low" shape="2xl" className="p-5 space-y-3">
-                            {/* Question Meta */}
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-extrabold text-muted-foreground">
+                      {selectedBank.questions.map((q, idx) => (
+                        <Surface key={q.id} variant="low" shape="2xl" className="p-5 space-y-3">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-extrabold text-muted-foreground">
                                 CÂU HỎI {idx + 1}
                               </span>
+                              {q.topic && (
+                                <Badge variant="muted" size="sm">
+                                  {q.topic}
+                                </Badge>
+                              )}
+                            </div>
 
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
-                                    q.difficulty === "EASY"
-                                      ? "bg-success/15 text-success border-success/30"
-                                      : q.difficulty === "MEDIUM"
-                                        ? "bg-warning/15 text-warning-text border-warning/30"
-                                        : "bg-error/15 text-error border-error/30"
-                                  }`}
-                                >
-                                  {q.difficulty === "EASY"
-                                    ? "Dễ (Easy)"
+                            <div className="flex items-center gap-2">
+                              <Badge
+                                variant={
+                                  q.difficulty === "EASY"
+                                    ? "success"
                                     : q.difficulty === "MEDIUM"
-                                      ? "Trung bình (Medium)"
-                                      : "Khó (Hard)"}
-                                </span>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-surface-container-high text-on-surface-variant border border-outline-variant">
-                                  {q.questionType}
-                                </span>
+                                      ? "warning"
+                                      : "destructive"
+                                }
+                                size="sm"
+                              >
+                                {q.difficulty === "EASY"
+                                  ? "Dễ"
+                                  : q.difficulty === "MEDIUM"
+                                    ? "Trung bình"
+                                    : "Khó"}
+                              </Badge>
+                              <Badge variant="outlined" size="sm" className="font-mono text-xs">
+                                {q.questionType}
+                              </Badge>
 
-                                <div className="flex items-center gap-1 border-l border-border pl-2">
-                                  <IconButton
-                                    variant="standard"
-                                    size="xs"
-                                    onClick={() => handleOpenEditQuestionModal(q)}
-                                    className="text-muted-foreground hover:text-primary"
-                                    title="Sửa"
-                                    aria-label="Chỉnh sửa câu hỏi"
-                                  >
-                                    <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                  <IconButton
-                                    variant="standard"
-                                    size="xs"
-                                    onClick={() => setDeletingQuestionId(q.id)}
-                                    className="text-muted-foreground hover:text-destructive"
-                                    title="Xoá"
-                                    aria-label="Xóa câu hỏi"
-                                  >
-                                    <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Question Text */}
-                            <p className="text-sm font-bold text-foreground whitespace-pre-wrap">
-                              {q.text}
-                            </p>
-
-                            {/* Options List */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                              {q.options?.map((opt, oIdx) => (
-                                <div
-                                  key={opt.id || oIdx}
-                                  className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs ${
-                                    opt.isCorrect
-                                      ? "bg-success/10 border-success/30 text-success font-bold"
-                                      : "bg-muted/50 border-border text-muted-foreground"
-                                  }`}
+                              <div className="flex items-center gap-1 border-l border-border pl-2">
+                                <IconButton
+                                  variant="standard"
+                                  size="xs"
+                                  onClick={() => handleOpenEditQuestionDrawer(q)}
+                                  className="text-muted-foreground hover:text-primary"
+                                  title="Sửa"
+                                  aria-label="Chỉnh sửa câu hỏi"
                                 >
-                                  {opt.isCorrect ? (
-                                    <span className="w-5 h-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-[10px] shadow-xs flex-shrink-0">
-                                      <Check className="w-3 h-3" aria-hidden="true" />
-                                    </span>
-                                  ) : (
-                                    <span className="w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-[10px] text-muted-foreground flex-shrink-0">
-                                      {oIdx + 1}
-                                    </span>
-                                  )}
-                                  <span className="flex-1">{opt.optionText}</span>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Answer Explanation */}
-                            {q.explanation && (
-                              <div className="mt-3 p-3.5 rounded-xl bg-card border border-border text-xs text-muted-foreground flex items-start gap-2">
-                                <Info
-                                  aria-hidden="true"
-                                  className="w-4 h-4 text-primary mt-0.5 flex-shrink-0"
-                                />
-                                <div>
-                                  <span className="font-bold text-foreground block mb-0.5">
-                                    Lời giải thích:
-                                  </span>
-                                  {q.explanation}
-                                </div>
+                                  <Pencil aria-hidden="true" className="size-3.5" />
+                                </IconButton>
+                                <IconButton
+                                  variant="standard"
+                                  size="xs"
+                                  onClick={() => setDeletingQuestionId(q.id)}
+                                  className="text-muted-foreground hover:text-destructive"
+                                  title="Xoá"
+                                  aria-label="Xóa câu hỏi"
+                                >
+                                  <Trash2 aria-hidden="true" className="size-3.5" />
+                                </IconButton>
                               </div>
-                            )}
-                          </Surface>
-                        );
-                      })}
+                            </div>
+                          </div>
+
+                          <p className="text-sm font-bold text-foreground whitespace-pre-wrap">
+                            {q.text}
+                          </p>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                            {q.options?.map((opt, oIdx) => (
+                              <div
+                                key={opt.id || oIdx}
+                                className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs ${
+                                  opt.isCorrect
+                                    ? "bg-success/10 border-success/30 text-success font-bold"
+                                    : "bg-muted/50 border-border text-muted-foreground"
+                                }`}
+                              >
+                                {opt.isCorrect ? (
+                                  <span className="size-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
+                                    <Check className="size-3" aria-hidden="true" />
+                                  </span>
+                                ) : (
+                                  <span className="size-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-muted-foreground flex-shrink-0">
+                                    {String.fromCharCode(65 + oIdx)}
+                                  </span>
+                                )}
+                                <span className="flex-1">{opt.optionText}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {q.explanation && (
+                            <div className="mt-3 p-3.5 rounded-xl bg-card border border-border text-xs text-muted-foreground flex items-start gap-2">
+                              <Info
+                                aria-hidden="true"
+                                className="size-4 text-primary mt-0.5 flex-shrink-0"
+                              />
+                              <div>
+                                <span className="font-bold text-foreground block mb-0.5">
+                                  Lời giải thích:
+                                </span>
+                                {q.explanation}
+                              </div>
+                            </div>
+                          )}
+                        </Surface>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -577,7 +538,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                 variant="filled"
                 size="sm"
                 disabled={creatingBank}
-                className="rounded-xl text-xs font-bold"
+                className="text-xs font-bold"
               >
                 {"Xác nhận tạo Kho"}
               </Button>
@@ -586,265 +547,23 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
         </Dialog.Content>
       </Dialog>
 
-      {/* --- Modal Add Question --- */}
-      <Dialog open={showAddQuestionModal} onOpenChange={(open) => setShowAddQuestionModal(open)}>
-        <Dialog.Content size="lg">
-          <Dialog.Header>
-            <Dialog.Title>
-              {editingQuestionId ? "Chỉnh sửa câu hỏi" : "Thêm Câu hỏi vào Kho"}
-            </Dialog.Title>
-          </Dialog.Header>
-          <form
-            onSubmit={handleAddQuestion}
-            className="space-y-4 max-h-[75vh] overflow-y-auto px-3 pt-2 pb-1"
-          >
-            <div>
-              <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-                {"Nội dung câu hỏi (hỗ trợ Markdown)"} *
-              </label>
-              <Textarea
-                required
-                rows={3}
-                value={qText}
-                onChange={(e) => setQText(e.target.value)}
-                placeholder="Nhập nội dung câu hỏi…"
-                className="p-2.5 rounded-xl bg-card text-sm font-semibold"
-              />
-            </div>
+      {/* --- Unified Shared QuestionEditorDrawer (Add / Edit Question) --- */}
+      <QuestionEditorDrawer
+        key={editingQuestionId ?? (editorDrawerOpen ? "new-open" : "closed")}
+        open={editorDrawerOpen}
+        onOpenChange={(open) => {
+          setEditorDrawerOpen(open);
+          if (!open) setEditingQuestionId(null);
+        }}
+        title={editingQuestionId ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}
+        subtitle={selectedBank ? `Bộ câu hỏi: ${selectedBank.title}` : undefined}
+        initialValue={editorInitialValue}
+        isSubmitting={submittingQuestion}
+        submitLabel={editingQuestionId ? "Lưu thay đổi" : "Lưu câu hỏi"}
+        onSubmit={handleSaveQuestionFromDrawer}
+      />
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-                  {"Dạng câu hỏi"}
-                </label>
-                <Select
-                  value={qType}
-                  onValueChange={(val) => {
-                    if (!val) return;
-                    setQType(val);
-
-                    if (val === "TRUE_FALSE") {
-                      setQOptions([
-                        { optionText: "Đúng (True)", isCorrect: false },
-                        { optionText: "Sai (False)", isCorrect: false },
-                      ]);
-                    } else if (qType === "TRUE_FALSE") {
-                      setQOptions([
-                        { optionText: "", isCorrect: false },
-                        { optionText: "", isCorrect: false },
-                      ]);
-                    } else if (val === "SINGLE_CHOICE") {
-                      let hasOneCorrect = false;
-                      const normalized = qOptions.map((opt) => {
-                        if (opt.isCorrect && !hasOneCorrect) {
-                          hasOneCorrect = true;
-                          return opt;
-                        }
-                        return { ...opt, isCorrect: false };
-                      });
-                      setQOptions(normalized);
-                    }
-                  }}
-                >
-                  <Select.Trigger className="w-full">
-                    <Select.Value placeholder="Chọn dạng câu hỏi">
-                      {qType === "SINGLE_CHOICE"
-                        ? "Trắc nghiệm 1 đáp án (Single Choice)"
-                        : qType === "MULTIPLE_CHOICE"
-                          ? "Trắc nghiệm nhiều đáp án (Multiple Choice)"
-                          : qType === "TRUE_FALSE"
-                            ? "Chọn Đúng/Sai (True/False)"
-                            : qType}
-                    </Select.Value>
-                  </Select.Trigger>
-                  <Select.Content>
-                    <Select.Item value="SINGLE_CHOICE">
-                      {"Trắc nghiệm 1 đáp án (Single Choice)"}
-                    </Select.Item>
-                    <Select.Item value="MULTIPLE_CHOICE">
-                      {"Trắc nghiệm nhiều đáp án (Multiple Choice)"}
-                    </Select.Item>
-                    <Select.Item value="TRUE_FALSE">{"Chọn Đúng/Sai (True/False)"}</Select.Item>
-                  </Select.Content>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-                  {"Độ khó câu hỏi"}
-                </label>
-                <Select
-                  value={qDifficulty}
-                  onValueChange={(val) => {
-                    if (val) setQDifficulty(val);
-                  }}
-                >
-                  <Select.Trigger className="w-full">
-                    <Select.Value placeholder="Chọn độ khó">
-                      {qDifficulty === "EASY"
-                        ? "Dễ (Easy)"
-                        : qDifficulty === "MEDIUM"
-                          ? "Trung bình (Medium)"
-                          : qDifficulty === "HARD"
-                            ? "Khó (Hard)"
-                            : qDifficulty}
-                    </Select.Value>
-                  </Select.Trigger>
-                  <Select.Content>
-                    <Select.Item value="EASY">{"Dễ (Easy)"}</Select.Item>
-                    <Select.Item value="MEDIUM">{"Trung bình (Medium)"}</Select.Item>
-                    <Select.Item value="HARD">{"Khó (Hard)"}</Select.Item>
-                  </Select.Content>
-                </Select>
-              </div>
-            </div>
-
-            {/* Options */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {"Danh sách Phương án Trả lời *"}
-                </span>
-                <Button
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  onClick={handleAddOption}
-                  className="text-xs font-bold text-primary hover:underline p-0 h-auto"
-                >
-                  {"+ Thêm Phương án"}
-                </Button>
-              </div>
-              <div>
-                {qType === "SINGLE_CHOICE" || qType === "TRUE_FALSE" ? (
-                  <RadioGroup
-                    value={(() => {
-                      const foundIdx = qOptions.findIndex((opt) => opt.isCorrect);
-                      return foundIdx >= 0 ? foundIdx.toString() : "";
-                    })()}
-                    onValueChange={(val) => {
-                      if (val !== undefined && val !== null && val !== "") {
-                        const selectedIdx = Number(val);
-                        handleOptionCorrectChange(selectedIdx, true);
-                      }
-                    }}
-                    className="p-3 pl-4 rounded-2xl bg-surface-container-low/40 border border-outline-variant/40 space-y-2.5"
-                  >
-                    {qOptions.map((opt, idx) => (
-                      <div key={idx} className="flex items-center gap-2.5">
-                        <RadioGroup.Item
-                          value={idx.toString()}
-                          aria-label={`Đánh dấu phương án ${idx + 1} là phương án đúng`}
-                          title="Đánh dấu phương án đúng"
-                        />
-                        <Input
-                          type="text"
-                          required
-                          value={opt.optionText}
-                          onChange={(e) => handleOptionChange(idx, e.target.value)}
-                          placeholder={`Phương án ${idx + 1}…`}
-                          aria-label={`Nội dung phương án ${idx + 1}`}
-                          spellCheck={false}
-                          className="flex-1 py-1.5 rounded-xl bg-surface-container-lowest text-xs border-outline-variant/40"
-                        />
-                        {qOptions.length > 2 && (
-                          <IconButton
-                            type="button"
-                            variant="standard"
-                            size="xs"
-                            onClick={() => handleRemoveOption(idx)}
-                            className="text-muted-foreground hover:text-destructive shrink-0"
-                            aria-label={`Xóa phương án ${idx + 1}`}
-                          >
-                            <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
-                          </IconButton>
-                        )}
-                      </div>
-                    ))}
-                  </RadioGroup>
-                ) : (
-                  <div className="p-3 pl-4 rounded-2xl bg-surface-container-low/40 border border-outline-variant/40 space-y-2.5">
-                    {qOptions.map((opt, idx) => (
-                      <div key={idx} className="flex items-center gap-2.5">
-                        <Checkbox
-                          id={`opt-correct-${idx}`}
-                          checked={opt.isCorrect}
-                          onCheckedChange={(checked) =>
-                            handleOptionCorrectChange(idx, Boolean(checked))
-                          }
-                          aria-label={`Đánh dấu phương án ${idx + 1} là phương án đúng`}
-                          title="Đánh dấu phương án đúng"
-                        />
-                        <Input
-                          type="text"
-                          required
-                          value={opt.optionText}
-                          onChange={(e) => handleOptionChange(idx, e.target.value)}
-                          placeholder={`Phương án ${idx + 1}…`}
-                          aria-label={`Nội dung phương án ${idx + 1}`}
-                          spellCheck={false}
-                          className="flex-1 py-1.5 rounded-xl bg-surface-container-lowest text-xs border-outline-variant/40"
-                        />
-                        {qOptions.length > 2 && (
-                          <IconButton
-                            type="button"
-                            variant="standard"
-                            size="xs"
-                            onClick={() => handleRemoveOption(idx)}
-                            className="text-muted-foreground hover:text-destructive shrink-0"
-                            aria-label={`Xóa phương án ${idx + 1}`}
-                          >
-                            <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
-                          </IconButton>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="qExplanation"
-                className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1"
-              >
-                {"Giải thích Đáp án (Explanation)"}
-              </label>
-              <Textarea
-                id="qExplanation"
-                rows={2}
-                value={qExplanation}
-                onChange={(e) => setQExplanation(e.target.value)}
-                placeholder="Giải thích lý do tại sao phương án đó đúng…"
-                className="p-2 rounded-xl bg-card text-xs"
-              />
-            </div>
-
-            <Dialog.Footer className="pt-2">
-              <Button
-                type="button"
-                variant="text"
-                size="sm"
-                onClick={() => setShowAddQuestionModal(false)}
-                className="rounded-xl text-xs font-bold"
-              >
-                {"Hủy"}
-              </Button>
-              <Button
-                type="submit"
-                variant="filled"
-                size="sm"
-                disabled={submittingQuestion}
-                className="rounded-xl text-xs font-bold"
-              >
-                {editingQuestionId ? "Lưu thay đổi" : "Lưu câu hỏi"}
-              </Button>
-            </Dialog.Footer>
-          </form>
-        </Dialog.Content>
-      </Dialog>
-
+      {/* --- Delete Question Confirmation --- */}
       <Dialog
         open={deletingQuestionId !== null}
         onOpenChange={(open: boolean) => {
@@ -853,7 +572,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="w-6 h-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
             <Dialog.Title>{"Xác nhận xóa câu hỏi"}</Dialog.Title>
             <Dialog.Description>
               {"Bạn có chắc chắn muốn xóa câu hỏi này không? Thao tác này không thể hoàn tác."}

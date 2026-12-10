@@ -8,6 +8,8 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { OpenObserveProvider } from "@/components/providers/OpenObserveProvider";
+import { ConsumerAIChatbot } from "@/components/ai/ConsumerAIChatbot";
+import { SkipToContent } from "@/components/layout/SkipToContent";
 import { getAuthServer } from "@/lib/auth_server";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -65,7 +67,12 @@ async function AsyncAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthProvider initialAuth={initialAuth}>
-      <OpenObserveProvider config={openObserveConfig}>{children}</OpenObserveProvider>
+      <OpenObserveProvider config={openObserveConfig}>
+        <div className="@container/main flex-1 flex flex-col min-w-0">{children}</div>
+        <Suspense fallback={null}>
+          <ConsumerAIChatbot />
+        </Suspense>
+      </OpenObserveProvider>
     </AuthProvider>
   );
 }
@@ -84,7 +91,8 @@ export default function RootLayout({
       <head>
         <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+      <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground lg:pr-[var(--ai-sidebar-width,0px)] lg:transition-[padding-right] lg:duration-[200ms] lg:ease-m3-emphasized">
+        <SkipToContent />
         <QueryProvider>
           <ThemeProvider
             attribute="class"

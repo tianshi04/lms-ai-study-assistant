@@ -178,7 +178,7 @@ export function VerifyDetailClient({
             />
           </div>
           <Button type="submit" size="md">
-            <Search aria-hidden="true" className="w-4 h-4 mr-1.5" />
+            <Search aria-hidden="true" className="size-4 mr-1.5" />
             <span>{"Tra cứu Chứng chỉ"}</span>
           </Button>
         </form>
@@ -188,8 +188,8 @@ export function VerifyDetailClient({
         <div className="space-y-8">
           {/* Status Verification Badge */}
           <div className="bg-success/10 border border-success/20 rounded-2xl p-4 flex items-center gap-3 text-success">
-            <div className="w-8 h-8 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold shrink-0">
-              <Check aria-hidden="true" className="w-5 h-5" />
+            <div className="size-8 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold shrink-0">
+              <Check aria-hidden="true" className="size-5" />
             </div>
             <div>
               <div className="font-bold text-sm">{"Chứng chỉ Xác minh Chính thức"}</div>
@@ -208,7 +208,7 @@ export function VerifyDetailClient({
               isSpec ? "border-warning/40" : "border-border"
             }`}
           >
-            <div className="absolute -right-16 -bottom-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -right-16 -bottom-16 size-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
             {/* Top Partner Branding */}
             <div className="flex items-center justify-between gap-3 border-b border-border pb-6 sm:pb-8 mb-6 sm:mb-8">
@@ -217,7 +217,7 @@ export function VerifyDetailClient({
                   variant={isSpec ? "warning" : "primary"}
                   className="font-mono uppercase tracking-wider sm:tracking-widest mb-1 max-w-full whitespace-normal text-left inline-flex items-center gap-1.5"
                 >
-                  {isSpec && <Award aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                  {isSpec && <Award aria-hidden="true" className="size-3.5 shrink-0" />}
                   <span>
                     {isSpec ? "CHỨNG CHỈ CHUYÊN NGÀNH CHÍNH THỨC" : "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"}
                   </span>
@@ -237,7 +237,7 @@ export function VerifyDetailClient({
                   className="h-12 w-auto object-contain"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center font-extrabold text-lg text-primary shrink-0">
+                <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center font-extrabold text-lg text-primary shrink-0">
                   {cert.partnerName.substring(0, 2).toUpperCase()}
                 </div>
               )}
@@ -267,7 +267,7 @@ export function VerifyDetailClient({
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1.5"
                   >
                     <span>{"Xem chương trình chuyên ngành"}</span>
-                    <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
                   </Link>
                 )}
               </div>
@@ -285,7 +285,7 @@ export function VerifyDetailClient({
                       >
                         <CheckCircle2
                           aria-hidden="true"
-                          className="w-4 h-4 text-success shrink-0 mt-0.5"
+                          className="size-4 text-success shrink-0 mt-0.5"
                         />
                         <span>{title}</span>
                       </li>
@@ -309,7 +309,7 @@ export function VerifyDetailClient({
               {(cert.signerName || cert.signatureImageUrl) && (
                 <div className="pt-6 border-t border-border flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold block mb-0.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold block mb-0.5">
                       {"Xác nhận bảo chứng bởi"}
                     </span>
                     <p className="text-xs font-bold text-foreground">{cert.partnerName}</p>
@@ -351,31 +351,29 @@ export function VerifyDetailClient({
                     width={80}
                     height={80}
                     unoptimized
-                    className="w-20 h-20 rounded-xl border p-1 bg-white"
+                    className="size-20 rounded-xl border p-1 bg-white"
                   />
                 )}
                 <div className="text-left text-xs text-muted-foreground space-y-1">
                   <p className="font-semibold text-foreground">
                     {"Được xác thực bởi LMS AI Platform"}
                   </p>
-                  <p className="text-[11px]">
-                    {"Quét mã QR để kiểm tra tính toàn vẹn của chữ ký số."}
-                  </p>
+                  <p className="text-xs">{"Quét mã QR để kiểm tra tính toàn vẹn của chữ ký số."}</p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" variant="outlined" size="sm" onClick={handleAddToLinkedIn}>
-                  <ExternalLink aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                  <ExternalLink aria-hidden="true" className="size-4 mr-1.5" />
                   <span>{"Thêm vào LinkedIn"}</span>
                 </Button>
                 <Button type="button" variant="outlined" size="sm" onClick={handleShareCertificate}>
-                  <Share2 aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                  <Share2 aria-hidden="true" className="size-4 mr-1.5" />
                   <span>{"Chia sẻ Chứng chỉ"}</span>
                 </Button>
                 {Boolean(cert.openBadgesJsonLd?.trim()) && (
                   <Button type="button" variant="outlined" size="sm" onClick={handleDownloadBadge}>
-                    <Download aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                    <Download aria-hidden="true" className="size-4 mr-1.5" />
                     <span>{"Tải huy hiệu (JSON)"}</span>
                   </Button>
                 )}
@@ -385,7 +383,7 @@ export function VerifyDetailClient({
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
                 >
-                  <FileDown aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                  <FileDown aria-hidden="true" className="size-4 mr-1.5" />
                   <span>{downloadingPdf ? "Đang tạo PDF…" : "Tải chứng chỉ (PDF)"}</span>
                 </Button>
               </div>
@@ -394,8 +392,8 @@ export function VerifyDetailClient({
         </div>
       ) : (
         <div className="bg-destructive/10 border border-destructive/20 rounded-3xl p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center font-bold text-xl mx-auto">
-            <X aria-hidden="true" className="w-6 h-6" />
+          <div className="size-12 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center font-bold text-xl mx-auto">
+            <X aria-hidden="true" className="size-6" />
           </div>
           <h2 className="text-xl font-bold text-destructive">{"Không thể Xác minh Chứng chỉ"}</h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">

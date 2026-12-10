@@ -9,7 +9,7 @@ import {
   completeGoogleRegistrationAction,
   sendEmailOtpAction,
   verifyEmailOtpAction,
-} from "@/app/auth/actions";
+} from "@/lib/actions/auth";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
@@ -263,7 +263,7 @@ function RegisterContent() {
                         }}
                         placeholder="name@gmail.com hoặc email trường .edu.vn"
                         autoComplete="email"
-                        startAdornment={<Mail aria-hidden="true" className="w-4 h-4" />}
+                        startAdornment={<Mail aria-hidden="true" className="size-4" />}
                         disabled={otpSending}
                         error={
                           otpError && !otpError.includes("đã được đăng ký") ? otpError : undefined
@@ -296,7 +296,7 @@ function RegisterContent() {
                         variant="filled"
                         disabled={otpSending || !otpEmail.trim()}
                         className="w-full py-3"
-                        leadingIcon={<Send className="w-4 h-4" aria-hidden="true" />}
+                        leadingIcon={<Send className="size-4" aria-hidden="true" />}
                       >
                         {otpSending ? "Đang gửi mã OTP…" : "Nhận mã xác thực OTP qua Email"}
                       </Button>
@@ -304,7 +304,7 @@ function RegisterContent() {
 
                     <div className="relative flex items-center py-1">
                       <div className="flex-grow border-t border-border" />
-                      <span className="shrink mx-3 text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+                      <span className="shrink mx-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
                         Hoặc
                       </span>
                       <div className="flex-grow border-t border-border" />
@@ -318,14 +318,14 @@ function RegisterContent() {
                     />
                   </>
                 ) : (
-                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-in fade-in">
+                  <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
                     <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                          <Mail aria-hidden="true" className="w-4 h-4" />
+                        <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <Mail aria-hidden="true" className="size-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-muted-foreground">
+                          <p className="text-xs font-medium text-muted-foreground">
                             Đã gửi mã 6 chữ số tới
                           </p>
                           <p className="text-sm font-semibold text-foreground truncate">
@@ -429,10 +429,10 @@ function RegisterContent() {
                   <div className="flex items-center gap-2 overflow-hidden pr-2">
                     <CheckCircle2
                       aria-hidden="true"
-                      className="w-5 h-5 text-success flex-shrink-0"
+                      className="size-5 text-success flex-shrink-0"
                     />
                     <div className="min-w-0 truncate">
-                      <span className="text-[10px] uppercase font-bold text-success block tracking-wider">
+                      <span className="text-xs uppercase font-bold text-success block tracking-wider">
                         {authMethod === "email"
                           ? "Email đã xác minh qua OTP"
                           : "Email đã xác minh Google"}
@@ -452,7 +452,7 @@ function RegisterContent() {
                     }}
                     className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium shrink-0"
                   >
-                    <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                    <ArrowLeft aria-hidden="true" className="size-3.5" />
                     Đổi
                   </Button>
                 </div>
@@ -480,10 +480,11 @@ function RegisterContent() {
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         placeholder="Nguyễn Văn A"
+                        autoComplete="name"
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<User aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<User aria-hidden="true" className="size-5" />}
                       />
                     );
                   }}
@@ -517,7 +518,7 @@ function RegisterContent() {
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<Lock aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<Lock aria-hidden="true" className="size-5" />}
                         endAdornment={
                           <IconButton
                             type="button"
@@ -529,9 +530,9 @@ function RegisterContent() {
                             className="text-muted-foreground hover:text-foreground mr-1"
                           >
                             {showPassword ? (
-                              <EyeOff aria-hidden="true" className="w-5 h-5" />
+                              <EyeOff aria-hidden="true" className="size-5" />
                             ) : (
-                              <Eye aria-hidden="true" className="w-5 h-5" />
+                              <Eye aria-hidden="true" className="size-5" />
                             )}
                           </IconButton>
                         }
@@ -567,7 +568,7 @@ function RegisterContent() {
                         error={hasError ? String(field.state.meta.errors[0]) : undefined}
                         className="py-3 rounded-xl bg-muted"
                         required
-                        startAdornment={<Lock aria-hidden="true" className="w-5 h-5" />}
+                        startAdornment={<Lock aria-hidden="true" className="size-5" />}
                       />
                     );
                   }}
@@ -580,7 +581,7 @@ function RegisterContent() {
                       type="submit"
                       disabled={submitting || !canSubmit}
                       variant="filled"
-                      className="w-full py-3.5 rounded-xl font-semibold text-sm shadow-lg mt-2"
+                      className="w-full py-3.5 font-semibold text-sm shadow-lg mt-2"
                     >
                       Hoàn tất Đăng ký & Đăng nhập
                     </Button>

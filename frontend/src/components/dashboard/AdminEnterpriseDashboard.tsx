@@ -265,7 +265,7 @@ export function AdminEnterpriseDashboard() {
                 Cổng Quản trị Enterprise
               </span>
               {isAdmin && (
-                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-warning/20 text-warning-foreground border border-warning/30">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-warning/20 text-warning-foreground border border-warning/30">
                   Quản trị viên Hệ thống
                 </span>
               )}
@@ -286,7 +286,7 @@ export function AdminEnterpriseDashboard() {
                 variant="outlined"
                 className="w-full sm:w-auto border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/10"
               >
-                <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                <Plus className="size-4 mr-1.5" aria-hidden="true" />
                 <span>Tạo Mã Enterprise Mới</span>
               </Button>
 
@@ -295,7 +295,7 @@ export function AdminEnterpriseDashboard() {
                 variant="tonal"
                 className="w-full sm:w-auto"
               >
-                <UserPlus className="w-4 h-4 mr-1.5 text-primary" aria-hidden="true" />
+                <UserPlus className="size-4 mr-1.5 text-primary" aria-hidden="true" />
                 <span>Gán Suất học cho Học viên</span>
               </Button>
             </div>
@@ -305,7 +305,7 @@ export function AdminEnterpriseDashboard() {
         {/* Access Guard Notice */}
         {!isAdmin && (
           <div className="p-5 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text text-xs leading-relaxed flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
             <span>
               Lưu ý: Tính năng khởi tạo và cấp phát giấy phép Enterprise toàn sàn yêu cầu tài khoản
               Quản trị viên hệ thống.
@@ -324,9 +324,9 @@ export function AdminEnterpriseDashboard() {
           >
             <div className="flex items-center gap-2">
               {message.type === "success" ? (
-                <Check className="w-5 h-5 text-success" aria-hidden="true" />
+                <Check className="size-5 text-success" aria-hidden="true" />
               ) : (
-                <X className="w-5 h-5 text-destructive" aria-hidden="true" />
+                <X className="size-5 text-destructive" aria-hidden="true" />
               )}
               <span>{message.text}</span>
             </div>
@@ -337,7 +337,7 @@ export function AdminEnterpriseDashboard() {
               aria-label="Đóng thông báo"
               className="opacity-60 hover:opacity-100"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </IconButton>
           </div>
         )}
@@ -679,7 +679,7 @@ export function AdminEnterpriseDashboard() {
                   title="Tạo mã mới"
                   onClick={handleRegenerateSeatKey}
                 >
-                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                  <RefreshCw className="size-4" aria-hidden="true" />
                 </IconButton>
               }
             />

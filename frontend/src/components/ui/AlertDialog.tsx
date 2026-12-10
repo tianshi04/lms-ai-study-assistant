@@ -30,11 +30,11 @@ function AlertDialogContent({
   return (
     <BaseAlertDialog.Portal>
       <AlertDialogBackdrop />
-      <div className="fixed inset-0 z-modal flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <div className="fixed inset-0 z-modal flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain">
         <BaseAlertDialog.Popup
           ref={ref}
           className={cn(
-            "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full max-w-md p-6 border border-outline-variant/60 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] outline-none flex flex-col",
+            "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full max-w-md p-6 border border-outline-variant/60 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
             className,
           )}
           {...props}

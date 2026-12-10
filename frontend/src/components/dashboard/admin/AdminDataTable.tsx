@@ -68,7 +68,7 @@ export function AdminDataTable<TData>({
               </Table.Row>
             ))
           : rows.map((row) => (
-              <Table.Row key={row.id} className="animate-in fade-in duration-300 ease-out">
+              <Table.Row key={row.id} className="animate-fade-in">
                 {row.getVisibleCells().map((cell) => (
                   <Table.Cell key={cell.id} className={columnClassNames[cell.column.id]?.cell}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -46,15 +46,15 @@ function BillingContent() {
       <Tabs.Root value={activeTab} onValueChange={(v) => handleTabChange(String(v))}>
         <Tabs.List className="mb-6 flex-wrap max-w-full">
           <Tabs.Tab value="orders" className="gap-2">
-            <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+            <ShoppingBag className="size-4" aria-hidden="true" />
             <span>Gói Plus &amp; Đơn hàng</span>
           </Tabs.Tab>
           <Tabs.Tab value="financial-aid" className="gap-2">
-            <CircleDollarSign className="w-4 h-4" aria-hidden="true" />
+            <CircleDollarSign className="size-4" aria-hidden="true" />
             <span>Hỗ trợ Tài chính</span>
           </Tabs.Tab>
           <Tabs.Tab value="redeem" className="gap-2">
-            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            <KeyRound className="size-4" aria-hidden="true" />
             <span>Mã Doanh nghiệp</span>
           </Tabs.Tab>
         </Tabs.List>

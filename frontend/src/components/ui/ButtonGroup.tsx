@@ -217,7 +217,7 @@ function ButtonGroupItem({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-m3-short-4 ease-m3-emphasized cursor-pointer select-none shrink-0",
+        "relative inline-flex items-center justify-center font-bold tracking-wide transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity] duration-[200ms] ease-m3-emphasized cursor-pointer select-none shrink-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-38 data-[disabled]:opacity-38",
         sizeClasses,

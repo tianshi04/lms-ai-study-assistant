@@ -56,7 +56,7 @@ export function ForumSearchAndFilterBar({
               ? "h-9 text-xs [&::-webkit-search-cancel-button]:hidden"
               : "[&::-webkit-search-cancel-button]:hidden"
           }
-          startAdornment={<Search className="w-4 h-4 text-muted-foreground" aria-hidden="true" />}
+          startAdornment={<Search className="size-4 text-muted-foreground" aria-hidden="true" />}
           endAdornment={
             searchQuery ? (
               <IconButton
@@ -66,7 +66,7 @@ export function ForumSearchAndFilterBar({
                 aria-label="Xóa tìm kiếm"
                 onClick={() => onSearchChange("")}
               >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="size-3.5" aria-hidden="true" />
               </IconButton>
             ) : undefined
           }
@@ -81,7 +81,7 @@ export function ForumSearchAndFilterBar({
             variant="filter"
             selected={resolutionFilter === option.value}
             onClick={() => onResolutionChange(option.value)}
-            className={compact ? "h-7 px-2.5 text-xs" : undefined}
+            className={compact ? "h-7 px-2.5 text-xs sm:text-xs" : undefined}
           >
             {option.label}
           </Chip>

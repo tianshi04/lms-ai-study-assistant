@@ -149,14 +149,14 @@ export function WorkspaceSwitcher({
           className,
         )}
       >
-        <CurrentIcon className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline max-w-[140px] truncate">{currentOption.label}</span>
-        <ChevronDown className="w-3.5 h-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+        <CurrentIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline max-w-35 truncate">{currentOption.label}</span>
+        <ChevronDown className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
       </Menu.Trigger>
 
       <Menu.Content sideOffset={10} align="end" className="w-72 p-1.5">
         <div className="px-3 py-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/50 mb-1">
-          <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+          <LayoutGrid className="size-3.5" aria-hidden="true" />
           <span>Không gian làm việc</span>
         </div>
 
@@ -175,19 +175,19 @@ export function WorkspaceSwitcher({
             >
               <div
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                  "size-8 rounded-lg flex items-center justify-center shrink-0",
                   isCurrent
                     ? "bg-primary text-primary-foreground"
                     : "bg-surface-container text-on-surface-variant",
                 )}
               >
-                <Icon className="w-4 h-4" aria-hidden="true" />
+                <Icon className="size-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold leading-tight truncate">{ws.label}</p>
                 <p className="text-xs text-on-surface-variant truncate mt-0.5">{ws.description}</p>
               </div>
-              {isCurrent && <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />}
+              {isCurrent && <Check className="size-4 text-primary shrink-0" aria-hidden="true" />}
             </Menu.Item>
           );
         })}

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const iconButtonVariants = cva(
-  "inline-flex items-center justify-center rounded-full font-medium transition-all duration-m3-short-4 ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative shrink-0",
+  "inline-flex items-center justify-center rounded-full font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative shrink-0",
   {
     variants: {
       variant: {
@@ -21,7 +21,7 @@ export const iconButtonVariants = cva(
         sm: "h-10 [&_svg]:size-6 active:rounded-md before:absolute before:content-['']", // Height 40dp, Icon 24dp
         md: "h-14 [&_svg]:size-6 active:rounded-lg", // Height 56dp, Icon 24dp
         lg: "h-24 [&_svg]:size-8 active:rounded-xl", // Height 96dp, Icon 32dp
-        xl: "h-[136px] [&_svg]:size-10 active:rounded-xl", // Height 136dp, Icon 40dp
+        xl: "h-34 [&_svg]:size-10 active:rounded-xl", // Height 136dp, Icon 40dp
       },
     },
     defaultVariants: {

@@ -70,10 +70,7 @@ function PartnerPublicContent() {
         shape="2xl"
         className="max-w-md mx-auto my-20 p-8 text-center text-foreground"
       >
-        <AlertTriangle
-          aria-hidden="true"
-          className="w-16 h-16 mx-auto text-muted-foreground mb-4"
-        />
+        <AlertTriangle aria-hidden="true" className="size-16 mx-auto text-muted-foreground mb-4" />
         <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">
           Không tìm thấy Đối tác
         </h1>
@@ -114,7 +111,7 @@ function PartnerPublicContent() {
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-end space-y-4 sm:space-y-0 sm:space-x-6">
               {/* Partner Logo */}
-              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl bg-card p-3 shadow-xl border-4 border-border flex items-center justify-center overflow-hidden shrink-0">
+              <div className="size-28 sm:size-36 rounded-2xl bg-card p-3 shadow-xl border-4 border-border flex items-center justify-center overflow-hidden shrink-0">
                 {partner.logoUrl && !logoError ? (
                   <Image
                     src={partner.logoUrl}
@@ -148,7 +145,7 @@ function PartnerPublicContent() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center text-sm text-primary hover:underline mt-2 font-medium"
                   >
-                    <ExternalLink aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                    <ExternalLink aria-hidden="true" className="size-4 mr-1.5" />
                     {partner.websiteUrl}
                   </a>
                 )}
@@ -205,7 +202,7 @@ function PartnerPublicContent() {
                 <div className="bg-card rounded-2xl p-12 text-center border border-border">
                   <BookOpen
                     aria-hidden="true"
-                    className="w-12 h-12 mx-auto text-muted-foreground mb-3"
+                    className="size-12 mx-auto text-muted-foreground mb-3"
                   />
                   <p className="text-muted-foreground font-medium">
                     Hiện chưa có khóa học nào được phát hành bởi đối tác này.
@@ -226,13 +223,13 @@ function PartnerPublicContent() {
                       }
                     >
                       <div>
-                        <div className="flex items-center space-x-2 mb-2">
-                          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-primary/10 text-primary border border-primary/20">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-primary/10 text-primary border border-primary/20">
                             {(course.subject && subjectMap.get(course.subject)) ||
                               course.subject ||
                               "Khóa học"}
                           </span>
-                          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-muted text-muted-foreground border border-border">
+                          <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-muted text-muted-foreground border border-border">
                             {(course.level && levelMap.get(course.level)) ||
                               course.level ||
                               "Cơ bản"}
@@ -250,7 +247,7 @@ function PartnerPublicContent() {
                         <div className="flex items-center space-x-1 text-xs font-semibold text-amber-400">
                           <span className="inline-flex items-center gap-1">
                             <Star
-                              className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                              className="size-3.5 fill-amber-400 text-amber-400"
                               aria-hidden="true"
                             />
                             <span>
@@ -280,11 +277,11 @@ function PartnerPublicContent() {
                   Đại diện Phát hành
                 </h3>
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-lg shrink-0">
+                  <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-lg shrink-0">
                     {partner.signerName ? (
                       partner.signerName.charAt(0).toUpperCase()
                     ) : (
-                      <PenTool aria-hidden="true" className="w-6 h-6" />
+                      <PenTool aria-hidden="true" className="size-6" />
                     )}
                   </div>
                   <div>
@@ -328,9 +325,7 @@ function PartnerPublicContent() {
                     <Chip
                       key={i}
                       variant="assist"
-                      leadingIcon={
-                        <Globe aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
-                      }
+                      leadingIcon={<Globe aria-hidden="true" className="size-3.5 text-primary" />}
                     >
                       {domain}
                     </Chip>
@@ -341,7 +336,7 @@ function PartnerPublicContent() {
 
             <div className="bg-primary/5 p-6 rounded-2xl border border-primary/20">
               <div className="flex items-center space-x-3 mb-2">
-                <GraduationCap aria-hidden="true" className="w-6 h-6 text-primary shrink-0" />
+                <GraduationCap aria-hidden="true" className="size-6 text-primary shrink-0" />
                 <h3 className="font-bold text-foreground text-sm">
                   Tương thích OpenBadges v2.0 / v3.0
                 </h3>

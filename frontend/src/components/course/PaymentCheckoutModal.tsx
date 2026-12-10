@@ -83,7 +83,7 @@ export function PaymentCheckoutModal({
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Content size="lg" className="p-6">
         <Dialog.Header>
-          <Dialog.Icon icon={<CreditCard className="w-6 h-6 text-primary" aria-hidden="true" />} />
+          <Dialog.Icon icon={<CreditCard className="size-6 text-primary" aria-hidden="true" />} />
           <Dialog.Title>Nâng Cấp Quyền Truy Cập Paid Mode</Dialog.Title>
           <Dialog.Description>
             Mở khóa trọn vẹn bài thi tính điểm (Graded Quiz), bài tập thực hành Auto-Graded Lab,
@@ -100,9 +100,9 @@ export function PaymentCheckoutModal({
             }`}
           >
             {feedbackMsg.type === "success" ? (
-              <Check className="w-5 h-5 text-success" aria-hidden="true" />
+              <Check className="size-5 text-success" aria-hidden="true" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-destructive" aria-hidden="true" />
+              <AlertCircle className="size-5 text-destructive" aria-hidden="true" />
             )}
             <span>{feedbackMsg.text}</span>
           </div>
@@ -126,9 +126,9 @@ export function PaymentCheckoutModal({
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Mua Lẻ Khóa
                 </span>
-                <span className="w-4 h-4 shrink-0 rounded-full border border-primary flex items-center justify-center">
+                <span className="size-4 shrink-0 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "SINGLE" && (
-                    <span className="w-2 h-2 rounded-full bg-primary" />
+                    <span className="size-2 rounded-full bg-primary" />
                   )}
                 </span>
               </div>
@@ -163,9 +163,9 @@ export function PaymentCheckoutModal({
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   LMS AI Plus
                 </span>
-                <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">
+                <span className="size-4 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "PLUS_MONTHLY" && (
-                    <span className="w-2 h-2 rounded-full bg-primary" />
+                    <span className="size-2 rounded-full bg-primary" />
                   )}
                 </span>
               </div>
@@ -192,7 +192,7 @@ export function PaymentCheckoutModal({
                 : "border-border hover:border-primary/50"
             }`}
           >
-            <span className="absolute -top-3 right-3 bg-warning text-warning-foreground text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">
+            <span className="absolute -top-3 right-3 bg-warning text-warning-foreground text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">
               Tiết kiệm hơn
             </span>
             <div className="w-full">
@@ -200,9 +200,9 @@ export function PaymentCheckoutModal({
                 <span className="text-xs font-semibold uppercase tracking-wider text-warning-text">
                   LMS AI Plus
                 </span>
-                <span className="w-4 h-4 rounded-full border border-primary flex items-center justify-center">
+                <span className="size-4 rounded-full border border-primary flex items-center justify-center">
                   {selectedOption === "PLUS_YEARLY" && (
-                    <span className="w-2 h-2 rounded-full bg-primary" />
+                    <span className="size-2 rounded-full bg-primary" />
                   )}
                 </span>
               </div>
@@ -226,11 +226,11 @@ export function PaymentCheckoutModal({
             onClick={handleCheckout}
             disabled={isLoading}
             variant="filled"
-            className="min-w-[160px]"
+            className="min-w-40"
           >
             {isLoading ? (
               <span aria-live="polite" className="flex items-center gap-2">
-                <Progress.Circular size="sm" className="w-4 h-4" ariaLabel="Đang kết nối VNPay" />
+                <Progress.Circular size="sm" className="size-4" ariaLabel="Đang kết nối VNPay" />
                 Đang kết nối VNPay…
               </span>
             ) : (

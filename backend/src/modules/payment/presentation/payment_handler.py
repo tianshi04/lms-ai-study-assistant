@@ -305,9 +305,9 @@ class PaymentHandler(PaymentService):
                 title = titles_map.get(o.target_id, f"Chuyên ngành #{o.target_id[:8]}")
             elif o.target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
                 title = (
-                    "Gói Coursera Plus (Năm)"
+                    "Gói LMS AI Plus (Năm)"
                     if o.plan_type == PlanType.YEARLY
-                    else "Gói Coursera Plus (Tháng)"
+                    else "Gói LMS AI Plus (Tháng)"
                 )
 
             pb_orders.append(

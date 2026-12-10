@@ -1411,9 +1411,79 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             question_type=question_type,
             difficulty=difficulty,
             explanation=explanation,
+            topic=topic or "Tổng quan",
             options=domain_options,
             created_at=now_str,
         )
+
+    async def bulk_add_questions_to_bank(
+        self,
+        bank_id: str,
+        questions_data: list[dict[str, Any]],
+    ) -> list[Question]:
+        """Insert multiple questions and their options in a single atomic transaction."""
+        now_str = datetime.now(UTC).isoformat()
+        created: list[Question] = []
+
+        for item in questions_data:
+            q_id = f"q-{uuid7().hex}"
+            q_type = str(item.get("question_type") or "SINGLE_CHOICE")
+            difficulty = str(item.get("difficulty") or "EASY")
+            text = str(item.get("text") or "")
+            explanation = str(item.get("explanation") or "")
+            topic = str(item.get("topic") or "Tổng quan")
+            options_data = list(item.get("options_data") or [])
+
+            q_model = QuestionModel(
+                id=q_id,
+                bank_id=bank_id,
+                text=text,
+                question_type=q_type,
+                difficulty=difficulty,
+                explanation=explanation,
+                topic=topic,
+                created_at=now_str,
+            )
+            self.session.add(q_model)
+
+            domain_options: list[QuestionOption] = []
+            for idx, opt in enumerate(options_data):
+                opt_id = f"opt-{uuid7().hex}"
+                opt_model = QuestionOptionModel(
+                    id=opt_id,
+                    question_id=q_id,
+                    option_text=str(opt.get("option_text", "")),
+                    is_correct=bool(opt.get("is_correct", False)),
+                    order_index=idx,
+                )
+                self.session.add(opt_model)
+                domain_options.append(
+                    QuestionOption(
+                        id=opt_id,
+                        question_id=q_id,
+                        option_text=str(opt.get("option_text", "")),
+                        is_correct=bool(opt.get("is_correct", False)),
+                        order_index=idx,
+                    )
+                )
+
+            created.append(
+                Question(
+                    id=q_id,
+                    bank_id=bank_id,
+                    text=text,
+                    question_type=q_type,
+                    difficulty=difficulty,
+                    explanation=explanation,
+                    topic=topic,
+                    options=domain_options,
+                    created_at=now_str,
+                )
+            )
+
+        await self.session.flush()
+        await self.session.commit()
+        return created
 
     async def delete_question(self, question_id: str) -> bool:
         stmt = select(QuestionModel).where(QuestionModel.id == question_id)

@@ -145,15 +145,10 @@ export function InstructorDateRangeForm({
   const maxEndDays = getDaysInMonth(Number(endInput.year) || 2026, Number(endInput.month) || 1);
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-1.5 animate-in fade-in duration-150",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-wrap items-center gap-1.5 animate-fade-in", className)}>
       {/* Khối Từ ngày (Ngày / Tháng / Năm) */}
       <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-outline-variant shadow-2xs">
-        <span className="text-[10px] text-muted-foreground font-bold tracking-tight">Từ ngày:</span>
+        <span className="text-xs text-muted-foreground font-bold tracking-tight">Từ ngày:</span>
         <input
           type="number"
           min={1}
@@ -162,11 +157,11 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, day: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Ngày bắt đầu"
           title={`Ngày (1 - ${maxStartDays})`}
         />
-        <span className="text-muted-foreground/60 font-bold text-[11px]">/</span>
+        <span className="text-muted-foreground/60 font-bold text-xs">/</span>
         <input
           type="number"
           min={1}
@@ -175,11 +170,11 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, month: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Tháng bắt đầu"
           title="Tháng (1 - 12)"
         />
-        <span className="text-muted-foreground/60 font-bold text-[11px]">/</span>
+        <span className="text-muted-foreground/60 font-bold text-xs">/</span>
         <input
           type="number"
           min={2020}
@@ -188,7 +183,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, year: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Năm bắt đầu"
           title="Năm"
         />
@@ -199,7 +194,7 @@ export function InstructorDateRangeForm({
           title="Chọn ngày bắt đầu từ lịch"
           aria-label="Chọn ngày bắt đầu từ lịch"
         >
-          <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+          <Calendar className="size-3.5" aria-hidden="true" />
           <input
             ref={startPickerRef}
             type="date"
@@ -221,9 +216,7 @@ export function InstructorDateRangeForm({
 
       {/* Khối Đến ngày (Ngày / Tháng / Năm) */}
       <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-outline-variant shadow-2xs">
-        <span className="text-[10px] text-muted-foreground font-bold tracking-tight">
-          Đến ngày:
-        </span>
+        <span className="text-xs text-muted-foreground font-bold tracking-tight">Đến ngày:</span>
         <input
           type="number"
           min={1}
@@ -232,11 +225,11 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, day: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Ngày kết thúc"
           title={`Ngày (1 - ${maxEndDays})`}
         />
-        <span className="text-muted-foreground/60 font-bold text-[11px]">/</span>
+        <span className="text-muted-foreground/60 font-bold text-xs">/</span>
         <input
           type="number"
           min={1}
@@ -245,11 +238,11 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, month: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Tháng kết thúc"
           title="Tháng (1 - 12)"
         />
-        <span className="text-muted-foreground/60 font-bold text-[11px]">/</span>
+        <span className="text-muted-foreground/60 font-bold text-xs">/</span>
         <input
           type="number"
           min={2020}
@@ -258,7 +251,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, year: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-[11px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Năm kết thúc"
           title="Năm"
         />
@@ -269,7 +262,7 @@ export function InstructorDateRangeForm({
           title="Chọn ngày kết thúc từ lịch"
           aria-label="Chọn ngày kết thúc từ lịch"
         >
-          <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+          <Calendar className="size-3.5" aria-hidden="true" />
           <input
             ref={endPickerRef}
             type="date"

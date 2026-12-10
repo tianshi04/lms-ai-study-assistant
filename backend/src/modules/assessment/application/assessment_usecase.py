@@ -24,6 +24,7 @@ from .coding_lab_usecase import CodingLabUseCase
 from .grade_appeal_usecase import GradeAppealUseCase
 from .gradebook_usecase import CourseGradebookUseCase
 from .peer_review_usecase import PeerReviewUseCase
+from .question_import_usecase import QuestionImportUseCase
 from .quiz_usecase import QuizUseCase, _clean_explanation
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ __all__ = [
     "CourseGradebookUseCase",
     "GradeAppealUseCase",
     "PeerReviewUseCase",
+    "QuestionImportUseCase",
     "QuizUseCase",
     "SQLAlchemyAssessmentRepository",
     "_clean_explanation",
@@ -43,6 +45,7 @@ __all__ = [
 
 class AssessmentUseCase(
     QuizUseCase,
+    QuestionImportUseCase,
     CodingLabUseCase,
     PeerReviewUseCase,
     GradeAppealUseCase,

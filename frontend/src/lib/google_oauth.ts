@@ -1,4 +1,4 @@
-import { getGoogleClientIdAction } from "@/app/auth/actions";
+import { getGoogleClientIdAction } from "@/lib/actions/auth";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
 /**

@@ -74,28 +74,28 @@ function StatusBadge({ status }: { status: AnnouncementStatus }) {
     case AnnouncementStatus.SCHEDULED:
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30">
-          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+          <Clock className="size-3.5" aria-hidden="true" />
           Đã lên lịch
         </span>
       );
     case AnnouncementStatus.SENDING:
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
           Đang gửi
         </span>
       );
     case AnnouncementStatus.SENT:
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
-          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <CheckCircle2 className="size-3.5" aria-hidden="true" />
           Đã gửi
         </span>
       );
     case AnnouncementStatus.CANCELLED:
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border">
-          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          <XCircle className="size-3.5" aria-hidden="true" />
           Đã huỷ
         </span>
       );
@@ -279,13 +279,13 @@ export default function AdminAnnouncementsPage() {
           <Surface variant="low" shape="2xl" className="p-6 lg:col-span-7 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Megaphone className="w-5 h-5" aria-hidden="true" />
+                <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <Megaphone className="size-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-lg font-bold text-foreground">Soạn thông báo mới</h2>
               </div>
               <Button type="button" variant="outlined" size="sm" onClick={applyMaintenanceTemplate}>
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                <Sparkles className="size-4" aria-hidden="true" />
                 <span>Mẫu thông báo bảo trì</span>
               </Button>
             </div>
@@ -382,7 +382,7 @@ export default function AdminAnnouncementsPage() {
 
               <div className="flex justify-end pt-3 border-t border-border">
                 <Button type="submit" disabled={createMutation.isPending}>
-                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <Send className="size-4" aria-hidden="true" />
                   <span>
                     {scheduleMode === "NOW" ? "Xem lại & Gửi thông báo" : "Xem lại & Lên lịch"}
                   </span>
@@ -409,7 +409,7 @@ export default function AdminAnnouncementsPage() {
 
             {actionUrl.trim() && (
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/5 border border-primary/20 text-xs text-foreground">
-                <Link2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                <Link2 className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                 <span className="truncate">
                   Nhấn vào thông báo sẽ mở:{" "}
                   <span className="font-mono font-semibold text-primary">{actionUrl.trim()}</span>
@@ -442,7 +442,7 @@ export default function AdminAnnouncementsPage() {
 
           {isLoading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-muted-foreground text-sm">
-              <Loader2 className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
+              <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
               <span>Đang tải lịch sử thông báo…</span>
             </div>
           ) : announcements.length === 0 ? (
@@ -493,7 +493,7 @@ export default function AdminAnnouncementsPage() {
                               onClick={() => setCancelTarget(ann)}
                               className="text-destructive border-destructive/30 hover:bg-destructive/10"
                             >
-                              <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Ban className="size-3.5" aria-hidden="true" />
                               <span>Huỷ lịch</span>
                             </Button>
                           </div>
@@ -526,7 +526,7 @@ export default function AdminAnnouncementsPage() {
                               </p>
                             )}
                             {ann.actionUrl && (
-                              <p className="text-[11px] font-mono text-primary mt-1 truncate">
+                              <p className="text-xs font-mono text-primary mt-1 truncate">
                                 {ann.actionUrl}
                               </p>
                             )}
@@ -551,7 +551,7 @@ export default function AdminAnnouncementsPage() {
                                 onClick={() => setCancelTarget(ann)}
                                 className="text-destructive border-destructive/30 hover:bg-destructive/10"
                               >
-                                <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                <Ban className="size-3.5" aria-hidden="true" />
                                 <span>Huỷ lịch</span>
                               </Button>
                             ) : (
@@ -578,7 +578,7 @@ export default function AdminAnnouncementsPage() {
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
                     >
-                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                      <ChevronLeft className="size-4" aria-hidden="true" />
                       <span>Trước</span>
                     </Button>
                     <Button
@@ -589,7 +589,7 @@ export default function AdminAnnouncementsPage() {
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     >
                       <span>Sau</span>
-                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      <ChevronRight className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -609,7 +609,7 @@ export default function AdminAnnouncementsPage() {
         <Dialog.Content size="sm">
           <Dialog.Header>
             <Dialog.Icon className="bg-primary/10 text-primary">
-              <Megaphone className="w-6 h-6" aria-hidden="true" />
+              <Megaphone className="size-6" aria-hidden="true" />
             </Dialog.Icon>
             <Dialog.Title>Xác nhận gửi thông báo</Dialog.Title>
             <Dialog.Description>
@@ -639,7 +639,7 @@ export default function AdminAnnouncementsPage() {
         <Dialog.Content size="sm">
           <Dialog.Header>
             <Dialog.Icon className="bg-error/10 text-error">
-              <AlertTriangle className="w-6 h-6" aria-hidden="true" />
+              <AlertTriangle className="size-6" aria-hidden="true" />
             </Dialog.Icon>
             <Dialog.Title>Huỷ thông báo đã lên lịch</Dialog.Title>
             <Dialog.Description>
