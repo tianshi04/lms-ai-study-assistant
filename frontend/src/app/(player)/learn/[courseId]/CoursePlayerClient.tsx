@@ -29,6 +29,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { usePaymentAccessQuery } from "@/lib/query_hooks";
 import { playbackTimeStore } from "@/lib/playback_time_store";
 import { CourseSyllabusDrawer } from "@/components/player/sidebar/CourseSyllabusDrawer";
+import { CourseSyllabusMiniRail } from "@/components/player/sidebar/CourseSyllabusMiniRail";
 import { StreakBadge } from "@/components/player/StreakBadge";
 import { useStudyTracker } from "@/lib/hooks/useStudyTracker";
 import { useVideoPositionTracker } from "@/lib/hooks/useVideoPositionTracker";
@@ -87,6 +88,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isAiWorkspaceExpanded, setIsAiWorkspaceExpanded] = useState(false);
   const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
   const prevActiveItemIdRef = useRef<string | null>(null);
   const isInitialLoadCompletedRef = useRef(false);
@@ -207,6 +209,25 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
 
   const prevTabBeforeAiRef = useRef<"transcript" | "forum" | "notes" | "deadlines">("transcript");
   const prevPanelOpenBeforeAiRef = useRef<boolean>(true);
+  const prevSidebarOpenBeforeExpandRef = useRef<boolean | null>(null);
+
+  const setSidebarExpandState = useCallback(
+    (expanded: boolean) => {
+      setIsAiWorkspaceExpanded(expanded);
+      if (expanded) {
+        prevSidebarOpenBeforeExpandRef.current = isSidebarOpen;
+        setIsSidebarOpen(false);
+      } else if (prevSidebarOpenBeforeExpandRef.current !== null) {
+        setIsSidebarOpen(prevSidebarOpenBeforeExpandRef.current);
+        prevSidebarOpenBeforeExpandRef.current = null;
+      }
+    },
+    [isSidebarOpen],
+  );
+
+  const handleToggleSidebarExpand = useCallback(() => {
+    setSidebarExpandState(!isAiWorkspaceExpanded);
+  }, [isAiWorkspaceExpanded, setSidebarExpandState]);
 
   const handleOpenAiAssistant = () => {
     if (activeTab !== "ai_assistant") {
@@ -218,6 +239,9 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   };
 
   const handleCloseAiAssistant = () => {
+    if (isAiWorkspaceExpanded) {
+      setSidebarExpandState(false);
+    }
     setActiveTab(prevTabBeforeAiRef.current || "transcript");
     setIsPanelOpen(prevPanelOpenBeforeAiRef.current);
   };
@@ -234,6 +258,9 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     if (tab === "ai_assistant") {
       handleToggleAiAssistant();
       return;
+    }
+    if (isAiWorkspaceExpanded) {
+      setSidebarExpandState(false);
     }
     if (isPanelOpen && activeTab === tab) {
       setIsPanelOpen(false);
@@ -431,6 +458,8 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   const currentItemIndex = useMemo(() => {
     return allCourseItems.findIndex((i: LearningItem) => i.id === activeItem?.id);
   }, [allCourseItems, activeItem]);
+
+  const prevItem = currentItemIndex > 0 ? allCourseItems[currentItemIndex - 1] : null;
 
   const nextItem =
     currentItemIndex !== -1 && currentItemIndex < allCourseItems.length - 1
@@ -973,6 +1002,14 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     }
   };
 
+  // Navigate to Previous Lesson
+  const handlePrevLesson = useCallback(() => {
+    if (!prevItem) return;
+    setLockNotice("");
+    selectLearningItem(prevItem);
+    setActiveQuiz(null);
+  }, [prevItem, selectLearningItem]);
+
   // Navigate to Next Lesson
   const handleNextLesson = useCallback(() => {
     if (!nextItem || !course) return;
@@ -1022,13 +1059,16 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     );
   }
 
+  const isAiFocusExpanded = isAiWorkspaceExpanded && isPanelOpen && activeTab === "ai_assistant";
+  const isLeftRailHiddenDesktop = !isSidebarOpen && isAiFocusExpanded;
+
   return (
     <div
       data-page="learn"
       className="h-screen h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-[200ms] ease-m3-emphasized"
     >
-      {/* Top Player Navbar - Seamless Borderless Header */}
-      <header className="h-14 bg-surface-container-low px-3 sm:px-5 flex items-center justify-between flex-shrink-0 relative z-sticky">
+      {/* Top Player Navbar - Compact Seamless Borderless Header */}
+      <header className="h-12 bg-surface-container-low px-2.5 sm:px-3 flex items-center justify-between flex-shrink-0 relative z-sticky">
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {!isPreviewMode && !isQuizActive && (
             <Button
@@ -1111,7 +1151,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
       </header>
 
       {/* Main Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden p-2 sm:p-3 gap-2 sm:gap-3 min-w-0">
+      <div className="flex-1 flex overflow-hidden px-1.5 pb-1.5 pt-0 sm:px-2 sm:pb-2 sm:pt-0 gap-1.5 sm:gap-2 min-w-0">
         {/* Left Sidebar - MD3 Collapsible Floating Surface Container Drawer */}
         {!isPreviewMode && !isQuizActive && (
           <>
@@ -1125,28 +1165,33 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             )}
 
             <aside
-              className={`fixed top-14 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
+              inert={isLeftRailHiddenDesktop}
+              className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition-all duration-300 ease-m3-emphasized ${
                 isSidebarOpen
                   ? "translate-x-0 visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
-                  : "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:w-14"
+                  : isLeftRailHiddenDesktop
+                    ? "-translate-x-full invisible pointer-events-none lg:w-0 lg:opacity-0 lg:-mr-2"
+                    : "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:w-14"
               }`}
               aria-label="Lộ trình khóa học"
             >
-              {/* Collapsed Icon Strip Trigger (Desktop only) */}
-              {!isSidebarOpen && (
-                <div className="hidden lg:block absolute top-2 left-2 z-10">
-                  <Button
-                    type="button"
-                    variant="text"
-                    iconOnly
-                    onClick={() => setIsSidebarOpen(true)}
-                    className="w-10 h-10 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    title="Mở Lộ trình Bài học"
-                    aria-label="Mở Lộ trình Bài học"
-                  >
-                    <Menu className="w-5 h-5" aria-hidden="true" />
-                  </Button>
-                </div>
+              {/* Collapsed Learning Mini-Rail (Desktop only, hidden in Focus AI Mode) */}
+              {!isSidebarOpen && !isAiFocusExpanded && (
+                <CourseSyllabusMiniRail
+                  course={course}
+                  progress={progress}
+                  activeWeekIndex={activeWeekIndex}
+                  prevItem={prevItem}
+                  nextItem={nextItem}
+                  isWeekUnlocked={isWeekUnlocked}
+                  onOpenSidebar={() => setIsSidebarOpen(true)}
+                  onSelectWeek={(weekId) => {
+                    setCollapsedWeeks((prev) => ({ ...prev, [weekId]: false }));
+                    setIsSidebarOpen(true);
+                  }}
+                  onPrevLesson={handlePrevLesson}
+                  onNextLesson={handleNextLesson}
+                />
               )}
 
               {/* Expanded Full Drawer Content - Isolated Subcomponent to prevent parent re-renders */}
@@ -1204,7 +1249,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
           )}
 
           {/* Center Video & Side Tool Panel Layout */}
-          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0 gap-2 sm:gap-3">
+          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0 gap-1.5 sm:gap-2">
             {/* Left/Center Video Media Viewer Canvas - MD3 Floating Surface Card */}
             <div
               className={`min-w-0 bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden flex flex-col relative min-h-0 ${
@@ -1298,7 +1343,12 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
               nextItem={nextItem}
               onTabClick={handleTabClick}
               onCloseAiAssistant={handleCloseAiAssistant}
-              onClosePanel={() => setIsPanelOpen(false)}
+              onClosePanel={() => {
+                if (isAiWorkspaceExpanded) {
+                  setSidebarExpandState(false);
+                }
+                setIsPanelOpen(false);
+              }}
               onSeekVideo={handleSeekVideo}
               onNextLesson={handleNextLesson}
               onNoteCreated={(newNote) => setNotes((prev) => [newNote, ...prev])}
@@ -1314,6 +1364,8 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
               onDeleteNote={handleDeleteNote}
               onResetDeadlines={handleResetDeadlines}
               onExternalPromptConsumed={() => setExternalAiPrompt(null)}
+              isExpanded={isAiFocusExpanded}
+              onToggleExpand={handleToggleSidebarExpand}
             />
           </div>
         </main>
