@@ -312,18 +312,20 @@ export function useCourseBuilder(courseId: string) {
         payload.quizBankId &&
         createdItem
       ) {
+        const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
         const assessmentClient = getRpcClient(AssessmentService);
         await assessmentClient.configureQuizMatrix({
           itemId: createdItem.id,
           bankId: payload.quizBankId,
-          timeLimitMinutes: parseInt(String(payload.quizTimeLimit)) || 15,
+          timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
           passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
-          easyCount: parseInt(String(payload.quizEasyCount)) || 0,
-          mediumCount: parseInt(String(payload.quizMediumCount)) || 0,
-          hardCount: parseInt(String(payload.quizHardCount)) || 0,
+          easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
+          mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
+          hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
           shuffleOptions: true,
-          maxAttempts: parseInt(String(payload.quizMaxAttempts)) || 3,
-          cooldownHours: parseInt(String(payload.quizCooldownHours)) || 8,
+          maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
+          cooldownHours:
+            Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
         });
       }
 
@@ -402,23 +404,25 @@ export function useCourseBuilder(courseId: string) {
         return true;
       }
 
-      const bankIdToUse = payload.quizMatrixId || payload.quizBankId;
+      const bankIdToUse = payload.quizBankId || payload.quizMatrixId;
       if (
         (payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ) &&
         bankIdToUse
       ) {
+        const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
         const assessmentClient = getRpcClient(AssessmentService);
         await assessmentClient.configureQuizMatrix({
           itemId: payload.id,
           bankId: bankIdToUse,
-          timeLimitMinutes: parseInt(String(payload.quizTimeLimit)) || 15,
+          timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
           passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
-          easyCount: parseInt(String(payload.quizEasyCount)) || 0,
-          mediumCount: parseInt(String(payload.quizMediumCount)) || 0,
-          hardCount: parseInt(String(payload.quizHardCount)) || 0,
+          easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
+          mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
+          hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
           shuffleOptions: true,
-          maxAttempts: parseInt(String(payload.quizMaxAttempts)) || 3,
-          cooldownHours: parseInt(String(payload.quizCooldownHours)) || 8,
+          maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
+          cooldownHours:
+            Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
         });
       }
 
