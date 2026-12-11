@@ -763,6 +763,8 @@ class InMemoryAssessmentRepository(AssessmentRepositoryInterface):
         status_filter: str = "",
         page_size: int = 50,
         page_token: str = "",
+        sort_by: str = "",
+        sort_order: str = "",
     ) -> dict[str, Any]:
         return {
             "course_id": course_id,
@@ -771,6 +773,14 @@ class InMemoryAssessmentRepository(AssessmentRepositoryInterface):
             "rows": [],
             "total_students": 0,
             "next_page_token": "",
+            "summary": {
+                "total_enrolled": 0,
+                "completed_count": 0,
+                "completion_rate": 0.0,
+                "class_average_grade": 0.0,
+                "active_average_grade": 0.0,
+                "active_graded_students": 0,
+            },
         }
 
 
@@ -2671,23 +2681,66 @@ async def test_instructor_action_tasks_url_format():
 
 
 @pytest.mark.asyncio
-async def test_gradebook_completion_condition_progress_and_final_grade():
-    """Business rule BR_GRADE_001 invariant test: Both progress >= 100.0 AND final_grade >= 80.0 required."""
+async def test_gradebook_completion_condition_per_item_mastery():
+    """Business rule BR_GRADE_001 & BR_CERT_001 invariant test:
+    Completion requires 100% progress AND passing every graded item against its own threshold.
+    """
+    from src.modules.assessment.domain import evaluate_gradebook_course_completion
 
-    def check_completed(progress: float, final_grade: float) -> bool:
-        return progress >= 100.0 and final_grade >= 80.0
+    # Case 1: 100% progress but only 3/4 graded items passed -> NOT COMPLETED
+    assert (
+        evaluate_gradebook_course_completion(
+            completed_at=None,
+            overall_progress_percent=100.0,
+            passed_items_count=3,
+            total_graded_items=4,
+        )
+        is False
+    )
 
-    # Case 1: 100% progress but failed grade (75.0) -> NOT COMPLETED
-    assert check_completed(100.0, 75.0) is False
+    # Case 2: 70% progress even with all items passed -> NOT COMPLETED
+    assert (
+        evaluate_gradebook_course_completion(
+            completed_at=None,
+            overall_progress_percent=70.0,
+            passed_items_count=4,
+            total_graded_items=4,
+        )
+        is False
+    )
 
-    # Case 2: 70% progress with high grade (95.0) -> NOT COMPLETED
-    assert check_completed(70.0, 95.0) is False
+    # Case 3: 100% progress and all 4/4 graded items passed (regardless of custom threshold) -> COMPLETED
+    assert (
+        evaluate_gradebook_course_completion(
+            completed_at=None,
+            overall_progress_percent=100.0,
+            passed_items_count=4,
+            total_graded_items=4,
+        )
+        is True
+    )
 
-    # Case 3: 100% progress and passing grade (80.0) -> COMPLETED
-    assert check_completed(100.0, 80.0) is True
+    # Case 4: Even if completed_at was recorded earlier, failing an item after override -> NOT COMPLETED
+    assert (
+        evaluate_gradebook_course_completion(
+            completed_at="2026-12-01T00:00:00Z",
+            overall_progress_percent=100.0,
+            passed_items_count=2,
+            total_graded_items=3,
+        )
+        is False
+    )
 
-    # Case 4: 100% progress and exceptional grade (98.0) -> COMPLETED
-    assert check_completed(100.0, 98.0) is True
+    # Case 5: Course with 0 graded items & 100% progress -> COMPLETED
+    assert (
+        evaluate_gradebook_course_completion(
+            completed_at=None,
+            overall_progress_percent=100.0,
+            passed_items_count=0,
+            total_graded_items=0,
+        )
+        is True
+    )
 
 
 @pytest.mark.asyncio

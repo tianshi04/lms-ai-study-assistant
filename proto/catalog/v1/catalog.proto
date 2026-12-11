@@ -1023,12 +1023,25 @@ message ListCourseAuditLogsResponse {
   repeated CourseAuditLog logs = 1;
 }
 
+enum GradebookCellStatus {
+  GRADEBOOK_CELL_STATUS_UNSPECIFIED = 0;
+  GRADEBOOK_CELL_STATUS_NOT_SUBMITTED = 1;
+  GRADEBOOK_CELL_STATUS_PENDING_GRADE = 2;
+  GRADEBOOK_CELL_STATUS_GRADED = 3;
+}
+
 message GradebookColumn {
   string item_id = 1;
   string item_title = 2;
   string item_type = 3;
   float weight = 4;
   float max_score = 5;
+  float passing_threshold = 6;
+  int32 submitted_count = 7;
+  float average_score = 8;
+  int32 week_number = 9;
+  string week_title = 10;
+  string lesson_title = 11;
 }
 
 message GradebookCell {
@@ -1038,6 +1051,7 @@ message GradebookCell {
   string provenance = 4;
   string graded_at = 5;
   string submission_id = 6;
+  GradebookCellStatus status = 7;
 }
 
 message GradebookStudentRow {
@@ -1049,6 +1063,17 @@ message GradebookStudentRow {
   float final_weighted_grade = 6;
   bool is_course_completed = 7;
   repeated GradebookCell cells = 8;
+  int32 passed_items_count = 9;
+  int32 total_graded_items = 10;
+}
+
+message GradebookSummary {
+  int32 total_enrolled = 1;
+  int32 completed_count = 2;
+  float completion_rate = 3;
+  float class_average_grade = 4;
+  float active_average_grade = 5;
+  int32 active_graded_students = 6;
 }
 
 message GetCourseGradebookRequest {
@@ -1057,6 +1082,8 @@ message GetCourseGradebookRequest {
   string status_filter = 3;
   int32 page_size = 4;
   string page_token = 5;
+  string sort_by = 6;
+  string sort_order = 7;
 }
 
 message GetCourseGradebookResponse {
@@ -1066,6 +1093,7 @@ message GetCourseGradebookResponse {
   repeated GradebookStudentRow rows = 4;
   int32 total_students = 5;
   string next_page_token = 6;
+  GradebookSummary summary = 7;
 }
 
 message InstructorActionTask {

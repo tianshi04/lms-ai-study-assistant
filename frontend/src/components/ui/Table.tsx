@@ -81,7 +81,7 @@ function TableRow({ className, ref, ...props }: React.ComponentProps<"tr">) {
     <tr
       ref={ref}
       className={cn(
-        "border-b border-outline-variant transition-colors hover:bg-surface-container-highest/50 data-[state=selected]:bg-surface-container-highest",
+        "group border-b border-outline-variant transition-colors hover:bg-surface-container-highest/50 data-[state=selected]:bg-surface-container-highest",
         className,
       )}
       {...props}
@@ -89,12 +89,18 @@ function TableRow({ className, ref, ...props }: React.ComponentProps<"tr">) {
   );
 }
 
-function TableHead({ className, ref, ...props }: React.ComponentProps<"th">) {
+interface TableHeadProps extends React.ComponentProps<"th"> {
+  sticky?: "left";
+}
+
+function TableHead({ className, sticky, ref, ...props }: TableHeadProps) {
   return (
     <th
       ref={ref}
       className={cn(
-        "h-10 px-4 text-left align-middle font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-4 py-3 text-left align-middle font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        sticky === "left" &&
+          "sticky left-0 z-20 bg-surface-container-low border-r border-outline-variant shadow-sm",
         className,
       )}
       {...props}
@@ -102,11 +108,20 @@ function TableHead({ className, ref, ...props }: React.ComponentProps<"th">) {
   );
 }
 
-function TableCell({ className, ref, ...props }: React.ComponentProps<"td">) {
+interface TableCellProps extends React.ComponentProps<"td"> {
+  sticky?: "left";
+}
+
+function TableCell({ className, sticky, ref, ...props }: TableCellProps) {
   return (
     <td
       ref={ref}
-      className={cn("p-4 align-middle text-foreground [&:has([role=checkbox])]:pr-0", className)}
+      className={cn(
+        "px-4 py-3 align-middle text-foreground [&:has([role=checkbox])]:pr-0",
+        sticky === "left" &&
+          "sticky left-0 z-10 bg-card group-hover:bg-surface-container-highest/50 border-r border-outline-variant shadow-sm transition-colors",
+        className,
+      )}
       {...props}
     />
   );

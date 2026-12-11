@@ -1,3 +1,4 @@
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -11,6 +12,7 @@ from src.modules.assessment.domain.constants import (
     DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
     ELIGIBLE_REVIEW_DUTY_STATUSES,
     ESSAY_GRADING_MODE_INSTRUCTOR_ONLY,
+    GRADEBOOK_COURSE_COMPLETION_PERCENT,
     GRADING_LOCK_TIMEOUT_MINUTES,
     MAX_PEER_SUBMISSION_ATTEMPTS,
     MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN,
@@ -941,3 +943,37 @@ def check_peer_submission_pass_eligibility(
             "Bạn đang có đơn khiếu nại/báo cáo bài chấm chéo chờ Trợ giảng thẩm định (Report Lock Rule).",
         )
     return True, ""
+
+
+def evaluate_gradebook_course_completion(
+    *,
+    completed_at: str | None,
+    overall_progress_percent: float,
+    passed_items_count: int,
+    total_graded_items: int,
+) -> bool:
+    """Evaluates academic graduation eligibility consistently with BR_CERT_001.
+
+    A learner completes the course when they have finished course progress (100% or
+    recorded completed_at) AND passed every individual graded item against that
+    item's own configured passing threshold (no hardcoded 80% final-grade floor).
+    """
+    has_completed_progress = (
+        completed_at is not None
+        or overall_progress_percent >= GRADEBOOK_COURSE_COMPLETION_PERCENT
+    )
+    if not has_completed_progress:
+        return False
+    if total_graded_items <= 0:
+        return True
+    return passed_items_count >= total_graded_items
+
+
+def normalize_vietnamese_search_text(text: str) -> str:
+    """Fold Vietnamese diacritics (including đ/Đ) and collapse spaces for search & sorting."""
+    if not text:
+        return ""
+    folded = text.replace("đ", "d").replace("Đ", "D")
+    decomposed = unicodedata.normalize("NFD", folded)
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return " ".join(stripped.casefold().split())

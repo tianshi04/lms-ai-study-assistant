@@ -241,6 +241,11 @@ flowchart TD
     3. Tự động tính toán lại Điểm tổng kết và Phần trăm tiến độ khóa học (`overall_progress_percent`).
     4. Nếu học viên đạt 100% tiến độ, hệ thống tự động kích hoạt tiến trình cấp Chứng chỉ số hóa OpenBadges 2.0.
     5. Gửi thông báo in-app danh mục `ACADEMIC` tới học viên để cập nhật kết quả.
+* **Sổ điểm Khóa học (`GetCourseGradebook` — `/studio/courses/[courseId]/gradebook`):**
+  * **3 Thẻ KPI Toàn khóa Tinh gọn (`GradebookSummary`):** Hiển thị Tổng học viên ghi danh, Tỷ lệ tốt nghiệp (theo điều kiện đạt từng bài + 100% bài học, tách biệt khỏi bộ lọc/phân trang) và Điểm trung bình toàn lớp theo bố cục tối giản, không chú thích dài dòng.
+  * **Ma trận Điểm Tương tác (`@tanstack/react-table`):** Cột `Học viên` cố định (`sticky="left"`) cho phép bấm mở trực tiếp Modal hồ sơ học viên (`InstructorStudentDetailModal`) và gửi nhắc nhở; hỗ trợ tìm kiếm tiếng Việt không dấu (chuẩn hóa dấu & `đ`/`Đ` trên tên/email), sắp xếp phía máy chủ (`full_name`, `final_grade`, `enrolled_at`) và phân trang (`page_size=50`).
+  * **Phân tách 3 Trạng thái Ô điểm (`GradebookCellStatus`) & Ngữ cảnh Cột Bài tập:** Phân biệt tường minh `NOT_SUBMITTED` (`—`, không giả lập `0.0`), `PENDING_GRADE` (nhãn `Chờ chấm` kèm liên kết tới Bàn làm việc Chấm bài), và `GRADED` (điểm số + nhãn nguồn gốc `AUTO` / `PEER` / `TA` / `INSTRUCTOR`). Tiêu đề mỗi cột hiển thị gọn vị trí `Tuần X • Tên bài học` cùng tên bài kiểm tra 2 dòng rõ ràng; chi tiết loại bài, trọng số, ngưỡng đạt riêng (`passing_threshold`) và thống kê nộp/TB hiển thị trong Tooltip khi di chuột.
+  * **Xuất Báo cáo CSV (`gradebook_csv.ts`):** Hỗ trợ 2 chế độ (*Xuất toàn bộ lớp* tự động gom đủ mọi trang qua `next_page_token` và *Xuất theo bộ lọc hiện tại*), định dạng UTF-8 BOM cho Excel tiếng Việt, chống CSV Formula Injection, escape theo RFC 4180, để trống ô chưa nộp để phân biệt với điểm `0.0`.
 
 ### 2.7. Hàng Chờ Chấm Bài & Bàn Làm Việc Sư Phạm (Grading Cockpit & Workspace)
 * **Khái niệm & Luồng Nghiệp vụ:** Cung cấp không gian làm việc chuyên biệt cho Giảng viên và Trợ giảng để quản lý hàng chờ các bài nộp cần chấm thủ công (Staff Review Queue, Peer Outlier Queue, Grade Appeal Queue) và trực tiếp chấm điểm thông qua bàn làm việc sư phạm hiện đại.
