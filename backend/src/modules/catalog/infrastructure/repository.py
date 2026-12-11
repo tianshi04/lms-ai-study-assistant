@@ -1,5 +1,6 @@
 import json
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -58,6 +59,10 @@ from src.modules.catalog.domain import (
     StudentCourseDailyLog,
     StudentDailyActivity,
     StudentDayItemLog,
+    StudentReminderLog,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
     WeekModule,
 )
 from src.modules.catalog.domain.constants import (
@@ -85,6 +90,10 @@ from src.modules.catalog.domain.constants import (
     STUDENT_DAILY_ACTIVITY_DAYS_WINDOW,
     VALID_TIMELINE_DATE_RANGES,
 )
+from src.modules.catalog.domain.subtitle_generator import (
+    get_subtitle_language_label,
+    normalize_subtitle_language,
+)
 from src.modules.catalog.infrastructure.models import (
     CategoryModel,
     CourseAnnouncementModel,
@@ -93,9 +102,11 @@ from src.modules.catalog.infrastructure.models import (
     CourseModel,
     CourseReviewModel,
     CourseReviewReactionModel,
+    CourseStudentReminderModel,
     InVideoQuizModel,
     LearningItemModel,
     LearningItemRevisionModel,
+    LearningItemSubtitleModel,
     LessonModel,
     LowReviewAcknowledgementModel,
     SpecializationModel,
@@ -108,6 +119,138 @@ from src.shared.domain import TREND_DATE_PREFIX_LEN, escape_like_pattern
 from src.shared.infrastructure.scopes import apply_organization_scope
 
 logger = logging.getLogger(__name__)
+
+
+def _subtitle_model_to_domain(m: LearningItemSubtitleModel) -> SubtitleTrack:
+    return SubtitleTrack(
+        id=m.id,
+        language=m.language,
+        label=m.label,
+        vtt_url=m.vtt_url,
+        source=SubtitleSource(m.source)
+        if m.source in SubtitleSource._value2member_map_
+        else SubtitleSource.MANUAL,
+        verification_status=SubtitleVerificationStatus(m.verification_status)
+        if m.verification_status in SubtitleVerificationStatus._value2member_map_
+        else SubtitleVerificationStatus.UNVERIFIED,
+        is_default=bool(m.is_default),
+        is_visible=bool(m.is_visible),
+        cue_count=int(m.cue_count or 0),
+        content_version=int(m.content_version or 1),
+        source_version=m.source_version,
+        verified_by=m.verified_by or "",
+        verified_at=m.verified_at.isoformat() if m.verified_at else "",
+    )
+
+
+def _subtitle_dict_to_domain(d: dict[str, Any]) -> SubtitleTrack:
+    lang = normalize_subtitle_language(str(d.get("language", "vi"))) or "vi"
+    src_raw = str(d.get("source", SubtitleSource.MANUAL.value))
+    ver_raw = str(
+        d.get("verification_status", SubtitleVerificationStatus.VERIFIED.value)
+    )
+    return SubtitleTrack(
+        id=str(d.get("id") or f"sub-{uuid7().hex}"),
+        language=lang,
+        label=str(d.get("label") or get_subtitle_language_label(lang)),
+        vtt_url=str(d.get("vtt_url", "")),
+        source=SubtitleSource(src_raw)
+        if src_raw in SubtitleSource._value2member_map_
+        else SubtitleSource.MANUAL,
+        verification_status=SubtitleVerificationStatus(ver_raw)
+        if ver_raw in SubtitleVerificationStatus._value2member_map_
+        else SubtitleVerificationStatus.UNVERIFIED,
+        is_default=bool(d.get("is_default", False)),
+        is_visible=bool(d.get("is_visible", True)),
+        cue_count=int(d.get("cue_count", 0) or 0),
+        content_version=max(1, int(d.get("content_version", 1) or 1)),
+        source_version=int(d["source_version"])
+        if d.get("source_version") not in (None, 0, "")
+        else None,
+        verified_by=str(d.get("verified_by", "") or ""),
+        verified_at=str(d.get("verified_at", "") or ""),
+    )
+
+
+def _build_subtitle_models(
+    item_id: str,
+    tracks: Sequence[SubtitleTrack | dict[str, Any]] | None,
+) -> list[LearningItemSubtitleModel]:
+    if not tracks:
+        return []
+    deduped: dict[str, SubtitleTrack] = {}
+    for raw in tracks:
+        t = _subtitle_dict_to_domain(raw) if isinstance(raw, dict) else raw
+        if not t.vtt_url.strip():
+            continue
+        lang = normalize_subtitle_language(t.language) or "vi"
+        deduped[lang] = SubtitleTrack(
+            id=t.id or f"sub-{uuid7().hex}",
+            language=lang,
+            label=t.label or get_subtitle_language_label(lang),
+            vtt_url=t.vtt_url.strip(),
+            source=t.source,
+            verification_status=t.verification_status,
+            is_default=t.is_default,
+            is_visible=t.is_visible,
+            cue_count=max(0, int(t.cue_count)),
+            content_version=max(1, int(t.content_version)),
+            source_version=t.source_version
+            if t.source_version and t.source_version > 0
+            else None,
+            verified_by=t.verified_by,
+            verified_at=t.verified_at,
+        )
+
+    ordered = list(deduped.values())
+    if not ordered:
+        return []
+
+    # Ensure exactly one default track (BR-SUB-01)
+    default_idx = next((i for i, t in enumerate(ordered) if t.is_default), None)
+    if default_idx is None:
+        default_idx = next((i for i, t in enumerate(ordered) if t.language == "vi"), 0)
+
+    default_version = ordered[default_idx].content_version
+    models: list[LearningItemSubtitleModel] = []
+    for idx, t in enumerate(ordered):
+        is_def = idx == default_idx
+        ver_status = t.verification_status
+        # Automatic stale detection for translated tracks (BR-SUB-04)
+        if (
+            not is_def
+            and t.source == SubtitleSource.AUTO_TRANSLATED
+            and t.source_version is not None
+            and t.source_version < default_version
+        ):
+            ver_status = SubtitleVerificationStatus.OUTDATED
+
+        verified_dt: datetime | None = None
+        if t.verified_at:
+            try:
+                verified_dt = datetime.fromisoformat(t.verified_at)
+            except ValueError:
+                verified_dt = None
+
+        models.append(
+            LearningItemSubtitleModel(
+                id=t.id or f"sub-{uuid7().hex}",
+                item_id=item_id,
+                language=t.language,
+                label=t.label,
+                vtt_url=t.vtt_url,
+                source=t.source.value,
+                verification_status=ver_status.value,
+                is_default=is_def,
+                is_visible=True if is_def else bool(t.is_visible),
+                cue_count=t.cue_count,
+                content_version=t.content_version,
+                source_version=None if is_def else t.source_version,
+                verified_by=t.verified_by or None,
+                verified_at=verified_dt,
+            )
+        )
+    return models
 
 
 def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
@@ -134,7 +277,10 @@ def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
                 type=i_model.type,
                 estimated_minutes=i_model.estimated_minutes,
                 video_url=i_model.video_url,
-                vtt_subtitle_url=i_model.vtt_subtitle_url,
+                subtitle_tracks=[
+                    _subtitle_model_to_domain(s)
+                    for s in (i_model.subtitle_tracks or [])
+                ],
                 interactive_transcripts=transcripts,
                 in_video_quizzes=quizzes,
                 reading_markdown=i_model.reading_markdown,
@@ -1261,7 +1407,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         estimated_minutes: int,
         video_url: str,
         reading_markdown: str,
-        vtt_subtitle_url: str = "",
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -1326,7 +1472,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             type=enum_type,
             estimated_minutes=estimated_minutes or 10,
             video_url=video_url or "",
-            vtt_subtitle_url=vtt_subtitle_url or "",
             reading_markdown=reading_markdown or "",
             starter_code=starter_code or "",
             test_cases_json=test_cases_json or "",
@@ -1339,6 +1484,10 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             essay_max_attempts=essay_max_attempts or 3,
         )
         self.session.add(item_model)
+
+        created_sub_models = _build_subtitle_models(item_id, subtitle_tracks)
+        for sub_m in created_sub_models:
+            self.session.add(sub_m)
 
         if in_video_quizzes:
             for ivq in in_video_quizzes:
@@ -1390,7 +1539,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             type=enum_type,
             estimated_minutes=estimated_minutes or 10,
             video_url=video_url or "",
-            vtt_subtitle_url=vtt_subtitle_url or "",
+            subtitle_tracks=[_subtitle_model_to_domain(s) for s in created_sub_models],
             interactive_transcripts=[],
             in_video_quizzes=in_video_quizzes or [],
             reading_markdown=reading_markdown or "",
@@ -1782,7 +1931,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         estimated_minutes: int,
         video_url: str,
         reading_markdown: str,
-        vtt_subtitle_url: str | None = None,
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -1800,6 +1949,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .options(
                 selectinload(LearningItemModel.in_video_quizzes),
                 selectinload(LearningItemModel.interactive_transcripts),
+                selectinload(LearningItemModel.subtitle_tracks),
             )
             .where(LearningItemModel.id == item_id)
         )
@@ -1820,8 +1970,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         item.type = type_mapping.get(item_type, ItemType.UNSPECIFIED)
         item.estimated_minutes = estimated_minutes
         item.video_url = video_url
-        if vtt_subtitle_url is not None:
-            item.vtt_subtitle_url = vtt_subtitle_url
+        if subtitle_tracks is not None:
+            item.subtitle_tracks.clear()
+            await self.session.flush()
+            for sub_m in _build_subtitle_models(item.id, subtitle_tracks):
+                item.subtitle_tracks.append(sub_m)
         item.reading_markdown = reading_markdown
         item.starter_code = starter_code
         item.test_cases_json = test_cases_json
@@ -1878,7 +2031,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             type=item.type,
             estimated_minutes=item.estimated_minutes,
             video_url=item.video_url,
-            vtt_subtitle_url=item.vtt_subtitle_url,
+            subtitle_tracks=[
+                _subtitle_model_to_domain(s) for s in (item.subtitle_tracks or [])
+            ],
             interactive_transcripts=transcripts,
             in_video_quizzes=quizzes,
             reading_markdown=item.reading_markdown,
@@ -1954,6 +2109,94 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
             for m in models
         ]
+
+    async def create_student_reminder_log(
+        self,
+        course_id: str,
+        sender_id: str,
+        sender_name: str,
+        title: str,
+        content: str,
+        recipient_ids: list[str],
+    ) -> StudentReminderLog:
+        real_id = await self.get_course_id_by_slug_or_id(course_id)
+        rem_id = f"rem_{uuid7().hex}"
+        now_iso = datetime.now(UTC).isoformat()
+
+        name_by_id: dict[str, str] = {}
+        if recipient_ids:
+            user_stmt = select(
+                UserModel.id, UserModel.full_name, UserModel.email
+            ).where(UserModel.id.in_(recipient_ids))
+            user_res = await self.session.execute(user_stmt)
+            for uid, full_name, email in user_res.all():
+                name_by_id[uid] = (full_name or "").strip() or (email or uid)
+
+        recipient_names = [name_by_id.get(sid, sid) for sid in recipient_ids]
+
+        model = CourseStudentReminderModel(
+            id=rem_id,
+            course_id=real_id,
+            sender_id=sender_id,
+            sender_name=sender_name,
+            title=title,
+            content=content,
+            recipient_ids_json=json.dumps(recipient_ids, ensure_ascii=False),
+            recipient_names_json=json.dumps(recipient_names, ensure_ascii=False),
+            recipient_count=len(recipient_ids),
+            created_at=now_iso,
+        )
+        self.session.add(model)
+        await self.session.commit()
+        return StudentReminderLog(
+            id=model.id,
+            course_id=model.course_id,
+            sender_id=model.sender_id,
+            sender_name=model.sender_name,
+            title=model.title,
+            content=model.content,
+            recipient_ids=recipient_ids,
+            recipient_names=recipient_names,
+            recipient_count=model.recipient_count,
+            created_at=model.created_at,
+        )
+
+    async def list_student_reminder_logs(
+        self, course_id: str
+    ) -> list[StudentReminderLog]:
+        real_id = await self.get_course_id_by_slug_or_id(course_id)
+        stmt = (
+            select(CourseStudentReminderModel)
+            .where(CourseStudentReminderModel.course_id == real_id)
+            .order_by(CourseStudentReminderModel.created_at.desc())
+        )
+        res = await self.session.execute(stmt)
+        models = res.scalars().all()
+        logs: list[StudentReminderLog] = []
+        for m in models:
+            try:
+                rec_ids = json.loads(m.recipient_ids_json or "[]")
+            except (TypeError, ValueError):
+                rec_ids = []
+            try:
+                rec_names = json.loads(m.recipient_names_json or "[]")
+            except (TypeError, ValueError):
+                rec_names = []
+            logs.append(
+                StudentReminderLog(
+                    id=m.id,
+                    course_id=m.course_id,
+                    sender_id=m.sender_id,
+                    sender_name=m.sender_name,
+                    title=m.title,
+                    content=m.content,
+                    recipient_ids=rec_ids if isinstance(rec_ids, list) else [],
+                    recipient_names=rec_names if isinstance(rec_names, list) else [],
+                    recipient_count=m.recipient_count,
+                    created_at=m.created_at,
+                )
+            )
+        return logs
 
     async def get_instructor_activity_timeline(
         self,
@@ -4394,7 +4637,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             type=i_model.type,
             estimated_minutes=i_model.estimated_minutes,
             video_url=i_model.video_url,
-            vtt_subtitle_url=i_model.vtt_subtitle_url,
+            subtitle_tracks=[
+                _subtitle_model_to_domain(s) for s in (i_model.subtitle_tracks or [])
+            ],
             interactive_transcripts=transcripts,
             in_video_quizzes=quizzes,
             reading_markdown=i_model.reading_markdown,
@@ -4458,7 +4703,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 payload.get("estimated_minutes", DEFAULT_ESTIMATED_ITEM_MINUTES)
             ),
             proposed_video_url=str(payload.get("video_url", "")),
-            proposed_vtt_subtitle_url=str(payload.get("vtt_subtitle_url", "")),
+            proposed_subtitle_tracks=[
+                _subtitle_dict_to_domain(s)
+                for s in (payload.get("subtitle_tracks") or [])
+                if isinstance(s, dict)
+            ],
             proposed_reading_markdown=str(payload.get("reading_markdown", "")),
             proposed_starter_code=str(payload.get("starter_code", "")),
             proposed_in_video_quizzes=proposed_quizzes,
@@ -4483,6 +4732,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .options(
                 selectinload(LearningItemModel.in_video_quizzes),
                 selectinload(LearningItemModel.interactive_transcripts),
+                selectinload(LearningItemModel.subtitle_tracks),
             )
             .where(
                 LearningItemModel.id == item_id,
@@ -4572,6 +4822,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .options(
                 selectinload(LearningItemModel.in_video_quizzes),
                 selectinload(LearningItemModel.interactive_transcripts),
+                selectinload(LearningItemModel.subtitle_tracks),
             )
             .where(LearningItemRevisionModel.id == revision_id)
         )
@@ -4610,6 +4861,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .options(
                 selectinload(LearningItemModel.in_video_quizzes),
                 selectinload(LearningItemModel.interactive_transcripts),
+                selectinload(LearningItemModel.subtitle_tracks),
             )
             .where(
                 LearningItemRevisionModel.course_id == course_id,
@@ -4661,6 +4913,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             .options(
                 selectinload(LearningItemModel.in_video_quizzes),
                 selectinload(LearningItemModel.interactive_transcripts),
+                selectinload(LearningItemModel.subtitle_tracks),
             )
             .where(
                 LearningItemRevisionModel.status
@@ -4727,7 +4980,10 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         if apply_to_live:
             item_stmt = (
                 select(LearningItemModel)
-                .options(selectinload(LearningItemModel.in_video_quizzes))
+                .options(
+                    selectinload(LearningItemModel.in_video_quizzes),
+                    selectinload(LearningItemModel.subtitle_tracks),
+                )
                 .where(LearningItemModel.id == revision.item_id)
             )
             item_model = (await self.session.execute(item_stmt)).scalar_one_or_none()
@@ -4740,9 +4996,13 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 payload.get("estimated_minutes", item_model.estimated_minutes)
             )
             item_model.video_url = str(payload.get("video_url", item_model.video_url))
-            item_model.vtt_subtitle_url = str(
-                payload.get("vtt_subtitle_url", item_model.vtt_subtitle_url)
-            )
+            if "subtitle_tracks" in payload and payload["subtitle_tracks"] is not None:
+                item_model.subtitle_tracks.clear()
+                await self.session.flush()
+                for sub_m in _build_subtitle_models(
+                    item_model.id, payload["subtitle_tracks"]
+                ):
+                    item_model.subtitle_tracks.append(sub_m)
             item_model.reading_markdown = str(
                 payload.get("reading_markdown", item_model.reading_markdown)
             )

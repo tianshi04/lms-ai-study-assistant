@@ -17,6 +17,9 @@ from src.modules.catalog.domain import (
     ItemType,
     LearningItem,
     Lesson,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
     WeekModule,
 )
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
@@ -118,6 +121,10 @@ class ScormUseCase:
                         elif item.type == ItemType.PEER_REVIEW:
                             type_val = 6
 
+                        default_sub = next(
+                            (t for t in item.subtitle_tracks if t.is_default),
+                            item.subtitle_tracks[0] if item.subtitle_tracks else None,
+                        )
                         item_dict = {
                             "id": item.id,
                             "title": item.title,
@@ -125,7 +132,24 @@ class ScormUseCase:
                             "estimatedMinutes": item.estimated_minutes,
                             "videoUrl": item.video_url,
                             "readingMarkdown": item.reading_markdown,
-                            "vttSubtitleUrl": item.vtt_subtitle_url,
+                            "vttSubtitleUrl": default_sub.vtt_url
+                            if default_sub
+                            else "",
+                            "subtitleTracks": [
+                                {
+                                    "id": t.id,
+                                    "language": t.language,
+                                    "label": t.label,
+                                    "vttUrl": t.vtt_url,
+                                    "source": t.source.value,
+                                    "verificationStatus": t.verification_status.value,
+                                    "isDefault": t.is_default,
+                                    "isVisible": t.is_visible,
+                                    "cueCount": t.cue_count,
+                                }
+                                for t in item.subtitle_tracks
+                                if t.is_visible
+                            ],
                             "starterCode": item.starter_code,
                             "testCasesJson": item.test_cases_json,
                             "language": item.language,
@@ -237,6 +261,34 @@ class ScormUseCase:
                     }
                     itype = type_mapping.get(raw_type, ItemType.UNSPECIFIED)
 
+                    scorm_tracks = [
+                        SubtitleTrack(
+                            id=str(t.get("id") or f"sub-{uuid7().hex}"),
+                            language=str(t.get("language", "vi")),
+                            label=str(t.get("label", "Tiếng Việt")),
+                            vtt_url=str(t.get("vttUrl", "")),
+                            source=SubtitleSource.MANUAL,
+                            verification_status=SubtitleVerificationStatus.VERIFIED,
+                            is_default=bool(t.get("isDefault", False)),
+                            is_visible=bool(t.get("isVisible", True)),
+                            cue_count=int(t.get("cueCount", 0) or 0),
+                        )
+                        for t in (item.get("subtitleTracks") or [])
+                        if isinstance(t, dict) and t.get("vttUrl")
+                    ]
+                    if not scorm_tracks and item.get("vttSubtitleUrl"):
+                        scorm_tracks = [
+                            SubtitleTrack(
+                                id=f"sub-{uuid7().hex}",
+                                language="vi",
+                                label="Tiếng Việt",
+                                vtt_url=str(item["vttSubtitleUrl"]),
+                                source=SubtitleSource.MANUAL,
+                                verification_status=SubtitleVerificationStatus.VERIFIED,
+                                is_default=True,
+                                is_visible=True,
+                            )
+                        ]
                     items.append(
                         LearningItem(
                             id=item.get("id", ""),
@@ -244,7 +296,7 @@ class ScormUseCase:
                             type=itype,
                             estimated_minutes=item.get("estimatedMinutes", 10),
                             video_url=item.get("videoUrl", ""),
-                            vtt_subtitle_url=item.get("vttSubtitleUrl", ""),
+                            subtitle_tracks=scorm_tracks,
                             interactive_transcripts=transcripts,
                             in_video_quizzes=quizzes,
                             reading_markdown=item.get("readingMarkdown", ""),
@@ -412,6 +464,21 @@ class ScormUseCase:
                                 ),
                             )
                             for item_dict in lesson_dict.get("items", []):
+                                import_tracks = [
+                                    SubtitleTrack(
+                                        id=f"sub-{uuid7().hex}",
+                                        language=str(t.get("language", "vi")),
+                                        label=str(t.get("label", "Tiếng Việt")),
+                                        vtt_url=str(t.get("vttUrl", "")),
+                                        source=SubtitleSource.MANUAL,
+                                        verification_status=SubtitleVerificationStatus.VERIFIED,
+                                        is_default=bool(t.get("isDefault", False)),
+                                        is_visible=bool(t.get("isVisible", True)),
+                                        cue_count=int(t.get("cueCount", 0) or 0),
+                                    )
+                                    for t in (item_dict.get("subtitleTracks") or [])
+                                    if isinstance(t, dict) and t.get("vttUrl")
+                                ]
                                 await repo.create_learning_item(
                                     course_id=course_id,
                                     lesson_id=lesson.id,
@@ -424,9 +491,7 @@ class ScormUseCase:
                                     reading_markdown=item_dict.get(
                                         "readingMarkdown", ""
                                     ),
-                                    vtt_subtitle_url=item_dict.get(
-                                        "vttSubtitleUrl", ""
-                                    ),
+                                    subtitle_tracks=import_tracks,
                                     in_video_quizzes=item_dict.get(
                                         "inVideoQuizzes", []
                                     ),

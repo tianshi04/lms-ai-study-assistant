@@ -2,11 +2,13 @@
 "use client";
 
 import { memo, useCallback, useEffect, useState, useMemo, useRef } from "react";
-import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
+import { SubtitleVerificationStatus, type LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import { parseVTT, type VTTCue } from "@/lib/vtt_parser";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { Button } from "@/components/ui/Button";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { Select } from "@/components/ui/Select";
+import { Badge } from "@/components/ui/Badge";
+import { ArrowDown, ArrowUp, Languages } from "lucide-react";
 
 // Keys that scroll a container natively (Space/Enter are excluded: they activate a focused cue)
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
@@ -109,6 +111,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
   const [cues, setCues] = useState<VTTCue[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [prevActiveItemId, setPrevActiveItemId] = useState<string | null>(null);
+  const [selectedLang, setSelectedLang] = useState<string>("");
   // Whether the panel follows the playing cue. Turns off when the user scrolls manually.
   const [isFollowing, setIsFollowing] = useState(true);
   const [isActiveVisible, setIsActiveVisible] = useState(true);
@@ -118,21 +121,45 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
   const wasActiveVisibleRef = useRef(true);
   const suppressAutoScrollUntilRef = useRef(0);
 
-  // Reset cues when item changes
+  const visibleTracks = useMemo(
+    () =>
+      (activeItem?.subtitleTracks ?? []).filter(
+        (t) => Boolean(t.vttUrl) && (t.isVisible || t.isDefault),
+      ),
+    [activeItem?.subtitleTracks],
+  );
+
+  // Reset cues and default language when item changes
   if (activeItem?.id !== prevActiveItemId) {
     setPrevActiveItemId(activeItem?.id || null);
     setCues([]);
+    setSelectedLang("");
     setIsFollowing(true);
     setIsActiveVisible(true);
   }
 
-  // Fetch VTT subtitle if available
+  const activeTrack = useMemo(() => {
+    if (visibleTracks.length === 0) return null;
+    if (selectedLang) {
+      const matched = visibleTracks.find((t) => t.language === selectedLang);
+      if (matched) return matched;
+    }
+    return visibleTracks.find((t) => t.isDefault) ?? visibleTracks[0];
+  }, [visibleTracks, selectedLang]);
+
+  const isSelectedTrackAiUnverified = Boolean(
+    activeTrack &&
+    !activeTrack.isDefault &&
+    activeTrack.verificationStatus !== SubtitleVerificationStatus.VERIFIED,
+  );
+
+  // Fetch VTT subtitle for the active language track if available
   useEffect(() => {
-    if (!activeItem || activeItem.type !== 1 || !activeItem.vttSubtitleUrl) {
+    if (!activeItem || activeItem.type !== 1 || !activeTrack?.vttUrl) {
       return;
     }
     let isMounted = true;
-    fetch(activeItem.vttSubtitleUrl)
+    fetch(activeTrack.vttUrl)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch subtitles");
         return res.text();
@@ -148,7 +175,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
     return () => {
       isMounted = false;
     };
-  }, [activeItem]);
+  }, [activeItem, activeTrack?.vttUrl]);
 
   // Combine interactiveTranscripts from proto and parsed VTT cues
   const allTranscripts = useMemo<VTTCue[]>(() => {
@@ -337,6 +364,48 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
       onTouchMove={pauseFollowing}
       onKeyDown={handlePanelKeyDown}
     >
+      {/* Language Switcher & AI Translation Transparency Notice */}
+      {visibleTracks.length > 0 ? (
+        <div className="shrink-0 space-y-1.5 pb-1 border-b border-border/70">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <Languages className="size-3.5 text-primary" aria-hidden="true" />
+              Ngôn ngữ lời thoại
+            </span>
+            {visibleTracks.length >= 2 ? (
+              <div className="min-w-32.5">
+                <Select
+                  value={activeTrack?.language || ""}
+                  onValueChange={(val) => setSelectedLang(String(val || ""))}
+                >
+                  <Select.Trigger className="w-full">
+                    <Select.Value>{activeTrack?.label || activeTrack?.language}</Select.Value>
+                  </Select.Trigger>
+                  <Select.Content>
+                    {visibleTracks.map((t) => (
+                      <Select.Item key={t.language} value={t.language}>
+                        {t.label || t.language}
+                        {!t.isDefault &&
+                        t.verificationStatus !== SubtitleVerificationStatus.VERIFIED
+                          ? " (AI dịch)"
+                          : ""}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select>
+              </div>
+            ) : (
+              <Badge variant="muted">{activeTrack?.label || activeTrack?.language}</Badge>
+            )}
+          </div>
+          {isSelectedTrackAiUnverified ? (
+            <p className="text-xs text-warning-text bg-warning/10 rounded-lg px-2.5 py-1.5">
+              Bản dịch tự động bằng AI — có thể có sai sót nhỏ về thuật ngữ chuyên ngành.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Coursera-style Paragraph-Based Transcript Container */}
       <div
         ref={containerRef}

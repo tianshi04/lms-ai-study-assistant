@@ -1,7 +1,7 @@
 "use client";
 
-import ForumPage from "@/app/(learner)/forum/page";
+import { ForumWorkspace } from "@/components/forum/ForumWorkspace";
 
 export default function StudioQnaPage() {
-  return <ForumPage />;
+  return <ForumWorkspace mode="studio" />;
 }

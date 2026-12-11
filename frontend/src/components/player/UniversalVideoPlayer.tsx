@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { useMediaSession } from "@/hooks/useMediaSession";
+import { SubtitleVerificationStatus, type SubtitleTrack } from "@/gen/catalog/v1/catalog_pb";
 
 export interface UniversalVideoRef {
   getCurrentTime: () => number;
@@ -40,6 +41,7 @@ interface UniversalVideoPlayerProps {
   onNextLesson?: () => void;
   onPreviousLesson?: () => void;
   captionUrl?: string;
+  subtitleTracks?: SubtitleTrack[];
   className?: string;
 }
 
@@ -133,6 +135,7 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       onNextLesson,
       onPreviousLesson,
       captionUrl,
+      subtitleTracks,
       className = "w-full h-full object-contain rounded-2xl",
     },
     ref,
@@ -658,6 +661,7 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
         ref={htmlVideoRef}
         src={videoUrl || undefined}
         controls
+        crossOrigin="anonymous"
         onLoadedMetadata={applyHtmlInitialSeek}
         onTimeUpdate={() => {
           if (htmlVideoRef.current) {
@@ -700,7 +704,29 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
         aria-label={title}
         className={className}
       >
-        {captionUrl ? <track kind="captions" src={captionUrl} srcLang="vi" label="On" /> : null}
+        {subtitleTracks && subtitleTracks.length > 0 ? (
+          subtitleTracks
+            .filter((t) => Boolean(t.vttUrl) && (t.isVisible || t.isDefault))
+            .map((t) => {
+              const isAiUnverified =
+                !t.isDefault && t.verificationStatus !== SubtitleVerificationStatus.VERIFIED;
+              const displayLabel = isAiUnverified
+                ? `${t.label || t.language} (AI dịch tự động)`
+                : t.label || t.language;
+              return (
+                <track
+                  key={t.language}
+                  kind="captions"
+                  src={t.vttUrl}
+                  srcLang={t.language || "vi"}
+                  label={displayLabel}
+                  default={t.isDefault}
+                />
+              );
+            })
+        ) : captionUrl ? (
+          <track kind="captions" src={captionUrl} srcLang="vi" label="Tiếng Việt" default />
+        ) : null}
       </video>
     );
   },

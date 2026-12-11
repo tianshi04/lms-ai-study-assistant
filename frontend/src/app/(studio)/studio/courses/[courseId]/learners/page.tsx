@@ -1,291 +1,388 @@
 "use client";
 
-import { useEffect, useState, use, Suspense } from "react";
+import { use, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
-import { getRpcClient } from "@/lib/connect_client";
-import { CatalogService, type InstructorAnalytics } from "@/gen/catalog/v1/catalog_pb";
-import { Users, Star } from "lucide-react";
-import { Surface } from "@/components/ui/Surface";
-import { Table } from "@/components/ui/Table";
+import dynamic from "next/dynamic";
+import { GraduationCap, Users } from "lucide-react";
+import { useCourseDetailQuery, useInstructorAnalyticsQuery } from "@/lib/query_hooks";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { InstructorSpecificStudentTable } from "@/components/dashboard/instructor/components/InstructorSpecificStudentTable";
+import { useInstructorCourseData } from "@/components/dashboard/instructor/hooks/useInstructorCourseData";
+import type { StudentWithPacing } from "@/components/dashboard/instructor/types";
+import type { StudentDetailRecord } from "@/components/dashboard/InstructorStudentDetailModal";
+import {
+  formatLastActiveLabel,
+  isInactiveOver7Days,
+} from "@/components/dashboard/student-dossier/dossier_helpers";
 
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { useIsMobile } from "@/lib/hooks/useIsMobile";
+const InstructorStudentDetailModal = dynamic(
+  () =>
+    import("@/components/dashboard/InstructorStudentDetailModal").then(
+      (m) => m.InstructorStudentDetailModal,
+    ),
+  { ssr: false },
+);
 
-function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: string }> }) {
-  const resolvedParams = use(params);
-  const courseId = resolvedParams.courseId;
+const InstructorBulkReminderModal = dynamic(
+  () =>
+    import("@/components/dashboard/InstructorBulkReminderModal").then(
+      (m) => m.InstructorBulkReminderModal,
+    ),
+  { ssr: false },
+);
 
-  const [analytics, setAnalytics] = useState<InstructorAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const isMobile = useIsMobile();
+function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: string }> }) {
+  const { courseId } = use(params);
+  const [currentTimeMs] = useState(() => Date.now());
+  const [nudgedStudentIds, setNudgedStudentIds] = useState<Set<string>>(() => new Set());
+  const [selectedStudentForDetail, setSelectedStudentForDetail] =
+    useState<StudentDetailRecord | null>(null);
+  const [isStudentDetailModalOpen, setIsStudentDetailModalOpen] = useState(false);
+  const [isBulkReminderModalOpen, setIsBulkReminderModalOpen] = useState(false);
 
-  useEffect(() => {
-    async function loadAnalytics() {
-      try {
-        const client = getRpcClient(CatalogService);
-        const res = await client.getInstructorAnalytics({ courseId });
-        if (res.analytics) {
-          setAnalytics(res.analytics);
+  // Bộ lọc danh sách học viên
+  const [studentStatusFilter, setStudentStatusFilter] = useState<
+    "ALL" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE"
+  >("ALL");
+  const [studentPacingFilter, setStudentPacingFilter] = useState<
+    "ALL" | "AHEAD" | "ON_TRACK" | "BEHIND"
+  >("ALL");
+  const [studentTierFilter, setStudentTierFilter] = useState<"ALL" | "PAID" | "AUDIT">("ALL");
+  const [studentSearchQuery, setStudentSearchQuery] = useState("");
+
+  const { data: courseRes, isLoading: loadingCourse } = useCourseDetailQuery(courseId, {
+    enabled: Boolean(courseId),
+  });
+  const activeCourse = courseRes?.course ?? null;
+
+  const {
+    data: analytics,
+    isLoading: loadingAnalytics,
+    isError,
+    error,
+    refetch,
+  } = useInstructorAnalyticsQuery(courseId, {
+    enabled: Boolean(courseId),
+  });
+
+  const courseData = useInstructorCourseData({
+    activeCourse,
+    analytics,
+    currentTimeMs,
+  });
+
+  const handleSelectTierFilter = (tier: "ALL" | "PAID" | "AUDIT") => {
+    setStudentTierFilter(tier);
+    if (tier === "AUDIT" && studentStatusFilter === "COMPLETED") {
+      setStudentStatusFilter("ALL");
+    }
+  };
+
+  const handleSelectStatusFilter = (status: "ALL" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE") => {
+    setStudentStatusFilter(status);
+    if (status === "COMPLETED" && studentTierFilter === "AUDIT") {
+      setStudentTierFilter("ALL");
+    }
+  };
+
+  const handleClearFilters = () => {
+    setStudentPacingFilter("ALL");
+    setStudentStatusFilter("ALL");
+    setStudentTierFilter("ALL");
+    setStudentSearchQuery("");
+  };
+
+  const filteredStudents = useMemo(() => {
+    return courseData.rawStudentsWithPacing.filter((student) => {
+      if (studentStatusFilter === "IN_PROGRESS" && student.progressPercent >= 100) return false;
+      if (studentStatusFilter === "COMPLETED" && student.progressPercent < 100) return false;
+      if (studentStatusFilter === "OVERDUE" && student.pace !== "BEHIND") return false;
+
+      if (studentTierFilter === "PAID" && student.enrollmentType === "AUDIT") return false;
+      if (studentTierFilter === "AUDIT" && student.enrollmentType !== "AUDIT") return false;
+
+      if (studentPacingFilter !== "ALL" && student.pace !== studentPacingFilter) return false;
+
+      if (studentSearchQuery.trim()) {
+        const q = studentSearchQuery.trim().toLowerCase();
+        const matchName = student.userName.toLowerCase().includes(q);
+        const matchEmail = student.userEmail.toLowerCase().includes(q);
+        const matchId = student.userId.toLowerCase().includes(q);
+        if (!matchName && !matchEmail && !matchId) return false;
+      }
+
+      return true;
+    });
+  }, [
+    courseData.rawStudentsWithPacing,
+    studentStatusFilter,
+    studentTierFilter,
+    studentPacingFilter,
+    studentSearchQuery,
+  ]);
+
+  const { activeCourseItemWeekMap, activeCourseEstimatedMinutes } = useMemo(() => {
+    const map = new Map<string, number>();
+    let totalEstMinutes = 0;
+    for (const wk of activeCourse?.weekModules || []) {
+      const wkNum = wk.weekNumber || 1;
+      for (const lesson of wk.lessons || []) {
+        for (const item of lesson.items || []) {
+          map.set(item.id, wkNum);
+          totalEstMinutes +=
+            item.estimatedMinutes && item.estimatedMinutes > 0 ? item.estimatedMinutes : 10;
         }
-      } catch (err: unknown) {
-        console.error("Failed to load instructor analytics:", err);
-      } finally {
-        setLoading(false);
       }
     }
-    loadAnalytics();
-  }, [courseId]);
+    return { activeCourseItemWeekMap: map, activeCourseEstimatedMinutes: totalEstMinutes };
+  }, [activeCourse]);
+
+  const rosterDetailRecords = useMemo<StudentDetailRecord[]>(() => {
+    const weeks = courseData.calculatedWeeks;
+    const totalItems = courseData.totalItemsInActiveCourse;
+    return courseData.rawStudentsWithPacing.map((student) => {
+      const isDone = student.progressPercent >= 100;
+      const studentWeekNum = isDone
+        ? weeks.length || 1
+        : Math.min(
+            weeks.length || 1,
+            Math.floor((student.progressPercent / 100) * (weeks.length || 1)) + 1,
+          );
+      const currentWeekTitle =
+        weeks.find((w) => w.weekNumber === studentWeekNum)?.title || `Tuần ${studentWeekNum}`;
+
+      return {
+        userId: student.userId,
+        userName: student.userName,
+        userEmail: student.userEmail,
+        progressPercent: student.progressPercent,
+        pace: student.pace,
+        enrolledAt: student.enrolledAt,
+        enrollmentType: student.enrollmentType,
+        totalTimeSpentSeconds: student.totalTimeSpentSeconds,
+        currentWeekNumber: studentWeekNum,
+        currentWeekTitle,
+        currentLessonTitle: student.lastAccessedItemTitle || undefined,
+        quizScore:
+          student.quizAttemptsCount && student.quizAttemptsCount > 0
+            ? Number(student.averageQuizScore.toFixed(1))
+            : undefined,
+        quizAttemptsCount: student.quizAttemptsCount,
+        isInCooldown: student.isInCooldown,
+        cooldownUntil: student.cooldownUntil,
+        peerReviewDutyStatus: student.peerReviewDutyStatus,
+        isPeerReviewOverdue: student.isPeerReviewOverdue,
+        lastActiveTime: formatLastActiveLabel(student.lastAccessedAt, currentTimeMs),
+        isInactive: isInactiveOver7Days(student.lastAccessedAt, currentTimeMs),
+        isCompleted: isDone,
+        completedItemsCount:
+          student.totalCourseItems > 0
+            ? student.completedItemsCount
+            : totalItems > 0
+              ? Math.round((student.progressPercent / 100) * totalItems)
+              : 0,
+        totalCourseItems: student.totalCourseItems > 0 ? student.totalCourseItems : totalItems,
+        courseEstimatedMinutes: activeCourseEstimatedMinutes,
+        dailyActivities: student.dailyActivities,
+        currentStreak: student.currentStreak,
+        longestStreak: student.longestStreak,
+        courseId: activeCourse?.id || courseId,
+        courseTitle: activeCourse?.title,
+      };
+    });
+  }, [
+    activeCourse?.id,
+    activeCourse?.title,
+    activeCourseEstimatedMinutes,
+    courseData.calculatedWeeks,
+    courseData.rawStudentsWithPacing,
+    courseData.totalItemsInActiveCourse,
+    courseId,
+    currentTimeMs,
+  ]);
+
+  const handleNudgeStudent = (student: StudentWithPacing) => {
+    const matched = rosterDetailRecords.find((r) => r.userId === student.userId);
+    if (matched) {
+      setSelectedStudentForDetail(matched);
+      setIsStudentDetailModalOpen(true);
+    }
+  };
+
+  const isLoading = loadingCourse || loadingAnalytics;
+  const totalStudents = courseData.rawStudents.length;
+  const paidCount = analytics?.paidStudentsCount ?? courseData.paidStudentsCount;
+  const auditCount = analytics?.auditStudentsCount ?? courseData.auditStudentsCount;
+  const completedCount = courseData.completedStudents.length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
-        {/* Breadcrumb */}
-        <div className="flex items-center justify-between">
-          <Breadcrumb>
-            <Breadcrumb.List className="text-xs">
-              <Breadcrumb.Item>
-                <Breadcrumb.Link href="/studio/courses">Giảng viên</Breadcrumb.Link>
-              </Breadcrumb.Item>
-              <Breadcrumb.Separator />
-              <Breadcrumb.Item>
-                <Breadcrumb.Link href={`/studio/courses/${courseId}`}>
-                  Chi tiết khóa học
-                </Breadcrumb.Link>
-              </Breadcrumb.Item>
-              <Breadcrumb.Separator />
-              <Breadcrumb.Item>
-                <Breadcrumb.Page>Thống kê lớp học</Breadcrumb.Page>
-              </Breadcrumb.Item>
-            </Breadcrumb.List>
-          </Breadcrumb>
-
-          <Link
-            href={`/studio/courses/${courseId}`}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-          >
-            Quay lại Biên soạn
-          </Link>
-        </div>
-
-        {/* Page Header */}
-        <div className="bg-card rounded-3xl p-6 sm:p-8 border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-extrabold uppercase mb-2">
-              Instructor Analytics & Student Roster
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground text-balance">
-              Thống kê & Danh sách Học viên
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Theo dõi tình hình ghi danh, tiến độ học tập và mức độ hài lòng của sinh viên theo
-              thời gian thực.
-            </p>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="space-y-8" aria-busy="true">
-            <span className="sr-only" aria-live="polite">
-              Đang tổng hợp dữ liệu học tập…
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <Surface key={idx} variant="low" shape="2xl" className="space-y-2.5 p-5">
-                  <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="h-9 w-20" />
-                  <Skeleton className="h-3 w-32" />
-                </Surface>
-              ))}
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
-              <Skeleton className="h-5 w-48" />
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-4 py-2">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Skeleton className="size-9 rounded-full shrink-0" />
-                      <div className="space-y-1.5 flex-1">
-                        <Skeleton className="h-4 w-40 max-w-full" />
-                        <Skeleton className="h-3 w-52 max-w-full" />
-                      </div>
-                    </div>
-                    <Skeleton className="h-4 w-24 shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : !analytics ? (
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="py-12 text-center text-muted-foreground p-6"
-          >
-            Không tìm thấy dữ liệu thống kê cho khóa học này.
-          </Surface>
-        ) : (
-          <div className="space-y-8">
-            {/* Stat Cards Overview */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tổng Học Viên
-                </span>
-                <div className="text-3xl font-black text-primary">
-                  {analytics.totalEnrolledStudents}
-                </div>
-                <p className="text-xs text-muted-foreground">Học viên đã ghi danh</p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tỷ Lệ Hoàn Thành
-                </span>
-                <div className="text-3xl font-black text-success">
-                  {analytics.averageCompletionRate}%
-                </div>
-                <p className="text-xs text-muted-foreground">Tiến độ hoàn thành trung bình</p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Đánh Giá Trung Bình
-                </span>
-                <div className="text-3xl font-black text-warning-text flex items-center gap-1.5">
-                  <span>{analytics.averageRating.toFixed(1)}</span>
-                  <Star className="size-5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Dựa trên {analytics.reviewCount} nhận xét
-                </p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Trạng Thái Khóa Học
-                </span>
-                <div className="text-xl font-bold text-primary pt-1">Đang hoạt động</div>
-                <p className="text-xs text-muted-foreground">Mở ghi danh công khai</p>
-              </Surface>
-            </div>
-
-            {/* Enrolled Students Table */}
-            <Surface variant="low" shape="2xl" className="space-y-4 p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                  <Users className="size-5 text-success" aria-hidden="true" />
-                  Danh sách Học viên Lớp học ({analytics.students.length})
-                </h2>
-              </div>
-
-              {analytics.students.length === 0 ? (
-                <div className="py-10 text-center text-muted-foreground text-sm">
-                  Chưa có dữ liệu học viên tham gia khóa học này.
-                </div>
-              ) : isMobile ? (
-                <div className="divide-y divide-border">
-                  {analytics.students.map((student) => (
-                    <div key={student.userId} className="py-4 space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-foreground">{student.userName}</div>
-                          <div className="text-xs font-mono text-muted-foreground truncate">
-                            {student.userEmail || "Learner"}
-                          </div>
-                          <div className="text-xs font-mono text-muted-foreground truncate">
-                            {student.userId}
-                          </div>
-                        </div>
-                        {student.progressPercent >= 100 ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success shrink-0">
-                            HOÀN THÀNH
-                          </span>
-                        ) : student.progressPercent > 0 ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary shrink-0">
-                            ĐANG HỌC
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground shrink-0">
-                            MỚI GHI DANH
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <Progress.Linear value={Math.min(100, student.progressPercent)} />
-                        </div>
-                        <span className="text-xs font-bold text-foreground font-mono shrink-0">
-                          {student.progressPercent.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <Table.Header>
-                      <Table.Row>
-                        <Table.Head>Tên / Email</Table.Head>
-                        <Table.Head>Mã Học Viên</Table.Head>
-                        <Table.Head className="text-center">Tiến Độ Học Tập</Table.Head>
-                        <Table.Head className="text-right">Trạng Thái</Table.Head>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {analytics.students.map((student) => (
-                        <Table.Row key={student.userId}>
-                          <Table.Cell className="font-semibold">
-                            <div>{student.userName}</div>
-                            <div className="text-xs font-mono font-normal text-muted-foreground">
-                              {student.userEmail || "Learner"}
-                            </div>
-                          </Table.Cell>
-                          <Table.Cell className="font-mono text-xs text-muted-foreground">
-                            {student.userId}
-                          </Table.Cell>
-                          <Table.Cell className="text-center">
-                            <div className="flex items-center justify-center gap-3">
-                              <div className="w-32">
-                                <Progress.Linear value={Math.min(100, student.progressPercent)} />
-                              </div>
-                              <span className="text-xs font-bold text-foreground font-mono">
-                                {student.progressPercent.toFixed(1)}%
-                              </span>
-                            </div>
-                          </Table.Cell>
-                          <Table.Cell className="text-right">
-                            {student.progressPercent >= 100 ? (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success">
-                                HOÀN THÀNH
-                              </span>
-                            ) : student.progressPercent > 0 ? (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary">
-                                ĐANG HỌC
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground">
-                                MỚI GHI DANH
-                              </span>
-                            )}
-                          </Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table>
+    <div className="bg-background text-foreground flex flex-col transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
+        {/* Compact Studio Header */}
+        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Users className="size-5 text-primary shrink-0" aria-hidden="true" />
+              <h1 className="text-xl font-black text-foreground tracking-tight">
+                Danh sách Học viên
+              </h1>
+              {!isLoading && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Badge variant="muted" size="sm">
+                    {totalStudents} học viên
+                  </Badge>
+                  <Badge variant="secondary" size="sm">
+                    {paidCount} chính thức
+                  </Badge>
+                  {auditCount > 0 && (
+                    <Badge variant="outlined" size="sm">
+                      {auditCount} học thử
+                    </Badge>
+                  )}
+                  <Badge variant="success" size="sm">
+                    {completedCount} hoàn thành
+                  </Badge>
                 </div>
               )}
-            </Surface>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Quản lý thông tin học viên ghi danh, lọc theo gói học, trạng thái hoàn thành và xem hồ
+              sơ chi tiết từng học viên.
+            </p>
           </div>
+
+          <Button
+            variant="outlined"
+            size="sm"
+            render={<Link href={`/studio/courses/${courseId}/gradebook`} />}
+            className="gap-1.5 shrink-0"
+          >
+            <GraduationCap className="size-4" aria-hidden="true" />
+            <span>Mở Sổ điểm</span>
+          </Button>
+        </div>
+
+        {/* Focused Student Roster Table */}
+        {isLoading ? (
+          <div
+            aria-busy="true"
+            className="bg-card rounded-2xl border border-border p-6 space-y-4 shadow-sm"
+          >
+            <span className="sr-only" aria-live="polite">
+              Đang tải danh sách học viên…
+            </span>
+            <div className="flex items-center justify-between gap-4 pb-3 border-b border-border">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-9 w-64" />
+            </div>
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-4 py-2">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Skeleton className="size-9 shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <Skeleton className="h-4 w-40 max-w-full" />
+                    <Skeleton className="h-3 w-56 max-w-full" />
+                  </div>
+                </div>
+                <Skeleton className="h-5 w-24 shrink-0" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <ErrorState
+            title="Không thể tải danh sách học viên"
+            description={error?.message || "Đã xảy ra lỗi khi kết nối tới máy chủ."}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <InstructorSpecificStudentTable
+            filteredStudents={filteredStudents}
+            rawStudentsWithPacing={courseData.rawStudentsWithPacing}
+            coursePacingCounts={courseData.coursePacingCounts}
+            studentPacingFilter={studentPacingFilter}
+            onChangeStudentPacingFilter={setStudentPacingFilter}
+            studentStatusFilter={studentStatusFilter}
+            onChangeStudentStatusFilter={handleSelectStatusFilter}
+            studentTierFilter={studentTierFilter}
+            onChangeStudentTierFilter={handleSelectTierFilter}
+            studentSearchQuery={studentSearchQuery}
+            onChangeStudentSearchQuery={setStudentSearchQuery}
+            selectedDayFilter={null}
+            selectedWeekFilter={null}
+            onClearFilters={handleClearFilters}
+            calculatedWeeks={courseData.calculatedWeeks}
+            totalItemsInActiveCourse={courseData.totalItemsInActiveCourse}
+            currentTimeMs={currentTimeMs}
+            nudgedSpecificStudentIds={nudgedStudentIds}
+            onNudgeStudent={handleNudgeStudent}
+            onNudgeAllBehind={() => setIsBulkReminderModalOpen(true)}
+            onSelectStudentForDetail={(record) => {
+              const matched = rosterDetailRecords.find((r) => r.userId === record.userId);
+              setSelectedStudentForDetail(matched ?? record);
+              setIsStudentDetailModalOpen(true);
+            }}
+          />
         )}
       </main>
+
+      {isStudentDetailModalOpen && (
+        <InstructorStudentDetailModal
+          open={isStudentDetailModalOpen}
+          onOpenChange={setIsStudentDetailModalOpen}
+          student={selectedStudentForDetail}
+          students={rosterDetailRecords}
+          onSelectStudent={setSelectedStudentForDetail}
+          itemWeekMap={activeCourseItemWeekMap}
+          courseTitle={activeCourse?.title || "Khóa học"}
+          courseId={activeCourse?.id || courseId}
+          nudgedStudentIds={nudgedStudentIds}
+          isNudged={
+            selectedStudentForDetail ? nudgedStudentIds.has(selectedStudentForDetail.userId) : false
+          }
+          onSendReminder={(studentId) => {
+            setNudgedStudentIds((prev) => new Set(prev).add(studentId));
+          }}
+        />
+      )}
+
+      {isBulkReminderModalOpen && activeCourse && (
+        <InstructorBulkReminderModal
+          key={`${activeCourse.id}-bulk`}
+          open={isBulkReminderModalOpen}
+          onOpenChange={setIsBulkReminderModalOpen}
+          courseId={activeCourse.id}
+          courseTitle={activeCourse.title}
+          students={courseData.rawStudentsWithPacing
+            .filter((s) => s.pace === "BEHIND")
+            .map((s) => ({
+              userId: s.userId,
+              userName: s.userName,
+              userEmail: s.userEmail,
+              progressPercent: s.progressPercent,
+              pace: s.pace,
+              paceDesc: s.paceDesc,
+              courseId: activeCourse.id,
+              courseTitle: activeCourse.title,
+            }))}
+          bottleneckWeek={courseData.bottleneckWeek}
+          onSuccess={(studentIds) => {
+            setNudgedStudentIds((prev) => {
+              const next = new Set(prev);
+              studentIds.forEach((id) => next.add(id));
+              return next;
+            });
+          }}
+        />
+      )}
     </div>
   );
 }
 
-export default function InstructorAnalyticsPage({
+export default function InstructorLearnersPage({
   params,
 }: {
   params: Promise<{ courseId: string }>;
@@ -293,12 +390,13 @@ export default function InstructorAnalyticsPage({
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-muted-foreground animate-pulse">
-          Đang tải dữ liệu thống kê…
+        <div className="py-20 flex items-center justify-center gap-3 text-muted-foreground">
+          <Progress.Circular size="md" />
+          <span className="text-sm font-medium">Đang tải danh sách học viên…</span>
         </div>
       }
     >
-      <InstructorAnalyticsContent params={params} />
+      <CourseLearnersRosterContent params={params} />
     </Suspense>
   );
 }

@@ -6,8 +6,17 @@ const MenuRoot = BaseMenu.Root;
 const MenuTrigger = BaseMenu.Trigger;
 const MenuPortal = BaseMenu.Portal;
 const MenuPositioner = BaseMenu.Positioner;
-const MenuSeparator = BaseMenu.Separator;
 const MenuGroup = BaseMenu.Group;
+
+function MenuSeparator({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<typeof BaseMenu.Separator>) {
+  return (
+    <BaseMenu.Separator ref={ref} className={cn("my-1 h-px bg-border/80", className)} {...props} />
+  );
+}
 
 interface DropdownMenuContentProps extends React.ComponentProps<typeof BaseMenu.Popup> {
   sideOffset?: number;
@@ -44,13 +53,18 @@ function DropdownMenuContent({
   );
 }
 
+interface DropdownMenuItemProps extends React.ComponentProps<typeof BaseMenu.Item> {
+  destructive?: boolean;
+}
+
 function DropdownMenuItem({
   className,
+  destructive = false,
   ref,
   render,
   nativeButton,
   ...props
-}: React.ComponentProps<typeof BaseMenu.Item>) {
+}: DropdownMenuItemProps) {
   const isNativeButton = nativeButton ?? false;
 
   return (
@@ -59,7 +73,10 @@ function DropdownMenuItem({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative flex cursor-pointer select-none items-center justify-start gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-m3-emphasized hover:bg-surface-container-highest text-on-surface data-[highlighted]:bg-surface-container-highest",
+        "relative flex cursor-pointer select-none items-center justify-start gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-m3-emphasized",
+        destructive
+          ? "text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10"
+          : "text-on-surface hover:bg-surface-container-highest data-[highlighted]:bg-surface-container-highest",
         className,
       )}
       {...props}

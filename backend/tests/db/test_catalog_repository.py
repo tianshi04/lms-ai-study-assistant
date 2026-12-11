@@ -58,7 +58,6 @@ def sample_course_model():
         type="video",
         estimated_minutes=5,
         video_url="v_url",
-        vtt_subtitle_url="vtt_url",
         reading_markdown="md",
         interactive_transcripts=[transcript],
         in_video_quizzes=[quiz],

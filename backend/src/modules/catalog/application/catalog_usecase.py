@@ -27,6 +27,7 @@ from .course_usecase import CourseUseCase
 from .curriculum_usecase import CurriculumUseCase
 from .item_revision_usecase import ItemRevisionUseCase
 from .scorm_usecase import ScormUseCase
+from .subtitle_usecase import SubtitleUseCase
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ __all__ = [
     "ItemRevisionUseCase",
     "SQLAlchemyCatalogRepository",
     "ScormUseCase",
+    "SubtitleUseCase",
     "_default_identity_repo_factory",
     "_default_learning_repo_factory",
     "async_session_scope",
@@ -55,6 +57,7 @@ class CatalogUseCase(
     CourseReviewUseCase,
     CourseCollaboratorUseCase,
     AdminCatalogUseCase,
+    SubtitleUseCase,
 ):
     """Application Use Case coordinator and unified Facade for Catalog domain."""
 
@@ -123,3 +126,10 @@ class CatalogUseCase(
             payment_repo_factory=self.payment_repo_factory,
             org_repo_factory=self.org_repo_factory,
         )
+        self.subtitle_uc = SubtitleUseCase(repo_factory=self.repo_factory)
+        self.youtube_adapter = self.subtitle_uc.youtube_adapter
+        self.ytdlp_downloader = self.subtitle_uc.ytdlp_downloader
+        self.audio_extractor = self.subtitle_uc.audio_extractor
+        self.asr_adapter = self.subtitle_uc.asr_adapter
+        self.translator_adapter = self.subtitle_uc.translator_adapter
+        self.job_store = self.subtitle_uc.job_store

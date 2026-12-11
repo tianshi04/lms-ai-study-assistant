@@ -12,6 +12,9 @@ from src.modules.catalog.domain import (
     ItemType,
     LearningItem,
     Lesson,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
     WeekModule,
 )
 from src.modules.certificate.application.certificate_usecase import CertificateUseCase
@@ -132,7 +135,17 @@ def _make_valid_course(status: CourseStatus = CourseStatus.DRAFT) -> Course:
                                 type=ItemType.VIDEO,
                                 estimated_minutes=10,
                                 video_url="https://example.com/intro.mp4",
-                                vtt_subtitle_url="https://example.com/intro.vtt",
+                                subtitle_tracks=[
+                                    SubtitleTrack(
+                                        id="sub-intro-vi",
+                                        language="vi",
+                                        label="Tiếng Việt",
+                                        vtt_url="https://example.com/intro.vtt",
+                                        source=SubtitleSource.MANUAL,
+                                        verification_status=SubtitleVerificationStatus.VERIFIED,
+                                        is_default=True,
+                                    )
+                                ],
                             )
                         ],
                     )

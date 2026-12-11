@@ -36,20 +36,26 @@ function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
   });
 
   const orgOptions = React.useMemo(() => {
-    if (isSuperAdmin && allPartners.length > 0) {
-      return allPartners.map((p) => ({
-        id: p.id,
-        slug: p.slug || p.id,
-        name: p.name,
-      }));
-    }
-    return myOrgs
-      .filter((o) => o.id !== "partner_community" && o.slug !== "partner_community")
-      .map((o) => ({
-        id: o.id,
-        slug: o.slug || o.id,
-        name: o.name,
-      }));
+    const items =
+      isSuperAdmin && allPartners.length > 0
+        ? allPartners.map((p) => ({
+            id: p.id,
+            slug: p.slug || p.id,
+            name: p.name,
+          }))
+        : myOrgs.map((o) => ({
+            id: o.id,
+            slug: o.slug || o.id,
+            name: o.name,
+          }));
+
+    return [...items].sort((a, b) => {
+      const aIsPlatform = a.id === "partner_community" || a.slug === "lms-ai-platform";
+      const bIsPlatform = b.id === "partner_community" || b.slug === "lms-ai-platform";
+      if (aIsPlatform && !bIsPlatform) return -1;
+      if (!aIsPlatform && bIsPlatform) return 1;
+      return 0;
+    });
   }, [isSuperAdmin, allPartners, myOrgs]);
 
   const currentOrg = orgOptions.find((o) => o.slug === activeSlug || o.id === activeSlug);

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
 import { ConnectError, Code } from "@connectrpc/connect";
@@ -11,12 +10,14 @@ import {
 } from "@/gen/certificate/v1/certificate_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCoursesQuery } from "@/lib/query_hooks";
-import { ArrowLeft, Check, X, AlertTriangle, FileText } from "lucide-react";
+import { Check, X, AlertTriangle, FileText, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Surface } from "@/components/ui/Surface";
-import { IconButton } from "@/components/ui/IconButton";
 import { Progress } from "@/components/ui/Progress";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -25,6 +26,11 @@ export default function InstructorFinancialAidPage() {
   const isAdminContext = Boolean(pathname?.startsWith("/admin"));
   const { isStaff: isInstructorOrAdmin } = useAuth();
   const { data: courses = [] } = useCoursesQuery();
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -37,10 +43,6 @@ export default function InstructorFinancialAidPage() {
     "PENDING",
   );
   const [processingId, setProcessingId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -64,12 +66,10 @@ export default function InstructorFinancialAidPage() {
       } catch (err: unknown) {
         if (!ignore) {
           if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
-            setToastMessage({
-              type: "error",
-              text:
-                err.rawMessage ||
+            toastRef.current.error(
+              err.rawMessage ||
                 "Chỉ Giảng viên hoặc Quản trị viên mới có quyền xem danh sách đơn Hỗ trợ tài chính.",
-            });
+            );
           } else {
             console.error("Failed to load financial aid applications:", err);
           }
@@ -90,7 +90,6 @@ export default function InstructorFinancialAidPage() {
 
   const handleReview = async (appId: string, isApproved: boolean) => {
     setProcessingId(appId);
-    setToastMessage(null);
 
     try {
       const client = getRpcClient(CertificateService);
@@ -100,20 +99,16 @@ export default function InstructorFinancialAidPage() {
       });
 
       if (res.application) {
-        // Update local state
         setApplications((prev) =>
           prev.map((item) => (item.id === appId ? res.application! : item)),
         );
-        setToastMessage({
-          type: "success",
-          text: isApproved
-            ? "Đã phê duyệt đơn Hỗ trợ tài chính!"
-            : "Đã từ chối đơn Hỗ trợ tài chính.",
-        });
+        toast.success(
+          isApproved ? "Đã phê duyệt đơn Hỗ trợ tài chính!" : "Đã từ chối đơn Hỗ trợ tài chính.",
+        );
       }
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Đã xảy ra lỗi khi duyệt đơn.";
-      setToastMessage({ type: "error", text: errMsg });
+      toast.error(errMsg);
     } finally {
       setProcessingId(null);
     }
@@ -139,129 +134,81 @@ export default function InstructorFinancialAidPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Breadcrumb & Navigation */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link
-              href={isAdminContext ? "/admin" : "/studio/courses"}
-              className="hover:text-primary transition-colors"
-            >
-              {isAdminContext ? "Quản trị Hệ thống" : "Studio Giảng dạy"}
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-foreground">Xét duyệt Hỗ trợ tài chính</span>
-          </div>
-
-          <Link
-            href={isAdminContext ? "/admin" : "/studio/courses"}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 border border-border"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            <span>{isAdminContext ? "Bảng điều khiển Quản trị" : "Quản lý Khóa học"}</span>
-          </Link>
-        </div>
-
-        {/* Header Title Banner */}
-        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 text-foreground shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 uppercase tracking-wider">
-                {isAdminContext ? "Quản trị hệ thống" : "Studio Giảng dạy"}
-              </span>
+    <div className="bg-background text-foreground flex flex-col transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
+        {/* Compact Studio / Admin Header */}
+        <div className="bg-card border border-border rounded-2xl px-5 py-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CircleDollarSign className="size-5 text-primary shrink-0" aria-hidden="true" />
+              <h1 className="text-xl font-black tracking-tight text-foreground">
+                Xét duyệt Đơn Hỗ trợ Tài chính
+              </h1>
+              <Badge variant="muted" size="sm">
+                {isAdminContext ? "Toàn hệ thống" : "Khóa học phụ trách"}
+              </Badge>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance text-foreground">
-              Xét duyệt Đơn Hỗ trợ Tài chính (Financial Aid)
-            </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              Quản lý và thẩm định các bài luận xin học bổng 150 từ của học viên. Duyệt hoặc từ chối
-              để cấp quyền truy cập khóa học trả phí.
+            <p className="text-xs text-muted-foreground max-w-2xl">
+              Thẩm định các bài luận xin học bổng 150 từ của học viên. Phê duyệt hoặc từ chối để cấp
+              quyền truy cập khóa học trả phí.
             </p>
           </div>
         </div>
-
-        {/* Toast Alert Notification */}
-        {toastMessage && (
-          <div
-            className={`p-4 rounded-xl text-sm font-semibold flex items-center justify-between shadow-md transition-colors ${
-              toastMessage.type === "success"
-                ? "bg-success/10 text-success border border-success/30"
-                : "bg-destructive/10 text-destructive border border-destructive/30"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              {toastMessage.type === "success" ? (
-                <Check aria-hidden="true" className="size-5 text-success" />
-              ) : (
-                <X aria-hidden="true" className="size-5 text-destructive" />
-              )}
-              <span>{toastMessage.text}</span>
-            </div>
-            <IconButton
-              type="button"
-              variant="standard"
-              size="xs"
-              onClick={() => setToastMessage(null)}
-              aria-label="Đóng thông báo"
-              className="opacity-60 hover:opacity-100"
-            >
-              <X aria-hidden="true" className="size-4" />
-            </IconButton>
-          </div>
-        )}
 
         {/* Role Access Guard Alert */}
         {isMounted && !isInstructorOrAdmin && (
-          <div className="p-6 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text">
-            <h2 className="font-bold text-base flex items-center gap-2">
-              <AlertTriangle aria-hidden="true" className="size-5" />
+          <div className="p-5 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text">
+            <h2 className="font-bold text-sm flex items-center gap-2">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               Quyền truy cập bị hạn chế
             </h2>
-            <p className="text-sm mt-1">
-              Bạn đang sử dụng tài khoản Học viên. Vui lòng đăng nhập với tài khoản Giảng viên
-              (Instructor) hoặc Quản trị viên (Admin) để thực hiện quyền xét duyệt đơn.
+            <p className="text-xs mt-1">
+              Bạn đang sử dụng tài khoản Học viên. Vui lòng đăng nhập với tài khoản Giảng viên hoặc
+              Quản trị viên để thực hiện xét duyệt đơn.
             </p>
           </div>
         )}
 
-        {/* Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-border mb-6">
-          {[
-            { label: "Tất cả đơn", value: "ALL" },
-            { label: "Chờ xét duyệt (Pending)", value: "PENDING" },
-            { label: "Đã phê duyệt (Approved)", value: "APPROVED" },
-            { label: "Đã từ chối (Rejected)", value: "REJECTED" },
-          ].map((tab) => (
-            <Chip
-              key={tab.value}
-              variant="filter"
-              selected={activeTab === tab.value}
-              onClick={() => setActiveTab(tab.value as any)}
-            >
-              {tab.label}
-            </Chip>
-          ))}
+        {/* Filter Chips */}
+        <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { label: "Tất cả đơn", value: "ALL" as const },
+              { label: "Chờ xét duyệt", value: "PENDING" as const },
+              { label: "Đã phê duyệt", value: "APPROVED" as const },
+              { label: "Đã từ chối", value: "REJECTED" as const },
+            ].map((tab) => (
+              <Chip
+                key={tab.value}
+                variant="filter"
+                selected={activeTab === tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className="text-xs font-bold"
+              >
+                {tab.label}
+              </Chip>
+            ))}
+          </div>
+
+          <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+            Hiển thị: <strong className="text-foreground">{filteredApps.length}</strong> đơn
+          </span>
         </div>
 
         {/* Application Cards List */}
         {loading ? (
           <div className="py-16 text-center space-y-3 flex flex-col items-center justify-center">
-            <Progress.Circular size="lg" className="mx-auto" />
+            <Progress.Circular size="md" className="mx-auto" />
             <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
               Đang tải danh sách đơn Hỗ trợ tài chính…
             </p>
           </div>
         ) : filteredApps.length === 0 ? (
-          <Surface variant="low" shape="2xl" className="py-16 text-center p-8">
-            <FileText aria-hidden="true" className="size-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-base font-bold text-foreground">
-              Không có đơn nộp nào trong danh mục này
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Các đơn Hỗ trợ tài chính mới từ học viên sẽ xuất hiện ở đây.
-            </p>
-          </Surface>
+          <EmptyState
+            icon={<FileText className="size-6 text-muted-foreground" aria-hidden="true" />}
+            title="Không có đơn nộp nào trong danh mục này"
+            description="Các đơn Hỗ trợ tài chính mới từ học viên sẽ xuất hiện tại đây."
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {filteredApps.map((app) => (
@@ -282,35 +229,31 @@ export default function InstructorFinancialAidPage() {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Học viên (User ID):{" "}
-                      <span className="font-mono text-foreground">{app.userId}</span>
+                      Mã học viên: <span className="font-mono text-foreground">{app.userId}</span>
                       {app.createdAt && <span>{` · Nộp ngày ${formatViDate(app.createdAt)}`}</span>}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Status Badge */}
                     {app.status === "PENDING" && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/30 flex items-center gap-1.5">
+                      <Badge variant="warning" className="gap-1.5">
                         <span className="size-2 rounded-full bg-warning animate-pulse" />
                         Chờ duyệt ({app.reviewDeadlineDaysLeft} ngày còn lại)
-                      </span>
+                      </Badge>
                     )}
                     {(app.status === "APPROVED" || app.status === "AUTO_APPROVED") && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30 flex items-center gap-1.5">
+                      <Badge variant="success" className="gap-1.5">
                         <span className="size-2 rounded-full bg-success" />
-                        {app.status === "AUTO_APPROVED" ? "Tự động duyệt" : "Đã Phê Duyệt"}
+                        {app.status === "AUTO_APPROVED" ? "Tự động duyệt" : "Đã phê duyệt"}
                         {app.expiresAt ? ` · Hạn ${formatViDate(app.expiresAt)}` : " · 180 ngày"}
-                      </span>
+                      </Badge>
                     )}
                     {app.status === "REJECTED" && (
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/30 flex items-center gap-1.5">
+                      <Badge variant="error" className="gap-1.5">
                         <span className="size-2 rounded-full bg-destructive" />
-                        Đã Từ Chối
-                        {app.rejectedAt
-                          ? ` (${formatViDate(app.rejectedAt)} · Cooldown 14 ngày)`
-                          : ""}
-                      </span>
+                        Đã từ chối
+                        {app.rejectedAt ? ` (${formatViDate(app.rejectedAt)} · Chờ 14 ngày)` : ""}
+                      </Badge>
                     )}
                   </div>
                 </div>
@@ -318,7 +261,7 @@ export default function InstructorFinancialAidPage() {
                 {/* Essay Content Section */}
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Bài luận xin học bổng 150 từ (Financial Aid Essay)
+                    Bài luận xin học bổng (tối thiểu 150 từ)
                   </h3>
                   <div className="p-4 rounded-xl bg-muted/40 border border-border text-sm text-foreground leading-relaxed font-sans whitespace-pre-wrap">
                     {app.essay150Words}
@@ -331,6 +274,7 @@ export default function InstructorFinancialAidPage() {
                     <Button
                       type="button"
                       variant="outlined"
+                      size="sm"
                       onClick={() => handleReview(app.id, false)}
                       disabled={processingId === app.id}
                       className="text-xs font-bold text-destructive bg-destructive/10 border-destructive/30 hover:bg-destructive/20"
@@ -340,9 +284,10 @@ export default function InstructorFinancialAidPage() {
                     </Button>
                     <Button
                       type="button"
+                      size="sm"
                       onClick={() => handleReview(app.id, true)}
                       disabled={processingId === app.id}
-                      className="text-xs font-bold text-primary-foreground bg-primary hover:bg-primary-hover shadow-md shadow-primary/20"
+                      className="text-xs font-bold text-primary-foreground bg-primary hover:bg-primary-hover shadow-sm"
                     >
                       <Check aria-hidden="true" className="size-4" />
                       <span>{"Phê duyệt đơn"}</span>

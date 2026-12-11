@@ -124,11 +124,14 @@ export function VideoPlayer({
     handleScroll: handleCenterScroll,
   } = useScrollEdgeFade<HTMLDivElement>();
 
-  // Compute dynamic HTML5 WebVTT caption URL for native <video controls> track subtitles
+  // Compute dynamic HTML5 WebVTT caption URL fallback when no multi-language subtitle tracks exist
   const computedCaptionUrl = useMemo(() => {
     if (!activeItem) return "";
-    if (activeItem.vttSubtitleUrl) {
-      return activeItem.vttSubtitleUrl;
+    const defaultSub =
+      activeItem.subtitleTracks?.find((t) => t.isDefault && t.vttUrl) ??
+      activeItem.subtitleTracks?.find((t) => t.isVisible && t.vttUrl);
+    if (defaultSub?.vttUrl) {
+      return defaultSub.vttUrl;
     }
     if ((activeItem as any).captionUrl) {
       return (activeItem as any).captionUrl;
@@ -376,6 +379,7 @@ export function VideoPlayer({
             }}
             title={activeItem.title || "Video bài giảng"}
             captionUrl={computedCaptionUrl}
+            subtitleTracks={activeItem.subtitleTracks}
             onNextLesson={onNextLesson}
             className="size-full object-contain"
           />
