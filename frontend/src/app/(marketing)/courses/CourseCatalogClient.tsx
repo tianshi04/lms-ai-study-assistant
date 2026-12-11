@@ -19,11 +19,14 @@ import {
   useRecordCourseSearchMutation,
   type CoursesPageResult,
 } from "@/lib/query_hooks";
-import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
+import {
+  DEFAULT_CATALOG_SPECIALIZATION_PAGE_SIZE,
+  DEFAULT_COURSE_PAGE_SIZE,
+} from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Award, Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
 
-import type { Course, Category } from "@/gen/catalog/v1/catalog_pb";
+import type { Course, Category, Specialization } from "@/gen/catalog/v1/catalog_pb";
 
 const DEFAULT_TWO_ROW_SUBJECT_LIMIT = 8;
 
@@ -90,6 +93,7 @@ interface CourseCatalogClientProps {
   initialNextPageToken?: string;
   initialSubjects?: Category[];
   initialLevels?: Category[];
+  initialSpecializations?: Specialization[];
   initialFetchedAt?: number;
   serverFetchFailed?: boolean;
 }
@@ -100,6 +104,7 @@ export function CourseCatalogClient({
   initialNextPageToken = "",
   initialSubjects,
   initialLevels,
+  initialSpecializations,
   initialFetchedAt,
   serverFetchFailed = false,
 }: CourseCatalogClientProps) {
@@ -120,10 +125,32 @@ export function CourseCatalogClient({
   const subjectContainerRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated } = useAuth();
-  const { data: specializations = [] } = usePublicSpecializationsQuery({
-    searchQuery: debouncedSearch,
-    pageSize: 6,
-  });
+  const showSpecializations = !subject && !level;
+  const hasServerInitialSpecializations = Boolean(
+    showSpecializations &&
+    debouncedSearch === (initialFilters?.searchQuery ?? "") &&
+    !serverFetchFailed &&
+    initialSpecializations !== undefined,
+  );
+  const { data: specializations = [] } = usePublicSpecializationsQuery(
+    {
+      searchQuery: debouncedSearch,
+      pageSize: DEFAULT_CATALOG_SPECIALIZATION_PAGE_SIZE,
+    },
+    {
+      enabled: showSpecializations,
+      ...(hasServerInitialSpecializations
+        ? isAuthenticated
+          ? {
+              placeholderData: (prev) => prev ?? initialSpecializations,
+            }
+          : {
+              initialData: initialSpecializations,
+              initialDataUpdatedAt: initialFetchedAt,
+            }
+        : {}),
+    },
+  );
   const { mutate: recordSearch } = useRecordCourseSearchMutation();
   const lastRecordedKeyRef = useRef<string>("");
 

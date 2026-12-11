@@ -13,7 +13,11 @@ import {
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { revalidateCategoriesCache, revalidateCoursesCache } from "@/lib/actions/revalidate";
+import {
+  revalidateCategoriesCache,
+  revalidateCoursesCache,
+  revalidateSpecializationsCache,
+} from "@/lib/actions/revalidate";
 import { broadcastCatalogInvalidation } from "@/lib/catalog_cache_sync";
 import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
 import {
@@ -806,8 +810,17 @@ export function useCreateSpecializationMutation(
     ...options,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["instructorSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["publicSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["specializationDetail"] });
       queryClient.invalidateQueries({ queryKey: ["specialization"] });
       queryClient.invalidateQueries({ queryKey: ["courseDetail"] });
+      void revalidateSpecializationsCache(data.id);
+      broadcastCatalogInvalidation([
+        "publicSpecializations",
+        "specializationDetail",
+        "specialization",
+        "courseDetail",
+      ]);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -846,8 +859,17 @@ export function useUpdateSpecializationMutation(
     ...options,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["instructorSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["publicSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["specializationDetail"] });
       queryClient.invalidateQueries({ queryKey: ["specialization"] });
       queryClient.invalidateQueries({ queryKey: ["courseDetail"] });
+      void revalidateSpecializationsCache(data.id);
+      broadcastCatalogInvalidation([
+        "publicSpecializations",
+        "specializationDetail",
+        "specialization",
+        "courseDetail",
+      ]);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });
@@ -869,8 +891,17 @@ export function useDeleteSpecializationMutation(
     ...options,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["instructorSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["publicSpecializations"] });
+      queryClient.invalidateQueries({ queryKey: ["specializationDetail"] });
       queryClient.invalidateQueries({ queryKey: ["specialization"] });
       queryClient.invalidateQueries({ queryKey: ["courseDetail"] });
+      void revalidateSpecializationsCache(variables.id);
+      broadcastCatalogInvalidation([
+        "publicSpecializations",
+        "specializationDetail",
+        "specialization",
+        "courseDetail",
+      ]);
       options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
     },
   });

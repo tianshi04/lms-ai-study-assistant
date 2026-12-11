@@ -33,9 +33,20 @@ import {
 import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
 import { getRpcClient } from "@/lib/connect_client";
 import { CertificateType, type VerifiedCertificate } from "@/gen/certificate/v1/certificate_pb";
+import type { Specialization } from "@/gen/catalog/v1/catalog_pb";
 import { PaymentService, PaymentTargetType, PlanType } from "@/gen/payment/v1/payment_pb";
 
-export function SpecializationDetailClient({ specializationId }: { specializationId: string }) {
+interface SpecializationDetailClientProps {
+  specializationId: string;
+  initialSpecialization?: Specialization | null;
+  initialFetchedAt?: number;
+}
+
+export function SpecializationDetailClient({
+  specializationId,
+  initialSpecialization,
+  initialFetchedAt,
+}: SpecializationDetailClientProps) {
   const router = useRouter();
   const toast = useToast();
   const { isAuthenticated } = useAuth();
@@ -46,7 +57,19 @@ export function SpecializationDetailClient({ specializationId }: { specializatio
     data: specialization,
     isPending: loadingSpec,
     error: specError,
-  } = useSpecializationDetailQuery(specializationId);
+  } = useSpecializationDetailQuery(
+    specializationId,
+    initialSpecialization
+      ? isAuthenticated
+        ? {
+            placeholderData: (prev) => prev ?? initialSpecialization,
+          }
+        : {
+            initialData: initialSpecialization,
+            initialDataUpdatedAt: initialFetchedAt,
+          }
+      : undefined,
+  );
 
   const { data: myCertificates = [] } = useMyCertificatesQuery();
   const { data: userPurchasesData } = useListUserPurchasesQuery({ enabled: isAuthenticated });

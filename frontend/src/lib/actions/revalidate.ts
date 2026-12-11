@@ -27,6 +27,7 @@ export async function revalidateCoursesCache(courseId?: string) {
     }
     updateTag("courses");
     updateTag("categories");
+    updateTag("specializations");
     if (courseId) {
       updateTag(`course-${courseId}`);
     }
@@ -61,6 +62,23 @@ export async function revalidateCertificateCache(certificateId: string) {
     updateTag(`cert-${certificateId}`);
   } catch (err) {
     console.warn("Failed to invalidate certificate cache tag:", err);
+  }
+}
+
+/**
+ * Immediate invalidation for specialization catalog and detail cache tags.
+ */
+export async function revalidateSpecializationsCache(specializationId?: string) {
+  try {
+    if (!(await hasAuthenticatedSession())) {
+      return;
+    }
+    updateTag("specializations");
+    if (specializationId) {
+      updateTag(`specialization-${specializationId}`);
+    }
+  } catch (err) {
+    console.warn("Failed to invalidate specialization cache tags:", err);
   }
 }
 

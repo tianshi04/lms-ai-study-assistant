@@ -5,11 +5,22 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Numeric, and_, delete, func, or_, select, true, update
+from sqlalchemy import (
+    Numeric,
+    and_,
+    any_,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import raiseload, selectinload
 from uuid6 import uuid7
 
 from src.modules.catalog.domain import (
@@ -309,6 +320,16 @@ def _parse_status_filter(status_filter: Any) -> CourseStatus | None:
         return CourseStatus[val]
     except KeyError:
         return None
+
+
+_COURSE_SUMMARY_LOAD_OPTIONS = (
+    raiseload(CourseModel.week_modules),
+    raiseload(CourseModel.collaborators),
+)
+_COURSE_WEEKS_ONLY_LOAD_OPTIONS = (
+    selectinload(CourseModel.week_modules).raiseload(WeekModuleModel.lessons),
+    raiseload(CourseModel.collaborators),
+)
 
 
 class SQLAlchemyCatalogRepository(ICatalogRepository):
@@ -613,9 +634,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             courses_stmt = courses_stmt.where(
                 CourseModel.status == CourseStatus.PUBLISHED
             )
-        courses_stmt = courses_stmt.options(
-            selectinload(CourseModel.week_modules).selectinload(WeekModuleModel.lessons)
-        )
+        courses_stmt = courses_stmt.options(*_COURSE_SUMMARY_LOAD_OPTIONS)
         c_res = await self.session.execute(courses_stmt)
         hydrated = await self._hydrate_instructor_names(
             [_model_to_domain_course(c) for c in c_res.scalars().all()]
@@ -644,11 +663,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 CourseModel.id.in_(spec_model.course_ids),
                 CourseModel.status == CourseStatus.PUBLISHED,
             )
-            .options(
-                selectinload(CourseModel.week_modules).selectinload(
-                    WeekModuleModel.lessons
-                )
-            )
+            .options(*_COURSE_WEEKS_ONLY_LOAD_OPTIONS)
         )
         c_res = await self.session.execute(courses_stmt)
         hydrated = await self._hydrate_instructor_names(
@@ -689,6 +704,13 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         page_token: str = "",
         search_query: str = "",
     ) -> tuple[list[Specialization], str]:
+        offset = (
+            int(page_token)
+            if page_token and page_token.isascii() and page_token.isdigit()
+            else 0
+        )
+        limit = max(1, min(page_size or 20, 100))
+
         stmt = select(SpecializationModel)
         stmt = apply_organization_scope(stmt, SpecializationModel, get_current_user())
         clean_search = (search_query or "").strip()
@@ -701,10 +723,35 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     SpecializationModel.partner_name.ilike(pattern, escape="\\"),
                 )
             )
-        stmt = stmt.order_by(SpecializationModel.title.asc())
+
+        dialect_name = getattr(getattr(self.session, "bind", None), "dialect", None)
+        is_sqlite = dialect_name is not None and dialect_name.name == "sqlite"
+        if not is_sqlite:
+            published_course_exists = exists(
+                select(1).where(
+                    CourseModel.id == any_(SpecializationModel.course_ids),
+                    CourseModel.status == CourseStatus.PUBLISHED,
+                )
+            )
+            stmt = (
+                stmt.where(published_course_exists)
+                .order_by(SpecializationModel.title.asc(), SpecializationModel.id.asc())
+                .offset(offset)
+                .limit(limit + 1)
+            )
+        else:
+            stmt = stmt.order_by(
+                SpecializationModel.title.asc(), SpecializationModel.id.asc()
+            )
+
         spec_models = list((await self.session.execute(stmt)).scalars().all())
         if not spec_models:
             return [], ""
+
+        has_more = False
+        if not is_sqlite:
+            has_more = len(spec_models) > limit
+            spec_models = spec_models[:limit]
 
         all_course_ids = list(
             dict.fromkeys(cid for sm in spec_models for cid in (sm.course_ids or []))
@@ -717,11 +764,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     CourseModel.id.in_(all_course_ids),
                     CourseModel.status == CourseStatus.PUBLISHED,
                 )
-                .options(
-                    selectinload(CourseModel.week_modules).selectinload(
-                        WeekModuleModel.lessons
-                    )
-                )
+                .options(*_COURSE_SUMMARY_LOAD_OPTIONS)
             )
             c_res = await self.session.execute(courses_stmt)
             hydrated = await self._hydrate_instructor_names(
@@ -735,8 +778,10 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             if courses:
                 valid_specs.append(_model_to_domain_specialization(sm, courses))
 
-        offset = int(page_token) if page_token and page_token.isdigit() else 0
-        limit = max(1, min(page_size or 20, 100))
+        if not is_sqlite:
+            next_token = str(offset + limit) if has_more else ""
+            return valid_specs, next_token
+
         page_items = valid_specs[offset : offset + limit]
         next_token = str(offset + limit) if (offset + limit) < len(valid_specs) else ""
         return page_items, next_token
@@ -828,11 +873,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             c_stmt = (
                 select(CourseModel)
                 .where(CourseModel.id.in_(course_ids))
-                .options(
-                    selectinload(CourseModel.week_modules).selectinload(
-                        WeekModuleModel.lessons
-                    )
-                )
+                .options(*_COURSE_SUMMARY_LOAD_OPTIONS)
             )
             c_res = await self.session.execute(c_stmt)
             hydrated = await self._hydrate_instructor_names(
@@ -866,11 +907,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             c_stmt = (
                 select(CourseModel)
                 .where(CourseModel.id.in_(all_cids))
-                .options(
-                    selectinload(CourseModel.week_modules).selectinload(
-                        WeekModuleModel.lessons
-                    )
-                )
+                .options(*_COURSE_SUMMARY_LOAD_OPTIONS)
             )
             c_res = await self.session.execute(c_stmt)
             hydrated = await self._hydrate_instructor_names(
@@ -917,11 +954,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             c_stmt = (
                 select(CourseModel)
                 .where(CourseModel.id.in_(model.course_ids))
-                .options(
-                    selectinload(CourseModel.week_modules).selectinload(
-                        WeekModuleModel.lessons
-                    )
-                )
+                .options(*_COURSE_SUMMARY_LOAD_OPTIONS)
             )
             c_res = await self.session.execute(c_stmt)
             hydrated = await self._hydrate_instructor_names(
