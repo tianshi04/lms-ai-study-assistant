@@ -222,6 +222,37 @@ class Settings(BaseSettings):
         description="Docker image used when SANDBOX_USE_DOCKER is enabled",
     )
 
+    # 10. Video Subtitle Auto-Generation & AI Translation (Groq / OpenAI-compatible)
+    STT_PROVIDER: str = Field(
+        default="groq",
+        description="Audio transcription provider: groq | openai | disabled",
+    )
+    STT_API_KEY: str = Field(
+        default="",
+        description="API key for Groq / OpenAI-compatible Whisper & LLM subtitle translation",
+    )
+    STT_API_BASE_URL: str = Field(
+        default="https://api.groq.com/openai/v1",
+        description="OpenAI-compatible base URL for Whisper transcription and LLM translation",
+    )
+    STT_MODEL: str = Field(
+        default="whisper-large-v3-turbo",
+        description="Whisper model ID for speech-to-text",
+    )
+    SUBTITLE_TRANSLATE_MODEL: str = Field(
+        default="openai/gpt-oss-120b",
+        description="LLM model ID used to translate .vtt subtitle cues",
+    )
+    ENABLE_YOUTUBE_AUDIO_FALLBACK: bool = Field(
+        default=True,
+        description="Fallback to yt-dlp + Whisper when a YouTube video has no captions",
+    )
+    FFMPEG_BIN: str = Field(default="ffmpeg", description="Path to ffmpeg executable")
+    FFPROBE_BIN: str = Field(
+        default="ffprobe", description="Path to ffprobe executable"
+    )
+    YTDLP_BIN: str = Field(default="yt-dlp", description="Path to yt-dlp executable")
+
     @property
     def async_database_url(self) -> str:
         """Ensure database connection URL uses asyncpg driver format."""

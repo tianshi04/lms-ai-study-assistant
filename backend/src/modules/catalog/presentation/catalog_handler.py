@@ -22,6 +22,11 @@ from src.modules.catalog.domain import (
     LearningItemRevisionStatus,
     Lesson,
     Specialization,
+    SubtitleJobStatus,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
+    TranscriptSegment,
     WeekModule,
 )
 from src.modules.catalog.domain.constants import DEFAULT_RECOMMENDED_COURSES_COUNT
@@ -34,6 +39,102 @@ from src.shared.auth import (
 from src.shared.permissions import CoursePermission, enforce_course_ownership
 
 logger = logging.getLogger(__name__)
+
+
+def _to_pb_subtitle_source(source: SubtitleSource | str) -> pb.SubtitleSource:
+    val = source.value if isinstance(source, SubtitleSource) else str(source)
+    return {
+        "MANUAL": pb.SubtitleSource.MANUAL,
+        "AUTO_YOUTUBE": pb.SubtitleSource.AUTO_YOUTUBE,
+        "AUTO_ASR": pb.SubtitleSource.AUTO_ASR,
+        "AUTO_TRANSLATED": pb.SubtitleSource.AUTO_TRANSLATED,
+    }.get(val, pb.SubtitleSource.UNSPECIFIED)
+
+
+def _from_pb_subtitle_source(source: pb.SubtitleSource) -> SubtitleSource:
+    return {
+        pb.SubtitleSource.MANUAL: SubtitleSource.MANUAL,
+        pb.SubtitleSource.AUTO_YOUTUBE: SubtitleSource.AUTO_YOUTUBE,
+        pb.SubtitleSource.AUTO_ASR: SubtitleSource.AUTO_ASR,
+        pb.SubtitleSource.AUTO_TRANSLATED: SubtitleSource.AUTO_TRANSLATED,
+    }.get(source, SubtitleSource.MANUAL)
+
+
+def _to_pb_subtitle_verification_status(
+    status: SubtitleVerificationStatus | str,
+) -> pb.SubtitleVerificationStatus:
+    val = (
+        status.value if isinstance(status, SubtitleVerificationStatus) else str(status)
+    )
+    return {
+        "UNVERIFIED": pb.SubtitleVerificationStatus.UNVERIFIED,
+        "VERIFIED": pb.SubtitleVerificationStatus.VERIFIED,
+        "OUTDATED": pb.SubtitleVerificationStatus.OUTDATED,
+    }.get(val, pb.SubtitleVerificationStatus.UNSPECIFIED)
+
+
+def _from_pb_subtitle_verification_status(
+    status: pb.SubtitleVerificationStatus,
+) -> SubtitleVerificationStatus:
+    return {
+        pb.SubtitleVerificationStatus.UNVERIFIED: SubtitleVerificationStatus.UNVERIFIED,
+        pb.SubtitleVerificationStatus.VERIFIED: SubtitleVerificationStatus.VERIFIED,
+        pb.SubtitleVerificationStatus.OUTDATED: SubtitleVerificationStatus.OUTDATED,
+    }.get(status, SubtitleVerificationStatus.UNVERIFIED)
+
+
+def _to_pb_subtitle_job_status(status: SubtitleJobStatus | str) -> pb.SubtitleJobStatus:
+    val = status.value if isinstance(status, SubtitleJobStatus) else str(status)
+    return {
+        "QUEUED": pb.SubtitleJobStatus.QUEUED,
+        "DOWNLOADING_AUDIO": pb.SubtitleJobStatus.DOWNLOADING_AUDIO,
+        "EXTRACTING_AUDIO": pb.SubtitleJobStatus.EXTRACTING_AUDIO,
+        "TRANSCRIBING": pb.SubtitleJobStatus.TRANSCRIBING,
+        "TRANSLATING": pb.SubtitleJobStatus.TRANSLATING,
+        "FORMATTING": pb.SubtitleJobStatus.FORMATTING,
+        "COMPLETED": pb.SubtitleJobStatus.COMPLETED,
+        "FAILED": pb.SubtitleJobStatus.FAILED,
+    }.get(val, pb.SubtitleJobStatus.UNSPECIFIED)
+
+
+def _to_pb_subtitle_track(track: SubtitleTrack) -> pb.SubtitleTrack:
+    return pb.SubtitleTrack(
+        id=track.id or "",
+        language=track.language or "",
+        label=track.label or "",
+        vtt_url=track.vtt_url or "",
+        source=_to_pb_subtitle_source(track.source),
+        verification_status=_to_pb_subtitle_verification_status(
+            track.verification_status
+        ),
+        is_default=bool(track.is_default),
+        is_visible=bool(track.is_visible),
+        cue_count=int(track.cue_count or 0),
+        content_version=int(track.content_version or 1),
+        source_version=int(track.source_version or 0),
+        verified_by=track.verified_by or "",
+        verified_at=track.verified_at or "",
+    )
+
+
+def _from_pb_subtitle_track(track: pb.SubtitleTrack) -> SubtitleTrack:
+    return SubtitleTrack(
+        id=track.id or "",
+        language=track.language or "vi",
+        label=track.label or "",
+        vtt_url=track.vtt_url or "",
+        source=_from_pb_subtitle_source(track.source),
+        verification_status=_from_pb_subtitle_verification_status(
+            track.verification_status
+        ),
+        is_default=bool(track.is_default),
+        is_visible=bool(track.is_visible),
+        cue_count=int(track.cue_count or 0),
+        content_version=max(1, int(track.content_version or 1)),
+        source_version=int(track.source_version) if track.source_version > 0 else None,
+        verified_by=track.verified_by or "",
+        verified_at=track.verified_at or "",
+    )
 
 
 def _to_pb_revision_status(
@@ -72,7 +173,9 @@ def _to_pb_item_revision(rev: LearningItemRevision) -> pb.LearningItemRevision:
         proposed_title=rev.proposed_title,
         proposed_estimated_minutes=rev.proposed_estimated_minutes,
         proposed_video_url=rev.proposed_video_url,
-        proposed_vtt_subtitle_url=rev.proposed_vtt_subtitle_url,
+        proposed_subtitle_tracks=[
+            _to_pb_subtitle_track(t) for t in (rev.proposed_subtitle_tracks or [])
+        ],
         proposed_reading_markdown=rev.proposed_reading_markdown,
         proposed_starter_code=rev.proposed_starter_code,
         proposed_in_video_quizzes=[
@@ -220,7 +323,11 @@ def _to_pb_learning_item(
         type=_to_pb_item_type(item.type),
         estimated_minutes=item.estimated_minutes or 0,
         video_url=item.video_url or "",
-        vtt_subtitle_url=item.vtt_subtitle_url or "",
+        subtitle_tracks=[
+            _to_pb_subtitle_track(t)
+            for t in (item.subtitle_tracks or [])
+            if include_sensitive_answers or t.is_visible or t.is_default
+        ],
         interactive_transcripts=[
             _to_pb_transcript(t) for t in item.interactive_transcripts or []
         ],
@@ -840,7 +947,11 @@ class CatalogHandler(CatalogService):
                 item_type=_parse_request_item_type(request.type),
                 estimated_minutes=request.estimated_minutes or 10,
                 video_url=request.video_url or "",
-                vtt_subtitle_url=request.vtt_subtitle_url or "",
+                subtitle_tracks=[
+                    _from_pb_subtitle_track(t) for t in request.subtitle_tracks
+                ]
+                if request.subtitle_tracks
+                else [],
                 in_video_quizzes=list(request.in_video_quizzes)
                 if request.in_video_quizzes
                 else [],
@@ -1115,7 +1226,9 @@ class CatalogHandler(CatalogService):
                 estimated_minutes=request.estimated_minutes,
                 video_url=request.video_url,
                 reading_markdown=request.reading_markdown,
-                vtt_subtitle_url=request.vtt_subtitle_url,
+                subtitle_tracks=[
+                    _from_pb_subtitle_track(t) for t in request.subtitle_tracks
+                ],
                 in_video_quizzes=list(request.in_video_quizzes),
                 starter_code=request.starter_code,
                 test_cases_json=request.test_cases_json,
@@ -1258,6 +1371,44 @@ class CatalogHandler(CatalogService):
                 sent_count=sent_count,
                 success=True,
                 sent_student_ids=sent_ids,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e))
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e))
+
+    async def list_student_reminders(
+        self,
+        request: pb.ListStudentRemindersRequest,
+        ctx: RequestContext[
+            pb.ListStudentRemindersRequest, pb.ListStudentRemindersResponse
+        ],
+    ) -> pb.ListStudentRemindersResponse:
+        user = self._verify_instructor_permission()
+        course_id = request.course_id.strip() if request.course_id else ""
+        if not course_id:
+            raise ConnectError(Code.INVALID_ARGUMENT, "Mã khóa học không được để trống")
+        try:
+            logs = await self.use_case.list_student_reminders(
+                course_id=course_id,
+                current_user=user,
+            )
+            return pb.ListStudentRemindersResponse(
+                reminders=[
+                    pb.StudentReminderLog(
+                        id=log.id,
+                        course_id=log.course_id,
+                        sender_id=log.sender_id,
+                        sender_name=log.sender_name,
+                        title=log.title,
+                        content=log.content,
+                        recipient_ids=log.recipient_ids,
+                        recipient_names=log.recipient_names,
+                        recipient_count=log.recipient_count,
+                        created_at=log.created_at,
+                    )
+                    for log in logs
+                ]
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e))
@@ -1494,6 +1645,139 @@ class CatalogHandler(CatalogService):
                 skipped_scan_pages=result.stats.skipped_scan_pages,
             ),
         )
+
+    async def start_subtitle_generation(
+        self,
+        request: pb.StartSubtitleGenerationRequest,
+        ctx: RequestContext[
+            pb.StartSubtitleGenerationRequest, pb.StartSubtitleGenerationResponse
+        ],
+    ) -> pb.StartSubtitleGenerationResponse:
+        user = require_current_user()
+        try:
+            job = await self.use_case.start_subtitle_generation(
+                course_id=request.course_id,
+                video_url=request.video_url,
+                language=request.language,
+                lesson_title=request.lesson_title,
+                is_default=bool(request.is_default),
+                current_user=user,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        return pb.StartSubtitleGenerationResponse(
+            job_id=job.job_id,
+            status=_to_pb_subtitle_job_status(job.status),
+        )
+
+    async def start_subtitle_translation(
+        self,
+        request: pb.StartSubtitleTranslationRequest,
+        ctx: RequestContext[
+            pb.StartSubtitleTranslationRequest, pb.StartSubtitleTranslationResponse
+        ],
+    ) -> pb.StartSubtitleTranslationResponse:
+        user = require_current_user()
+        try:
+            job = await self.use_case.start_subtitle_translation(
+                course_id=request.course_id,
+                source_vtt_url=request.source_vtt_url,
+                source_language=request.source_language,
+                target_language=request.target_language,
+                lesson_title=request.lesson_title,
+                source_version=int(request.source_version or 1),
+                current_user=user,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        return pb.StartSubtitleTranslationResponse(
+            job_id=job.job_id,
+            status=_to_pb_subtitle_job_status(job.status),
+        )
+
+    async def get_subtitle_job_status(
+        self,
+        request: pb.GetSubtitleJobStatusRequest,
+        ctx: RequestContext[
+            pb.GetSubtitleJobStatusRequest, pb.GetSubtitleJobStatusResponse
+        ],
+    ) -> pb.GetSubtitleJobStatusResponse:
+        user = require_current_user()
+        try:
+            job = await self.use_case.get_subtitle_job_status(
+                job_id=request.job_id,
+                current_user=user,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        return pb.GetSubtitleJobStatusResponse(
+            job_id=job.job_id,
+            status=_to_pb_subtitle_job_status(job.status),
+            progress_percent=int(job.progress_percent),
+            status_message=job.status_message,
+            track=_to_pb_subtitle_track(job.track) if job.track is not None else None,
+            preview_cues=[
+                pb.SubtitleCue(
+                    start_seconds=c.start_seconds,
+                    end_seconds=c.end_seconds,
+                    text=c.text,
+                )
+                for c in job.preview_cues
+            ],
+            warnings=list(job.warnings),
+            error_message=job.error_message,
+        )
+
+    async def save_verified_subtitle_cues(
+        self,
+        request: pb.SaveVerifiedSubtitleCuesRequest,
+        ctx: RequestContext[
+            pb.SaveVerifiedSubtitleCuesRequest, pb.SaveVerifiedSubtitleCuesResponse
+        ],
+    ) -> pb.SaveVerifiedSubtitleCuesResponse:
+        user = require_current_user()
+        try:
+            cues = [
+                TranscriptSegment(
+                    start_seconds=float(c.start_seconds),
+                    end_seconds=float(c.end_seconds),
+                    text=str(c.text),
+                )
+                for c in request.cues
+            ]
+            track = await self.use_case.save_verified_subtitle_cues(
+                course_id=request.course_id,
+                language=request.language,
+                label=request.label,
+                source=_from_pb_subtitle_source(request.source),
+                is_default=bool(request.is_default),
+                is_visible=bool(request.is_visible),
+                current_content_version=int(request.current_content_version or 1),
+                source_version=int(request.source_version)
+                if request.source_version > 0
+                else None,
+                cues=cues,
+                current_user=user,
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except LookupError as e:
+            raise ConnectError(Code.NOT_FOUND, str(e)) from e
+        return pb.SaveVerifiedSubtitleCuesResponse(track=_to_pb_subtitle_track(track))
 
     async def export_course_to_scorm(
         self,

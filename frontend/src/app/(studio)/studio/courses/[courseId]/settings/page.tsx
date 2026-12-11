@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useState, Suspense } from "react";
-import { Check, History, Save, Users } from "lucide-react";
+import { Check, History, Save, Settings, Users } from "lucide-react";
 import {
   CatalogService,
   CourseAuditAction,
@@ -50,15 +50,15 @@ function CourseAuditLogsPanel({ courseId }: { courseId: string }) {
   });
 
   return (
-    <Surface variant="low" shape="2xl" className="p-6 sm:p-8 space-y-4">
+    <Surface variant="low" shape="2xl" padding="lg" className="space-y-4">
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
           <h2 className="text-base font-extrabold text-foreground flex items-center gap-2">
             <History className="size-4 text-primary" aria-hidden="true" />
-            <span>Nhật ký Đội ngũ Giảng dạy (Course Audit Logs)</span>
+            <span>Nhật ký Đội ngũ Giảng dạy</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Lịch sử bất biến mọi thay đổi cộng tác viên và trợ giảng của khóa học (BR_COURSE_003).
+            Lịch sử bất biến mọi thay đổi cộng tác viên và trợ giảng của khóa học.
           </p>
         </div>
         <Badge variant="primary">{logs.length} sự kiện</Badge>
@@ -161,29 +161,34 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
   };
 
   return (
-    <div className="space-y-6">
-      <Surface variant="low" shape="2xl" className="p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-          <div>
-            <h1 className="text-xl font-extrabold text-foreground">
-              Thông tin &amp; Cài đặt Khóa học
+    <div className="space-y-5">
+      {/* Compact Studio Header */}
+      <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <Settings className="size-5 text-primary shrink-0" aria-hidden="true" />
+            <h1 className="text-xl font-black text-foreground tracking-tight">
+              Cài đặt Khóa học &amp; Đội ngũ
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Chỉnh sửa tiêu đề, mô tả và chính sách hỗ trợ tài chính của khóa học.
-            </p>
           </div>
-          <Button
-            type="button"
-            variant="tonal"
-            size="sm"
-            onClick={() => setShowCollaborators(true)}
-            className="gap-2 shrink-0"
-          >
-            <Users className="size-4" aria-hidden="true" />
-            <span>Quản lý Cộng tác viên &amp; Trợ giảng</span>
-          </Button>
+          <p className="text-xs text-muted-foreground">
+            Chỉnh sửa thông tin giới thiệu, chính sách hỗ trợ tài chính và quản lý cộng tác viên,
+            trợ giảng của khóa học.
+          </p>
         </div>
+        <Button
+          type="button"
+          variant="tonal"
+          size="sm"
+          onClick={() => setShowCollaborators(true)}
+          className="shrink-0"
+        >
+          <Users className="size-4" aria-hidden="true" />
+          <span>Quản lý Cộng tác viên &amp; Trợ giảng</span>
+        </Button>
+      </div>
 
+      <Surface variant="low" shape="2xl" padding="lg" className="space-y-6">
         <form onSubmit={handleSubmit} className="space-y-5">
           <Input
             label="Tiêu đề khóa học"
@@ -270,7 +275,7 @@ function CourseSettingsContent({ params }: { params: Promise<{ courseId: string 
   }
 
   return (
-    <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+    <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <CourseSettingsForm key={course.id} course={course} onSaved={() => void refetch()} />
     </main>
   );

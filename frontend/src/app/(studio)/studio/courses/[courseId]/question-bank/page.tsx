@@ -2,7 +2,17 @@
 
 import React, { Suspense, use, useState } from "react";
 import Link from "next/link";
-import { Check, FolderOpen, HelpCircle, Info, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  Check,
+  FileText,
+  FolderOpen,
+  HelpCircle,
+  Info,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -184,45 +194,44 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     : `/studio/courses/${courseId}/question-bank/import`;
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Page Header */}
-        <Surface
-          variant="low"
-          shape="2xl"
-          className="p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-        >
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold uppercase mb-2">
-              Question Pool Engine
+    <div className="bg-background text-foreground flex flex-col transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
+        {/* Compact Studio Header */}
+        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <FileText className="size-5 text-primary shrink-0" aria-hidden="true" />
+              <h1 className="text-xl font-black text-foreground tracking-tight">
+                {"Bộ câu hỏi khóa học"}
+              </h1>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground text-balance">
-              {"Bộ câu hỏi khóa học"}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">
               {
                 "Quản lý các bộ câu hỏi riêng của khóa học. Thiết lập phân bậc độ khó để trộn và rút ngẫu nhiên cho bài kiểm tra."
               }
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={importHref}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant="tonal"
+              size="sm"
+              render={<Link href={importHref} />}
+              className="gap-1.5 text-xs font-semibold"
             >
               <Sparkles aria-hidden="true" className="size-4" />
               <span>{"Nhập bằng AI (Word/Excel)"}</span>
-            </Link>
+            </Button>
             <Button
               variant="filled"
+              size="sm"
               onClick={() => setShowCreateBankModal(true)}
-              className="px-5 py-3 rounded-xl font-bold text-sm shadow-md gap-2"
+              className="gap-1.5 text-xs font-semibold"
             >
               <Plus aria-hidden="true" className="size-4" />
               <span>{"Tạo bộ câu hỏi"}</span>
             </Button>
           </div>
-        </Surface>
+        </div>
 
         {isLoading ? (
           <div className="py-20 text-center text-muted-foreground flex flex-col items-center justify-center">

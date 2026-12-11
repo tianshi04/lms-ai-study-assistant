@@ -240,9 +240,6 @@ class LearningItemModel(Base):
     )
     estimated_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     video_url: Mapped[str] = mapped_column(String(512), nullable=False, default="")
-    vtt_subtitle_url: Mapped[str] = mapped_column(
-        String(512), nullable=False, default=""
-    )
     reading_markdown: Mapped[str] = mapped_column(Text, nullable=False, default="")
     order_index: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
@@ -283,6 +280,80 @@ class LearningItemModel(Base):
         cascade="all, delete-orphan",
         order_by="InVideoQuizModel.timestamp_seconds",
         lazy="selectin",
+    )
+    subtitle_tracks: Mapped[list["LearningItemSubtitleModel"]] = relationship(
+        "LearningItemSubtitleModel",
+        back_populates="item",
+        cascade="all, delete-orphan",
+        order_by="LearningItemSubtitleModel.is_default.desc(), LearningItemSubtitleModel.language",
+        lazy="selectin",
+    )
+
+
+class LearningItemSubtitleModel(Base):
+    __tablename__ = "learning_item_subtitles"
+    __table_args__ = (
+        UniqueConstraint(
+            "item_id", "language", name="uq_learning_item_subtitles_item_lang"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    item_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("learning_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    language: Mapped[str] = mapped_column(String(16), nullable=False)
+    label: Mapped[str] = mapped_column(String(64), nullable=False)
+    vtt_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="MANUAL", server_default="MANUAL"
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="UNVERIFIED",
+        server_default="UNVERIFIED",
+    )
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    is_visible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    cue_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    content_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    source_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    verified_by: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        server_default=func.now(),
+    )
+
+    item: Mapped["LearningItemModel"] = relationship(
+        "LearningItemModel", back_populates="subtitle_tracks"
     )
 
 
@@ -410,6 +481,28 @@ class CourseAnnouncementModel(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class CourseStudentReminderModel(Base):
+    __tablename__ = "course_student_reminders"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    course_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("courses.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sender_id: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    sender_name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_ids_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    recipient_names_json: Mapped[str] = mapped_column(
+        Text, nullable=False, default="[]"
+    )
+    recipient_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
 
 
 class CourseCollaboratorModel(Base):

@@ -5,14 +5,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
 import { mapConnectError } from "@/lib/connect_error_mapper";
 import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
+import { create } from "@bufbuild/protobuf";
 import {
   CatalogService,
   CourseStatus,
   EssayGradingMode,
   ItemType,
+  SubtitleTrackSchema,
   type Course,
   type LearningItem,
 } from "@/gen/catalog/v1/catalog_pb";
+import type { SubtitleTrackItem } from "@/lib/subtitle_languages";
 import { AssessmentService, type QuestionBank } from "@/gen/assessment/v1/assessment_pb";
 import { useToast } from "@/components/ui/Toast";
 import type { InVideoQuizItem } from "@/components/course/InVideoQuizEditor";
@@ -23,7 +26,7 @@ export interface LearningItemPayload {
   type: ItemType;
   estimatedMinutes: number;
   videoUrl?: string;
-  vttSubtitleUrl?: string;
+  subtitleTracks?: SubtitleTrackItem[];
   inVideoQuizzes?: InVideoQuizItem[];
   readingMarkdown?: string;
   starterCode?: string;
@@ -266,7 +269,26 @@ export function useCourseBuilder(courseId: string) {
         type: payload.type,
         estimatedMinutes: payload.estimatedMinutes,
         videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : "",
-        vttSubtitleUrl: payload.type === ItemType.VIDEO ? payload.vttSubtitleUrl : "",
+        subtitleTracks:
+          payload.type === ItemType.VIDEO
+            ? (payload.subtitleTracks ?? []).map((t) =>
+                create(SubtitleTrackSchema, {
+                  id: t.id,
+                  language: t.language,
+                  label: t.label,
+                  vttUrl: t.vttUrl,
+                  source: t.source,
+                  verificationStatus: t.verificationStatus,
+                  isDefault: t.isDefault,
+                  isVisible: t.isVisible,
+                  cueCount: t.cueCount,
+                  contentVersion: t.contentVersion,
+                  sourceVersion: t.sourceVersion,
+                  verifiedBy: t.verifiedBy,
+                  verifiedAt: t.verifiedAt,
+                }),
+              )
+            : [],
         inVideoQuizzes:
           payload.type === ItemType.VIDEO
             ? payload.inVideoQuizzes?.map((q) => ({
@@ -353,7 +375,26 @@ export function useCourseBuilder(courseId: string) {
         type: payload.type,
         estimatedMinutes: payload.estimatedMinutes,
         videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : undefined,
-        vttSubtitleUrl: payload.type === ItemType.VIDEO ? payload.vttSubtitleUrl : undefined,
+        subtitleTracks:
+          payload.type === ItemType.VIDEO
+            ? (payload.subtitleTracks ?? []).map((t) =>
+                create(SubtitleTrackSchema, {
+                  id: t.id,
+                  language: t.language,
+                  label: t.label,
+                  vttUrl: t.vttUrl,
+                  source: t.source,
+                  verificationStatus: t.verificationStatus,
+                  isDefault: t.isDefault,
+                  isVisible: t.isVisible,
+                  cueCount: t.cueCount,
+                  contentVersion: t.contentVersion,
+                  sourceVersion: t.sourceVersion,
+                  verifiedBy: t.verifiedBy,
+                  verifiedAt: t.verifiedAt,
+                }),
+              )
+            : [],
         readingMarkdown:
           payload.type === ItemType.READING ||
           payload.type === ItemType.AUTO_GRADED_LAB ||

@@ -140,7 +140,7 @@ PUBLISHED_EDITABLE_CONTENT_FIELDS: tuple[str, ...] = (
     "title",
     "estimated_minutes",
     "video_url",
-    "vtt_subtitle_url",
+    "subtitle_tracks",
     "reading_markdown",
     "starter_code",
     "in_video_quizzes",
@@ -170,3 +170,40 @@ RTF_MAGIC_BYTES: bytes = b"{\\rtf"
 DOCX_REQUIRED_ENTRIES: frozenset[str] = frozenset(
     {"[Content_Types].xml", "word/document.xml"}
 )
+
+# Video Subtitle Auto-Generation, Multi-Language & Verification Constants
+DEFAULT_SUBTITLE_LANGUAGE: str = "vi"
+SUPPORTED_SUBTITLE_LANGUAGES: dict[str, str] = {
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "ja": "日本語",
+    "ko": "한국어",
+    "zh": "中文 (简体)",
+    "th": "ภาษาไทย",
+    "id": "Bahasa Indonesia",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+}
+SUBTITLE_AUDIO_SAMPLE_RATE: int = 16000
+SUBTITLE_AUDIO_CHANNELS: int = 1
+SUBTITLE_AUDIO_BITRATE: str = "32k"
+SUBTITLE_MAX_CHUNK_BYTES: int = 20 * 1024 * 1024  # 20 MB (under Groq 25 MB free cap)
+SUBTITLE_CHUNK_DURATION_SECONDS: int = 1800  # 30 minutes per chunk
+SUBTITLE_MAX_VIDEO_DURATION_SECONDS: int = 7200  # 2 hours max
+SUBTITLE_MAX_CHARS_PER_LINE: int = 42
+SUBTITLE_MAX_LINES_PER_CUE: int = 2
+SUBTITLE_MAX_CUE_DURATION_SECONDS: float = 7.0
+SUBTITLE_MIN_CUE_DURATION_SECONDS: float = 0.5
+SUBTITLE_TRANSLATE_BATCH_SIZE: int = 40
+SUBTITLE_TRANSLATE_CONTEXT_OVERLAP: int = 3
+SUBTITLE_TRANSLATE_MAX_RETRIES: int = 2
+SUBTITLE_JOB_TTL_SECONDS: int = 3600
+SUBTITLE_PREVIEW_CUE_LIMIT: int = 10
+SUBTITLE_MAX_CONCURRENT_JOBS: int = 2
+SUBTITLE_RATE_LIMIT_PER_HOUR: int = 15
+SUBTITLE_RATE_LIMIT_WINDOW_SECONDS: int = 3600
+SUBTITLE_MAX_VTT_BYTES: int = 5 * 1024 * 1024  # 5 MB
+SUBTITLE_YTDLP_MAX_FILESIZE: str = "200M"
+SUBTITLE_SUBPROCESS_TIMEOUT_SECONDS: float = 180.0
+SUBTITLE_HTTP_TIMEOUT_SECONDS: float = 120.0

@@ -4,18 +4,12 @@ import React from "react";
 import Link from "next/link";
 import { Plus, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Select";
-import type { Course } from "@/gen/catalog/v1/catalog_pb";
+import { Badge } from "@/components/ui/Badge";
 
 interface InstructorExecutiveToolbarProps {
   userName: string;
-  viewMode: "all" | "specific";
-  onSelectViewMode: (mode: "all" | "specific") => void;
-  courses: Course[];
-  selectedCourseId: string;
-  onSelectCourse: (id: string) => void;
+  coursesCount: number;
   onOpenOrgModal: () => void;
-  courseStudentCounts?: Record<string, number>;
 }
 
 function getDynamicGreeting(): string {
@@ -27,25 +21,19 @@ function getDynamicGreeting(): string {
 
 export function InstructorExecutiveToolbar({
   userName,
-  viewMode,
-  onSelectViewMode,
-  courses,
-  selectedCourseId,
-  onSelectCourse,
+  coursesCount,
   onOpenOrgModal,
-  courseStudentCounts,
 }: InstructorExecutiveToolbarProps) {
-  const hasNoCourses = courses.length === 0;
+  const hasNoCourses = coursesCount === 0;
   const greeting = getDynamicGreeting();
 
   return (
-    <div className="p-4 sm:p-5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3.5">
-      {/* Hàng 1: Thông tin định danh giảng viên (Trái) + Phím tắt thao tác nghiệp vụ (Phải) */}
+    <div className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* 1. Thông tin giảng viên & Ngữ cảnh định danh */}
+        {/* Thông tin giảng viên & phạm vi tổng quan */}
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="size-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
-            {userName ? userName.charAt(0).toUpperCase() : "P"}
+          <div className="size-11 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
+            {userName ? userName.charAt(0).toUpperCase() : "G"}
           </div>
           <div className="min-w-0">
             <span
@@ -54,13 +42,18 @@ export function InstructorExecutiveToolbar({
             >
               {greeting}, Thầy/Cô
             </span>
-            <h1 className="text-lg sm:text-xl font-black text-foreground tracking-tight truncate">
-              {userName || "PGS. TS. Trần Minh Tuấn"}
-            </h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-black text-foreground tracking-tight truncate">
+                {userName || "Giảng viên"}
+              </h1>
+              <Badge variant="muted" size="sm">
+                Tổng quan {coursesCount} khóa học
+              </Badge>
+            </div>
           </div>
         </div>
 
-        {/* Cụm phím tắt nghiệp vụ: Thành viên tổ chức + Tạo khóa học mới */}
+        {/* Cụm phím tắt nghiệp vụ */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
           <Button
             type="button"
@@ -89,95 +82,6 @@ export function InstructorExecutiveToolbar({
             <span>Tạo khóa học mới</span>
           </Button>
         </div>
-      </div>
-
-      {/* Hàng 2: Bộ lọc ngữ cảnh (Segmented Tabs + Dropdown chọn môn kèm số lượng học viên) */}
-      <div className="pt-2.5 border-t border-outline-variant/40 flex items-center gap-2.5 flex-wrap">
-        {/* Segmented Control: Tất cả môn vs Chi tiết từng lớp */}
-        <div className="p-1 rounded-2xl bg-surface-container border border-outline-variant/50 flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => onSelectViewMode("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              viewMode === "all"
-                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Tất cả môn ({courses.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectViewMode("specific")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              viewMode === "specific"
-                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Chi tiết từng lớp
-          </button>
-        </div>
-
-        {/* Dropdown danh sách khóa học kèm số lượng học viên (Xử lý cả khi có và chưa có khóa học) */}
-        {viewMode === "specific" && (
-          <div className="animate-fade-in flex-1 min-w-65 max-w-xl sm:max-w-2xl">
-            {hasNoCourses ? (
-              <Select disabled value="">
-                <Select.Trigger
-                  disabled
-                  aria-label="Chưa có khóa học nào"
-                  className="h-9 w-full px-3 py-0 rounded-xl bg-muted/50 border border-outline-variant/60 text-xs font-medium text-muted-foreground"
-                >
-                  <Select.Value placeholder="Chưa có khóa học nào" />
-                </Select.Trigger>
-              </Select>
-            ) : (
-              <Select
-                value={selectedCourseId}
-                onValueChange={(val) => {
-                  if (val) onSelectCourse(String(val));
-                }}
-              >
-                <Select.Trigger
-                  aria-label="Chọn khóa học để xem phân tích chi tiết"
-                  className="h-9 w-full px-3 py-0 rounded-xl bg-surface border border-outline-variant text-xs font-semibold text-foreground shadow-2xs hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary transition"
-                  title={courses.find((c) => c.id === selectedCourseId)?.title}
-                >
-                  <Select.Value placeholder="Chọn khóa học...">
-                    {(() => {
-                      const currentCourse = courses.find((c) => c.id === selectedCourseId);
-                      if (!currentCourse) return "Chọn khóa học...";
-                      const studentCount = courseStudentCounts?.[currentCourse.id];
-                      const countLabel =
-                        studentCount !== undefined ? ` (${studentCount} học viên)` : "";
-                      return `${currentCourse.title}${countLabel}`;
-                    })()}
-                  </Select.Value>
-                </Select.Trigger>
-                <Select.Content className="w-[var(--anchor-width)] max-w-[calc(100vw-2rem)]">
-                  {courses.map((course) => {
-                    const studentCount = courseStudentCounts?.[course.id];
-                    const countLabel =
-                      studentCount !== undefined ? ` (${studentCount} học viên)` : "";
-                    return (
-                      <Select.Item
-                        key={course.id}
-                        value={course.id}
-                        className="text-xs py-2 px-3 rounded-xl cursor-pointer"
-                      >
-                        <span className="whitespace-normal leading-relaxed">
-                          {course.title}
-                          {countLabel}
-                        </span>
-                      </Select.Item>
-                    );
-                  })}
-                </Select.Content>
-              </Select>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

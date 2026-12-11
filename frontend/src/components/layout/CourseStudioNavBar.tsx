@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
-  BarChart2,
   BookOpen,
   ClipboardCheck,
   ExternalLink,
@@ -14,6 +13,7 @@ import {
   Megaphone,
   MessageSquare,
   Settings,
+  Users,
 } from "lucide-react";
 import { useCourseDetailQuery } from "@/lib/query_hooks";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -77,8 +77,8 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
     },
     {
       href: `/studio/courses/${courseId}/learners`,
-      label: "Học viên & Phân tích",
-      icon: BarChart2,
+      label: "Học viên",
+      icon: Users,
     },
     {
       href: `/studio/courses/${courseId}/announcements`,

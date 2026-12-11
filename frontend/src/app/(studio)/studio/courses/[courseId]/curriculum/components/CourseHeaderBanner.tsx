@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle, User, Check, Download, Upload, Plus, Users, Lock } from "lucide-react";
+import { AlertCircle, BookOpen, User, Check, Download, Upload, Plus, Lock } from "lucide-react";
 import { CourseStatus, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 
 interface CourseHeaderBannerProps {
   course: Course;
@@ -15,7 +16,6 @@ interface CourseHeaderBannerProps {
   onExportScorm: () => void;
   onImportScormFile: (file: File) => void;
   onAddWeek: () => void;
-  onOpenCollaboratorsModal?: () => void;
 }
 
 export function CourseHeaderBanner({
@@ -29,22 +29,19 @@ export function CourseHeaderBanner({
   onExportScorm,
   onImportScormFile,
   onAddWeek,
-  onOpenCollaboratorsModal,
 }: CourseHeaderBannerProps) {
   return (
     <div className="space-y-4">
       {/* Status Alert Banners */}
       {course.status === CourseStatus.PENDING_REVIEW && (
-        <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary text-sm flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="size-2.5 rounded-full bg-primary animate-ping" />
-            <span>
-              <strong>{"Khóa học đang chờ kiểm duyệt (PENDING_REVIEW):"}</strong>{" "}
-              {
-                "Hệ thống đang chuyển sang chế độ Chỉ đọc (Read-only). Các thao tác chỉnh sửa sẽ tạm thời bị khóa trong thời gian Reviewer đánh giá."
-              }
-            </span>
-          </div>
+        <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary text-sm flex items-center gap-3">
+          <div className="size-2.5 rounded-full bg-primary animate-ping shrink-0" />
+          <span>
+            <strong>{"Khóa học đang chờ kiểm duyệt:"}</strong>{" "}
+            {
+              "Hệ thống đang tạm khóa thao tác chỉnh sửa cấu trúc trong thời gian Quản trị viên đánh giá."
+            }
+          </span>
         </div>
       )}
 
@@ -53,11 +50,11 @@ export function CourseHeaderBanner({
           <Lock className="size-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h4 className="font-bold text-foreground">
-              {"Khóa học đã xuất bản (PUBLISHED) — Cấu trúc & Cấu hình chấm điểm đã được khóa"}
+              {"Khóa học đã xuất bản — Cấu trúc & Cấu hình chấm điểm đã được khóa"}
             </h4>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               {
-                "Để bảo vệ tiến độ học tập và bảng điểm của học viên đang theo học, hệ thống khóa các thao tác thêm/xóa/sắp xếp tuần học, bài học, học liệu và cấu hình chấm điểm. Bạn vẫn có thể sửa nội dung trình bày bên trong từng học liệu — mọi bản cập nhật sẽ được gửi Quản trị viên kiểm duyệt trước khi áp dụng cho học viên."
+                "Để bảo vệ tiến độ học tập và bảng điểm của học viên đang theo học, hệ thống khóa thao tác thêm/xóa/sắp xếp tuần học, bài học, học liệu và cấu hình chấm điểm. Bạn vẫn có thể sửa nội dung trình bày bên trong từng học liệu — mọi bản cập nhật sẽ được gửi Quản trị viên kiểm duyệt trước khi áp dụng cho học viên."
               }
             </p>
           </div>
@@ -66,63 +63,42 @@ export function CourseHeaderBanner({
 
       {course.status === CourseStatus.REJECTED && (
         <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-3">
-          <AlertCircle
-            className="size-5 text-destructive flex-shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
+          <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h4 className="font-bold text-destructive">
-              {"Khóa học bị từ chối phê duyệt (REJECTED)"}
-            </h4>
-            <p className="text-xs mt-1 text-destructive/80">
-              {"Lý do góp ý từ Reviewer:"}{" "}
+            <h4 className="font-bold text-destructive">{"Khóa học bị từ chối phê duyệt"}</h4>
+            <p className="text-xs mt-1 text-destructive/90">
+              {"Lý do góp ý từ người kiểm duyệt:"}{" "}
               <strong>{course.rejectionReason || "Cần bổ sung thêm thông tin học liệu."}</strong>
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {
-                "Vui lòng hoàn thiện học liệu theo yêu cầu và bấm 'Gửi Yêu Cầu Phê Duyệt' để nộp lại."
-              }
+              {"Vui lòng hoàn thiện học liệu theo yêu cầu và bấm 'Gửi duyệt mở lớp' để nộp lại."}
             </p>
           </div>
         </div>
       )}
 
-      <div className="bg-card rounded-3xl p-6 sm:p-8 border border-border shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="space-y-2 max-w-3xl">
+      {/* Compact Studio Header & Actions (Không lặp lại Tiêu đề & Badge đã có trên CourseStudioNavBar) */}
+      <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-              {course.partnerName}
-            </span>
-            {course.status === CourseStatus.DRAFT && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20">
-                {"Bản nháp (DRAFT)"}
-              </span>
-            )}
-            {course.status === CourseStatus.PENDING_REVIEW && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 animate-pulse">
-                {"Chờ kiểm duyệt (PENDING_REVIEW)"}
-              </span>
-            )}
-            {course.status === CourseStatus.PUBLISHED && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20">
-                {"Đã xuất bản (PUBLISHED)"}
-              </span>
-            )}
-            {course.status === CourseStatus.REJECTED && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20">
-                {"Từ chối (REJECTED)"}
-              </span>
+            <BookOpen className="size-5 text-primary shrink-0" aria-hidden="true" />
+            <h1 className="text-xl font-black text-foreground tracking-tight">
+              Đề cương &amp; Cấu trúc Bài giảng
+            </h1>
+            {course.partnerName && (
+              <Badge variant="muted" size="sm">
+                {course.partnerName}
+              </Badge>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight text-balance">
-            {course.title}
-          </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed min-w-0 line-clamp-2">
-            {course.description}
-          </p>
+          {course.description && (
+            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+              {course.description}
+            </p>
+          )}
           {course.instructorNames.length > 0 && (
-            <div className="text-xs font-medium text-muted-foreground flex items-center gap-2 pt-1">
-              <User className="size-4 text-muted-foreground" aria-hidden="true" />
+            <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 pt-0.5">
+              <User className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <span>
                 {"Giảng viên:"} {course.instructorNames.join(", ")}
               </span>
@@ -130,13 +106,15 @@ export function CourseHeaderBanner({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {(course.status === CourseStatus.DRAFT || course.status === CourseStatus.REJECTED) && (
             <Button
               type="button"
+              variant="filled"
+              size="sm"
               onClick={onSubmitForLaunch}
               disabled={submittingLaunch}
-              className="bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20"
+              className="gap-1.5 font-bold text-xs"
             >
               <Check className="size-4" aria-hidden="true" />
               <span>{"Gửi duyệt mở lớp"}</span>
@@ -145,22 +123,23 @@ export function CourseHeaderBanner({
           <Button
             type="button"
             variant="outlined"
+            size="sm"
             onClick={onExportScorm}
             disabled={saving}
-            className="bg-warning/10 text-warning-text border-warning/20 text-xs font-bold hover:bg-warning/20"
+            className="gap-1.5 text-xs font-semibold"
           >
             <Download className="size-4" aria-hidden="true" />
-            <span>{"Xuất SCORM 1.2 ZIP"}</span>
+            <span>{"Xuất SCORM 1.2"}</span>
           </Button>
 
           {course.status !== CourseStatus.PUBLISHED && (
-            <label className="px-3.5 py-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-              <Upload className="size-4" aria-hidden="true" />
-              <span>{scormImporting ? "Đang xử lý…" : "Import Gói SCORM"}</span>
+            <label className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs font-semibold hover:bg-primary/15 transition-colors cursor-pointer">
+              <Upload className="size-3.5" aria-hidden="true" />
+              <span>{scormImporting ? "Đang xử lý…" : "Nhập gói SCORM"}</span>
               <input
                 type="file"
                 accept=".zip"
-                aria-label="Import tệp Gói SCORM"
+                aria-label="Nhập tệp gói SCORM"
                 className="hidden"
                 disabled={scormImporting}
                 onChange={(e) => {
@@ -174,27 +153,16 @@ export function CourseHeaderBanner({
             </label>
           )}
 
-          {onOpenCollaboratorsModal && (
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={onOpenCollaboratorsModal}
-              className="bg-primary/10 text-primary border-primary/20 text-xs font-bold hover:bg-primary/20"
-            >
-              <Users className="size-4" aria-hidden="true" />
-              <span>{"Người hợp tác"}</span>
-            </Button>
-          )}
-
           {isInstructorOrAdmin && course.status !== CourseStatus.PUBLISHED && (
             <Button
               type="button"
               variant="tonal"
+              size="sm"
               onClick={onAddWeek}
-              className="w-full sm:w-auto font-bold text-sm shrink-0"
+              className="gap-1.5 font-bold text-xs shrink-0"
             >
-              <Plus className="size-5" aria-hidden="true" />
-              <span>{"Thêm Tuần học"}</span>
+              <Plus className="size-4" aria-hidden="true" />
+              <span>{"Thêm tuần học"}</span>
             </Button>
           )}
         </div>

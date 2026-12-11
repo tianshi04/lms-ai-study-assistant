@@ -187,7 +187,7 @@ export function InstructorActionTasksCard({
             href={
               courseId
                 ? `/studio/courses/${courseId}/grading`
-                : topGradingTask?.actionUrl || primaryActionUrl || "/studio/courses"
+                : topGradingTask?.actionUrl || primaryActionUrl || "/studio/grading"
             }
             className="font-bold text-primary hover:underline text-xs flex items-center gap-0.5 shrink-0"
             title={
@@ -249,7 +249,9 @@ export function InstructorActionTasksCard({
           </div>
 
           <Link
-            href={courseId ? `/forum?courseId=${courseId}` : topQaTask?.actionUrl || "/forum"}
+            href={
+              courseId ? `/studio/courses/${courseId}/qna` : topQaTask?.actionUrl || "/studio/qna"
+            }
             className="font-bold text-primary hover:underline text-xs flex items-center gap-0.5 shrink-0"
             title={
               courseId

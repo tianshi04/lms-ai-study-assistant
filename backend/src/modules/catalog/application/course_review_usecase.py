@@ -281,9 +281,19 @@ class CourseReviewUseCase:
             if not valid_student_ids:
                 return 0, []
             author_name = (
+                (current_user.full_name or "").strip() if current_user else ""
+            ) or (
                 current_user.email.split("@")[0]
                 if current_user and current_user.email
                 else "Giảng viên"
+            )
+            await repo.create_student_reminder_log(
+                course_id=clean_course_id,
+                sender_id=current_user.id if current_user else "",
+                sender_name=author_name,
+                title=clean_title,
+                content=clean_content,
+                recipient_ids=valid_student_ids,
             )
             await EventBus.publish(
                 StudentReminderSentDomainEvent(
@@ -296,3 +306,22 @@ class CourseReviewUseCase:
                 )
             )
             return len(valid_student_ids), valid_student_ids
+
+    async def list_student_reminders(
+        self,
+        course_id: str,
+        current_user: CurrentUser | None = None,
+    ):
+        clean_course_id = course_id.strip() if course_id else ""
+        if not clean_course_id:
+            raise ValueError("Mã khóa học không được để trống")
+        async with async_session_scope() as session:
+            repo = self.repo_factory(session)
+            await self._verify_ownership(
+                repo,
+                clean_course_id,
+                current_user,
+                "xem lịch sử nhắc nhở học viên",
+                allow_read_only_pending=True,
+            )
+            return await repo.list_student_reminder_logs(course_id=clean_course_id)

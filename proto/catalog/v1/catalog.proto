@@ -41,13 +41,62 @@ message InVideoQuiz {
   string explanation = 5;
 }
 
+enum SubtitleSource {
+  SUBTITLE_SOURCE_UNSPECIFIED = 0;
+  SUBTITLE_SOURCE_MANUAL = 1;
+  SUBTITLE_SOURCE_AUTO_YOUTUBE = 2;
+  SUBTITLE_SOURCE_AUTO_ASR = 3;
+  SUBTITLE_SOURCE_AUTO_TRANSLATED = 4;
+}
+
+enum SubtitleVerificationStatus {
+  SUBTITLE_VERIFICATION_STATUS_UNSPECIFIED = 0;
+  SUBTITLE_VERIFICATION_STATUS_UNVERIFIED = 1;
+  SUBTITLE_VERIFICATION_STATUS_VERIFIED = 2;
+  SUBTITLE_VERIFICATION_STATUS_OUTDATED = 3;
+}
+
+enum SubtitleJobStatus {
+  SUBTITLE_JOB_STATUS_UNSPECIFIED = 0;
+  SUBTITLE_JOB_STATUS_QUEUED = 1;
+  SUBTITLE_JOB_STATUS_DOWNLOADING_AUDIO = 2;
+  SUBTITLE_JOB_STATUS_EXTRACTING_AUDIO = 3;
+  SUBTITLE_JOB_STATUS_TRANSCRIBING = 4;
+  SUBTITLE_JOB_STATUS_TRANSLATING = 5;
+  SUBTITLE_JOB_STATUS_FORMATTING = 6;
+  SUBTITLE_JOB_STATUS_COMPLETED = 7;
+  SUBTITLE_JOB_STATUS_FAILED = 8;
+}
+
+message SubtitleTrack {
+  string id = 1;
+  string language = 2;
+  string label = 3;
+  string vtt_url = 4;
+  SubtitleSource source = 5;
+  SubtitleVerificationStatus verification_status = 6;
+  bool is_default = 7;
+  bool is_visible = 8;
+  int32 cue_count = 9;
+  int32 content_version = 10;
+  int32 source_version = 11;
+  string verified_by = 12;
+  string verified_at = 13;
+}
+
+message SubtitleCue {
+  double start_seconds = 1;
+  double end_seconds = 2;
+  string text = 3;
+}
+
 message LearningItem {
   string id = 1;
   string title = 2;
   ItemType type = 3;
   int32 estimated_minutes = 4;
   string video_url = 5;
-  string vtt_subtitle_url = 6;
+  repeated SubtitleTrack subtitle_tracks = 6;
   repeated InteractiveTranscript interactive_transcripts = 7;
   repeated InVideoQuiz in_video_quizzes = 8;
   string reading_markdown = 9;
@@ -358,7 +407,7 @@ message CreateLearningItemRequest {
   string language = 11;
   string rubric_criteria_json = 12;
   string quiz_matrix_id = 13;
-  string vtt_subtitle_url = 14;
+  repeated SubtitleTrack subtitle_tracks = 14;
   EssayGradingMode essay_grading_mode = 16;
   int32 required_peer_reviews = 17;
   int32 cold_start_hours = 18;
@@ -385,7 +434,7 @@ message UpdateLearningItemRequest {
   string language = 12;
   string rubric_criteria_json = 13;
   string quiz_matrix_id = 14;
-  string vtt_subtitle_url = 15;
+  repeated SubtitleTrack subtitle_tracks = 15;
   EssayGradingMode essay_grading_mode = 17;
   int32 required_peer_reviews = 18;
   int32 cold_start_hours = 19;
@@ -525,6 +574,27 @@ message SendStudentReminderResponse {
   int32 sent_count = 1;
   bool success = 2;
   repeated string sent_student_ids = 3;
+}
+
+message StudentReminderLog {
+  string id = 1;
+  string course_id = 2;
+  string sender_id = 3;
+  string sender_name = 4;
+  string title = 5;
+  string content = 6;
+  repeated string recipient_ids = 7;
+  repeated string recipient_names = 8;
+  int32 recipient_count = 9;
+  string created_at = 10;
+}
+
+message ListStudentRemindersRequest {
+  string course_id = 1;
+}
+
+message ListStudentRemindersResponse {
+  repeated StudentReminderLog reminders = 1;
 }
 
 message StudentDailyActivity {
@@ -775,6 +845,9 @@ service CatalogService {
   rpc SendStudentReminder(SendStudentReminderRequest) returns (SendStudentReminderResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
+  rpc ListStudentReminders(ListStudentRemindersRequest) returns (ListStudentRemindersResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
   rpc GetInstructorAnalytics(GetInstructorAnalyticsRequest) returns (GetInstructorAnalyticsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
@@ -808,6 +881,18 @@ service CatalogService {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc ImportDocumentToMarkdown(ImportDocumentToMarkdownRequest) returns (ImportDocumentToMarkdownResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc StartSubtitleGeneration(StartSubtitleGenerationRequest) returns (StartSubtitleGenerationResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc StartSubtitleTranslation(StartSubtitleTranslationRequest) returns (StartSubtitleTranslationResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc GetSubtitleJobStatus(GetSubtitleJobStatusRequest) returns (GetSubtitleJobStatusResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc SaveVerifiedSubtitleCues(SaveVerifiedSubtitleCuesRequest) returns (SaveVerifiedSubtitleCuesResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc AddCourseCollaborator(AddCourseCollaboratorRequest) returns (AddCourseCollaboratorResponse) {
@@ -1283,7 +1368,7 @@ message LearningItemRevision {
   string proposed_title = 9;
   int32 proposed_estimated_minutes = 10;
   string proposed_video_url = 11;
-  string proposed_vtt_subtitle_url = 12;
+  repeated SubtitleTrack proposed_subtitle_tracks = 12;
   string proposed_reading_markdown = 13;
   string proposed_starter_code = 14;
   repeated InVideoQuiz proposed_in_video_quizzes = 15;
@@ -1334,4 +1419,62 @@ message ReviewLearningItemRevisionRequest {
 
 message ReviewLearningItemRevisionResponse {
   LearningItemRevision revision = 1;
+}
+
+message StartSubtitleGenerationRequest {
+  string course_id = 1;
+  string video_url = 2;
+  string language = 3;
+  string lesson_title = 4;
+  bool is_default = 5;
+}
+
+message StartSubtitleGenerationResponse {
+  string job_id = 1;
+  SubtitleJobStatus status = 2;
+}
+
+message StartSubtitleTranslationRequest {
+  string course_id = 1;
+  string source_vtt_url = 2;
+  string source_language = 3;
+  string target_language = 4;
+  string lesson_title = 5;
+  int32 source_version = 6;
+}
+
+message StartSubtitleTranslationResponse {
+  string job_id = 1;
+  SubtitleJobStatus status = 2;
+}
+
+message GetSubtitleJobStatusRequest {
+  string job_id = 1;
+}
+
+message GetSubtitleJobStatusResponse {
+  string job_id = 1;
+  SubtitleJobStatus status = 2;
+  int32 progress_percent = 3;
+  string status_message = 4;
+  SubtitleTrack track = 5;
+  repeated SubtitleCue preview_cues = 6;
+  repeated string warnings = 7;
+  string error_message = 8;
+}
+
+message SaveVerifiedSubtitleCuesRequest {
+  string course_id = 1;
+  string language = 2;
+  string label = 3;
+  SubtitleSource source = 4;
+  bool is_default = 5;
+  bool is_visible = 6;
+  int32 current_content_version = 7;
+  int32 source_version = 8;
+  repeated SubtitleCue cues = 9;
+}
+
+message SaveVerifiedSubtitleCuesResponse {
+  SubtitleTrack track = 1;
 }

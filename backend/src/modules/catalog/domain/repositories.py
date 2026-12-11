@@ -24,7 +24,9 @@ from src.modules.catalog.domain.entities import (
     Lesson,
     OrganizationCatalogStats,
     Specialization,
+    StudentReminderLog,
 )
+from src.modules.catalog.domain.subtitle_generator import SubtitleTrack
 
 
 class ICatalogRepository(ABC):
@@ -295,7 +297,7 @@ class ICatalogRepository(ABC):
         estimated_minutes: int,
         video_url: str,
         reading_markdown: str,
-        vtt_subtitle_url: str = "",
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -320,7 +322,7 @@ class ICatalogRepository(ABC):
         estimated_minutes: int,
         video_url: str,
         reading_markdown: str,
-        vtt_subtitle_url: str | None = None,
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -348,6 +350,24 @@ class ICatalogRepository(ABC):
     async def list_course_announcements(
         self, course_id: str
     ) -> list[CourseAnnouncement]:
+        pass
+
+    @abstractmethod
+    async def create_student_reminder_log(
+        self,
+        course_id: str,
+        sender_id: str,
+        sender_name: str,
+        title: str,
+        content: str,
+        recipient_ids: list[str],
+    ) -> StudentReminderLog:
+        pass
+
+    @abstractmethod
+    async def list_student_reminder_logs(
+        self, course_id: str
+    ) -> list[StudentReminderLog]:
         pass
 
     @abstractmethod

@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/Input";
 import { RadioGroup, RadioItem } from "@/components/ui/RadioGroup";
 import { Textarea } from "@/components/ui/Textarea";
 import { VideoUploadWidget } from "@/components/course/VideoUploadWidget";
+import { SubtitleTracksManager } from "@/components/course/SubtitleTracksManager";
+import type { SubtitleTrackItem } from "@/lib/subtitle_languages";
 import { InVideoQuizEditor, type InVideoQuizItem } from "@/components/course/InVideoQuizEditor";
 import { MarkdownDocumentEditor } from "@/components/course/MarkdownDocumentEditor";
 import type { LearningItemPayload } from "../../hooks/useCourseBuilder";
@@ -126,7 +128,9 @@ export function LearningItemFormModal({
 
   // Video fields
   const [videoUrl, setVideoUrl] = useState(initialData?.videoUrl || "");
-  const [vttSubtitleUrl, setVttSubtitleUrl] = useState(initialData?.vttSubtitleUrl || "");
+  const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrackItem[]>(
+    initialData?.subtitleTracks || [],
+  );
   const [inVideoQuizzes, setInVideoQuizzes] = useState<InVideoQuizItem[]>(
     initialData?.inVideoQuizzes || [],
   );
@@ -257,7 +261,7 @@ export function LearningItemFormModal({
       setItemType(initialData.type || ItemType.VIDEO);
       setItemMinutes(initialData.estimatedMinutes || 10);
       setVideoUrl(initialData.videoUrl || "");
-      setVttSubtitleUrl(initialData.vttSubtitleUrl || "");
+      setSubtitleTracks(initialData.subtitleTracks || []);
       setInVideoQuizzes(initialData.inVideoQuizzes || []);
       setReadingMarkdown(initialData.readingMarkdown || "");
       setLabLanguage(initialData.language || "python");
@@ -391,7 +395,7 @@ export function LearningItemFormModal({
       type: itemType,
       estimatedMinutes: itemMinutes,
       videoUrl,
-      vttSubtitleUrl,
+      subtitleTracks,
       inVideoQuizzes,
       readingMarkdown,
       starterCode: labStarterCode,
@@ -630,14 +634,12 @@ export function LearningItemFormModal({
                     compact={true}
                   />
 
-                  <VideoUploadWidget
-                    value={vttSubtitleUrl}
-                    onChange={(url) => setVttSubtitleUrl(url)}
-                    folder="subtitles"
-                    accept=".vtt,text/vtt"
-                    label="Phụ đề Video"
-                    placeholder="https://…"
-                    compact={true}
+                  <SubtitleTracksManager
+                    courseId={courseId}
+                    videoUrl={videoUrl}
+                    lessonTitle={itemTitle}
+                    tracks={subtitleTracks}
+                    onChange={setSubtitleTracks}
                   />
                 </div>
 

@@ -6,6 +6,10 @@ from src.shared.domain import ADMIN_PAGE_SIZE_DEFAULT
 from src.shared.domain.base import Entity, ValueObject
 
 from .constants import DEFAULT_ESSAY_MAX_ATTEMPTS
+from .subtitle_generator import (
+    SubtitleTrack,
+    SubtitleVerificationStatus,
+)
 
 
 class ItemType(str, Enum):
@@ -102,7 +106,7 @@ class LearningItem(Entity):
         type: ItemType,
         estimated_minutes: int = 10,
         video_url: str = "",
-        vtt_subtitle_url: str = "",
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         interactive_transcripts: list[InteractiveTranscript] | None = None,
         in_video_quizzes: list[InVideoQuiz] | None = None,
         reading_markdown: str = "",
@@ -122,7 +126,7 @@ class LearningItem(Entity):
         self.type = type
         self.estimated_minutes = estimated_minutes
         self.video_url = video_url
-        self.vtt_subtitle_url = vtt_subtitle_url
+        self.subtitle_tracks = subtitle_tracks or []
         self.interactive_transcripts = interactive_transcripts or []
         self.in_video_quizzes = in_video_quizzes or []
         self.reading_markdown = reading_markdown
@@ -265,8 +269,20 @@ class Course(Entity):
             )
 
         for item in items:
-            if item.type == ItemType.VIDEO and not item.vtt_subtitle_url:
-                errors.append(f"Bài video '{item.title}' chưa có tệp phụ đề VTT.")
+            if item.type == ItemType.VIDEO:
+                default_track = next(
+                    (t for t in item.subtitle_tracks if t.is_default),
+                    item.subtitle_tracks[0] if item.subtitle_tracks else None,
+                )
+                if not default_track or not default_track.vtt_url:
+                    errors.append(f"Bài video '{item.title}' chưa có tệp phụ đề VTT.")
+                elif (
+                    default_track.verification_status
+                    != SubtitleVerificationStatus.VERIFIED
+                ):
+                    errors.append(
+                        f"Bài video '{item.title}' chưa được xác nhận kiểm duyệt phụ đề gốc ({default_track.label})."
+                    )
             elif item.type == ItemType.GRADED_QUIZ and not item.quiz_matrix_id:
                 errors.append(
                     f"Bài trắc nghiệm tính điểm '{item.title}' chưa chọn Ma trận đề thi."
@@ -379,6 +395,32 @@ class CourseAnnouncement(Entity):
         self.author_name = author_name
         self.title = title
         self.content = content
+        self.created_at = created_at
+
+
+class StudentReminderLog(Entity):
+    def __init__(
+        self,
+        id: str,
+        course_id: str,
+        sender_id: str,
+        sender_name: str,
+        title: str,
+        content: str,
+        recipient_ids: list[str] | None = None,
+        recipient_names: list[str] | None = None,
+        recipient_count: int = 0,
+        created_at: str = "",
+    ) -> None:
+        super().__init__(id=id)
+        self.course_id = course_id
+        self.sender_id = sender_id
+        self.sender_name = sender_name
+        self.title = title
+        self.content = content
+        self.recipient_ids = list(recipient_ids) if recipient_ids else []
+        self.recipient_names = list(recipient_names) if recipient_names else []
+        self.recipient_count = recipient_count or len(self.recipient_ids)
         self.created_at = created_at
 
 
@@ -627,7 +669,7 @@ class LearningItemRevision(Entity):
         proposed_title: str = "",
         proposed_estimated_minutes: int = 10,
         proposed_video_url: str = "",
-        proposed_vtt_subtitle_url: str = "",
+        proposed_subtitle_tracks: list[SubtitleTrack] | None = None,
         proposed_reading_markdown: str = "",
         proposed_starter_code: str = "",
         proposed_in_video_quizzes: list[InVideoQuiz] | None = None,
@@ -651,7 +693,7 @@ class LearningItemRevision(Entity):
         self.proposed_title = proposed_title
         self.proposed_estimated_minutes = proposed_estimated_minutes
         self.proposed_video_url = proposed_video_url
-        self.proposed_vtt_subtitle_url = proposed_vtt_subtitle_url
+        self.proposed_subtitle_tracks = proposed_subtitle_tracks or []
         self.proposed_reading_markdown = proposed_reading_markdown
         self.proposed_starter_code = proposed_starter_code
         self.proposed_in_video_quizzes = proposed_in_video_quizzes or []

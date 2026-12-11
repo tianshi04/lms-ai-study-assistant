@@ -754,7 +754,6 @@ async def _upgrade_legacy_course(
             vid_idx += 1
             chosen = v1 if vid_idx % 2 == 1 else v2
             it.video_url = chosen["url"]
-            it.vtt_subtitle_url = ""
             await _upsert_video_annotations(
                 session, it.id, spec, 1 if vid_idx % 2 == 1 else 2, chosen, articles
             )

@@ -82,7 +82,14 @@ function buildDiffFields(rev: LearningItemRevision): DiffField[] {
     });
   }
   compareText("Đường dẫn Video", cur?.videoUrl ?? "", rev.proposedVideoUrl);
-  compareText("Tệp phụ đề VTT", cur?.vttSubtitleUrl ?? "", rev.proposedVttSubtitleUrl);
+  const formatTracksSummary = (
+    tracks: Array<{ language: string; label: string; vttUrl: string }> | undefined,
+  ) => (tracks ?? []).map((t) => `${t.label || t.language}: ${t.vttUrl}`).join("\n");
+  compareText(
+    "Phụ đề đa ngôn ngữ (.VTT)",
+    formatTracksSummary(cur?.subtitleTracks),
+    formatTracksSummary(rev.proposedSubtitleTracks),
+  );
   compareText(
     "Nội dung bài đọc (Markdown)",
     cur?.readingMarkdown ?? "",

@@ -34,6 +34,47 @@ class S3StorageService:
             return url.replace(internal_base, public_base, 1)
         return url
 
+    def build_public_url(self, object_key: str, bucket_name: str | None = None) -> str:
+        """Construct the public browser-accessible URL for an S3/MinIO object key."""
+        target_bucket = bucket_name or self.bucket_name
+        clean_key = object_key.lstrip("/")
+        return self.to_public_url(
+            f"{self.endpoint_url.rstrip('/')}/{target_bucket}/{clean_key}"
+        )
+
+    def build_asset_url(self, object_key: str, bucket_name: str | None = None) -> str:
+        """Construct the browser-accessible URL for an uploaded S3/MinIO asset.
+
+        Objects under ``public/`` are anonymously readable directly from MinIO/S3.
+        All other objects are private in the bucket and must be accessed through
+        the same-origin ``/{bucket}/{object_key}`` media proxy (JWT cookie + Range 206).
+        """
+        target_bucket = bucket_name or self.bucket_name
+        clean_key = object_key.lstrip("/")
+        if clean_key.startswith("public/"):
+            return self.build_public_url(clean_key, bucket_name=target_bucket)
+        return f"/{target_bucket}/{clean_key}"
+
+    def extract_object_key_from_url(
+        self, url: str, bucket_name: str | None = None
+    ) -> str | None:
+        """Extract S3 object key strictly if URL points to this service's MinIO bucket (SSRF guard)."""
+        if not url:
+            return None
+        stripped = url.strip().split("?", 1)[0]
+        target_bucket = bucket_name or self.bucket_name
+        prefixes = {
+            f"{self.endpoint_url.rstrip('/')}/{target_bucket}/",
+            f"{self.public_endpoint_url.rstrip('/')}/{target_bucket}/",
+            f"/{target_bucket}/",
+        }
+        for prefix in prefixes:
+            if stripped.startswith(prefix):
+                key = stripped[len(prefix) :].lstrip("/")
+                if key and ".." not in key.split("/"):
+                    return key
+        return None
+
     def get_client(self):
         """Get an async S3 client for internal operations (upload, download, bucket mgmt)."""
         return self.session.client(
