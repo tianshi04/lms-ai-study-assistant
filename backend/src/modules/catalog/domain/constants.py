@@ -15,18 +15,38 @@ DEFAULT_COURSE_PAGE_SIZE: int = 24
 MAX_COURSE_PAGE_SIZE: int = 50
 MAX_COURSE_OFFSET: int = 10_000
 
-# Course Recommendation defaults
+# Course Embedding payload limits (tuned for 128-token multilingual budget)
+MAX_EMBEDDING_DESCRIPTION_CHARS: int = 160
+MAX_EMBEDDING_SYLLABUS_CHARS: int = 220
+
+# Unified Hybrid Recommendation & Auto-Foundational Constants (Single 60/15/15/10 Formula)
 DEFAULT_RECOMMENDED_COURSES_COUNT: int = 6
-MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.55
-MAX_FOUNDATIONAL_COURSES_COUNT: int = 10
+AUTO_FOUNDATIONAL_COURSES_COUNT: int = 4
+AUTO_FOUNDATIONAL_NEIGHBOR_REFRESH_LIMIT: int = 20
 
-HYBRID_WEIGHT_VECTOR: float = 0.55
-HYBRID_WEIGHT_AUTHOR: float = 0.30
-HYBRID_WEIGHT_RATING: float = 0.15
-COLD_START_DEFAULT_RATING_SCORE: float = 0.8
+MIN_VECTOR_SIMILARITY_THRESHOLD: float = 0.40
+MIN_RECOMMENDATION_SCORE_THRESHOLD: float = 0.45
+AUTO_FOUNDATIONAL_MAX_NEIGHBOR_DISTANCE: float = 0.60  # equivalent to sim >= 0.40
 
-FALLBACK_SIMILARITY_SAME_SUBJECT: float = 0.5
-FALLBACK_SIMILARITY_DIFF_SUBJECT: float = 0.2
+HYBRID_WEIGHT_VECTOR: float = 0.60
+HYBRID_WEIGHT_SUBJECT: float = 0.15
+HYBRID_WEIGHT_AFFILIATION: float = 0.15
+HYBRID_WEIGHT_RATING: float = 0.10
+AFFILIATION_SCORE_SAME_OWNER: float = 1.0
+AFFILIATION_SCORE_SAME_PARTNER: float = 0.5
+COLD_START_DEFAULT_RATING_SCORE: float = 0.70
+
+FALLBACK_SIMILARITY_SAME_SUBJECT: float = 0.50
+
+# Pedagogical level ordering (lower = more foundational; hard guard: cand_rank <= target_rank)
+LEVEL_RANK_MAP: dict[str, int] = {
+    "cat-lvl-beg": 1,
+    "BEGINNER": 1,
+    "cat-lvl-int": 2,
+    "INTERMEDIATE": 2,
+    "cat-lvl-adv": 3,
+    "ADVANCED": 3,
+}
 
 
 # Human-readable labels for category IDs to enrich vector semantics

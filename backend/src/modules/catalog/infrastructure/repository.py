@@ -5,7 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Numeric, and_, case, delete, func, or_, select, true, update
+from sqlalchemy import Numeric, and_, delete, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,7 +62,6 @@ from src.modules.catalog.domain.constants import (
     HEATMAP_TIME_SLOTS,
     MAX_COURSE_OFFSET,
     MAX_COURSE_PAGE_SIZE,
-    MAX_FOUNDATIONAL_COURSES_COUNT,
     MAX_SEARCH_QUERY_LENGTH,
     MIN_COMPLETED_ITEMS_FOR_FAST_PACE_CHECK,
     MIN_SEARCH_QUERY_LENGTH,
@@ -80,7 +79,6 @@ from src.modules.catalog.infrastructure.models import (
     CourseAnnouncementModel,
     CourseAuditLogModel,
     CourseCollaboratorModel,
-    CourseEmbeddingModel,
     CourseModel,
     CourseReviewModel,
     CourseReviewReactionModel,
@@ -174,6 +172,12 @@ def _model_to_domain_course(model: CourseModel) -> Course:
                 )
             )
 
+    loaded_collaborators = (
+        getattr(model, "collaborators", [])
+        if "collaborators" not in insp.unloaded
+        else []
+    )
+
     return Course(
         id=model.id,
         title=model.title,
@@ -190,13 +194,13 @@ def _model_to_domain_course(model: CourseModel) -> Course:
         owner_id=getattr(model, "owner_id", ""),
         co_instructor_ids=[
             c.user_id
-            for c in getattr(model, "collaborators", [])
+            for c in loaded_collaborators
             if getattr(c, "role", "").upper()
             in (CourseRole.CO_INSTRUCTOR.value, "CO_INSTRUCTOR", "INSTRUCTOR")
         ],
         ta_ids=[
             c.user_id
-            for c in getattr(model, "collaborators", [])
+            for c in loaded_collaborators
             if getattr(c, "role", "").upper()
             in (
                 CourseRole.COURSE_TA.value,
@@ -513,6 +517,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         stmt = select(CourseModel).where(
             (CourseModel.id == course_id) | (CourseModel.slug == course_id)
         )
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         current_model = (await self.session.execute(stmt)).scalar_one_or_none()
         if not current_model:
             return [], []
@@ -946,163 +951,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         await self.session.flush()
         return True
 
-    async def list_foundational_course_candidates(
-        self,
-        current_user_id: str,
-        course_id: str = "",
-        search_query: str = "",
-        page_size: int = 10,
-        page_token: str = "",
-    ) -> tuple[list[Course], str]:
-        offset = int(page_token) if page_token.isdigit() else 0
-        limit = max(1, min(page_size, 50))
-
-        target_partner_name = ""
-        target_vector: list[float] | None = None
-        curr = None
-
-        if course_id:
-            c_stmt = select(CourseModel).where(
-                (CourseModel.id == course_id) | (CourseModel.slug == course_id)
-            )
-            c_res = await self.session.execute(c_stmt)
-            curr = c_res.scalar_one_or_none()
-            if curr:
-                target_partner_name = curr.partner_name
-                emb_stmt = select(CourseEmbeddingModel).where(
-                    CourseEmbeddingModel.course_id == curr.id
-                )
-                emb_res = await self.session.execute(emb_stmt)
-                emb_row = emb_res.scalar_one_or_none()
-                if emb_row and emb_row.embedding is not None:
-                    target_vector = emb_row.embedding
-
-        # Filter: PUBLISHED only, exclude course itself
-        base_filter = [CourseModel.status == CourseStatus.PUBLISHED]
-        if curr:
-            base_filter.append(CourseModel.id != curr.id)
-        elif course_id:
-            base_filter.append(CourseModel.id != course_id)
-            base_filter.append(CourseModel.slug != course_id)
-
-        clean_search = search_query.strip()
-        if clean_search:
-            escaped_search = (
-                clean_search.replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_")
-            )
-            base_filter.append(CourseModel.title.ilike(f"%{escaped_search}%"))
-
-        count_stmt = select(func.count(CourseModel.id)).where(*base_filter)
-        count_stmt = apply_organization_scope(
-            count_stmt, CourseModel, get_current_user()
-        )
-        total_count = (await self.session.execute(count_stmt)).scalar() or 0
-
-        # Tier 1: Same Author
-        is_same_author = case(
-            (CourseModel.owner_id == current_user_id, 1),
-            else_=0,
-        )
-
-        order_clauses = [is_same_author.desc()]
-
-        # Tier 2: Same Partner/Organization
-        if target_partner_name:
-            is_same_partner = case(
-                (CourseModel.partner_name == target_partner_name, 1),
-                else_=0,
-            )
-            order_clauses.append(is_same_partner.desc())
-
-        query = select(CourseModel).where(*base_filter)
-        query = apply_organization_scope(query, CourseModel, get_current_user())
-
-        dialect_name = getattr(getattr(self.session.bind, "dialect", None), "name", "")
-        if dialect_name == "postgresql" and target_vector is not None:
-            query = query.outerjoin(
-                CourseEmbeddingModel, CourseModel.id == CourseEmbeddingModel.course_id
-            )
-            vec_dist = func.coalesce(
-                CourseEmbeddingModel.embedding.cosine_distance(target_vector), 2.0
-            )
-            order_clauses.append(vec_dist.asc())
-
-        order_clauses.extend(
-            [
-                CourseModel.average_rating.desc(),
-                CourseModel.review_count.desc(),
-                CourseModel.id.asc(),
-            ]
-        )
-        query = query.order_by(*order_clauses)
-
-        query = query.offset(offset).limit(limit)
-        result = await self.session.execute(query)
-        models = result.scalars().all()
-
-        courses = await self._hydrate_instructor_names(
-            [_model_to_domain_course(m) for m in models]
-        )
-        next_offset = offset + len(courses)
-        next_page_token = str(next_offset) if next_offset < total_count else ""
-
-        return courses, next_page_token
-
-    async def _validate_foundational_course_ids(
-        self,
-        current_course_id: str,
-        current_slug: str,
-        foundational_ids: list[str] | None,
-    ) -> list[str]:
-        if not foundational_ids:
-            return []
-
-        clean_ids = [cid.strip() for cid in foundational_ids if cid.strip()]
-        if not clean_ids:
-            return []
-
-        if len(clean_ids) > MAX_FOUNDATIONAL_COURSES_COUNT:
-            raise ValueError(
-                f"Số lượng môn học nền tảng tối đa được phép là {MAX_FOUNDATIONAL_COURSES_COUNT}."
-            )
-
-        target_identifiers = {current_course_id}
-        if current_slug:
-            target_identifiers.add(current_slug)
-
-        # 1. Chặn tự chọn chính mình (Self-selection A ↔ A)
-        if target_identifiers & set(clean_ids):
-            raise ValueError("Khóa học không thể tự chọn chính mình làm môn nền tảng.")
-
-        # 2. Kiểm tra tồn tại trong DB (Existence Check)
-        stmt = select(CourseModel).where(CourseModel.id.in_(clean_ids))
-        res = await self.session.execute(stmt)
-        found_courses = res.scalars().all()
-        found_map = {c.id: c for c in found_courses}
-
-        missing = set(clean_ids) - set(found_map.keys())
-        if missing:
-            raise ValueError(
-                f"Khóa học nền tảng không tồn tại: {', '.join(sorted(missing))}"
-            )
-
-        # 3. Chặn phụ thuộc vòng 2 chiều (Circular Dependency A ↔ B)
-        for fc in found_courses:
-            fc_deps = set(fc.foundational_course_ids or [])
-            if target_identifiers & fc_deps:
-                raise ValueError(
-                    f"Phát hiện quan hệ phụ thuộc vòng: Khóa học '{fc.title}' ({fc.id}) đã chọn khóa học này làm môn nền tảng."
-                )
-
-        # 4. Bảo toàn thứ tự gốc và deduplicate
-        deduped: list[str] = []
-        for x in clean_ids:
-            if x not in deduped:
-                deduped.append(x)
-        return deduped
-
     async def create_course(
         self,
         title: str,
@@ -1116,7 +964,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         co_instructor_ids: list[str] | None = None,
         financial_aid_enabled: bool = True,
         organization_id: str = "partner_community",
-        foundational_course_ids: list[str] | None = None,
         issuer_partner_id: str = "",
     ) -> Course:
         import re
@@ -1127,11 +974,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             else ""
         )
         course_id = f"course-{safe_slug}" if safe_slug else f"course-{uuid7().hex[-8:]}"
-        clean_foundational_ids = await self._validate_foundational_course_ids(
-            current_course_id=course_id,
-            current_slug=safe_slug,
-            foundational_ids=foundational_course_ids,
-        )
 
         clean_org_id = (
             organization_id.strip()
@@ -1202,7 +1044,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             issuer_partner_id=resolved_issuer_id,
             status=CourseStatus.DRAFT,
             rejection_reason="",
-            foundational_course_ids=clean_foundational_ids,
+            foundational_course_ids=[],
             created_at=now,
             updated_at=now,
             published_at=None,
@@ -1245,7 +1087,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         subject: str = "",
         level: str = "",
         financial_aid_enabled: bool = True,
-        foundational_course_ids: list[str] | None = None,
     ) -> Course | None:
         stmt = select(CourseModel).where(CourseModel.id == course_id)
         res = await self.session.execute(stmt)
@@ -1268,15 +1109,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         if level and level != "UNSPECIFIED":
             model.level = level
 
-        if foundational_course_ids is not None:
-            model.foundational_course_ids = (
-                await self._validate_foundational_course_ids(
-                    current_course_id=model.id,
-                    current_slug=model.slug or "",
-                    foundational_ids=foundational_course_ids,
-                )
-            )
-
         model.updated_at = datetime.now(UTC)
 
         if model.status == CourseStatus.PUBLISHED:
@@ -1284,12 +1116,18 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 from src.modules.catalog.infrastructure.embedding_service import (
                     sync_course_embedding,
                 )
+                from src.modules.catalog.infrastructure.recommendation_service import (
+                    refresh_auto_foundational_courses,
+                )
 
                 async with self.session.begin_nested():
                     await sync_course_embedding(self.session, model)
+                    await refresh_auto_foundational_courses(self.session, model)
             except Exception as e:  # noqa: BLE001
                 logger.warning(
-                    "Failed to sync course embedding for %s: %s", course_id, e
+                    "Failed to sync course embedding/foundational courses for %s: %s",
+                    course_id,
+                    e,
                 )
 
         await self.session.commit()
@@ -1315,12 +1153,18 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 from src.modules.catalog.infrastructure.embedding_service import (
                     sync_course_embedding,
                 )
+                from src.modules.catalog.infrastructure.recommendation_service import (
+                    refresh_auto_foundational_courses,
+                )
 
                 async with self.session.begin_nested():
                     await sync_course_embedding(self.session, model)
+                    await refresh_auto_foundational_courses(self.session, model)
             except Exception as e:  # noqa: BLE001
                 logger.warning(
-                    "Failed to sync course embedding for %s: %s", course_id, e
+                    "Failed to sync course embedding/foundational courses for %s: %s",
+                    course_id,
+                    e,
                 )
 
         await self.session.commit()

@@ -253,62 +253,56 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
     * Quản trị viên hệ thống hoặc Quản trị Tổ chức (có quyền `OrgPermission.MANAGE_COURSES` trên tổ chức sở hữu khóa học) kiểm duyệt bản so sánh Cũ vs Mới tại hàng đợi `ListPendingItemRevisions` / `ReviewLearningItemRevision`:
       * **Phê duyệt (`APPROVE`):** Hệ thống cập nhật atomic 7 trường nội dung vào bảng `learning_items` live, đánh dấu revision `APPROVED` và gửi thông báo cho giảng viên. Học viên tự động nhận nội dung mới khi tải lại trang hoặc mở lại bài học mà không ảnh hưởng đến tiến độ, điểm số hay chứng chỉ cũ.
       * **Từ chối (`REJECT`):** Bắt buộc nhập lý do từ chối; bản live giữ nguyên không đổi và hệ thống gửi thông báo phản hồi cho giảng viên.
-* **BR_CATALOG_005 (Nguyên tắc Môn Nền tảng Khuyến nghị Đa Khóa & Thuật toán Xếp hạng 3 Bậc - Multi-Select Soft Prerequisite & 3-Tier Candidate Ranking Engine):**
-  * **Chính sách Mở (Open Enrollment Policy):** Nền tảng tuân thủ triết lý học tập mở tương tự Coursera. Khóa học có môn tiên quyết/nền tảng chỉ đóng vai trò khuyến nghị mềm (Soft Advisory). Hệ thống tuyệt đối **KHÔNG KHÓA CỨNG (No Hard Lock)**; học viên luôn được phép ghi danh và học trực tiếp khóa học nâng cao bất kể đã hoàn thành các môn nền tảng hay chưa.
-  * **Hỗ trợ Chọn Nhiều Môn Nền tảng (Multi-Select Architecture):**
-    * Giảng viên có quyền cấu hình một hoặc nhiều môn nền tảng (`foundational_course_ids: ARRAY(String(64))`) trực tiếp trong Course Builder hoặc Modal chỉnh sửa khóa học (ví dụ: một môn Deep Learning nâng cao có thể yêu cầu cả *Toán rời rạc* và *Python cơ bản*).
-    * Thứ tự các môn nền tảng do Giảng viên sắp đặt được bảo toàn nguyên vẹn khi lưu trữ và hiển thị cho học viên.
-  * **Bộ máy Xếp hạng Ứng viên Lai (Hybrid Heuristic & pgvector Cosine Distance Ranking Engine):**
-    Khi Giảng viên mở Modal chọn môn nền tảng, hệ thống tự động xếp hạng danh sách ứng viên từ cơ sở dữ liệu theo 3 cấp độ ưu tiên kết hợp heuristic và ngữ nghĩa (thực thi truy vấn tối ưu tại tầng SQL Database, áp dụng `apply_organization_scope` chuẩn Multi-Tenant Layer 2):
-    * **Bậc 1 (Ưu tiên Cao nhất - Cùng Giảng viên):** Các khóa học do chính Giảng viên đang đăng nhập tạo ra (`owner_id == current_user_id`).
-    * **Bậc 2 (Cùng Tổ chức / Đối tác):** Các khóa học thuộc cùng đơn vị đào tạo / đối tác với khóa học hiện tại (`partner_name == current_course.partner_name`).
-    * **Bậc 3 (Khoảng cách Vector Cosine & Điểm Đánh giá):** Khóa học có khoảng cách Cosine Distance nhỏ nhất trên vector embedding 384 chiều (`all-MiniLM-L6-v2`), kết hợp điểm đánh giá trung bình (`average_rating DESC`) và số lượt đánh giá (`review_count DESC`).
-  * **Cơ chế Phân trang Từng đợt 10 Khóa & Tìm kiếm Real-time (Scalable Pagination & Debounced Search):**
-    * Hệ thống tải danh sách ứng viên theo từng đợt 10 khóa học (`page_size = 10`, `next_page_token`), ngăn chặn triệt để hiện tượng nghẽn mạng hay nghẽn bộ nhớ khi số lượng khóa học trên toàn hệ thống đạt hàng chục ngàn hay hàng triệu môn.
-    * Tích hợp thanh tìm kiếm theo tên khóa học có độ trễ debounce (300ms), kết hợp lọc tức thời trên nền thuật toán xếp hạng 3 bậc.
+* **BR_CATALOG_005 (Nguyên tắc Môn Nền tảng / Khóa học Tương tự Tự động Hậu Kiểm duyệt - Auto-Attached Foundational Courses v3):**
+  * **Chính sách Mở (Open Enrollment Policy):** Nền tảng tuân thủ triết lý học tập mở tương tự Coursera. Khóa học nền tảng chỉ đóng vai trò khuyến nghị mềm (Soft Advisory). Hệ thống tuyệt đối **KHÔNG KHÓA CỨNG (No Hard Lock)**; học viên luôn được phép ghi danh và học trực tiếp khóa học nâng cao bất kể đã hoàn thành các môn nền tảng hay chưa.
+  * **Tự động hóa 100% Hậu Kiểm duyệt (Zero Manual Instructor Config):**
+    * Giảng viên **không** cấu hình thủ công danh sách môn nền tảng khi tạo/sửa khóa học.
+    * Ngay sau khi Quản trị viên phê duyệt khóa học sang trạng thái **`PUBLISHED`** (hoặc khi cập nhật khóa `PUBLISHED` / chạy `make seed`), hệ thống tự động thực thi tuần tự:
+      1. Sinh và lưu vector ngữ nghĩa đa ngôn ngữ 384 chiều (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`) vào bảng `course_embeddings` (`sync_course_embedding`, tự động bỏ qua chạy lại ONNX nếu `payload_text` không đổi).
+      2. Chấm điểm theo **công thức thống nhất duy nhất `60 / 15 / 15 / 10`** (dùng chung với `BR_CATALOG_006`), kết hợp **chặn cứng chiều cấp độ `level(B) <= level(A)`**, và tự động gắn tối đa **4** khóa học `PUBLISHED` nền tảng (`AUTO_FOUNDATIONAL_COURSES_COUNT = 4`) vào cột `courses.foundational_course_ids` (`refresh_auto_foundational_courses`).
+      3. **Cập nhật cục bộ qua HNSW (Local Neighbor Refresh):** Dùng chỉ mục HNSW (`idx_course_embeddings_hnsw`, $O(\log N)$) quét tối đa **20** khóa học `PUBLISHED` cũ gần nhất có `cosine_distance <= 0.60` ($S_{\text{vector}} \ge 0.40$) và `level(neighbor) >= level(A)` rồi tính lại Top 4 cho nhóm nhỏ đó từ vector sẵn có trong DB (không chạy lại model AI). Các khóa khác ngành hoặc cấp thấp hơn không bị ảnh hưởng.
+  * **Công thức Thống nhất Duy nhất (`60 / 15 / 15 / 10`) & Chặn cứng Cấp độ:**
+    $$\text{Score}(A, B) = 0.60 \cdot S_{\text{vector}} + 0.15 \cdot I_{\text{subject}} + 0.15 \cdot I_{\text{affiliation}} + 0.10 \cdot R_{\text{norm}}$$
+    * **Chặn cứng cấp độ sư phạm (`LEVEL_RANK_MAP`):** Ánh xạ `BEGINNER(1) < INTERMEDIATE(2) < ADVANCED(3)`. Môn nền tảng **tuyệt đối không bao giờ** có cấp độ cao hơn khóa hiện tại (`rank(B) > rank(A)` bị loại bỏ ngay). Khóa `BEGINNER` nhập môn không bị gắn khóa `INTERMEDIATE`/`ADVANCED` làm môn nền; các khóa cấp cao hơn sẽ tự động xuất hiện ở khu vực *Khóa học Đề xuất* (`BR_CATALOG_006`) bên dưới.
+    * **Ngưỡng chặn rác 2 lớp thống nhất:** Chỉ gắn khóa $B$ khi đạt đồng thời **$S_{\text{vector}} \ge 0.40$** (`MIN_VECTOR_SIMILARITY_THRESHOLD = 0.40`) **VÀ** **$\text{Score} \ge 0.45$** (`MIN_RECOMMENDATION_SCORE_THRESHOLD = 0.45`). Nếu chưa đủ khóa đạt ngưỡng thì chỉ gắn đúng số khóa đạt chuẩn (có thể rỗng `[]`), tuyệt đối không ép nhét khóa lệch ngành.
+  * **Cô lập Multi-Tenant & Đọc Tức thời $O(1)$:**
+    * Khóa thuộc hệ thống công khai (`INTERNAL_SYSTEM_ORG_ID`) chỉ tự gắn khóa công khai; khóa thuộc Tổ chức B2B (`org_X`) chỉ tự gắn khóa thuộc `org_X` hoặc công khai — tuyệt đối không gắn chéo sang tổ chức B2B khác.
+    * Khi học viên mở trang chi tiết khóa học, hệ thống đọc thẳng `foundational_course_ids` từ DB (lọc `status == PUBLISHED` và `apply_organization_scope`), tự động bỏ qua khóa đã bị gỡ xuất bản/xóa mà không cần tính lại.
   * **Mặc định là Mảng Rỗng & Trực quan hóa Giao diện Học viên (UI/UX Grid Presentation):**
-    * **Mặc định là rỗng (`{}`):** Khóa học mới tạo không bị ép buộc môn nền tảng. Khi `foundational_course_ids` rỗng, trang chi tiết khóa học của học viên tự động ẩn hoàn toàn khu vực môn nền tảng.
-    * **Hiển thị linh hoạt theo số lượng:** Nếu cấu hình đúng 1 môn, giao diện hiển thị dạng Thẻ Hero Callout nổi bật; nếu cấu hình từ 2 môn trở lên, hệ thống tự động render lưới thẻ đáp ứng chuẩn Design System đồng bộ (`grid grid-cols-1 md:grid-cols-2`).
-  * **Ràng buộc Toàn vẹn Dữ liệu & Ngăn chặn Vòng lặp Tiên quyết:**
-    * **Chống tự chọn (Self-selection):** Khóa học không thể tự chọn chính mình làm môn nền tảng ($A \leftrightarrow A$).
-    * **Chống phụ thuộc vòng 2 chiều (Circular Dependency):** Nếu khóa học B đã chọn A làm môn nền tảng, hệ thống kiên quyết từ chối không cho phép A chọn B làm môn nền tảng ($A \leftrightarrow B$).
-    * **Kiểm tra tồn tại thực tế:** Toàn bộ `foundational_course_ids` gửi lên khi tạo/cập nhật khóa học bắt buộc phải tồn tại trong cơ sở dữ liệu và thuộc phạm vi tổ chức cho phép (`apply_organization_scope`).
-    * **Giới hạn số lượng:** Mỗi khóa học được cấu hình tối đa không quá 10 môn nền tảng (`MAX_FOUNDATIONAL_COURSES_COUNT = 10`). Chỉ các khóa học đã xuất bản (`status = PUBLISHED`) mới được gợi ý trong tập ứng viên.
-* **BR_CATALOG_006 (Thuật toán Gợi ý Khóa học Đề xuất - Hybrid Vector Recommendation Engine):**
-  * **Công thức Chấm điểm Lai (Hybrid Scoring Formula):**
-    $$Score(A, B) = 0.55 \cdot S_{\text{vector}} + 0.30 \cdot I_{\text{author}} + 0.15 \cdot R_{\text{norm}}$$
-    * $S_{\text{vector}}$ (55%): Điểm Cosine Similarity giữa 2 vector tri thức ngữ nghĩa của Khóa học A và Khóa học B.
-    * $I_{\text{author}}$ (30%): Trọng số cùng Giảng viên (`owner_id`) hoặc cùng Tổ chức Đối tác (`partner_name`). Nhận giá trị $1.0$ nếu trùng khớp, ngược lại $= 0.0$.
-    * $R_{\text{norm}}$ (15%): Điểm đánh giá trung bình chuẩn hóa $\frac{\text{Rating}}{5.0} \in [0, 1]$ (nếu khóa học chưa có lượt đánh giá nào, fallback nhận giá trị an toàn $0.8$ tương đương 4.0 sao).
-  * **Ngưỡng Lọc Độ Tin cậy (Minimum Relevance Threshold):**
-    * Hệ thống áp dụng ngưỡng chặn tin cậy tối thiểu `MIN_RECOMMENDATION_SCORE_THRESHOLD = 0.55` (hoặc cùng giảng viên `is_same_author == True`). Các khóa học có tổng điểm dưới ngưỡng sẽ bị loại bỏ hoàn toàn khỏi danh sách đề xuất để tránh hiện tượng rác dữ liệu (Recommender Noise).
+    * **Mặc định là rỗng (`{}`):** Khóa học mới tạo ở trạng thái `DRAFT` có `foundational_course_ids = {}`. Khi `foundational_course_ids` rỗng, trang chi tiết khóa học của học viên tự động ẩn hoàn toàn khu vực môn nền tảng.
+    * **Hiển thị linh hoạt theo số lượng:** Nếu có đúng 1 môn, giao diện hiển thị dạng Thẻ Hero Callout nổi bật; nếu có từ 2 đến 6 môn, hệ thống tự động render lưới thẻ đáp ứng chuẩn Design System đồng bộ (`grid grid-cols-1 md:grid-cols-2`).
+* **BR_CATALOG_006 (Thuật toán Gợi ý Khóa học Đề xuất v2 - Hybrid Multilingual Vector Recommendation Engine):**
+  * **Công thức Chấm điểm Lai v2 (Hybrid Scoring Formula v2):**
+    $$Score(A, B) = 0.60 \cdot S_{\text{vector}} + 0.15 \cdot I_{\text{subject}} + 0.15 \cdot I_{\text{affiliation}} + 0.10 \cdot R_{\text{norm}}$$
+    * $S_{\text{vector}}$ (`HYBRID_WEIGHT_VECTOR = 0.60`): Điểm Cosine Similarity chuẩn hóa trực tiếp trong $[0, 1]$ giữa 2 vector tri thức ngữ nghĩa đa ngôn ngữ của Khóa học A và Khóa học B.
+    * $I_{\text{subject}}$ (`HYBRID_WEIGHT_SUBJECT = 0.15`): Nhận $1.0$ nếu 2 khóa cùng lĩnh vực hợp lệ (`subject` khác `UNSPECIFIED`), ngược lại $0.0$.
+    * $I_{\text{affiliation}}$ (`HYBRID_WEIGHT_AFFILIATION = 0.15`): Tách bạch quan hệ sở hữu — nhận `1.0` (`AFFILIATION_SCORE_SAME_OWNER`) nếu cùng Giảng viên (`owner_id`), nhận `0.5` (`AFFILIATION_SCORE_SAME_PARTNER`) nếu khác giảng viên nhưng cùng Tổ chức Đối tác (`partner_name`), ngược lại `0.0`.
+    * $R_{\text{norm}}$ (`HYBRID_WEIGHT_RATING = 0.10`): Điểm đánh giá trung bình chuẩn hóa $\frac{\text{Rating}}{5.0} \in [0, 1]$ (nếu khóa học chưa có lượt đánh giá nào, cold-start nhận giá trị `0.70` tương đương 3.5 sao).
+  * **Bộ lọc Chặn Rác 2 Lớp (Two-Stage Relevance Gate — Không miễn kiểm tra cho cùng tác giả/đối tác):**
+    * **Lớp 1 — Ngưỡng sàn Ngữ nghĩa (Semantic Floor):** Khi cả 2 khóa có vector, bắt buộc $S_{\text{vector}} \ge \text{MIN\_VECTOR\_SIMILARITY\_THRESHOLD}$ (`0.40`). Khi thiếu vector (fallback), bắt buộc cùng `subject` ($I_{\text{subject}} = 1.0$, gán `FALLBACK_SIMILARITY_SAME_SUBJECT = 0.50`).
+    * **Lớp 2 — Ngưỡng Tổng điểm (Minimum Hybrid Score):** Bắt buộc $Score(A, B) \ge \text{MIN\_RECOMMENDATION\_SCORE\_THRESHOLD}$ (`0.45`). Không còn ngoại lệ `or is_same_author` để đảm bảo các khóa khác chuyên ngành dù cùng đối tác/giảng viên vẫn bị loại bỏ triệt để.
     * Giao diện thẻ khóa học (`CourseCard`) hiển thị tinh gọn theo thiết kế chuẩn mực của Coursera, không hiển thị các huy hiệu nhãn quảng cáo gây rối mắt.
-  * **Chi tiết Thành phần Dữ liệu cấu thành Vector Ngữ nghĩa (Trọng số 55% - $S_{\text{vector}}$):**
-    Hệ thống trích xuất đầy đủ 7 trường dữ liệu ngữ nghĩa từ cơ sở dữ liệu để ghép thành chuỗi văn bản đại diện (Payload) trước khi vector hóa:
-    1. **Tên khóa học (`course.title`):** Khái niệm và chủ đề đào tạo cốt lõi.
-    2. **Đơn vị Đối tác bảo chứng (`course.partner_name`):** Trường đại học hoặc tổ chức đối tác đào tạo.
-    3. **Lĩnh vực môn học (`course.subject`):** Bounded context chuyên môn (ví dụ: `BUSINESS_ECONOMICS`, `DATA_SCIENCE`, `AI_ML`...).
-    4. **Cấp độ kiến thức (`course.level`):** Ngữ cảnh độ khó sư phạm (`BEGINNER`, `INTERMEDIATE`, `ADVANCED`).
-    5. **Mô tả chi tiết khóa học (`course.description`):** Tóm tắt mục tiêu, năng lực đầu ra và các chủ đề thảo luận.
-    6. **Khung sườn Tuần học (`week.week_number`, `week.title`):** Cấu trúc phân kỳ học tập theo thời gian.
-    7. **Tên toàn bộ Bài giảng trong đề cương (`lesson.title`):** Tập hợp danh sách tên tất cả các bài đọc, video, bài kiểm tra trong từng tuần học (nguồn tri thức sâu nhất thể hiện nội hàm khóa học).
-    * *Khuôn mẫu Văn bản Ngữ nghĩa (Structured Text Template):*
+  * **Chi tiết Thành phần Dữ liệu cấu thành Vector Ngữ nghĩa (Trọng số 60% - $S_{\text{vector}}$):**
+    Hệ thống trích xuất 4 thành phần thuần chuyên môn (loại bỏ `partner_name` để tránh double-counting với $I_{\text{affiliation}}$, loại bỏ `level` và chuỗi giữ chỗ `"Nội dung đang cập nhật"`, và cân chỉnh tổng độ dài nằm trọn trong cửa sổ **128 tokens** của MiniLM-L12 cho tiếng Việt):
+    1. **Tên khóa học (`course.title`):** Khái niệm và chủ đề đào tạo cốt lõi (đặt đầu chuỗi).
+    2. **Lĩnh vực môn học (`course.subject`):** Ánh xạ sang nhãn tiếng Việt dễ hiểu qua `CATEGORY_LABEL_MAP` (bỏ qua nếu `UNSPECIFIED`).
+    3. **Đề cương thực tế (`week.title`, `lesson.title`):** Đặt trước mô tả để không bị cắt cụt; tổng hợp tiêu đề các tuần học và bài giảng có nội dung thực, giới hạn tối đa `MAX_EMBEDDING_SYLLABUS_CHARS = 220` ký tự.
+    4. **Mô tả tóm gọn (`course.description`):** Chuẩn hóa khoảng trắng và giới hạn tối đa `MAX_EMBEDDING_DESCRIPTION_CHARS = 160` ký tự.
+    * *Khuôn mẫu Văn bản Ngữ nghĩa (Clean Topic-Focused Template):*
       ```text
-      Khóa học: {course.title}
-      Đối tác: {course.partner_name}
-      Lĩnh vực: {course.subject} | Cấp độ: {course.level}
-      Mô tả: {course.description}
-      Đề cương bài học chi tiết:
-      - Tuần {week_1.week_number} ({week_1.title}): {lesson_1.title}, {lesson_2.title}...
-      - Tuần {week_2.week_number} ({week_2.title}): {lesson_3.title}, {lesson_4.title}...
+      {course.title}
+      Lĩnh vực: {subject_label}
+      Nội dung: {week_1.title}: {lesson_1.title}, {lesson_2.title}; {week_2.title}: ...
+      {truncated_description}
       ```
+    * *Bảo mật Multi-Tenant & Tối ưu Truy vấn:* Toàn bộ truy vấn trong `get_recommended_courses`, `get_foundational_courses`, `get_course_recommendations` và `_validate_foundational_course_ids` bắt buộc áp dụng `apply_organization_scope` (Layer 2) và dùng `raiseload` trên `week_modules`/`collaborators` để không kéo thừa cây học liệu vào RAM.
     * *Mô hình & Hạ tầng Tính toán AI:*
-      * Sử dụng mô hình chuẩn **`sentence-transformers/all-MiniLM-L6-v2`** qua thư viện `fastembed` (chạy ONNX Runtime tối ưu CPU, độ trễ sinh vector < 20ms, không phụ thuộc GPU).
-      * Vector đầu ra có số chiều cố định **384 chiều (dense vector 384-dimensions)**.
+      * Sử dụng mô hình đa ngôn ngữ **`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`** (UKPLab — EMNLP 2020, bản ONNX CPU qua thư viện `fastembed`, hỗ trợ ~50 ngôn ngữ gồm tiếng Việt, giấy phép Apache-2.0, hỗ trợ pre-download qua `FASTEMBED_CACHE_PATH` trong `Dockerfile`).
+      * Vector đầu ra giữ nguyên số chiều **384 chiều (dense vector 384-dimensions)**.
       * Lưu trữ tại bảng `course_embeddings` (`embedding vector(384)`) trên PostgreSQL với pgvector, đánh chỉ mục HNSW (`idx_course_embeddings_hnsw`, `vector_cosine_ops`) hỗ trợ tìm kiếm lân cận $O(\log N)$.
-      * Điểm tương đồng Cosine chuẩn hóa trong khoảng $[0, 1]$:
+      * Điểm tương đồng Cosine chuẩn hóa trực tiếp trong khoảng $[0, 1]$ (không dùng công thức `(val + 1)/2`):
         $$S_{\text{vector}} = \max\left(0.0, \min\left(1.0, \frac{\vec{u} \cdot \vec{v}}{\|\vec{u}\| \|\vec{v}\|}\right)\right)$$
-      * *Nguyên tắc Tính toán Tách biệt $O(1)$:* Quá trình sinh vector chỉ diễn ra 1 lần duy nhất khi Khóa học được Xuất bản (`PUBLISHED`) hoặc khi chạy CLI nạp dữ liệu (`make seed`). Khi người dùng mở trang Chi tiết Khóa học, hệ thống chỉ thực hiện phép chiếu Cosine trên các vector đã pre-computed trong Database, tuyệt đối không tính toán lại embedding on-the-fly.
+      * *Nguyên tắc Tính toán Tách biệt $O(1)$:* Quá trình sinh vector chỉ diễn ra khi Khóa học được Xuất bản (`PUBLISHED`), cập nhật khóa `PUBLISHED`, hoặc khi chạy CLI nạp dữ liệu (`make seed`). Khi người dùng mở trang Chi tiết Khóa học, hệ thống chỉ thực hiện phép chiếu Cosine trên các vector đã pre-computed trong Database, tuyệt đối không tính toán lại embedding on-the-fly.
   * **Số lượng và Lưới hiển thị:** Mặc định cung cấp 6 khóa học (`DEFAULT_RECOMMENDED_COURSES_COUNT = 6`), loại bỏ chính khóa học hiện tại và môn nền tảng đã hiển thị. Hiển thị dạng lưới 3 cột x 2 hàng trên desktop.
   * **Ràng buộc Trạng thái (Lifecycle Boundary):** Chỉ các khóa học ở trạng thái **`PUBLISHED`** mới tham gia vào tập ứng viên đề xuất và sinh vector embedding. Khóa học ở trạng thái `DRAFT` hoặc `PENDING_REVIEW` tuyệt đối không được hiển thị cho người học.
 * **BR_SEARCH_001 (Ghi nhận Lịch sử Tìm kiếm Khóa học, Chống Spam & Tối ưu Prefix-Update Throttling - Course Search History Telemetry):**

@@ -724,30 +724,6 @@ class CatalogHandler(CatalogService):
             )
         return user
 
-    async def list_foundational_course_candidates(
-        self,
-        request: pb.ListFoundationalCourseCandidatesRequest,
-        ctx: RequestContext[
-            pb.ListFoundationalCourseCandidatesRequest,
-            pb.ListFoundationalCourseCandidatesResponse,
-        ],
-    ) -> pb.ListFoundationalCourseCandidatesResponse:
-        user = self._verify_instructor_permission()
-        (
-            courses,
-            next_page_token,
-        ) = await self.use_case.list_foundational_course_candidates(
-            current_user_id=user.id,
-            course_id=request.course_id,
-            search_query=request.search_query,
-            page_size=request.page_size or 10,
-            page_token=request.page_token,
-        )
-        return pb.ListFoundationalCourseCandidatesResponse(
-            courses=[_to_pb_course(c) for c in courses],
-            next_page_token=next_page_token,
-        )
-
     async def create_course(
         self,
         request: pb.CreateCourseRequest,
@@ -766,7 +742,6 @@ class CatalogHandler(CatalogService):
                 owner_id=user.id,
                 financial_aid_enabled=request.financial_aid_enabled,
                 organization_id=request.organization_id,
-                foundational_course_ids=list(request.foundational_course_ids),
                 current_user=user,
             )
         except PermissionError as e:
@@ -791,10 +766,6 @@ class CatalogHandler(CatalogService):
                 subject=request.subject,
                 level=request.level,
                 financial_aid_enabled=request.financial_aid_enabled,
-                # In Proto3, repeated fields default to empty list when unset.
-                # Instructor management UI transmits the full list of foundational course IDs;
-                # passing [] intentionally clears all prerequisite foundational courses.
-                foundational_course_ids=list(request.foundational_course_ids),
                 current_user=user,
             )
         except PermissionError as e:
