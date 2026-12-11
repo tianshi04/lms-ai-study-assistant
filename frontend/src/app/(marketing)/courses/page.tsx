@@ -4,8 +4,16 @@ import { cacheLife, cacheTag } from "next/cache";
 import { GraduationCap } from "lucide-react";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
-import { DEFAULT_COURSE_PAGE_SIZE } from "@/lib/catalog_constants";
-import { CatalogService, type Course, type Category } from "@/gen/catalog/v1/catalog_pb";
+import {
+  DEFAULT_CATALOG_SPECIALIZATION_PAGE_SIZE,
+  DEFAULT_COURSE_PAGE_SIZE,
+} from "@/lib/catalog_constants";
+import {
+  CatalogService,
+  type Course,
+  type Category,
+  type Specialization,
+} from "@/gen/catalog/v1/catalog_pb";
 import { CourseCatalogClient } from "./CourseCatalogClient";
 
 export const metadata: Metadata = {
@@ -22,17 +30,20 @@ interface CatalogFilterParams {
 
 async function getCachedInitialCatalog(filters: CatalogFilterParams) {
   "use cache";
-  cacheTag("courses", "categories", "catalog", "courses-initial");
+  cacheTag("courses", "categories", "specializations", "catalog", "courses-initial");
 
   let initialCourses: Course[] = [];
   let initialNextPageToken = "";
   let initialSubjects: Category[] = [];
   let initialLevels: Category[] = [];
+  let initialSpecializations: Specialization[] | undefined = undefined;
   let serverFetchFailed = false;
+
+  const shouldFetchSpecializations = !filters.subject && !filters.level;
 
   try {
     const client = getPublicRpcServerClient(CatalogService);
-    const [coursesRes, subjectsRes, levelsRes] = await Promise.all([
+    const [coursesRes, subjectsRes, levelsRes, specializationsRes] = await Promise.all([
       client.listCourses({
         searchQuery: filters.searchQuery,
         subject: filters.subject,
@@ -42,11 +53,21 @@ async function getCachedInitialCatalog(filters: CatalogFilterParams) {
       }),
       client.listCategories({ type: "SUBJECT" }),
       client.listCategories({ type: "LEVEL" }),
+      shouldFetchSpecializations
+        ? client.listSpecializations({
+            searchQuery: filters.searchQuery,
+            pageSize: DEFAULT_CATALOG_SPECIALIZATION_PAGE_SIZE,
+            pageToken: "",
+          })
+        : Promise.resolve(null),
     ]);
     initialCourses = coursesRes.courses;
     initialNextPageToken = coursesRes.nextPageToken || "";
     initialSubjects = subjectsRes.categories;
     initialLevels = levelsRes.categories;
+    if (specializationsRes) {
+      initialSpecializations = specializationsRes.specializations;
+    }
     cacheLife("hours");
   } catch (err: unknown) {
     serverFetchFailed = true;
@@ -65,6 +86,7 @@ async function getCachedInitialCatalog(filters: CatalogFilterParams) {
     initialNextPageToken,
     initialSubjects,
     initialLevels,
+    initialSpecializations,
     initialFetchedAt: Date.now(),
     serverFetchFailed,
   };
@@ -97,6 +119,7 @@ async function CourseCatalogWrapper({
     initialNextPageToken,
     initialSubjects,
     initialLevels,
+    initialSpecializations,
     initialFetchedAt,
     serverFetchFailed,
   } = await getCachedInitialCatalog(initialFilters);
@@ -109,6 +132,7 @@ async function CourseCatalogWrapper({
       initialNextPageToken={initialNextPageToken}
       initialSubjects={initialSubjects}
       initialLevels={initialLevels}
+      initialSpecializations={initialSpecializations}
       initialFetchedAt={initialFetchedAt}
       serverFetchFailed={serverFetchFailed}
     />

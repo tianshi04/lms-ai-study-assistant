@@ -279,6 +279,65 @@ async def test_get_specialization_for_course_not_found(repo, mock_session):
 
 
 @pytest.mark.asyncio
+async def test_list_public_specializations_uses_sql_pagination_and_lightweight_loads(
+    repo, mock_session, sample_course_model
+):
+    spec_1 = SpecializationModel(
+        id="spec-1",
+        title="Alpha Spec",
+        description="Desc 1",
+        partner_name="Partner",
+        partner_logo_url="",
+        course_ids=["c1"],
+    )
+    spec_2 = SpecializationModel(
+        id="spec-2",
+        title="Beta Spec",
+        description="Desc 2",
+        partner_name="Partner",
+        partner_logo_url="",
+        course_ids=["c2"],
+    )
+    sample_course_model.status = CourseStatus.PUBLISHED
+
+    captured_stmts = []
+
+    def mock_execute(stmt):
+        captured_stmts.append(stmt)
+        res = MagicMock()
+        stmt_str = str(stmt).lower()
+        if "from specializations" in stmt_str:
+            # Return limit + 1 rows to verify next_page_token computation
+            res.scalars.return_value.all.return_value = [spec_1, spec_2]
+        else:
+            res.scalars.return_value.all.return_value = [sample_course_model]
+        return res
+
+    mock_session.execute.side_effect = mock_execute
+
+    specs, next_token = await repo.list_public_specializations(
+        page_size=1, page_token="0"
+    )
+
+    assert len(specs) == 1
+    assert specs[0].id == "spec-1"
+    assert next_token == "1"
+    assert len(captured_stmts) == 2
+
+    spec_sql = str(captured_stmts[0]).lower()
+    assert "exists" in spec_sql
+    assert "limit" in spec_sql
+    assert "offset" in spec_sql
+
+    # Verify the course query uses raiseload for week_modules and collaborators
+    course_stmt_options = captured_stmts[1]._with_options
+    assert len(course_stmt_options) == 2
+    assert all(
+        opt.context[0].strategy == (("lazy", "raise"),) for opt in course_stmt_options
+    )
+
+
+@pytest.mark.asyncio
 async def test_get_instructor_analytics_excludes_teaching_personnel(repo, mock_session):
     repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
     repo.get_course_rating_stats = AsyncMock(return_value=(4.8, 12))
