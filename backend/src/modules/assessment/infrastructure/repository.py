@@ -12,6 +12,17 @@ from uuid6 import uuid7
 from src.modules.assessment.domain import (
     ADMIN_ASSESSMENT_ALERT_LIMIT,
     DEFAULT_PASSING_THRESHOLD_PERCENT,
+    GRADEBOOK_ALLOWED_SORT_BY,
+    GRADEBOOK_ALLOWED_SORT_ORDER,
+    GRADEBOOK_CELL_STATUS_GRADED,
+    GRADEBOOK_CELL_STATUS_NOT_SUBMITTED,
+    GRADEBOOK_CELL_STATUS_PENDING_GRADE,
+    GRADEBOOK_DEFAULT_PAGE_SIZE,
+    GRADEBOOK_MAX_PAGE_SIZE,
+    GRADEBOOK_MAX_SCORE,
+    GRADEBOOK_SORT_BY_ENROLLED_AT,
+    GRADEBOOK_SORT_BY_FINAL_GRADE,
+    GRADEBOOK_SORT_BY_FULL_NAME,
     GRADING_LOCK_TIMEOUT_MINUTES,
     PEER_ASSIGNMENT_STATUS_ASSIGNED,
     PEER_ASSIGNMENT_STATUS_CANCELLED,
@@ -38,7 +49,10 @@ from src.modules.assessment.domain import (
     QuizSubmission,
     QuizSubmissionAnswer,
     RubricCriteria,
+    check_peer_submission_pass_eligibility,
+    evaluate_gradebook_course_completion,
     normalize_grade_provenance,
+    normalize_vietnamese_search_text,
     resolve_peer_effective_grade,
 )
 from src.modules.assessment.infrastructure.models import (
@@ -2072,8 +2086,10 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         course_id: str,
         search_query: str = "",
         status_filter: str = "",
-        page_size: int = 50,
+        page_size: int = GRADEBOOK_DEFAULT_PAGE_SIZE,
         page_token: str = "",
+        sort_by: str = "",
+        sort_order: str = "",
     ) -> dict[str, Any]:
         from src.modules.catalog.infrastructure.models import (
             CourseModel,
@@ -2090,9 +2106,14 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         course = course_res.scalar_one_or_none()
         course_title = course.title if course else f"Khóa học #{course_id}"
 
-        # 2. Query graded items
+        # 2. Query graded items with curriculum location (week & lesson) & configured thresholds
         items_stmt = (
-            select(LearningItemModel)
+            select(
+                LearningItemModel,
+                WeekModuleModel.week_number,
+                WeekModuleModel.title,
+                LessonModel.title,
+            )
             .join(LessonModel, LessonModel.id == LearningItemModel.lesson_id)
             .join(WeekModuleModel, WeekModuleModel.id == LessonModel.week_module_id)
             .where(WeekModuleModel.course_id == course_id)
@@ -2103,7 +2124,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             )
         )
         items_res = await self.session.execute(items_stmt)
-        all_items = items_res.scalars().all()
+        all_item_rows = items_res.all()
 
         graded_types = {
             "GRADED_QUIZ",
@@ -2118,9 +2139,9 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             "ITEM_TYPE_PEER_REVIEW",
             "6",
         }
-        graded_items = [
-            item
-            for item in all_items
+        graded_item_rows = [
+            (item, week_number, week_title, lesson_title)
+            for item, week_number, week_title, lesson_title in all_item_rows
             if getattr(item, "is_graded", False)
             or (item.type and item.type.upper() in graded_types)
             or "GRADED" in (item.type or "").upper()
@@ -2128,88 +2149,11 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             or "LAB" in (item.type or "").upper()
         ]
 
-        graded_item_ids = [item.id for item in graded_items]
-        num_graded = len(graded_items)
+        graded_item_ids = [item.id for item, _, _, _ in graded_item_rows]
+        num_graded = len(graded_item_rows)
         default_weight = round(1.0 / num_graded, 4) if num_graded > 0 else 0.0
 
-        columns: list[dict[str, Any]] = [
-            {
-                "item_id": item.id,
-                "item_title": item.title,
-                "item_type": item.type,
-                "weight": default_weight,
-                "max_score": 100.0,
-            }
-            for item in graded_items
-        ]
-
-        # 3. Query enrolled students
-        progress_query = (
-            select(LearningProgressModel, UserModel)
-            .join(UserModel, UserModel.id == LearningProgressModel.user_id)
-            .where(LearningProgressModel.course_id == course_id)
-        )
-        count_query = (
-            select(func.count(LearningProgressModel.id))
-            .select_from(LearningProgressModel)
-            .join(UserModel, UserModel.id == LearningProgressModel.user_id)
-            .where(LearningProgressModel.course_id == course_id)
-        )
-
-        if search_query and search_query.strip():
-            term = f"%{search_query.strip()}%"
-            filter_search = or_(
-                UserModel.full_name.ilike(term),
-                UserModel.email.ilike(term),
-            )
-            progress_query = progress_query.where(filter_search)
-            count_query = count_query.where(filter_search)
-
-        if status_filter and status_filter.upper() != "ALL":
-            sf = status_filter.upper()
-            if sf == "COMPLETED":
-                filter_status = LearningProgressModel.completed_at.isnot(None)
-            elif sf == "IN_PROGRESS":
-                filter_status = and_(
-                    LearningProgressModel.overall_progress_percent > 0.0,
-                    LearningProgressModel.completed_at.is_(None),
-                )
-            elif sf == "ACTIVE":
-                filter_status = and_(
-                    LearningProgressModel.overall_progress_percent == 0.0,
-                    LearningProgressModel.completed_at.is_(None),
-                )
-            else:
-                filter_status = None
-
-            if filter_status is not None:
-                progress_query = progress_query.where(filter_status)
-                count_query = count_query.where(filter_status)
-
-        total_count_res = await self.session.execute(count_query)
-        total_students = total_count_res.scalar() or 0
-
-        offset = int(page_token) if (page_token and page_token.isdigit()) else 0
-        limit = max(1, min(page_size, 100))
-
-        progress_query = (
-            progress_query.order_by(LearningProgressModel.enrolled_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
-        rows_res = await self.session.execute(progress_query)
-        student_progress_rows = rows_res.all()
-
-        user_ids = [row[0].user_id for row in student_progress_rows]
-
-        # 4. Batch query submissions
-        quiz_scores: dict[tuple[str, str], float] = {}
-        quiz_timestamps: dict[tuple[str, str], str] = {}
         quiz_thresholds: dict[str, float] = {}
-        lab_scores: dict[tuple[str, str], float] = {}
-        lab_timestamps: dict[tuple[str, str], str] = {}
-        peer_submissions_map: dict[tuple[str, str], Any] = {}
-
         if graded_item_ids:
             matrix_stmt = select(
                 QuizMatrixModel.item_id, QuizMatrixModel.passing_threshold_percent
@@ -2221,10 +2165,47 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 if thresh is not None
             }
 
-        if user_ids and graded_item_ids:
+        columns: list[dict[str, Any]] = [
+            {
+                "item_id": item.id,
+                "item_title": item.title,
+                "item_type": item.type,
+                "weight": default_weight,
+                "max_score": GRADEBOOK_MAX_SCORE,
+                "passing_threshold": quiz_thresholds.get(
+                    item.id, DEFAULT_PASSING_THRESHOLD_PERCENT
+                ),
+                "submitted_count": 0,
+                "average_score": 0.0,
+                "week_number": int(week_number or 0),
+                "week_title": str(week_title or ""),
+                "lesson_title": str(lesson_title or ""),
+            }
+            for item, week_number, week_title, lesson_title in graded_item_rows
+        ]
+
+        # 3. Query ALL enrolled students in course to compute accurate full-course summary & column stats
+        progress_query = (
+            select(LearningProgressModel, UserModel)
+            .join(UserModel, UserModel.id == LearningProgressModel.user_id)
+            .where(LearningProgressModel.course_id == course_id)
+            .order_by(LearningProgressModel.enrolled_at.desc())
+        )
+        all_student_progress_rows = (await self.session.execute(progress_query)).all()
+        all_user_ids = [row[0].user_id for row in all_student_progress_rows]
+
+        # 4. Batch query submissions & pending appeals across all enrolled learners
+        quiz_scores: dict[tuple[str, str], float] = {}
+        quiz_timestamps: dict[tuple[str, str], str] = {}
+        lab_scores: dict[tuple[str, str], float] = {}
+        lab_timestamps: dict[tuple[str, str], str] = {}
+        peer_submissions_map: dict[tuple[str, str], Any] = {}
+        pending_appeal_sub_ids: set[str] = set()
+
+        if all_user_ids and graded_item_ids:
             quiz_stmt = select(QuizSubmissionModel).where(
                 QuizSubmissionModel.item_id.in_(graded_item_ids),
-                QuizSubmissionModel.user_id.in_(user_ids),
+                QuizSubmissionModel.user_id.in_(all_user_ids),
             )
             quiz_rows = (await self.session.execute(quiz_stmt)).scalars().all()
             for q in quiz_rows:
@@ -2236,7 +2217,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
             lab_stmt = select(LabSubmissionModel).where(
                 LabSubmissionModel.item_id.in_(graded_item_ids),
-                LabSubmissionModel.user_id.in_(user_ids),
+                LabSubmissionModel.user_id.in_(all_user_ids),
             )
             lab_rows = (await self.session.execute(lab_stmt)).scalars().all()
             for lab in lab_rows:
@@ -2248,33 +2229,70 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
             peer_stmt = select(PeerAssignmentSubmissionModel).where(
                 PeerAssignmentSubmissionModel.item_id.in_(graded_item_ids),
-                PeerAssignmentSubmissionModel.user_id.in_(user_ids),
+                PeerAssignmentSubmissionModel.user_id.in_(all_user_ids),
             )
             peer_rows = (await self.session.execute(peer_stmt)).scalars().all()
             for p_sub in peer_rows:
                 key = (p_sub.user_id, p_sub.item_id)
-                peer_submissions_map[key] = p_sub
+                existing = peer_submissions_map.get(key)
+                if existing is None or (
+                    getattr(p_sub, "attempt_number", 0),
+                    p_sub.created_at or "",
+                ) >= (
+                    getattr(existing, "attempt_number", 0),
+                    existing.created_at or "",
+                ):
+                    peer_submissions_map[key] = p_sub
 
-        # 5. Build rows and cells
-        rows: list[dict[str, Any]] = []
-        for lp, user in student_progress_rows:
+            peer_sub_ids = [p_sub.id for p_sub in peer_submissions_map.values()]
+            if peer_sub_ids:
+                appeal_stmt = select(GradeAppealModel.submission_id).where(
+                    GradeAppealModel.submission_id.in_(peer_sub_ids),
+                    GradeAppealModel.status.in_(PENDING_APPEAL_STATUSES),
+                )
+                report_stmt = select(PeerReviewReportModel.submission_id).where(
+                    PeerReviewReportModel.submission_id.in_(peer_sub_ids),
+                    PeerReviewReportModel.status.in_(PENDING_APPEAL_STATUSES),
+                )
+                appeal_res = await self.session.execute(appeal_stmt.union(report_stmt))
+                pending_appeal_sub_ids = set(appeal_res.scalars().all())
+
+        # 5. Build full-course rows, column stats, and full-course summary
+        col_submitted_counts: dict[str, int] = defaultdict(int)
+        col_graded_score_sums: dict[str, float] = defaultdict(float)
+        col_graded_counts: dict[str, int] = defaultdict(int)
+
+        all_rows: list[dict[str, Any]] = []
+        completed_count = 0
+        class_grade_sum = 0.0
+        active_graded_students = 0
+        active_grade_sum = 0.0
+
+        for lp, user in all_student_progress_rows:
             cells: list[dict[str, Any]] = []
             total_weighted_grade = 0.0
+            passed_items_count = 0
+            has_any_graded_cell = False
+            has_any_submission = False
 
             for col in columns:
                 item_id_val = str(col["item_id"])
                 item_weight = float(col["weight"])
+                item_threshold = float(col["passing_threshold"])
                 key: tuple[str, str] = (str(lp.user_id), item_id_val)
 
+                cell_status = GRADEBOOK_CELL_STATUS_NOT_SUBMITTED
                 score = 0.0
                 is_passed = False
-                provenance = "AUTO"
+                provenance = ""
                 graded_at = ""
                 submission_id = ""
 
                 if key in peer_submissions_map:
                     p_sub = peer_submissions_map[key]
                     submission_id = p_sub.id
+                    has_any_submission = True
+                    col_submitted_counts[item_id_val] += 1
                     eff_score, eff_source, eff_pub_at = resolve_peer_effective_grade(
                         status=p_sub.status,
                         final_score=p_sub.final_score,
@@ -2289,34 +2307,62 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                         ),
                     )
                     if eff_score is not None:
+                        cell_status = GRADEBOOK_CELL_STATUS_GRADED
                         score = float(eff_score)
-                        is_passed = score >= DEFAULT_PASSING_THRESHOLD_PERCENT
+                        is_passed, _ = check_peer_submission_pass_eligibility(
+                            item_title=str(col["item_title"]),
+                            status=p_sub.status,
+                            final_score=p_sub.final_score,
+                            review_duty_status=p_sub.review_duty_status,
+                            has_pending_appeal=p_sub.id in pending_appeal_sub_ids,
+                            passing_threshold=item_threshold,
+                            previous_best_score=getattr(
+                                p_sub, "previous_best_score", None
+                            ),
+                        )
                         graded_at = eff_pub_at or p_sub.created_at or ""
                         provenance = normalize_grade_provenance(eff_source) or "PEER"
+                        col_graded_score_sums[item_id_val] += score
+                        col_graded_counts[item_id_val] += 1
+                        has_any_graded_cell = True
                     else:
+                        cell_status = GRADEBOOK_CELL_STATUS_PENDING_GRADE
                         score = 0.0
                         is_passed = False
                         graded_at = ""
-                        provenance = "PEER"
+                        provenance = ""
                 elif key in quiz_scores:
+                    cell_status = GRADEBOOK_CELL_STATUS_GRADED
                     score = quiz_scores[key]
-                    item_threshold = quiz_thresholds.get(
-                        item_id_val, DEFAULT_PASSING_THRESHOLD_PERCENT
-                    )
                     is_passed = score >= item_threshold
                     provenance = "AUTO"
                     graded_at = quiz_timestamps.get(key, "")
+                    has_any_submission = True
+                    has_any_graded_cell = True
+                    col_submitted_counts[item_id_val] += 1
+                    col_graded_score_sums[item_id_val] += score
+                    col_graded_counts[item_id_val] += 1
                 elif key in lab_scores:
+                    cell_status = GRADEBOOK_CELL_STATUS_GRADED
                     score = lab_scores[key]
-                    is_passed = score >= DEFAULT_PASSING_THRESHOLD_PERCENT
+                    is_passed = score >= item_threshold
                     provenance = "AUTO"
                     graded_at = lab_timestamps.get(key, "")
+                    has_any_submission = True
+                    has_any_graded_cell = True
+                    col_submitted_counts[item_id_val] += 1
+                    col_graded_score_sums[item_id_val] += score
+                    col_graded_counts[item_id_val] += 1
 
-                total_weighted_grade += item_weight * score
+                if cell_status == GRADEBOOK_CELL_STATUS_GRADED:
+                    total_weighted_grade += item_weight * score
+                if is_passed:
+                    passed_items_count += 1
 
                 cells.append(
                     {
                         "item_id": item_id_val,
+                        "status": cell_status,
                         "score": round(score, 2),
                         "is_passed": is_passed,
                         "provenance": provenance,
@@ -2326,20 +2372,30 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 )
 
             final_grade = round(total_weighted_grade, 2)
-            is_completed = bool(
-                lp.completed_at is not None
-                or (
-                    lp.overall_progress_percent >= 100.0
-                    and final_grade >= DEFAULT_PASSING_THRESHOLD_PERCENT
-                )
+            is_completed = evaluate_gradebook_course_completion(
+                completed_at=lp.completed_at,
+                overall_progress_percent=float(lp.overall_progress_percent or 0.0),
+                passed_items_count=passed_items_count,
+                total_graded_items=num_graded,
             )
             enrollment_status = (
                 "COMPLETED"
                 if is_completed
-                else ("IN_PROGRESS" if lp.overall_progress_percent > 0 else "ACTIVE")
+                else (
+                    "IN_PROGRESS"
+                    if (lp.overall_progress_percent or 0.0) > 0 or has_any_submission
+                    else "ACTIVE"
+                )
             )
 
-            rows.append(
+            if is_completed:
+                completed_count += 1
+            class_grade_sum += final_grade
+            if has_any_graded_cell:
+                active_graded_students += 1
+                active_grade_sum += final_grade
+
+            all_rows.append(
                 {
                     "user_id": user.id,
                     "full_name": user.full_name or "Học viên",
@@ -2348,12 +2404,113 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                     "enrollment_status": enrollment_status,
                     "final_weighted_grade": final_grade,
                     "is_course_completed": is_completed,
+                    "passed_items_count": passed_items_count,
+                    "total_graded_items": num_graded,
                     "cells": cells,
+                    "_enrolled_at": lp.enrolled_at or "",
                 }
             )
 
+        for col in columns:
+            item_id_val = str(col["item_id"])
+            col["submitted_count"] = col_submitted_counts[item_id_val]
+            graded_cnt = col_graded_counts[item_id_val]
+            col["average_score"] = (
+                round(col_graded_score_sums[item_id_val] / graded_cnt, 1)
+                if graded_cnt > 0
+                else 0.0
+            )
+
+        total_enrolled = len(all_rows)
+        summary = {
+            "total_enrolled": total_enrolled,
+            "completed_count": completed_count,
+            "completion_rate": (
+                round((completed_count / total_enrolled) * 100.0, 1)
+                if total_enrolled > 0
+                else 0.0
+            ),
+            "class_average_grade": (
+                round(class_grade_sum / total_enrolled, 1)
+                if total_enrolled > 0
+                else 0.0
+            ),
+            "active_average_grade": (
+                round(active_grade_sum / active_graded_students, 1)
+                if active_graded_students > 0
+                else 0.0
+            ),
+            "active_graded_students": active_graded_students,
+        }
+
+        # 6. Apply accent-insensitive Vietnamese search & status filters on evaluated rows
+        filtered_rows = all_rows
+        if search_query and search_query.strip():
+            term = normalize_vietnamese_search_text(search_query)
+            if term:
+                filtered_rows = [
+                    r
+                    for r in filtered_rows
+                    if term in normalize_vietnamese_search_text(r["full_name"])
+                    or term in normalize_vietnamese_search_text(r["email"])
+                ]
+
         if status_filter and status_filter.upper() != "ALL":
-            rows = [r for r in rows if r["enrollment_status"] == status_filter.upper()]
+            sf = status_filter.upper()
+            filtered_rows = [r for r in filtered_rows if r["enrollment_status"] == sf]
+
+        # 7. Apply deterministic sorting (Vietnamese-aware for full_name)
+        normalized_sort_by = (
+            sort_by.strip().lower()
+            if sort_by and sort_by.strip().lower() in GRADEBOOK_ALLOWED_SORT_BY
+            else GRADEBOOK_SORT_BY_ENROLLED_AT
+        )
+        normalized_sort_order = (
+            sort_order.strip().lower()
+            if sort_order and sort_order.strip().lower() in GRADEBOOK_ALLOWED_SORT_ORDER
+            else (
+                "asc" if normalized_sort_by == GRADEBOOK_SORT_BY_FULL_NAME else "desc"
+            )
+        )
+        reverse = normalized_sort_order == "desc"
+
+        if normalized_sort_by == GRADEBOOK_SORT_BY_FULL_NAME:
+            filtered_rows = sorted(
+                filtered_rows,
+                key=lambda r: (
+                    normalize_vietnamese_search_text(r["full_name"]),
+                    r["full_name"].casefold(),
+                    r["email"].casefold(),
+                ),
+                reverse=reverse,
+            )
+        elif normalized_sort_by == GRADEBOOK_SORT_BY_FINAL_GRADE:
+            filtered_rows = sorted(
+                filtered_rows,
+                key=lambda r: (
+                    r["final_weighted_grade"],
+                    r["passed_items_count"],
+                    r["full_name"].casefold(),
+                ),
+                reverse=reverse,
+            )
+        else:
+            filtered_rows = sorted(
+                filtered_rows,
+                key=lambda r: r["_enrolled_at"],
+                reverse=reverse,
+            )
+
+        # 8. Paginate filtered & sorted rows
+        total_students = len(filtered_rows)
+        offset = int(page_token) if (page_token and page_token.isdigit()) else 0
+        limit = max(
+            1, min(page_size or GRADEBOOK_DEFAULT_PAGE_SIZE, GRADEBOOK_MAX_PAGE_SIZE)
+        )
+        paged_rows = [
+            {k: v for k, v in r.items() if k != "_enrolled_at"}
+            for r in filtered_rows[offset : offset + limit]
+        ]
 
         next_page_token = (
             str(offset + limit) if (offset + limit) < total_students else ""
@@ -2363,9 +2520,10 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             "course_id": course_id,
             "course_title": course_title,
             "columns": columns,
-            "rows": rows,
+            "rows": paged_rows,
             "total_students": total_students,
             "next_page_token": next_page_token,
+            "summary": summary,
         }
 
     async def list_admin_assessment_alerts(

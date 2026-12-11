@@ -426,8 +426,10 @@ class AssessmentRepositoryInterface(ABC):
         status_filter: str = "",
         page_size: int = 50,
         page_token: str = "",
+        sort_by: str = "",
+        sort_order: str = "",
     ) -> dict[str, Any]:
-        """Queries course gradebook data including columns and student rows."""
+        """Queries course gradebook data including columns, summary, and student rows."""
 
     @abstractmethod
     async def list_admin_assessment_alerts(

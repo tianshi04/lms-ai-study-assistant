@@ -1033,6 +1033,8 @@ export interface CourseGradebookQueryParams {
   statusFilter?: string;
   pageSize?: number;
   pageToken?: string;
+  sortBy?: string;
+  sortOrder?: string;
 }
 
 export function useCourseGradebookQuery(
@@ -1049,12 +1051,52 @@ export function useCourseGradebookQuery(
         statusFilter: params.statusFilter || "",
         pageSize: params.pageSize || 50,
         pageToken: params.pageToken || "",
+        sortBy: params.sortBy || "",
+        sortOrder: params.sortOrder || "",
       });
     },
     enabled: !!params.courseId,
     placeholderData: keepPreviousData,
     ...options,
   });
+}
+
+const EXPORT_GRADEBOOK_PAGE_SIZE = 100;
+const EXPORT_GRADEBOOK_MAX_PAGES = 50;
+
+export async function fetchAllCourseGradebookData(
+  params: Omit<CourseGradebookQueryParams, "pageSize" | "pageToken">,
+): Promise<GetCourseGradebookResponse | null> {
+  const client = getRpcClient(CatalogService);
+  let pageToken = "";
+  let firstResponse: GetCourseGradebookResponse | null = null;
+  const allRows: GetCourseGradebookResponse["rows"] = [];
+
+  for (let page = 0; page < EXPORT_GRADEBOOK_MAX_PAGES; page += 1) {
+    const res = await client.getCourseGradebook({
+      courseId: params.courseId,
+      searchQuery: params.searchQuery || "",
+      statusFilter: params.statusFilter || "",
+      pageSize: EXPORT_GRADEBOOK_PAGE_SIZE,
+      pageToken,
+      sortBy: params.sortBy || "",
+      sortOrder: params.sortOrder || "",
+    });
+    if (!firstResponse) {
+      firstResponse = res;
+    }
+    allRows.push(...res.rows);
+    if (!res.nextPageToken) {
+      break;
+    }
+    pageToken = res.nextPageToken;
+  }
+
+  if (!firstResponse) return null;
+  return {
+    ...firstResponse,
+    rows: allRows,
+  };
 }
 
 export function useInstructorStudentDossierQuery(

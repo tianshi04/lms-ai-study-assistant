@@ -1738,16 +1738,34 @@ class CatalogHandler(CatalogService):
                 action_name="truy cập Sổ điểm (Course Gradebook)",
             )
             from src.modules.assessment.application import AssessmentUseCase
+            from src.modules.assessment.domain import (
+                DEFAULT_PASSING_THRESHOLD_PERCENT,
+                GRADEBOOK_CELL_STATUS_GRADED,
+                GRADEBOOK_CELL_STATUS_NOT_SUBMITTED,
+                GRADEBOOK_CELL_STATUS_PENDING_GRADE,
+                GRADEBOOK_DEFAULT_PAGE_SIZE,
+            )
 
             assessment_usecase = AssessmentUseCase()
             res = await assessment_usecase.get_course_gradebook(
                 course_id=course.id,
                 search_query=request.search_query,
                 status_filter=request.status_filter,
-                page_size=request.page_size or 50,
+                page_size=request.page_size or GRADEBOOK_DEFAULT_PAGE_SIZE,
                 page_token=request.page_token,
+                sort_by=request.sort_by,
+                sort_order=request.sort_order,
                 current_user=current_user,
             )
+            cell_status_map = {
+                GRADEBOOK_CELL_STATUS_NOT_SUBMITTED: (
+                    pb.GradebookCellStatus.NOT_SUBMITTED
+                ),
+                GRADEBOOK_CELL_STATUS_PENDING_GRADE: (
+                    pb.GradebookCellStatus.PENDING_GRADE
+                ),
+                GRADEBOOK_CELL_STATUS_GRADED: pb.GradebookCellStatus.GRADED,
+            }
             columns = [
                 pb.GradebookColumn(
                     item_id=c["item_id"],
@@ -1755,6 +1773,14 @@ class CatalogHandler(CatalogService):
                     item_type=c["item_type"],
                     weight=float(c["weight"]),
                     max_score=float(c["max_score"]),
+                    passing_threshold=float(
+                        c.get("passing_threshold", DEFAULT_PASSING_THRESHOLD_PERCENT)
+                    ),
+                    submitted_count=int(c.get("submitted_count", 0)),
+                    average_score=float(c.get("average_score", 0.0)),
+                    week_number=int(c.get("week_number", 0)),
+                    week_title=str(c.get("week_title", "")),
+                    lesson_title=str(c.get("lesson_title", "")),
                 )
                 for c in res.get("columns", [])
             ]
@@ -1767,9 +1793,15 @@ class CatalogHandler(CatalogService):
                     enrollment_status=r["enrollment_status"],
                     final_weighted_grade=float(r["final_weighted_grade"]),
                     is_course_completed=r["is_course_completed"],
+                    passed_items_count=int(r.get("passed_items_count", 0)),
+                    total_graded_items=int(r.get("total_graded_items", len(columns))),
                     cells=[
                         pb.GradebookCell(
                             item_id=cell["item_id"],
+                            status=cell_status_map.get(
+                                cell.get("status", GRADEBOOK_CELL_STATUS_NOT_SUBMITTED),
+                                pb.GradebookCellStatus.NOT_SUBMITTED,
+                            ),
                             score=float(cell["score"]),
                             is_passed=cell["is_passed"],
                             provenance=cell["provenance"],
@@ -1781,6 +1813,19 @@ class CatalogHandler(CatalogService):
                 )
                 for r in res.get("rows", [])
             ]
+            summary_data = res.get("summary") or {}
+            summary = pb.GradebookSummary(
+                total_enrolled=int(summary_data.get("total_enrolled", 0)),
+                completed_count=int(summary_data.get("completed_count", 0)),
+                completion_rate=float(summary_data.get("completion_rate", 0.0)),
+                class_average_grade=float(summary_data.get("class_average_grade", 0.0)),
+                active_average_grade=float(
+                    summary_data.get("active_average_grade", 0.0)
+                ),
+                active_graded_students=int(
+                    summary_data.get("active_graded_students", 0)
+                ),
+            )
             return pb.GetCourseGradebookResponse(
                 course_id=res.get("course_id", course.id),
                 course_title=res.get("course_title", course.title),
@@ -1788,6 +1833,7 @@ class CatalogHandler(CatalogService):
                 rows=rows,
                 total_students=res.get("total_students", len(rows)),
                 next_page_token=res.get("next_page_token", ""),
+                summary=summary,
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e

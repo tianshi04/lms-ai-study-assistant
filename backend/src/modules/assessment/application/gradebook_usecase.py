@@ -50,6 +50,8 @@ class CourseGradebookUseCase(BaseAssessmentUseCase):
         status_filter: str = "",
         page_size: int = 50,
         page_token: str = "",
+        sort_by: str = "",
+        sort_order: str = "",
         current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
         """Queries enrolled students and batch queries assessment results across Quiz, Lab,
@@ -84,4 +86,6 @@ class CourseGradebookUseCase(BaseAssessmentUseCase):
                 status_filter=status_filter,
                 page_size=page_size,
                 page_token=page_token,
+                sort_by=sort_by,
+                sort_order=sort_order,
             )

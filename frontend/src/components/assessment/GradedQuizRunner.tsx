@@ -44,6 +44,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/utils";
 
 interface QuizSessionQuestionOption {
   optionIndex: number;
@@ -77,6 +78,40 @@ interface ActiveDraftOverview {
 
 const LOW_TIME_WARNING_SECONDS = 120;
 const UNLIMITED_ATTEMPTS_THRESHOLD = 999;
+
+function formatCooldownDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (hours > 0) {
+    return `${hours} giờ ${minutes.toString().padStart(2, "0")} phút ${seconds.toString().padStart(2, "0")} giây`;
+  }
+  if (minutes > 0) {
+    return `${minutes} phút ${seconds.toString().padStart(2, "0")} giây`;
+  }
+  return `${seconds} giây`;
+}
+
+function formatExplanationText(exp: string): string {
+  return exp
+    .replace(/Đã đạt/g, "Đúng")
+    .replace(/Chưa đạt/g, "Sai")
+    .replace(/\s*\(\d+(\.\d+)?%\)\.?,?/g, "");
+}
+
+function getExplanationLineColorClass(formattedExp: string): string {
+  if (/^Câu\s+\d+:\s*Đúng\b/.test(formattedExp)) {
+    return "text-success font-medium";
+  }
+  if (/^Câu\s+\d+:\s*Sai\b/.test(formattedExp)) {
+    return "text-destructive font-medium";
+  }
+  if (/^Câu\s+\d+:\s*Không chọn\b/.test(formattedExp)) {
+    return "text-foreground";
+  }
+  return "text-muted-foreground";
+}
 
 interface GradedQuizRunnerProps {
   itemId: string;
@@ -123,6 +158,7 @@ export function GradedQuizRunner({
   const [passingThreshold, setPassingThreshold] = useState<number>(0);
   const [maxAttempts, setMaxAttempts] = useState<number>(0);
   const [attemptsLeft, setAttemptsLeft] = useState<number>(0);
+  const [cooldownSecondsLeft, setCooldownSecondsLeft] = useState<number>(0);
   const [activeDraftOverview, setActiveDraftOverview] = useState<ActiveDraftOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [startingSession, setStartingSession] = useState(false);
@@ -233,8 +269,21 @@ export function GradedQuizRunner({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isQuizActive, activeQuizResult]);
 
+  // Live ticking cooldown timer when learner is waiting between attempt windows
+  useEffect(() => {
+    if (cooldownSecondsLeft <= 0) return;
+    const interval = setInterval(() => {
+      setCooldownSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownSecondsLeft > 0]);
+
   // Track when main header scrolls out of view in the scrollable player container
   useEffect(() => {
+    if (!isQuizActive) {
+      setIsHeaderStuck(false);
+      return;
+    }
     const el = headerRef.current;
     if (!el) return;
 
@@ -245,10 +294,12 @@ export function GradedQuizRunner({
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const headerHeight = el.offsetHeight || 120;
-          setIsHeaderStuck(
-            scrollParent.scrollTop > 50 &&
-              scrollParent.scrollTop >= el.offsetTop + headerHeight - 60,
+          const headerBottom = el.offsetTop + (el.offsetHeight || 120);
+          const enterThreshold = Math.max(60, headerBottom - 20);
+          const exitThreshold = Math.max(20, enterThreshold - 36);
+          const scrollTop = scrollParent.scrollTop;
+          setIsHeaderStuck((prev) =>
+            prev ? scrollTop >= exitThreshold : scrollTop >= enterThreshold,
           );
           ticking = false;
         });
@@ -260,7 +311,7 @@ export function GradedQuizRunner({
     handleScroll();
 
     return () => scrollParent.removeEventListener("scroll", handleScroll);
-  }, [questions.length]);
+  }, [questions.length, isQuizActive]);
 
   const fetchOverview = useCallback(
     async (showLoadingSpinner = true, resetActiveState = false) => {
@@ -288,6 +339,7 @@ export function GradedQuizRunner({
         setPassingThreshold(res.passingThresholdPercent);
         if (res.maxAttempts) setMaxAttempts(res.maxAttempts);
         if (res.attemptsLeft !== undefined) setAttemptsLeft(res.attemptsLeft);
+        setCooldownSecondsLeft(Math.max(0, res.cooldownSecondsLeft || 0));
 
         if (res.hasPreviousResult && res.previousResult) {
           setHistoricalResult({
@@ -610,6 +662,7 @@ export function GradedQuizRunner({
           });
           if (res.result.maxAttempts) setMaxAttempts(res.result.maxAttempts);
           if (res.result.attemptsLeft !== undefined) setAttemptsLeft(res.result.attemptsLeft);
+          setCooldownSecondsLeft(Math.max(0, res.result.cooldownSecondsLeft || 0));
 
           if (res.result.passed && onCompleteRef.current) {
             onCompleteRef.current();
@@ -879,6 +932,28 @@ export function GradedQuizRunner({
           </div>
         </div>
 
+        {/* Cooldown Waiting Banner */}
+        {!isPreviewMode && !isPractice && cooldownSecondsLeft > 0 && !hasActiveDraft && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-warning/10 border border-warning/30 text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="size-9 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shrink-0 mt-0.5">
+                <Clock className="size-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-bold text-warning-text">
+                  Bạn đã dùng hết số lượt làm bài ({maxAttempts} lượt)
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Hệ thống đang trong thời gian chờ trước khi mở lại lượt thi mới.
+                </p>
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-warning-text border border-warning/30 shrink-0 self-start sm:self-center tabular-nums">
+              Mở lại sau: {formatCooldownDuration(cooldownSecondsLeft)}
+            </span>
+          </div>
+        )}
+
         {/* Active Draft Recovery Banner */}
         {hasActiveDraft && activeDraftOverview && (
           <div
@@ -912,11 +987,12 @@ export function GradedQuizRunner({
         {/* Highest Score Achieved Banner */}
         {historicalResult ? (
           <div
-            className={`p-6 rounded-2xl border ${
+            className={cn(
+              "p-6 rounded-2xl border space-y-4 shadow-xs",
               historicalResult.passed
                 ? "bg-success/10 border-success/30 text-success"
-                : "bg-warning/10 border-warning/30 text-warning-text"
-            } space-y-4 shadow-xs`}
+                : "bg-warning/10 border-warning/30 text-warning-text",
+            )}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -935,11 +1011,12 @@ export function GradedQuizRunner({
                 </div>
               </div>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-extrabold border uppercase shrink-0 self-start sm:self-center ${
+                className={cn(
+                  "px-3 py-1 rounded-full text-xs font-extrabold border uppercase shrink-0 self-start sm:self-center",
                   historicalResult.passed
                     ? "bg-success/20 border-success/40 text-success"
-                    : "bg-warning/20 border-warning/40 text-warning-text"
-                }`}
+                    : "bg-warning/20 border-warning/40 text-warning-text",
+                )}
               >
                 {historicalResult.passed ? "ĐÃ ĐẠT" : "CHƯA ĐẠT"}
               </span>
@@ -947,13 +1024,18 @@ export function GradedQuizRunner({
 
             {historicalResult.explanations && historicalResult.explanations.length > 0 && (
               <div className="pt-3 border-t border-current/15 space-y-1 text-xs">
-                <h5 className="font-bold uppercase tracking-wider text-xs opacity-75">
+                <h5 className="font-bold uppercase tracking-wider text-xs text-muted-foreground">
                   Phản hồi bài làm:
                 </h5>
-                <ul className="list-disc list-inside space-y-1 opacity-90 leading-relaxed max-h-36 overflow-y-auto pr-2">
-                  {historicalResult.explanations.map((exp, idx) => (
-                    <li key={idx}>{exp}</li>
-                  ))}
+                <ul className="list-disc list-inside space-y-1 leading-relaxed max-h-36 overflow-y-auto pr-2">
+                  {historicalResult.explanations.map((exp, idx) => {
+                    const formattedExp = formatExplanationText(exp);
+                    return (
+                      <li key={idx} className={getExplanationLineColorClass(formattedExp)}>
+                        {formattedExp}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -1007,7 +1089,11 @@ export function GradedQuizRunner({
             ) : (
               <Button
                 type="button"
-                disabled={loading || startingSession}
+                disabled={
+                  loading ||
+                  startingSession ||
+                  (!isPreviewMode && !isPractice && cooldownSecondsLeft > 0)
+                }
                 onClick={() => void handleStartQuiz()}
                 className="px-8 py-3 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm shadow-md flex items-center gap-2"
               >
@@ -1016,7 +1102,11 @@ export function GradedQuizRunner({
                 ) : (
                   <Play className="size-4 fill-current" aria-hidden="true" />
                 )}
-                {historicalResult ? "Làm lại bài thi" : "Bắt đầu làm bài"}
+                {!isPreviewMode && !isPractice && cooldownSecondsLeft > 0
+                  ? `Đang chờ (${formatCooldownDuration(cooldownSecondsLeft)})`
+                  : historicalResult
+                    ? "Làm lại bài thi"
+                    : "Bắt đầu làm bài"}
               </Button>
             )}
           </div>
@@ -1104,11 +1194,12 @@ export function GradedQuizRunner({
         <div className="flex items-center gap-2 flex-wrap">
           {renderDraftSyncBadge()}
           <span
-            className={`px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition ${
+            className={cn(
+              "px-3 py-1 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5 transition",
               remainingSeconds < LOW_TIME_WARNING_SECONDS
                 ? "bg-destructive/15 text-destructive border-destructive/30 animate-pulse"
-                : "bg-primary/10 text-primary border-primary/20"
-            }`}
+                : "bg-primary/10 text-primary border-primary/20",
+            )}
           >
             <Clock className="size-3.5" aria-hidden="true" />
             <span>Thời gian còn lại: {formatLiveTimer(remainingSeconds)}</span>
@@ -1116,73 +1207,66 @@ export function GradedQuizRunner({
         </div>
       </div>
 
-      {/* Sticky Compact Header - Only visible when scrolled past main header */}
-      <div
-        className={`sticky -top-2 sm:-top-4 z-30 w-full pt-3 pb-2.5 px-4 bg-surface-container-lowest/95 backdrop-blur-xl space-y-2 transition duration-300 ease-m3-emphasized ${
-          isHeaderStuck
-            ? "opacity-100 translate-y-0 blur-none pointer-events-auto visible"
-            : "opacity-0 -translate-y-6 blur-[1px] pointer-events-none invisible"
-        }`}
-        style={{
-          marginBottom: isHeaderStuck ? "0px" : "-56px",
-        }}
-        aria-hidden={!isHeaderStuck}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          {/* Left: Badge + Quiz Title */}
-          <div className="flex items-center gap-2 min-w-0">
-            {isPreviewMode ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
-                XEM TRƯỚC
-              </span>
-            ) : isPractice ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-info/15 text-info border border-info/30 shrink-0">
-                LUYỆN TẬP
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
-                CÓ TÍNH ĐIỂM
-              </span>
-            )}
-            <h3 className="text-sm font-bold text-foreground truncate" title={title}>
-              {title || (isPractice ? "Trắc nghiệm luyện tập" : "Bài thi trắc nghiệm")}
-            </h3>
-          </div>
-
-          {/* Right: Metadata & Stats */}
-          <div className="flex items-center gap-2.5 text-xs text-muted-foreground shrink-0 flex-wrap">
-            {renderDraftSyncBadge()}
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-mono border ${
-                remainingSeconds < LOW_TIME_WARNING_SECONDS
-                  ? "bg-destructive/10 text-destructive border-destructive/30"
-                  : "bg-surface-container-high text-on-surface-variant border-outline-variant"
-              }`}
-            >
-              Còn lại: {formatLiveTimer(remainingSeconds)}
-            </span>
-            <span className="tabular-nums">Đạt: {passingThreshold}%</span>
-            <span className="font-semibold text-foreground tabular-nums">
-              {answeredCount}/{questions.length} câu (
-              {Math.round(questions.length > 0 ? (answeredCount / questions.length) * 100 : 0)}%)
-            </span>
-          </div>
-        </div>
-
-        {/* Full-width Smooth Progress Bar */}
-        <Progress.Linear
-          value={questions.length > 0 ? (answeredCount / questions.length) * 100 : 0}
-          showLabel={false}
-          className="w-full"
-        />
-
-        {/* Soft Floating Gradient Lip at bottom to eliminate visual friction */}
+      {/* Sticky Compact Header - Zero-height wrapper prevents layout-shift jitter loop */}
+      <div className="sticky -top-2 sm:-top-4 z-30 h-0 overflow-visible pointer-events-none">
         <div
-          className={`absolute -bottom-3 inset-x-0 h-3 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none transition-opacity duration-300 ${
-            isHeaderStuck ? "opacity-100" : "opacity-0"
-          }`}
-          aria-hidden="true"
-        />
+          className={cn(
+            "w-full pt-3 pb-2.5 px-4 bg-surface-container-lowest/95 backdrop-blur-xl border-b border-border/60 shadow-xs space-y-2 transition-[opacity,transform] duration-200 ease-m3-emphasized",
+            isHeaderStuck
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 -translate-y-2 pointer-events-none",
+          )}
+          aria-hidden={!isHeaderStuck}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            {/* Left: Badge + Quiz Title */}
+            <div className="flex items-center gap-2 min-w-0">
+              {isPreviewMode ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30 shrink-0">
+                  XEM TRƯỚC
+                </span>
+              ) : isPractice ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-info/15 text-info border border-info/30 shrink-0">
+                  LUYỆN TẬP
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
+                  CÓ TÍNH ĐIỂM
+                </span>
+              )}
+              <h3 className="text-sm font-bold text-foreground truncate" title={title}>
+                {title || (isPractice ? "Trắc nghiệm luyện tập" : "Bài thi trắc nghiệm")}
+              </h3>
+            </div>
+
+            {/* Right: Metadata & Stats */}
+            <div className="flex items-center gap-2.5 text-xs text-muted-foreground shrink-0 flex-wrap">
+              {renderDraftSyncBadge()}
+              <span
+                className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-mono border",
+                  remainingSeconds < LOW_TIME_WARNING_SECONDS
+                    ? "bg-destructive/10 text-destructive border-destructive/30"
+                    : "bg-surface-container-high text-on-surface-variant border-outline-variant",
+                )}
+              >
+                Còn lại: {formatLiveTimer(remainingSeconds)}
+              </span>
+              <span className="tabular-nums">Đạt: {passingThreshold}%</span>
+              <span className="font-semibold text-foreground tabular-nums">
+                {answeredCount}/{questions.length} câu (
+                {Math.round(questions.length > 0 ? (answeredCount / questions.length) * 100 : 0)}%)
+              </span>
+            </div>
+          </div>
+
+          {/* Full-width Smooth Progress Bar */}
+          <Progress.Linear
+            value={questions.length > 0 ? (answeredCount / questions.length) * 100 : 0}
+            showLabel={false}
+            className="w-full"
+          />
+        </div>
       </div>
 
       {/* Original Full Header (Normal view on initial load) */}
@@ -1228,46 +1312,61 @@ export function GradedQuizRunner({
       {/* Quiz Results Panel (Prominently rendered at TOP when previous results exist) */}
       {activeQuizResult && (
         <div
-          className={`p-5 sm:p-6 rounded-2xl border ${
-            activeQuizResult.scorePercent >= passingThreshold
-              ? "bg-success/10 border-success/30 text-success"
-              : activeQuizResult.passed
-                ? "bg-warning/10 border-warning/30 text-warning-text"
-                : "bg-destructive/10 border-destructive/30 text-destructive"
-          } space-y-4 shadow-xs`}
+          className={cn(
+            "p-5 sm:p-6 rounded-2xl border space-y-4 shadow-xs",
+            activeQuizResult.passed
+              ? "bg-success/10 border-success/30"
+              : "bg-destructive/10 border-destructive/30",
+          )}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-full flex items-center justify-center bg-current/10 shrink-0">
-                {activeQuizResult.scorePercent >= passingThreshold ? (
+              <div
+                className={cn(
+                  "size-9 rounded-full flex items-center justify-center shrink-0",
+                  activeQuizResult.passed ? "bg-success/15" : "bg-destructive/15",
+                )}
+              >
+                {activeQuizResult.passed ? (
                   <Check aria-hidden="true" className="size-5 text-success" />
-                ) : activeQuizResult.passed ? (
-                  <AlertTriangle aria-hidden="true" className="size-5 text-warning-text" />
                 ) : (
                   <X aria-hidden="true" className="size-5 text-destructive" />
                 )}
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-bold">
-                  {activeQuizResult.scorePercent >= passingThreshold
+                <h3
+                  className={cn(
+                    "text-base sm:text-lg font-bold",
+                    activeQuizResult.passed ? "text-success" : "text-destructive",
+                  )}
+                >
+                  {activeQuizResult.passed
                     ? "Chúc mừng! Bạn đã vượt qua bài thi"
-                    : activeQuizResult.passed
-                      ? "Lần làm này chưa đạt (Điểm đạt cao nhất trước đó vẫn được bảo lưu)"
-                      : "Kết quả lần làm gần nhất: Chưa đạt"}
+                    : "Kết quả lần làm bài này: Chưa đạt"}
                 </h3>
-                <p className="text-xs opacity-85">
+                <p className="text-xs text-muted-foreground">
                   Điểm số: {activeQuizResult.scorePercent}% (Yêu cầu: {passingThreshold}%){" "}
                   {isPreviewMode
                     ? "(Xem trước)"
                     : isPractice || activeQuizResult.attemptsLeft >= UNLIMITED_ATTEMPTS_THRESHOLD
                       ? "• Lượt làm: Không giới hạn"
                       : `• Lượt còn lại: ${activeQuizResult.attemptsLeft}/${maxAttempts}`}
+                  {!activeQuizResult.passed && historicalResult?.passed && (
+                    <span className="text-success font-medium">
+                      {` • Đã bảo lưu kết quả đạt trước đó (${historicalResult.scorePercent}%)`}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3 self-end sm:self-center">
-              <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">
+              <span
+                className={cn(
+                  "text-2xl sm:text-3xl font-extrabold tabular-nums",
+                  activeQuizResult.passed ? "text-success" : "text-destructive",
+                )}
+              >
                 {activeQuizResult.scorePercent}%
               </span>
               {!isPreviewMode && (
@@ -1287,11 +1386,14 @@ export function GradedQuizRunner({
                   type="button"
                   variant="outlined"
                   size="sm"
+                  disabled={!isPractice && cooldownSecondsLeft > 0}
                   onClick={() => void handleStartQuiz()}
                   className="rounded-full shadow-xs text-xs font-semibold bg-surface-container-lowest"
                 >
                   <RotateCcw aria-hidden="true" className="size-3.5 mr-1.5" />
-                  {"Làm lại bài thi"}
+                  {!isPractice && cooldownSecondsLeft > 0
+                    ? `Chờ ${formatCooldownDuration(cooldownSecondsLeft)}`
+                    : "Làm lại bài thi"}
                 </Button>
               )}
               {isPreviewMode && (
@@ -1310,17 +1412,18 @@ export function GradedQuizRunner({
           </div>
 
           {activeQuizResult.explanations.length > 0 && (
-            <div className="pt-3 border-t border-current/10 space-y-1.5 text-xs">
-              <h5 className="font-bold uppercase tracking-wider text-xs opacity-75">
+            <div className="pt-3 border-t border-border/50 space-y-1.5 text-xs">
+              <h5 className="font-bold uppercase tracking-wider text-xs text-muted-foreground">
                 Phản hồi & Giải thích đáp án:
               </h5>
-              <ul className="list-disc list-inside space-y-1 opacity-90 leading-relaxed">
+              <ul className="list-disc list-inside space-y-1.5 leading-relaxed">
                 {activeQuizResult.explanations.map((exp, idx) => {
-                  const formattedExp = exp
-                    .replace(/Đã đạt/g, "Đúng")
-                    .replace(/Chưa đạt/g, "Sai")
-                    .replace(/\s*\(\d+(\.\d+)?%\)\.?,?/g, "");
-                  return <li key={idx}>{formattedExp}</li>;
+                  const formattedExp = formatExplanationText(exp);
+                  return (
+                    <li key={idx} className={getExplanationLineColorClass(formattedExp)}>
+                      {formattedExp}
+                    </li>
+                  );
                 })}
               </ul>
             </div>

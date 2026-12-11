@@ -144,7 +144,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       requiredPeerReviews: item.requiredPeerReviews || 3,
       coldStartHours: item.coldStartHours || 48,
       essayMaxAttempts: item.essayMaxAttempts ?? 3,
-      quizBankId: item.quizMatrixId || "",
+      quizBankId: qMatrix?.bankId || item.quizMatrixId || "",
       quizMatrixId: item.quizMatrixId || "",
       quizTimeLimit: qMatrix?.timeLimitMinutes ?? 45,
       quizPassingThreshold: qMatrix?.passingThresholdPercent ?? 80,

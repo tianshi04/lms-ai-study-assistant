@@ -45,7 +45,7 @@ export default function AssessmentsPage() {
             }`}
           >
             <FileText className="size-4 text-primary" aria-hidden="true" />
-            Bài trắc nghiệm (Đạt 80%)
+            Bài trắc nghiệm
           </Button>
           <Button
             type="button"

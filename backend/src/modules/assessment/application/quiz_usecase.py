@@ -262,7 +262,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         )
         cooldown_hours = (
             matrix.cooldown_hours
-            if (matrix and matrix.cooldown_hours > 0)
+            if (matrix is not None and matrix.cooldown_hours >= 0)
             else QUIZ_COOLDOWN_HOURS
         )
         return duration_minutes, passing_threshold, max_attempts, cooldown_hours
@@ -372,7 +372,8 @@ class QuizUseCase(BaseAssessmentUseCase):
         prev_submissions = await repo.get_quiz_submissions(user_id, item_id)
         all_scores = [sub.score_percent for sub in prev_submissions] + [score_percent]
         highest_score = max(all_scores)
-        passed = highest_score >= passing_threshold
+        attempt_passed = score_percent >= passing_threshold
+        ever_passed = highest_score >= passing_threshold
 
         explanations: list[str] = []
         if total_questions == 0:
@@ -384,12 +385,14 @@ class QuizUseCase(BaseAssessmentUseCase):
                 corr_indices = set(q.get("shuffled_correct_indices", []))
                 user_ans_set = set(answers[idx]) if idx < len(answers) else set()
                 is_corr = bool(user_ans_set and user_ans_set == corr_indices)
-                if is_graded and not passed and not preview:
+                if is_graded and not ever_passed and not preview:
                     clean_exp = ""
                 else:
                     clean_exp = _clean_explanation(q.get("explanation"))
                 exp_suffix = f" — {clean_exp}" if clean_exp else ""
-                if is_corr:
+                if not user_ans_set:
+                    explanations.append(f"Câu {idx + 1}: Không chọn{exp_suffix}")
+                elif is_corr:
                     explanations.append(f"Câu {idx + 1}: Đúng{exp_suffix}")
                 else:
                     explanations.append(f"Câu {idx + 1}: Sai{exp_suffix}")
@@ -481,7 +484,7 @@ class QuizUseCase(BaseAssessmentUseCase):
                 if not cooldown:
                     cooldown = QuizCooldown(user_id=user_id, item_id=item_id)
 
-                if passed:
+                if ever_passed:
                     cooldown.record_success()
                 else:
                     cooldown.record_failure(
@@ -494,7 +497,9 @@ class QuizUseCase(BaseAssessmentUseCase):
 
                 failed_count = cooldown.failed_attempts_count
                 attempts_left = (
-                    max(0, max_attempts - failed_count) if not passed else max_attempts
+                    max(0, max_attempts - failed_count)
+                    if not ever_passed
+                    else max_attempts
                 )
                 if cooldown.is_in_cooldown(now) and cooldown.cooldown_until:
                     try:
@@ -508,20 +513,21 @@ class QuizUseCase(BaseAssessmentUseCase):
             cooldown = await repo.get_quiz_cooldown(user_id, item_id)
             failed_count = cooldown.effective_failed_attempts(now) if cooldown else 0
             attempts_left = (
-                max(0, max_attempts - failed_count) if not passed else max_attempts
+                max(0, max_attempts - failed_count) if not ever_passed else max_attempts
             )
 
         logger.info(
-            "User %s submitted quiz %s with score %s (Passed: %s) [Preview: %s]",
+            "User %s submitted quiz %s with score %s (Attempt passed: %s, Ever passed: %s) [Preview: %s]",
             user_id,
             item_id,
             score_percent,
-            passed,
+            attempt_passed,
+            ever_passed,
             preview,
         )
         return {
             "score_percent": score_percent,
-            "passed": passed,
+            "passed": attempt_passed,
             "attempts_left": attempts_left,
             "cooldown_seconds_left": cooldown_sec,
             "answer_explanations": explanations,
@@ -925,7 +931,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         self,
         user_id: str,
         item_id: str,
-        duration_minutes: int = DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
+        duration_minutes: int = 0,
         session_seed: int | None = None,
         preview: bool = False,
         question_answers: list[list[int]] | None = None,
