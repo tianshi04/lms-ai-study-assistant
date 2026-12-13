@@ -194,6 +194,45 @@ export function lookupPageAction(actionId: string): PageActionDescriptor | null 
   return null;
 }
 
+export interface ParsedPageActionPayload {
+  fields: Record<string, string>;
+  selectedIds: string[];
+  raw: string;
+}
+
+/**
+ * Parses either a plain string value or a structured JSON payload emitted by
+ * the generic HITL `PageActionConfirmCard` (`{ fields, selectedIds, value }`).
+ */
+export function parsePageActionPayload(value?: string): ParsedPageActionPayload {
+  const raw = (value ?? "").trim();
+  if (!raw) {
+    return { fields: {}, selectedIds: [], raw: "" };
+  }
+  if (raw.startsWith("{")) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === "object" && parsed !== null) {
+        const rec = parsed as Record<string, unknown>;
+        const fields: Record<string, string> = {};
+        if (typeof rec.fields === "object" && rec.fields !== null) {
+          for (const [k, v] of Object.entries(rec.fields as Record<string, unknown>)) {
+            if (typeof v === "string") fields[k] = v;
+          }
+        }
+        const selectedIds = Array.isArray(rec.selectedIds)
+          ? rec.selectedIds.filter((id): id is string => typeof id === "string")
+          : [];
+        const innerRaw = typeof rec.value === "string" ? rec.value : raw;
+        return { fields, selectedIds, raw: innerRaw };
+      }
+    } catch {
+      // Fallback to raw string
+    }
+  }
+  return { fields: {}, selectedIds: [], raw };
+}
+
 export async function executePageAction(
   actionId: string,
   value: string | undefined,

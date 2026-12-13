@@ -35,7 +35,7 @@ import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
 import { CourseCollaboratorsModal } from "@/components/course/CourseCollaboratorsModal";
-import { usePageAction } from "@/lib/ai_page_actions";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
 import { Trash2 } from "lucide-react";
@@ -132,6 +132,25 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       setEditingWeek(null);
       setShowWeekModal(true);
       return "Đã mở hộp thoại thêm tuần học mới.";
+    },
+  });
+
+  usePageAction({
+    id: "create-course-week",
+    label: "Tạo một tuần học mới trong giáo trình khóa học",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Tên tuần học' }, { key: 'summary', label: 'Tóm tắt mục tiêu tuần' }]",
+    enabled: Boolean(builder.course && !isPublished && !builder.saving),
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const weekTitle = (parsed.fields.title ?? parsed.raw).trim();
+      const weekSummary = (parsed.fields.summary ?? "").trim();
+      if (!weekTitle) {
+        return "Cần cung cấp tên tuần học để tạo mới.";
+      }
+      const ok = await builder.handleCreateWeek(weekTitle, weekSummary);
+      return ok ? `Đã tạo tuần học "${weekTitle}" thành công.` : "Tạo tuần học thất bại.";
     },
   });
 

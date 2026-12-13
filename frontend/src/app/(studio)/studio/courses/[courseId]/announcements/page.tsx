@@ -11,6 +11,7 @@ import { Surface } from "@/components/ui/Surface";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Progress } from "@/components/ui/Progress";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
 function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId: string }> }) {
   const { isInstructorOrAdmin } = useAuth();
@@ -56,6 +57,43 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
       console.error("Failed to refresh announcements:", err);
     }
   };
+
+  usePageAction({
+    id: "publish-course-announcement",
+    label: "Đăng thông báo mới cho toàn bộ học viên trong khóa học",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Tiêu đề' }, { key: 'content', label: 'Nội dung' }]",
+    enabled: isInstructorOrAdmin && !submitting,
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const nextTitle = (parsed.fields.title ?? "").trim();
+      const nextContent = (parsed.fields.content ?? parsed.raw).trim();
+      if (!nextTitle || !nextContent) {
+        return "Cần cung cấp đầy đủ tiêu đề và nội dung thông báo.";
+      }
+      setSubmitting(true);
+      setMessage(null);
+      try {
+        const client = getRpcClient(CatalogService);
+        const res = await client.createCourseAnnouncement({
+          courseId,
+          title: nextTitle,
+          content: nextContent,
+        });
+        if (res.announcement) {
+          setTitle("");
+          setContent("");
+          setMessage({ type: "success", text: "Đã đăng thông báo khóa học thành công!" });
+          await refreshAnnouncements();
+          return `Đã đăng thông báo "${nextTitle}" thành công.`;
+        }
+        return "Không thể đăng thông báo khóa học.";
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
 
   const handlePostAnnouncement = async (e?: React.SyntheticEvent) => {
     if (e) e.preventDefault();
