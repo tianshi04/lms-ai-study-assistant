@@ -2,9 +2,12 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
+  CopilotChatConfigurationProvider,
   CopilotChatToolCallsView,
   useAgent,
   useCopilotKit,
+  useRenderActivityMessage,
+  type ActivityMessage,
   type AssistantMessage,
 } from "@copilotkit/react-core/v2";
 import {
@@ -12,26 +15,26 @@ import {
   X,
   BotMessageSquare,
   MessageSquarePlus,
-  ArrowUp,
   AlertCircle,
   RotateCcw,
   PanelRight,
   PictureInPicture2,
+  Maximize2,
 } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { Input } from "@/components/ui/Input";
+import { Dialog } from "@/components/ui/Dialog";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { cn } from "@/lib/utils";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
-import {
-  AIStopButton,
-  AIThinkingIndicator,
-  isAgentThinking,
-} from "@/components/ai/AIChatStatusControls";
+import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { UserMessageContent } from "@/components/ai/UserMessageContent";
+import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
+import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { getMessageText } from "@/components/ai/utils";
+import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
+import { cn } from "@/lib/utils";
 
 const CHAT_VIEW_MODE_STORAGE_KEY = "lms_ai_chat_mode";
 const SIDEBAR_WIDTH_STORAGE_KEY = "lms_ai_sidebar_width";
@@ -86,10 +89,18 @@ export interface AIChatbotShellProps {
 }
 
 /**
- * Shared floating-bubble + dockable right-sidebar chat UI shell for both
- * Platform Assistant (`default`) and Studio Assistant (`studioAgent`).
+ * Shared floating-bubble + dockable right-sidebar chat UI shell for
+ * Platform (`default`), Studio (`studioAgent`), Org (`orgAgent`), and Admin (`adminAgent`).
  */
-export function AIChatbotShell({
+export function AIChatbotShell(props: AIChatbotShellProps) {
+  return (
+    <CopilotChatConfigurationProvider agentId={props.agentId}>
+      <AIChatbotShellInner {...props} />
+    </CopilotChatConfigurationProvider>
+  );
+}
+
+function AIChatbotShellInner({
   agentId,
   title,
   welcomeTitle,
@@ -104,9 +115,13 @@ export function AIChatbotShell({
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
   const [isResizing, setIsResizing] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const { followUpSuggestions, clearFollowUpSuggestions } = useDynamicFollowUpSuggestions(agentId);
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
+
   const {
     scrollRef: messagesContainerRef,
     canScrollUp,
@@ -122,12 +137,21 @@ export function AIChatbotShell({
 
   const { agent } = useAgent({ agentId });
   const { copilotkit } = useCopilotKit();
+  const { renderActivityMessage } = useRenderActivityMessage();
 
   const agentMessages = agent?.messages;
   const displayMessages = useMemo(() => {
     if (!agentMessages) return [];
     return agentMessages.slice(sessionStartIndex);
   }, [agentMessages, sessionStartIndex]);
+
+  const expandedActivityMessage = useMemo(() => {
+    if (!expandedActivityId) return null;
+    const found = displayMessages.find(
+      (msg) => msg.id === expandedActivityId && (msg.role as string) === "activity",
+    );
+    return (found as ActivityMessage | undefined) ?? null;
+  }, [displayMessages, expandedActivityId]);
 
   const showThinking = useMemo(
     () => isAgentThinking(displayMessages, Boolean(agent?.isRunning)),
@@ -148,8 +172,9 @@ export function AIChatbotShell({
         const tail = latestMessages[latestMessages.length - 1];
         const hasVisibleReply =
           tail &&
-          tail.role === "assistant" &&
-          (getMessageText(tail.content).trim().length > 0 ||
+          (tail.role === "assistant" || (tail.role as string) === "activity") &&
+          ((tail.role as string) === "activity" ||
+            getMessageText(tail.content).trim().length > 0 ||
             (Array.isArray((tail as AssistantMessage).toolCalls) &&
               ((tail as AssistantMessage).toolCalls?.length ?? 0) > 0));
         if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
@@ -175,20 +200,23 @@ export function AIChatbotShell({
   );
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, files: ChatAttachment[] = []) => {
       const trimmed = text.trim();
-      if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
+      if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
+      const content = buildUserMessageContent(trimmed, files);
       agent.addMessage({
         id: crypto.randomUUID(),
         role: "user",
-        content: trimmed,
-      });
+        content,
+      } as Parameters<typeof agent.addMessage>[0]);
       setInputValue("");
+      setAttachments([]);
+      clearFollowUpSuggestions();
 
-      await runAgentSafely(trimmed);
+      await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
     },
-    [agent, copilotkit, runAgentSafely],
+    [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
   );
 
   const handleStop = useCallback(() => {
@@ -228,7 +256,10 @@ export function AIChatbotShell({
     setChatError(null);
     setLastFailedPrompt(null);
     setInputValue("");
-  }, [agent]);
+    setAttachments([]);
+    clearFollowUpSuggestions();
+    setExpandedActivityId(null);
+  }, [agent, clearFollowUpSuggestions]);
 
   const isDockedOpen = isOpen && viewMode === "sidebar";
 
@@ -284,7 +315,6 @@ export function AIChatbotShell({
     }
   }, []);
 
-  // Push page content left on desktop when docked as right sidebar; always clean up on close/unmount
   useEffect(() => {
     if (isDockedOpen) {
       document.documentElement.style.setProperty("--ai-sidebar-width", `${sidebarWidth}px`);
@@ -298,17 +328,16 @@ export function AIChatbotShell({
     };
   }, [isDockedOpen, sidebarWidth]);
 
-  // Close chatbot on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !expandedActivityId) {
         setIsOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, expandedActivityId]);
 
   const lastUserMsgIndex = useMemo(() => {
     for (let i = displayMessages.length - 1; i >= 0; i--) {
@@ -369,7 +398,7 @@ export function AIChatbotShell({
             />
           )}
 
-          {/* Header Bar (Frameless MD3 Surface Header with Scroll-Edge Fade) */}
+          {/* Header Bar */}
           <div className="min-h-12 px-4 py-2 bg-surface-container-lowest flex flex-col justify-center shrink-0 relative z-20 gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -424,7 +453,6 @@ export function AIChatbotShell({
               </div>
             )}
 
-            {/* Top Floating Gradient Fade Overlay */}
             <div
               className={cn(
                 "absolute top-full inset-x-0 h-6 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
@@ -434,7 +462,7 @@ export function AIChatbotShell({
             />
           </div>
 
-          {/* Messages Area with Dynamic Scroll Edge Fade */}
+          {/* Messages Area */}
           <div
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
@@ -454,15 +482,42 @@ export function AIChatbotShell({
                         className="flex flex-col items-end w-full my-1"
                       >
                         <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
-                          <p className="whitespace-pre-wrap leading-relaxed">
-                            {getMessageText(msg.content)}
-                          </p>
+                          <UserMessageContent content={msg.content} />
                         </div>
                       </div>
                     );
                   }
 
                   const roleStr = msg.role as string;
+
+                  if (roleStr === "activity") {
+                    const renderedActivity = renderActivityMessage(msg as ActivityMessage);
+                    if (!renderedActivity) return null;
+                    return (
+                      <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
+                        <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
+                            <span className="text-xs font-medium text-on-surface-variant truncate">
+                              Trực quan hóa tương tác
+                            </span>
+                            <Button
+                              type="button"
+                              variant="text"
+                              size="xs"
+                              onClick={() => setExpandedActivityId(msg.id)}
+                              leadingIcon={<Maximize2 className="size-3.5" aria-hidden="true" />}
+                              title="Phóng to toàn khung"
+                              aria-label="Phóng to trực quan hóa tương tác"
+                            >
+                              Phóng to
+                            </Button>
+                          </div>
+                          <div className="w-full">{renderedActivity}</div>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   if (roleStr !== "assistant") return null;
 
                   const assistantMsg = msg as AssistantMessage;
@@ -549,7 +604,7 @@ export function AIChatbotShell({
                       type="button"
                       variant="suggestion"
                       elevation="elevated"
-                      onClick={() => sendMessage(prompt)}
+                      onClick={() => void sendMessage(prompt)}
                       className="max-w-full"
                     >
                       {prompt}
@@ -560,63 +615,40 @@ export function AIChatbotShell({
             )}
           </div>
 
-          {/* Input Bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(inputValue);
-            }}
-            autoComplete="off"
-            aria-label={`Khung gửi tin nhắn cho ${title}`}
-            className="p-3 bg-surface-container-lowest flex flex-col gap-2 shrink-0 relative z-20"
-          >
-            {/* Bottom Floating Gradient Fade Overlay */}
-            <div
-              className={cn(
-                "absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
-                canScrollDown ? "opacity-100" : "opacity-0",
-              )}
-              aria-hidden="true"
-            />
-            <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/30 rounded-full pl-2 pr-1.5 py-1 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors">
-              <Input
-                type="text"
-                variant="ghost"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder={placeholder}
-                aria-label={`Nhập câu hỏi cho ${title}`}
-                autoComplete="off"
-                autoCorrect="off"
-                data-form-type="other"
-                data-1p-ignore
-                data-lpignore="true"
-                spellCheck={false}
-                className="flex-1 min-w-0"
-              />
-              {agent?.isRunning ? (
-                <AIStopButton onClick={handleStop} />
-              ) : (
-                <IconButton
-                  type="submit"
-                  variant="filled"
-                  size="xs"
-                  disabled={!inputValue.trim()}
-                  className="size-8 shrink-0"
-                  title="Gửi tin nhắn"
-                  aria-label="Gửi tin nhắn"
-                >
-                  <ArrowUp className="size-4" aria-hidden="true" />
-                </IconButton>
-              )}
-            </div>
-
-            <p className="text-xs text-center text-on-surface-variant/70">
-              AI có thể mắc sai sót. Vui lòng kiểm tra lại thông tin quan trọng.
-            </p>
-          </form>
+          {/* Shared Composer (Shift+Enter, Multimodal Attachments, Voice Input) */}
+          <AIChatComposer
+            value={inputValue}
+            onChange={setInputValue}
+            attachments={attachments}
+            onAttachmentsChange={setAttachments}
+            onSubmit={() => void sendMessage(inputValue, attachments)}
+            onStop={handleStop}
+            isRunning={Boolean(agent?.isRunning)}
+            placeholder={placeholder}
+            ariaLabel={`Nhập câu hỏi cho ${title}`}
+            canScrollDown={canScrollDown}
+            followUpSuggestions={followUpSuggestions}
+            onSelectSuggestion={(prompt) => void sendMessage(prompt)}
+          />
         </section>
       )}
+
+      {/* Expanded Open Generative UI Modal */}
+      <Dialog
+        open={Boolean(expandedActivityMessage)}
+        onOpenChange={(open) => {
+          if (!open) setExpandedActivityId(null);
+        }}
+      >
+        <Dialog.Content size="2xl" className="max-h-[85dvh] flex flex-col">
+          <Dialog.Header>
+            <Dialog.Title>Trực quan hóa tương tác</Dialog.Title>
+          </Dialog.Header>
+          <div className="flex-1 min-h-[60vh] overflow-y-auto">
+            {expandedActivityMessage && renderActivityMessage(expandedActivityMessage)}
+          </div>
+        </Dialog.Content>
+      </Dialog>
 
       {/* Floating Action Circular Button (hidden while docked open as right sidebar) */}
       {!isDockedOpen && (

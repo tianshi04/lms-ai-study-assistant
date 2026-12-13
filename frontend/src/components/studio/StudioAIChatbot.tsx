@@ -17,6 +17,11 @@ import { useStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 const STUDIO_AGENT_ID = "studioAgent";
 
+const STUDIO_VISUALIZATION_DESIGN_SKILL = `Bạn đang thiết kế biểu đồ hoặc bảng trực quan tương tác cho Giảng viên trong LMS Studio (được hiển thị bên trong khung sidebar rộng ~360-440px và có thể phóng to toàn màn hình).
+- Bố cục fluid 100% width, font sans-serif rõ ràng, nhãn hoàn toàn bằng tiếng Việt, màu sắc tương phản cao dễ đọc.
+- Ưu tiên SVG / Canvas nhẹ tự chạy (hoặc Chart.js gọn), tránh phụ thuộc ảnh ngoài.
+- Phù hợp cho: biểu đồ phân bố điểm lớp học, so sánh tỉ lệ hoàn thành giữa các tuần/bài, biểu đồ cân đối loại học liệu (Video/Reading/Quiz/Assignment).`;
+
 function getStudioSuggestions(pathname: string): readonly string[] {
   if (pathname.includes("/curriculum")) {
     return [
@@ -81,7 +86,7 @@ function getStudioContextChip(
 
 export function StudioAIChatbot() {
   return (
-    <CopilotProvider>
+    <CopilotProvider openGenerativeUI={{ designSkill: STUDIO_VISUALIZATION_DESIGN_SKILL }}>
       <StudioAIChatbotPanel />
     </CopilotProvider>
   );

@@ -19,7 +19,7 @@ import {
   type ActivityMessage,
   type AssistantMessage,
 } from "@copilotkit/react-core/v2";
-import { Sparkles, ArrowUp, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
+import { Sparkles, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
 import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import {
@@ -32,21 +32,19 @@ import {
 } from "./utils";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { getMessageText } from "@/components/ai/utils";
+import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
-import {
-  AIStopButton,
-  AIThinkingIndicator,
-  isAgentThinking,
-} from "@/components/ai/AIChatStatusControls";
+import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { UserMessageContent } from "@/components/ai/UserMessageContent";
+import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
+import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { useStudyTools } from "@/components/ai/tools/useStudyTools";
 import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
-import { IconButton } from "@/components/ui/IconButton";
-import { Input } from "@/components/ui/Input";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 
 interface LessonSwitchDivider {
@@ -106,6 +104,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     ref,
   ) {
     const [inputValue, setInputValue] = useState("");
+    const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+    const { followUpSuggestions, clearFollowUpSuggestions } =
+      useDynamicFollowUpSuggestions("learnAgent");
     // Bucketed playback time (15s steps) avoids re-rendering the chat tree every second
     // while keeping the sliding-window transcript aligned with the learner's position.
     const currentTimeBucket = usePlaybackTime(
@@ -241,20 +242,23 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     );
 
     const sendMessage = useCallback(
-      async (text: string) => {
+      async (text: string, files: ChatAttachment[] = []) => {
         const trimmed = text.trim();
-        if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
+        if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
+        const content = buildUserMessageContent(trimmed, files);
         agent.addMessage({
           id: crypto.randomUUID(),
           role: "user",
-          content: trimmed,
-        });
+          content,
+        } as Parameters<typeof agent.addMessage>[0]);
         setInputValue("");
+        setAttachments([]);
+        clearFollowUpSuggestions();
 
-        await runAgentSafely(trimmed);
+        await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
-      [agent, copilotkit, runAgentSafely],
+      [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
     );
 
     const handleStop = useCallback(() => {
@@ -295,7 +299,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       setChatError(null);
       setLastFailedPrompt(null);
       setInputValue("");
-    }, [agent]);
+      setAttachments([]);
+      clearFollowUpSuggestions();
+    }, [agent, clearFollowUpSuggestions]);
 
     useImperativeHandle(
       ref,
@@ -488,9 +494,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                       {dividerNode}
                       <div className="flex flex-col items-end w-full my-1">
                         <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
-                          <p className="whitespace-pre-wrap break-words leading-relaxed">
-                            {getMessageText(msg.content)}
-                          </p>
+                          <UserMessageContent content={msg.content} />
                         </div>
                       </div>
                     </div>
@@ -648,63 +652,21 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           )}
         </div>
 
-        {/* Input Bar */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage(inputValue);
-          }}
-          autoComplete="off"
-          aria-label="Khung gửi tin nhắn cho Trợ lý AI"
-          className="p-3 bg-surface-container-lowest flex flex-col gap-2 shrink-0 relative z-20"
-        >
-          {/* Bottom Floating Gradient Fade Overlay */}
-          <div
-            className={`absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
-              canScrollDown ? "opacity-100" : "opacity-0"
-            }`}
-            aria-hidden="true"
-          />
-          <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/30 rounded-full pl-2 pr-1.5 py-1 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors">
-            <Input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Hỏi tôi bất cứ điều gì…"
-              aria-label="Nhập câu hỏi cho Trợ lý AI"
-              autoComplete="off"
-              autoCorrect="off"
-              data-form-type="other"
-              data-1p-ignore
-              data-lpignore="true"
-              spellCheck={false}
-              className="flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 shadow-none text-sm text-on-surface placeholder:text-on-surface-variant/70 py-1"
-            />
-            {agent?.isRunning ? (
-              <AIStopButton onClick={handleStop} />
-            ) : (
-              <IconButton
-                type="submit"
-                variant="filled"
-                size="xs"
-                disabled={!inputValue.trim()}
-                className={`w-8 h-8 rounded-full shrink-0 ${
-                  !inputValue.trim()
-                    ? "bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed"
-                    : "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer active:scale-[0.98] disabled:active:scale-100"
-                }`}
-                title="Gửi tin nhắn"
-                aria-label="Gửi tin nhắn"
-              >
-                <ArrowUp className="size-4" aria-hidden="true" />
-              </IconButton>
-            )}
-          </div>
-
-          <p className="text-xs text-center text-on-surface-variant/70">
-            AI có thể mắc sai sót. Vui lòng kiểm tra lại thông tin quan trọng.
-          </p>
-        </form>
+        {/* Shared Composer (Shift+Enter, Multimodal Attachments, Voice Input) */}
+        <AIChatComposer
+          value={inputValue}
+          onChange={setInputValue}
+          attachments={attachments}
+          onAttachmentsChange={setAttachments}
+          onSubmit={() => void sendMessage(inputValue, attachments)}
+          onStop={handleStop}
+          isRunning={Boolean(agent?.isRunning)}
+          placeholder="Hỏi về bài học, dán ảnh bài tập hoặc nói…"
+          ariaLabel="Nhập câu hỏi cho Trợ lý AI Học Tập"
+          canScrollDown={canScrollDown}
+          followUpSuggestions={followUpSuggestions}
+          onSelectSuggestion={(prompt) => void sendMessage(prompt)}
+        />
 
         <Dialog
           open={Boolean(expandedActivityMessage)}

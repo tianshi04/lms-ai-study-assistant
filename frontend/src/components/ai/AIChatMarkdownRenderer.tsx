@@ -63,6 +63,15 @@ export function AIChatMarkdownRenderer({
         linkSafety={{ enabled: false }}
         controls={controls ? { code: { copy: true, download: false }, table: false } : false}
         tableMaxHeight={Infinity}
+        components={{
+          table: ({ children, className: tableClassName, ...props }) => (
+            <div className="my-2 w-full overflow-x-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest">
+              <table className={cn("w-full border-collapse text-left", tableClassName)} {...props}>
+                {children}
+              </table>
+            </div>
+          ),
+        }}
         className="w-full"
       >
         {content}
