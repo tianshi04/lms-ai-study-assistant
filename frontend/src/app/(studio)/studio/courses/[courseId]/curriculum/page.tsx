@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState, Suspense } from "react";
+import { use, useEffect, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -35,6 +35,8 @@ import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
 import { CourseCollaboratorsModal } from "@/components/course/CourseCollaboratorsModal";
+import { usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
 import { Trash2 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -85,6 +87,64 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const [editingItem, setEditingItem] = useState<(LearningItemPayload & { id: string }) | null>(
     null,
   );
+
+  useEffect(() => {
+    const course = builder.course;
+    if (!course) {
+      setStudioActiveContext(null);
+      return;
+    }
+    const weeks = (course.weekModules ?? []).map((w, idx) => ({
+      weekNumber: w.weekNumber || idx + 1,
+      title: w.title,
+      lessons: (w.lessons ?? []).map((l) => ({
+        title: l.title,
+        items: (l.items ?? []).map((it) => ({
+          title: it.title,
+          type: ItemType[it.type] ?? String(it.type),
+        })),
+      })),
+    }));
+    const lessonCount = weeks.reduce((acc, w) => acc + w.lessons.length, 0);
+    const itemCount = weeks.reduce(
+      (acc, w) => acc + w.lessons.reduce((la, l) => la + l.items.length, 0),
+      0,
+    );
+    setStudioActiveContext({
+      pageType: "studio_curriculum",
+      courseId: course.id,
+      courseTitle: course.title,
+      courseStatus: CourseStatus[course.status] ?? String(course.status),
+      weekCount: weeks.length,
+      lessonCount,
+      itemCount,
+      weeks,
+    });
+    return () => setStudioActiveContext(null);
+  }, [builder.course]);
+
+  usePageAction({
+    id: "open-create-week-modal",
+    label: "Mở hộp thoại thêm tuần học mới vào giáo trình",
+    policy: "auto",
+    enabled: Boolean(builder.course && !isPublished),
+    run: () => {
+      setEditingWeek(null);
+      setShowWeekModal(true);
+      return "Đã mở hộp thoại thêm tuần học mới.";
+    },
+  });
+
+  usePageAction({
+    id: "open-collaborators-modal",
+    label: "Mở hộp thoại quản lý cộng tác viên & trợ giảng khóa học",
+    policy: "auto",
+    enabled: Boolean(builder.course),
+    run: () => {
+      setShowCollaboratorsModal(true);
+      return "Đã mở hộp thoại quản lý cộng tác viên khóa học.";
+    },
+  });
 
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({

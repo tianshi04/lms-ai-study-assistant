@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, use, useState } from "react";
+import React, { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, FolderOpen, HelpCircle, Info, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 
@@ -28,6 +28,8 @@ import {
   QuestionEditorDrawer,
   type QuestionEditorValue,
 } from "./components/QuestionEditorDrawer";
+import { usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 function QuestionBankContent({ params }: { params: Promise<{ courseId: string }> }) {
   const resolvedParams = use(params);
@@ -97,6 +99,65 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     });
     setEditorDrawerOpen(true);
   };
+
+  useEffect(() => {
+    setStudioActiveContext({
+      pageType: "studio_question_bank",
+      courseId,
+      bankCount: banks.length,
+      selectedBankTitle: selectedBank?.title ?? null,
+      selectedBankQuestionCount: selectedBank?.questions?.length ?? 0,
+      banks: banks.map((b) => ({
+        id: b.id,
+        title: b.title,
+        category: b.category,
+        questionCount: b.questions?.length ?? 0,
+      })),
+    });
+    return () => setStudioActiveContext(null);
+  }, [courseId, banks, selectedBank]);
+
+  usePageAction({
+    id: "select-question-bank",
+    label: "Chọn bộ ngân hàng câu hỏi đang xem",
+    policy: "auto",
+    paramsHint:
+      banks.length > 0
+        ? `Tên hoặc ID bộ câu hỏi (${banks.map((b) => b.title).join(", ")})`
+        : "Tên bộ câu hỏi",
+    enabled: banks.length > 0,
+    run: (value) => {
+      const raw = (value ?? "").trim().toLowerCase();
+      if (!raw) return "Vui lòng cung cấp tên bộ câu hỏi cần chọn.";
+      const matched = banks.find(
+        (b) => b.id.toLowerCase() === raw || b.title.toLowerCase().includes(raw),
+      );
+      if (!matched) return `Không tìm thấy bộ câu hỏi khớp "${value}".`;
+      setSelectedBankId(matched.id);
+      return `Đã chuyển sang bộ câu hỏi "${matched.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "open-create-question-bank",
+    label: "Mở hộp thoại tạo bộ câu hỏi mới",
+    policy: "auto",
+    run: () => {
+      setShowCreateBankModal(true);
+      return "Đã mở hộp thoại tạo bộ câu hỏi mới.";
+    },
+  });
+
+  usePageAction({
+    id: "open-add-question-drawer",
+    label: "Mở ngăn soạn thảo để thêm câu hỏi mới vào bộ đang chọn",
+    policy: "auto",
+    enabled: Boolean(selectedBank),
+    run: () => {
+      handleOpenAddQuestionDrawer();
+      return `Đã mở ngăn thêm câu hỏi mới cho bộ "${selectedBank?.title ?? ""}".`;
+    },
+  });
 
   const handleOpenEditQuestionDrawer = (q: Question) => {
     setEditingQuestionId(q.id);

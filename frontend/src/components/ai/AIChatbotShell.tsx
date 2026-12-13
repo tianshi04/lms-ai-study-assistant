@@ -1,0 +1,649 @@
+"use client";
+
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import {
+  CopilotChatToolCallsView,
+  useAgent,
+  useCopilotKit,
+  type AssistantMessage,
+} from "@copilotkit/react-core/v2";
+import {
+  Sparkles,
+  X,
+  BotMessageSquare,
+  MessageSquarePlus,
+  ArrowUp,
+  AlertCircle,
+  RotateCcw,
+  PanelRight,
+  PictureInPicture2,
+} from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { Input } from "@/components/ui/Input";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { cn } from "@/lib/utils";
+import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
+import {
+  AIStopButton,
+  AIThinkingIndicator,
+  isAgentThinking,
+} from "@/components/ai/AIChatStatusControls";
+import { getMessageText } from "@/components/ai/utils";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
+
+const CHAT_VIEW_MODE_STORAGE_KEY = "lms_ai_chat_mode";
+const SIDEBAR_WIDTH_STORAGE_KEY = "lms_ai_sidebar_width";
+const DEFAULT_SIDEBAR_WIDTH_PX = 400;
+const MIN_SIDEBAR_WIDTH_PX = 360;
+const MAX_SIDEBAR_WIDTH_PX = 560;
+
+type ChatViewMode = "floating" | "sidebar";
+
+function clampSidebarWidth(width: number): number {
+  const viewportCap =
+    typeof window !== "undefined"
+      ? Math.max(MIN_SIDEBAR_WIDTH_PX, Math.floor(window.innerWidth * 0.45))
+      : MAX_SIDEBAR_WIDTH_PX;
+  const effectiveMax = Math.min(MAX_SIDEBAR_WIDTH_PX, viewportCap);
+  return Math.min(effectiveMax, Math.max(MIN_SIDEBAR_WIDTH_PX, Math.round(width)));
+}
+
+function readStoredViewMode(): ChatViewMode {
+  if (typeof window === "undefined") return "floating";
+  try {
+    return window.localStorage.getItem(CHAT_VIEW_MODE_STORAGE_KEY) === "sidebar"
+      ? "sidebar"
+      : "floating";
+  } catch {
+    return "floating";
+  }
+}
+
+function readStoredSidebarWidth(): number {
+  if (typeof window === "undefined") return DEFAULT_SIDEBAR_WIDTH_PX;
+  try {
+    const raw = Number(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+    if (Number.isFinite(raw) && raw >= MIN_SIDEBAR_WIDTH_PX && raw <= MAX_SIDEBAR_WIDTH_PX) {
+      return Math.round(raw);
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_SIDEBAR_WIDTH_PX;
+}
+
+export interface AIChatbotShellProps {
+  agentId: string;
+  title: string;
+  welcomeTitle: string;
+  welcomeDescription: string;
+  suggestions: readonly string[];
+  contextChip?: string | null;
+  placeholder?: string;
+  tooltipLabel?: string;
+}
+
+/**
+ * Shared floating-bubble + dockable right-sidebar chat UI shell for both
+ * Platform Assistant (`default`) and Studio Assistant (`studioAgent`).
+ */
+export function AIChatbotShell({
+  agentId,
+  title,
+  welcomeTitle,
+  welcomeDescription,
+  suggestions,
+  contextChip,
+  placeholder = "Hỏi tôi bất cứ điều gì…",
+  tooltipLabel,
+}: AIChatbotShellProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ChatViewMode>(() => readStoredViewMode());
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
+  const [isResizing, setIsResizing] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [sessionStartIndex, setSessionStartIndex] = useState(0);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const {
+    scrollRef: messagesContainerRef,
+    canScrollUp,
+    canScrollDown,
+    handleScroll: handleEdgeFadeScroll,
+  } = useScrollEdgeFade<HTMLDivElement>();
+  const lastUserMessageRef = useRef<HTMLDivElement>(null);
+  const wasAbortedRef = useRef(false);
+
+  const handleMessagesScroll = useCallback(() => {
+    handleEdgeFadeScroll();
+  }, [handleEdgeFadeScroll]);
+
+  const { agent } = useAgent({ agentId });
+  const { copilotkit } = useCopilotKit();
+
+  const agentMessages = agent?.messages;
+  const displayMessages = useMemo(() => {
+    if (!agentMessages) return [];
+    return agentMessages.slice(sessionStartIndex);
+  }, [agentMessages, sessionStartIndex]);
+
+  const showThinking = useMemo(
+    () => isAgentThinking(displayMessages, Boolean(agent?.isRunning)),
+    [agent?.isRunning, displayMessages],
+  );
+
+  const runAgentSafely = useCallback(
+    async (promptForRetry: string) => {
+      if (!agent || !copilotkit) return;
+      wasAbortedRef.current = false;
+      setChatError(null);
+      setLastFailedPrompt(null);
+
+      try {
+        await copilotkit.runAgent({ agent });
+        if (wasAbortedRef.current) return;
+        const latestMessages = agent.messages ?? [];
+        const tail = latestMessages[latestMessages.length - 1];
+        const hasVisibleReply =
+          tail &&
+          tail.role === "assistant" &&
+          (getMessageText(tail.content).trim().length > 0 ||
+            (Array.isArray((tail as AssistantMessage).toolCalls) &&
+              ((tail as AssistantMessage).toolCalls?.length ?? 0) > 0));
+        if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
+          setLastFailedPrompt(promptForRetry);
+          setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+        }
+      } catch (err) {
+        if (wasAbortedRef.current) return;
+        const msg = err instanceof Error ? err.message : "";
+        const isAuthError = msg.includes("401") || msg.toLowerCase().includes("unauthorized");
+        const isForbiddenError = msg.includes("403") || msg.toLowerCase().includes("forbidden");
+        setLastFailedPrompt(promptForRetry);
+        setChatError(
+          isAuthError
+            ? "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang hoặc đăng nhập lại."
+            : isForbiddenError
+              ? "Tài khoản không có quyền sử dụng trợ lý cho không gian này."
+              : "Không thể kết nối với Trợ lý AI. Vui lòng thử lại.",
+        );
+      }
+    },
+    [agent, copilotkit],
+  );
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || !agent || !copilotkit || agent.isRunning) return;
+
+      agent.addMessage({
+        id: crypto.randomUUID(),
+        role: "user",
+        content: trimmed,
+      });
+      setInputValue("");
+
+      await runAgentSafely(trimmed);
+    },
+    [agent, copilotkit, runAgentSafely],
+  );
+
+  const handleStop = useCallback(() => {
+    if (!agent?.isRunning) return;
+    wasAbortedRef.current = true;
+    agent.abortRun();
+  }, [agent]);
+
+  const handleRetry = useCallback(async () => {
+    if (!lastFailedPrompt || !agent || agent.isRunning) return;
+    const lastMsg = displayMessages[displayMessages.length - 1];
+    const lastMsgMatches =
+      lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
+
+    if (lastMsgMatches) {
+      await runAgentSafely(lastFailedPrompt);
+    } else {
+      await sendMessage(lastFailedPrompt);
+    }
+  }, [agent, displayMessages, lastFailedPrompt, runAgentSafely, sendMessage]);
+
+  const handleNewChat = useCallback(() => {
+    if (agent) {
+      if (agent.isRunning) {
+        wasAbortedRef.current = true;
+        agent.abortRun();
+      }
+      const agentRec = agent as unknown as Record<string, unknown>;
+      if (typeof agentRec.setMessages === "function") {
+        (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+      }
+      if (typeof agentRec.reset === "function") {
+        (agentRec.reset as () => void)();
+      }
+    }
+    setSessionStartIndex(agent?.messages ? agent.messages.length : 0);
+    setChatError(null);
+    setLastFailedPrompt(null);
+    setInputValue("");
+  }, [agent]);
+
+  const isDockedOpen = isOpen && viewMode === "sidebar";
+
+  const handleToggleViewMode = useCallback(() => {
+    setViewMode((prev) => {
+      const next: ChatViewMode = prev === "floating" ? "sidebar" : "floating";
+      try {
+        window.localStorage.setItem(CHAT_VIEW_MODE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleResizePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsResizing(true);
+    document.documentElement.setAttribute("data-ai-sidebar-resizing", "true");
+    document.body.style.userSelect = "none";
+
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      const nextWidth = clampSidebarWidth(window.innerWidth - moveEvent.clientX);
+      setSidebarWidth(nextWidth);
+      document.documentElement.style.setProperty("--ai-sidebar-width", `${nextWidth}px`);
+    };
+
+    const handlePointerUp = (upEvent: PointerEvent) => {
+      const finalWidth = clampSidebarWidth(window.innerWidth - upEvent.clientX);
+      setSidebarWidth(finalWidth);
+      setIsResizing(false);
+      document.documentElement.removeAttribute("data-ai-sidebar-resizing");
+      document.body.style.userSelect = "";
+      try {
+        window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(finalWidth));
+      } catch {
+        // Ignore storage write errors
+      }
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  }, []);
+
+  const handleResetSidebarWidth = useCallback(() => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH_PX);
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(DEFAULT_SIDEBAR_WIDTH_PX));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, []);
+
+  // Push page content left on desktop when docked as right sidebar; always clean up on close/unmount
+  useEffect(() => {
+    if (isDockedOpen) {
+      document.documentElement.style.setProperty("--ai-sidebar-width", `${sidebarWidth}px`);
+    } else {
+      document.documentElement.style.setProperty("--ai-sidebar-width", "0px");
+    }
+    return () => {
+      document.documentElement.style.setProperty("--ai-sidebar-width", "0px");
+      document.documentElement.removeAttribute("data-ai-sidebar-resizing");
+      document.body.style.userSelect = "";
+    };
+  }, [isDockedOpen, sidebarWidth]);
+
+  // Close chatbot on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
+  const lastUserMsgIndex = useMemo(() => {
+    for (let i = displayMessages.length - 1; i >= 0; i--) {
+      if (displayMessages[i].role === "user") return i;
+    }
+    return -1;
+  }, [displayMessages]);
+
+  const lastUserMsgId = lastUserMsgIndex >= 0 ? displayMessages[lastUserMsgIndex]?.id : undefined;
+
+  useEffect(() => {
+    if (!isOpen || !lastUserMsgId) return;
+    const container = messagesContainerRef.current;
+    const target = lastUserMessageRef.current;
+    if (!container || !target) return;
+    const frameId = requestAnimationFrame(() => {
+      container.scrollTo({
+        top: Math.max(0, target.offsetTop - 24),
+        behavior: "smooth",
+      });
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [lastUserMsgId, isOpen, viewMode, messagesContainerRef]);
+
+  const launcherLabel = tooltipLabel || title;
+
+  return (
+    <div
+      data-ai-ignore="true"
+      className={
+        isDockedOpen
+          ? "fixed inset-y-0 right-0 z-widget flex pointer-events-auto max-w-full"
+          : "fixed bottom-6 right-6 z-widget flex flex-col items-end pointer-events-auto"
+      }
+    >
+      {/* Chat Panel (Floating Popup or Docked Right Sidebar — single tree preserves session) */}
+      {isOpen && (
+        <section
+          aria-label={title}
+          style={isDockedOpen ? { width: `min(100vw, ${sidebarWidth}px)` } : undefined}
+          className={
+            isDockedOpen
+              ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+          }
+        >
+          {/* Left-edge Resize Handle (Desktop Docked Mode) */}
+          {isDockedOpen && (
+            <div
+              onPointerDown={handleResizePointerDown}
+              onDoubleClick={handleResetSidebarWidth}
+              title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
+              className={cn(
+                "hidden sm:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize transition-colors",
+                isResizing ? "bg-primary/50" : "hover:bg-primary/30",
+              )}
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Header Bar (Frameless MD3 Surface Header with Scroll-Edge Fade) */}
+          <div className="min-h-12 px-4 py-2 bg-surface-container-lowest flex flex-col justify-center shrink-0 relative z-20 gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
+                <h3 className="font-bold text-sm text-on-surface truncate">{title}</h3>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <IconButton
+                  type="button"
+                  variant="standard"
+                  size="xs"
+                  onClick={handleNewChat}
+                  title="Tạo cuộc trò chuyện mới"
+                  aria-label="Tạo cuộc trò chuyện mới"
+                >
+                  <MessageSquarePlus className="size-4" aria-hidden="true" />
+                </IconButton>
+                <IconButton
+                  type="button"
+                  variant="standard"
+                  size="xs"
+                  onClick={handleToggleViewMode}
+                  title={viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"}
+                  aria-label={
+                    viewMode === "sidebar" ? "Thu về cửa sổ nổi" : "Ghim thành thanh bên phải"
+                  }
+                >
+                  {viewMode === "sidebar" ? (
+                    <PictureInPicture2 className="size-4" aria-hidden="true" />
+                  ) : (
+                    <PanelRight className="size-4" aria-hidden="true" />
+                  )}
+                </IconButton>
+                <IconButton
+                  type="button"
+                  variant="standard"
+                  size="xs"
+                  onClick={() => setIsOpen(false)}
+                  title={`Đóng ${title}`}
+                  aria-label={`Đóng ${title}`}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </IconButton>
+              </div>
+            </div>
+
+            {contextChip && (
+              <div className="flex items-center">
+                <span className="inline-flex items-center max-w-full truncate rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border">
+                  {contextChip}
+                </span>
+              </div>
+            )}
+
+            {/* Top Floating Gradient Fade Overlay */}
+            <div
+              className={cn(
+                "absolute top-full inset-x-0 h-6 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
+                canScrollUp ? "opacity-100" : "opacity-0",
+              )}
+              aria-hidden="true"
+            />
+          </div>
+
+          {/* Messages Area with Dynamic Scroll Edge Fade */}
+          <div
+            ref={messagesContainerRef}
+            onScroll={handleMessagesScroll}
+            role="log"
+            aria-live="polite"
+            aria-label={`Nội dung cuộc trò chuyện với ${title}`}
+            className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
+          >
+            {displayMessages && displayMessages.length > 0 ? (
+              (() => {
+                const renderMessageNode = (msg: (typeof displayMessages)[number], idx: number) => {
+                  if (msg.role === "user") {
+                    return (
+                      <div
+                        key={msg.id}
+                        ref={idx === lastUserMsgIndex ? lastUserMessageRef : undefined}
+                        className="flex flex-col items-end w-full my-1"
+                      >
+                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
+                          <p className="whitespace-pre-wrap leading-relaxed">
+                            {getMessageText(msg.content)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const roleStr = msg.role as string;
+                  if (roleStr !== "assistant") return null;
+
+                  const assistantMsg = msg as AssistantMessage;
+                  const rawText = getMessageText(assistantMsg.content).trim();
+                  const hasToolCalls =
+                    Array.isArray(assistantMsg.toolCalls) && assistantMsg.toolCalls.length > 0;
+
+                  if (!rawText && !hasToolCalls) return null;
+
+                  const isLastAssistantMsg = idx === displayMessages.length - 1;
+                  const isStreaming = Boolean(agent?.isRunning && isLastAssistantMsg);
+
+                  return (
+                    <div key={assistantMsg.id} className="w-full flex flex-col gap-1.5 my-1">
+                      {rawText && <AssistantMessageItem text={rawText} isStreaming={isStreaming} />}
+                      {hasToolCalls && (
+                        <CopilotChatToolCallsView message={assistantMsg} messages={agentMessages} />
+                      )}
+                    </div>
+                  );
+                };
+
+                const splitIdx = lastUserMsgIndex >= 0 ? lastUserMsgIndex : 0;
+                const priorMessages = displayMessages.slice(0, splitIdx);
+                const latestTurnMessages = displayMessages.slice(splitIdx);
+
+                return (
+                  <>
+                    {priorMessages.map((msg, idx) => renderMessageNode(msg, idx))}
+                    <div
+                      className={cn(
+                        "min-h-[calc(100%+16px)] flex flex-col gap-4",
+                        priorMessages.length > 0 && "pt-6",
+                      )}
+                    >
+                      {latestTurnMessages.map((msg, offset) =>
+                        renderMessageNode(msg, splitIdx + offset),
+                      )}
+                      <AIThinkingIndicator visible={showThinking} />
+                      {chatError && (
+                        <div
+                          role="alert"
+                          className="rounded-xl bg-destructive/10 border border-destructive/25 p-2.5 flex items-start justify-between gap-2 text-xs text-destructive"
+                        >
+                          <div className="flex items-start gap-2 min-w-0">
+                            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span className="leading-relaxed">{chatError}</span>
+                          </div>
+                          {lastFailedPrompt && (
+                            <Button
+                              type="button"
+                              variant="tonal"
+                              size="xs"
+                              onClick={handleRetry}
+                              leadingIcon={<RotateCcw className="size-3.5" aria-hidden="true" />}
+                              className="shrink-0 h-7"
+                            >
+                              Thử lại
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                );
+              })()
+            ) : (
+              /* Empty Chat Welcome Screen & Centered Suggestion Chips */
+              <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
+                <div
+                  className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3"
+                  aria-hidden="true"
+                >
+                  <Sparkles aria-hidden="true" className="size-6" />
+                </div>
+                <h3 className="text-base font-semibold text-on-surface mb-1">{welcomeTitle}</h3>
+                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-6">
+                  {welcomeDescription}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
+                  {suggestions.map((prompt) => (
+                    <Chip
+                      key={prompt}
+                      type="button"
+                      variant="suggestion"
+                      elevation="elevated"
+                      onClick={() => sendMessage(prompt)}
+                      className="max-w-full"
+                    >
+                      {prompt}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Input Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(inputValue);
+            }}
+            autoComplete="off"
+            aria-label={`Khung gửi tin nhắn cho ${title}`}
+            className="p-3 bg-surface-container-lowest flex flex-col gap-2 shrink-0 relative z-20"
+          >
+            {/* Bottom Floating Gradient Fade Overlay */}
+            <div
+              className={cn(
+                "absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
+                canScrollDown ? "opacity-100" : "opacity-0",
+              )}
+              aria-hidden="true"
+            />
+            <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/30 rounded-full pl-2 pr-1.5 py-1 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors">
+              <Input
+                type="text"
+                variant="ghost"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder={placeholder}
+                aria-label={`Nhập câu hỏi cho ${title}`}
+                autoComplete="off"
+                autoCorrect="off"
+                data-form-type="other"
+                data-1p-ignore
+                data-lpignore="true"
+                spellCheck={false}
+                className="flex-1 min-w-0"
+              />
+              {agent?.isRunning ? (
+                <AIStopButton onClick={handleStop} />
+              ) : (
+                <IconButton
+                  type="submit"
+                  variant="filled"
+                  size="xs"
+                  disabled={!inputValue.trim()}
+                  className="size-8 shrink-0"
+                  title="Gửi tin nhắn"
+                  aria-label="Gửi tin nhắn"
+                >
+                  <ArrowUp className="size-4" aria-hidden="true" />
+                </IconButton>
+              )}
+            </div>
+
+            <p className="text-xs text-center text-on-surface-variant/70">
+              AI có thể mắc sai sót. Vui lòng kiểm tra lại thông tin quan trọng.
+            </p>
+          </form>
+        </section>
+      )}
+
+      {/* Floating Action Circular Button (hidden while docked open as right sidebar) */}
+      {!isDockedOpen && (
+        <div className="relative flex items-center">
+          <Tooltip content={launcherLabel} side="left">
+            <IconButton
+              variant="filled"
+              size="lg"
+              onClick={() => setIsOpen((prev) => !prev)}
+              className="size-14 relative"
+              aria-label={launcherLabel}
+            >
+              {isOpen ? (
+                <X
+                  className="size-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
+                  aria-hidden="true"
+                />
+              ) : (
+                <>
+                  <BotMessageSquare className="size-7" aria-hidden="true" />
+                  <span className="absolute top-1 right-1 size-3.5 bg-success border-2 border-background rounded-full" />
+                </>
+              )}
+            </IconButton>
+          </Tooltip>
+        </div>
+      )}
+    </div>
+  );
+}

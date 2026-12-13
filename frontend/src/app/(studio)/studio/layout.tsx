@@ -5,6 +5,7 @@ import {
   StudioSidebarShell,
   StudioTopbar,
 } from "@/components/layout/StudioShell";
+import { StudioAIChatbotMount } from "@/components/studio/StudioAIChatbotMount";
 
 export default function StudioLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -28,6 +29,7 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
           </Suspense>
           <div className="flex-1 min-w-0">{children}</div>
         </div>
+        <StudioAIChatbotMount />
       </div>
     </SidebarProvider>
   );

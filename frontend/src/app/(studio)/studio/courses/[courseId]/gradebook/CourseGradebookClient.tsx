@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useReactTable, getCoreRowModel, flexRender, type ColumnDef } from "@tanstack/react-table";
@@ -48,6 +48,8 @@ import {
   useSendStudentReminderMutation,
 } from "@/lib/query_hooks";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
+import { usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import {
   GradebookCellStatus,
   type GradebookStudentRow,
@@ -165,6 +167,115 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     setStatusFilter("ALL");
     setPageIndex(0);
   };
+
+  useEffect(() => {
+    if (!data) {
+      setStudioActiveContext(null);
+      return;
+    }
+    setStudioActiveContext({
+      pageType: "studio_gradebook",
+      courseId,
+      courseTitle,
+      totalEnrolled,
+      completedCount,
+      completionRate,
+      classAverageGrade,
+      columnTitles: columnsData.map((col) => col.itemTitle),
+      activeStatusFilter: statusFilter,
+      activeSearchQuery: searchQuery,
+    });
+    return () => setStudioActiveContext(null);
+  }, [
+    data,
+    courseId,
+    courseTitle,
+    totalEnrolled,
+    completedCount,
+    completionRate,
+    classAverageGrade,
+    columnsData,
+    statusFilter,
+    searchQuery,
+  ]);
+
+  usePageAction({
+    id: "search-gradebook-students",
+    label: "Tìm kiếm học viên trong bảng điểm theo tên hoặc email",
+    policy: "auto",
+    paramsHint: "Tên hoặc email học viên (để trống để xóa tìm kiếm)",
+    run: (value) => {
+      const q = (value ?? "").trim();
+      setSearchQuery(q);
+      setPageIndex(0);
+      return q ? `Đã lọc bảng điểm theo từ khóa "${q}".` : "Đã xóa từ khóa tìm kiếm bảng điểm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-gradebook-status",
+    label: "Lọc bảng điểm theo trạng thái học viên",
+    policy: "auto",
+    paramsHint: "ALL | IN_PROGRESS | COMPLETED",
+    run: (value) => {
+      const raw = (value ?? "").trim().toUpperCase();
+      if (raw === "COMPLETED" || raw.includes("HOÀN THÀNH")) {
+        setStatusFilter("COMPLETED");
+        setPageIndex(0);
+        return "Đã lọc nhóm học viên đã hoàn thành khóa học.";
+      }
+      if (raw === "IN_PROGRESS" || raw.includes("ĐANG HỌC")) {
+        setStatusFilter("IN_PROGRESS");
+        setPageIndex(0);
+        return "Đã lọc nhóm học viên đang học.";
+      }
+      setStatusFilter("ALL");
+      setPageIndex(0);
+      return "Đã hiển thị tất cả học viên trong bảng điểm.";
+    },
+  });
+
+  usePageAction({
+    id: "sort-gradebook",
+    label: "Sắp xếp bảng điểm theo tiêu chí",
+    policy: "auto",
+    paramsHint: "enrolled_at | full_name | final_grade",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      if (normalized === "full_name" || normalized.includes("tên")) {
+        handleSortToggle("full_name");
+        return "Đã sắp xếp bảng điểm theo họ tên học viên.";
+      }
+      if (normalized === "final_grade" || normalized.includes("điểm")) {
+        handleSortToggle("final_grade");
+        return "Đã sắp xếp bảng điểm theo điểm tổng kết.";
+      }
+      handleSortToggle("enrolled_at");
+      return "Đã sắp xếp bảng điểm theo ngày ghi danh.";
+    },
+  });
+
+  usePageAction({
+    id: "reset-gradebook-filters",
+    label: "Xóa toàn bộ bộ lọc bảng điểm",
+    policy: "auto",
+    run: () => {
+      handleResetFilters();
+      return "Đã xóa toàn bộ bộ lọc bảng điểm.";
+    },
+  });
+
+  usePageAction({
+    id: "export-gradebook-csv",
+    label: "Xuất bảng điểm hiện tại ra file CSV",
+    policy: "auto",
+    enabled: totalEnrolled > 0 && !isExporting,
+    run: async (value) => {
+      const mode = (value ?? "").trim().toUpperCase() === "FILTERED" ? "FILTERED" : "ALL";
+      await handleExportCSV(mode);
+      return `Đã kích hoạt xuất bảng điểm CSV (${mode === "FILTERED" ? "theo bộ lọc" : "toàn bộ lớp"}).`;
+    },
+  });
 
   const handleExportCSV = async (mode: "ALL" | "FILTERED") => {
     if (isExporting || totalEnrolled === 0) return;

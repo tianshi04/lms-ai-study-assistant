@@ -59,14 +59,18 @@ export function parseModelSpec(rawSpec: string | undefined, role: AgentRole): Pa
   return { adapter, modelId: trimmed };
 }
 
-function getRawModelEnvForRole(role: AgentRole): string | undefined {
+function getRawModelEnvForRole(role: AgentRole | "studio"): string | undefined {
   if (role === "general") {
     return process.env.COPILOT_GENERAL_MODEL || process.env.COPILOT_MODEL;
+  }
+  if (role === "studio") {
+    return process.env.COPILOT_STUDIO_MODEL || process.env.COPILOT_MODEL;
   }
   return process.env.COPILOT_LEARN_MODEL || process.env.COPILOT_MODEL;
 }
 
-export function createAgentModel(role: AgentRole): LanguageModel {
-  const { adapter, modelId } = parseModelSpec(getRawModelEnvForRole(role), role);
+export function createAgentModel(role: AgentRole | "studio"): LanguageModel {
+  const fallbackRole: AgentRole = role === "studio" ? "general" : role;
+  const { adapter, modelId } = parseModelSpec(getRawModelEnvForRole(role), fallbackRole);
   return adapter.createLanguageModel(modelId);
 }

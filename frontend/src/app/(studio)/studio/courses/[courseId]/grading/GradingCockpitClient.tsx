@@ -38,6 +38,8 @@ import {
   type GradingQueueItem,
 } from "@/gen/assessment/v1/assessment_pb";
 import { EvaluationModal } from "./components/EvaluationModal";
+import { usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 interface GradingCockpitClientProps {
   courseId: string;
@@ -121,6 +123,62 @@ export function GradingCockpitClient({ courseId }: GradingCockpitClientProps) {
     () => rawItems.filter((i) => i.isOutlier && i.status !== GradingQueueStatus.GRADED).length,
     [rawItems],
   );
+
+  useEffect(() => {
+    setStudioActiveContext({
+      pageType: "studio_grading",
+      courseId,
+      courseTitle: courseDetail?.course?.title || `Khóa học #${courseId}`,
+      totalItems: rawItems.length,
+      overdueCount,
+      outlierCount,
+    });
+    return () => setStudioActiveContext(null);
+  }, [courseId, courseDetail?.course?.title, rawItems.length, overdueCount, outlierCount]);
+
+  usePageAction({
+    id: "switch-grading-tab",
+    label: "Chuyển tab lọc hàng đợi chấm bài",
+    policy: "auto",
+    paramsHint: "ALL | PENDING | CLAIMED | APPEALED | OUTLIER | GRADED",
+    run: (value) => {
+      const raw = (value ?? "").trim().toUpperCase();
+      if (raw === "PENDING" || raw.includes("CHỜ")) {
+        setActiveTab(GradingQueueStatus.PENDING);
+        return "Đã chuyển sang tab bài chờ chấm.";
+      }
+      if (raw === "CLAIMED" || raw.includes("ĐANG CHẤM")) {
+        setActiveTab(GradingQueueStatus.CLAIMED);
+        return "Đã chuyển sang tab bài đang chấm.";
+      }
+      if (raw === "APPEALED" || raw.includes("PHÚC KHẢO")) {
+        setActiveTab(GradingQueueStatus.APPEALED);
+        return "Đã chuyển sang tab bài phúc khảo.";
+      }
+      if (raw === "OUTLIER" || raw.includes("BẤT THƯỜNG")) {
+        setActiveTab("OUTLIER");
+        return "Đã chuyển sang tab bài bất thường.";
+      }
+      if (raw === "GRADED" || raw.includes("ĐÃ CHẤM")) {
+        setActiveTab(GradingQueueStatus.GRADED);
+        return "Đã chuyển sang tab bài đã chấm.";
+      }
+      setActiveTab(GradingQueueStatus.ALL);
+      return "Đã hiển thị toàn bộ hàng đợi chấm bài.";
+    },
+  });
+
+  usePageAction({
+    id: "search-grading-submissions",
+    label: "Tìm kiếm bài nộp trong hàng đợi chấm bài",
+    policy: "auto",
+    paramsHint: "Tên học viên hoặc tên bài tập (để trống để xóa tìm kiếm)",
+    run: (value) => {
+      const q = (value ?? "").trim();
+      setSearchQuery(q);
+      return q ? `Đã lọc hàng đợi chấm bài theo "${q}".` : "Đã xóa từ khóa tìm kiếm hàng đợi.";
+    },
+  });
 
   const queueItems = useMemo(() => {
     let items = rawItems;
