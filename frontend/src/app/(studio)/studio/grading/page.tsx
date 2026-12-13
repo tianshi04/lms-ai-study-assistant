@@ -17,6 +17,7 @@ import { Table } from "@/components/ui/Table";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
 import { useClaimGradingTaskMutation } from "@/lib/query_hooks";
 import { EvaluationModal } from "../courses/[courseId]/grading/components/EvaluationModal";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 interface QueueSubmission {
   id: string;
@@ -50,6 +51,30 @@ export default function StudioGradingPage() {
   const [filterStatus, setFilterStatus] = useState<"ALL" | "PENDING" | "APPEALED" | "GRADED">(
     "ALL",
   );
+
+  usePageAction({
+    id: "switch-global-grading-tab",
+    label: "Chuyển tab lọc hàng đợi chấm bài toàn bộ khóa học",
+    policy: "auto",
+    paramsHint: "ALL | PENDING | APPEALED | GRADED",
+    run: (value) => {
+      const raw = (value ?? "").trim().toUpperCase();
+      if (raw === "PENDING" || raw.includes("CHỜ")) {
+        setFilterStatus("PENDING");
+        return "Đã lọc danh sách bài chờ chấm.";
+      }
+      if (raw === "APPEALED" || raw.includes("PHÚC KHẢO")) {
+        setFilterStatus("APPEALED");
+        return "Đã lọc danh sách bài phúc khảo.";
+      }
+      if (raw === "GRADED" || raw.includes("ĐÃ CHẤM")) {
+        setFilterStatus("GRADED");
+        return "Đã lọc danh sách bài đã chấm.";
+      }
+      setFilterStatus("ALL");
+      return "Đã hiển thị tất cả bài trong hàng đợi chấm bài.";
+    },
+  });
 
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [evaluationMode, setEvaluationMode] = useState<"view" | "grade">("grade");

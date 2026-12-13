@@ -36,6 +36,11 @@ export type StudioGradebookContext = {
   columnTitles: string[];
   activeStatusFilter: string;
   activeSearchQuery: string;
+  inProgressStudents: {
+    userId: string;
+    fullName: string;
+    finalWeightedGrade: number;
+  }[];
 };
 
 export type StudioQuestionBankContext = {

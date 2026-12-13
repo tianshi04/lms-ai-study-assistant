@@ -17,6 +17,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { Check, X } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
 export default function InstructorProfilePage() {
   const router = useRouter();
@@ -45,6 +46,27 @@ export default function InstructorProfilePage() {
 
   const title = titleInput ?? userProfile?.title ?? "";
   const signatureImageUrl = signatureInput ?? userProfile?.signatureImageUrl ?? "";
+
+  usePageAction({
+    id: "update-instructor-title",
+    label: "Cập nhật học hàm / chức danh giảng viên",
+    policy: "confirm",
+    paramsHint: "fields: [{ key: 'title', label: 'Học hàm / Chức danh' }]",
+    enabled: Boolean(isInstructorOrTA && !profileLoading && !updateMutation.isPending),
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const nextTitle = (parsed.fields.title ?? parsed.raw).trim();
+      if (!nextTitle) return "Vui lòng nhập học hàm hoặc chức danh mới.";
+      await updateMutation.mutateAsync({
+        title: nextTitle,
+        signatureImageUrl,
+      });
+      await refetchProfile();
+      setTitleInput(null);
+      toast.success("Đã cập nhật học hàm giảng viên thành công!");
+      return `Đã cập nhật học hàm thành "${nextTitle}".`;
+    },
+  });
 
   if (profileLoading) {
     return (

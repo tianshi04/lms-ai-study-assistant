@@ -48,7 +48,7 @@ import {
   useSendStudentReminderMutation,
 } from "@/lib/query_hooks";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
-import { usePageAction } from "@/lib/ai_page_actions";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import {
   GradebookCellStatus,
@@ -184,6 +184,14 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
       columnTitles: columnsData.map((col) => col.itemTitle),
       activeStatusFilter: statusFilter,
       activeSearchQuery: searchQuery,
+      inProgressStudents: rowsData
+        .filter((r) => !r.isCourseCompleted)
+        .slice(0, 10)
+        .map((r) => ({
+          userId: r.userId,
+          fullName: r.fullName || r.email || "Học viên",
+          finalWeightedGrade: Math.round(r.finalWeightedGrade),
+        })),
     });
     return () => setStudioActiveContext(null);
   }, [
@@ -195,6 +203,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     completionRate,
     classAverageGrade,
     columnsData,
+    rowsData,
     statusFilter,
     searchQuery,
   ]);
@@ -274,6 +283,39 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
       const mode = (value ?? "").trim().toUpperCase() === "FILTERED" ? "FILTERED" : "ALL";
       await handleExportCSV(mode);
       return `Đã kích hoạt xuất bảng điểm CSV (${mode === "FILTERED" ? "theo bộ lọc" : "toàn bộ lớp"}).`;
+    },
+  });
+
+  usePageAction({
+    id: "send-gradebook-reminders",
+    label: "Gửi thông báo nhắc nhở học tập tới các học viên đã chọn",
+    policy: "confirm",
+    paramsHint:
+      "items: [{ id: userId, title: fullName, subtitle: 'Điểm hiện tại' }] lấy từ studioContext.inProgressStudents; fields: [{ key: 'title', label: 'Tiêu đề nhắc nhở' }, { key: 'content', label: 'Nội dung lời nhắn' }]",
+    enabled: rowsData.some((r) => !r.isCourseCompleted),
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const targetIds = parsed.selectedIds;
+      if (targetIds.length === 0) {
+        return "Chưa có học viên nào được chọn để gửi nhắc nhở.";
+      }
+      const reminderTitle =
+        (parsed.fields.title ?? "").trim() || `Nhắc nhở hoàn thành khóa học ${courseTitle}`;
+      const reminderContent =
+        (parsed.fields.content ?? "").trim() ||
+        `Chào bạn, hãy tiếp tục hoàn thành các bài học còn lại của khóa "${courseTitle}" đúng tiến độ nhé!`;
+      await reminderMutation.mutateAsync({
+        courseId,
+        studentIds: targetIds,
+        title: reminderTitle,
+        content: reminderContent,
+      });
+      setNudgedStudentIds((prev) => {
+        const next = new Set(prev);
+        for (const id of targetIds) next.add(id);
+        return next;
+      });
+      return `Đã gửi nhắc nhở học tập tới ${targetIds.length} học viên đã chọn.`;
     },
   });
 

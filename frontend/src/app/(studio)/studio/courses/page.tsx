@@ -21,6 +21,7 @@ import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
 import { PageHeader } from "@/components/ui/LayoutPrimitives";
 import { Tabs } from "@/components/ui/Tabs";
 import { SpecializationsTab } from "./components/SpecializationsTab";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 import {
   FileText,
@@ -96,6 +97,21 @@ export default function InstructorCoursesPage() {
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
+
+  usePageAction({
+    id: "open-create-course-modal",
+    label: "Mở hộp thoại tạo nhanh khóa học mới",
+    policy: "auto",
+    enabled: isInstructorOrAdmin,
+    run: () => {
+      setEditingCourseId(null);
+      setTitle("");
+      setSlug("");
+      setDescription("");
+      setShowModal(true);
+      return "Đã mở hộp thoại tạo khóa học mới.";
+    },
+  });
 
   // Form State
   const [title, setTitle] = useState("");
