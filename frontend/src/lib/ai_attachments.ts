@@ -14,9 +14,11 @@ export interface ChatAttachment {
 export const MAX_CHAT_ATTACHMENTS = 4;
 export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
+const SUPPORTED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+
 export function isSupportedAttachmentFile(file: File): boolean {
   const mime = (file.type || "").toLowerCase();
-  return mime.startsWith("image/") || mime === "application/pdf";
+  return SUPPORTED_IMAGE_MIMES.has(mime) || mime === "application/pdf";
 }
 
 export function readFileAsChatAttachment(file: File): Promise<ChatAttachment> {

@@ -270,10 +270,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const handleRetry = useCallback(async () => {
       if (!lastFailedPrompt || !agent || agent.isRunning) return;
       const lastMsg = displayMessages[displayMessages.length - 1];
-      const lastMsgMatches =
-        lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
 
-      if (lastMsgMatches) {
+      if (lastMsg?.role === "user") {
         await runAgentSafely(lastFailedPrompt);
       } else {
         await sendMessage(lastFailedPrompt);
@@ -294,12 +292,13 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           (agentRec.reset as () => void)();
         }
       }
-      setSessionStartIndex(agent?.messages ? agent.messages.length : 0);
+      setSessionStartIndex(0);
       setLessonDividers([]);
       setChatError(null);
       setLastFailedPrompt(null);
       setInputValue("");
       setAttachments([]);
+      setExpandedActivityId(null);
       clearFollowUpSuggestions();
     }, [agent, clearFollowUpSuggestions]);
 
@@ -364,11 +363,11 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
     // Handle external AI prompt trigger (from VideoPlayer Prompt Chips or external actions)
     useEffect(() => {
-      if (externalPrompt && externalPrompt.trim()) {
-        sendMessage(externalPrompt.trim());
+      if (externalPrompt && externalPrompt.trim() && !agent?.isRunning) {
+        void sendMessage(externalPrompt.trim());
         onPromptConsumed?.();
       }
-    }, [externalPrompt, onPromptConsumed, sendMessage]);
+    }, [agent?.isRunning, externalPrompt, onPromptConsumed, sendMessage]);
 
     // Build transcript context: full transcript if within limit, otherwise sliding window around playback time
     const activeTranscriptSegment = useMemo(() => {
@@ -502,12 +501,15 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 }
 
                 if ((msg.role as string) === "activity") {
-                  const renderedActivity = renderActivityMessage(msg as ActivityMessage);
-                  if (!renderedActivity && !dividerNode) return null;
+                  const isExpanded = expandedActivityId === msg.id;
+                  const renderedActivity = isExpanded
+                    ? null
+                    : renderActivityMessage(msg as ActivityMessage);
+                  if (!isExpanded && !renderedActivity && !dividerNode) return null;
                   return (
                     <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
                       {dividerNode}
-                      {renderedActivity && (
+                      {(isExpanded || renderedActivity) && (
                         <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
                           <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
                             <span className="text-xs font-medium text-on-surface-variant truncate">
@@ -526,7 +528,13 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                               <span>Phóng to</span>
                             </Button>
                           </div>
-                          {renderedActivity}
+                          {isExpanded ? (
+                            <p className="px-3 py-4 text-xs text-center text-on-surface-variant">
+                              Đang mở ở chế độ phóng to…
+                            </p>
+                          ) : (
+                            renderedActivity
+                          )}
                         </div>
                       )}
                     </div>

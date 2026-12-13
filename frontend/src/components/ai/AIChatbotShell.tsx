@@ -228,10 +228,8 @@ function AIChatbotShellInner({
   const handleRetry = useCallback(async () => {
     if (!lastFailedPrompt || !agent || agent.isRunning) return;
     const lastMsg = displayMessages[displayMessages.length - 1];
-    const lastMsgMatches =
-      lastMsg?.role === "user" && getMessageText(lastMsg.content).trim() === lastFailedPrompt;
 
-    if (lastMsgMatches) {
+    if (lastMsg?.role === "user") {
       await runAgentSafely(lastFailedPrompt);
     } else {
       await sendMessage(lastFailedPrompt);
@@ -252,7 +250,7 @@ function AIChatbotShellInner({
         (agentRec.reset as () => void)();
       }
     }
-    setSessionStartIndex(agent?.messages ? agent.messages.length : 0);
+    setSessionStartIndex(0);
     setChatError(null);
     setLastFailedPrompt(null);
     setInputValue("");
@@ -275,8 +273,11 @@ function AIChatbotShellInner({
     });
   }, []);
 
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
   const handleResizePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
+    resizeCleanupRef.current?.();
     setIsResizing(true);
     document.documentElement.setAttribute("data-ai-sidebar-resizing", "true");
     document.body.style.userSelect = "none";
@@ -287,23 +288,41 @@ function AIChatbotShellInner({
       document.documentElement.style.setProperty("--ai-sidebar-width", `${nextWidth}px`);
     };
 
-    const handlePointerUp = (upEvent: PointerEvent) => {
-      const finalWidth = clampSidebarWidth(window.innerWidth - upEvent.clientX);
-      setSidebarWidth(finalWidth);
+    const cleanup = () => {
       setIsResizing(false);
       document.documentElement.removeAttribute("data-ai-sidebar-resizing");
       document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+      resizeCleanupRef.current = null;
+    };
+
+    const handlePointerUp = (upEvent: PointerEvent) => {
+      const finalWidth = clampSidebarWidth(window.innerWidth - upEvent.clientX);
+      setSidebarWidth(finalWidth);
       try {
         window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(finalWidth));
       } catch {
         // Ignore storage write errors
       }
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
+      cleanup();
     };
 
+    const handlePointerCancel = () => {
+      cleanup();
+    };
+
+    resizeCleanupRef.current = cleanup;
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
   }, []);
 
   const handleResetSidebarWidth = useCallback(() => {
@@ -331,9 +350,9 @@ function AIChatbotShellInner({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !expandedActivityId) {
-        setIsOpen(false);
-      }
+      if (e.key !== "Escape" || e.defaultPrevented || expandedActivityId) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      setIsOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -491,8 +510,11 @@ function AIChatbotShellInner({
                   const roleStr = msg.role as string;
 
                   if (roleStr === "activity") {
-                    const renderedActivity = renderActivityMessage(msg as ActivityMessage);
-                    if (!renderedActivity) return null;
+                    const isExpanded = expandedActivityId === msg.id;
+                    const renderedActivity = isExpanded
+                      ? null
+                      : renderActivityMessage(msg as ActivityMessage);
+                    if (!isExpanded && !renderedActivity) return null;
                     return (
                       <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
                         <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
@@ -512,7 +534,13 @@ function AIChatbotShellInner({
                               Phóng to
                             </Button>
                           </div>
-                          <div className="w-full">{renderedActivity}</div>
+                          {isExpanded ? (
+                            <p className="px-3 py-4 text-xs text-center text-on-surface-variant">
+                              Đang mở ở chế độ phóng to…
+                            </p>
+                          ) : (
+                            <div className="w-full">{renderedActivity}</div>
+                          )}
                         </div>
                       </div>
                     );

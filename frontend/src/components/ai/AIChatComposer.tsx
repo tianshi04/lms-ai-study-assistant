@@ -175,7 +175,11 @@ export function AIChatComposer({
         e.preventDefault();
         if (!isDragging) setIsDragging(true);
       }}
-      onDragLeave={() => setIsDragging(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragging(false);
+        }
+      }}
       onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
@@ -200,7 +204,7 @@ export function AIChatComposer({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,application/pdf"
+        accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
         multiple
         className="hidden"
         onChange={(e) => {

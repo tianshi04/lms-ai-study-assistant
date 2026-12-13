@@ -100,6 +100,7 @@ async function verifyAccessTokenWithBackend(token: string): Promise<{
       res.user.role !== UserRole.LEARNER && res.user.role !== UserRole.UNSPECIFIED;
     let canAccessOrg = canAccessAdmin;
 
+    let secondaryCheckSucceeded = true;
     try {
       const [orgsRes, coursesRes] = await Promise.all([
         identityClient.listMyOrganizations({}),
@@ -119,16 +120,19 @@ async function verifyAccessTokenWithBackend(token: string): Promise<{
         canAccessOrg = realOrgs.length > 0;
       }
     } catch {
-      // Keep base role-derived access flags
+      // Do not negative-cache role flags when secondary lookups fail transiently
+      secondaryCheckSucceeded = false;
     }
 
-    pruneVerifiedTokenCache(now);
-    verifiedTokenCache.set(cacheKey, {
-      expiresAt: Math.min(jwtExpMs, now + TOKEN_VERIFY_CACHE_TTL_MS),
-      canAccessStudio,
-      canAccessOrg,
-      canAccessAdmin,
-    });
+    if (secondaryCheckSucceeded) {
+      pruneVerifiedTokenCache(now);
+      verifiedTokenCache.set(cacheKey, {
+        expiresAt: Math.min(jwtExpMs, now + TOKEN_VERIFY_CACHE_TTL_MS),
+        canAccessStudio,
+        canAccessOrg,
+        canAccessAdmin,
+      });
+    }
     return { valid: true, canAccessStudio, canAccessOrg, canAccessAdmin };
   } catch {
     verifiedTokenCache.delete(cacheKey);
@@ -322,6 +326,19 @@ const handler = createCopilotRuntimeHandler({
   basePath: "/copilotkit",
 });
 
+function extractDecodedAgentId(rawPathname: string): {
+  agentId: string | null;
+  malformed: boolean;
+} {
+  try {
+    const decoded = decodeURIComponent(rawPathname);
+    const match = decoded.match(/\/agent\/([^/]+)/);
+    return { agentId: match?.[1] ?? null, malformed: false };
+  } catch {
+    return { agentId: null, malformed: true };
+  }
+}
+
 async function requireAuthenticatedRequest(req: NextRequest) {
   const token = req.cookies.get("access_token")?.value;
   if (!token) {
@@ -339,20 +356,23 @@ async function requireAuthenticatedRequest(req: NextRequest) {
     );
   }
 
-  const pathname = req.nextUrl.pathname;
-  if (pathname.includes("/agent/studioAgent") && !auth.canAccessStudio) {
+  const { agentId, malformed } = extractDecodedAgentId(req.nextUrl.pathname);
+  if (malformed) {
+    return NextResponse.json({ error: "Đường dẫn yêu cầu không hợp lệ." }, { status: 400 });
+  }
+  if (agentId === "studioAgent" && !auth.canAccessStudio) {
     return NextResponse.json(
       { error: "Bạn không có quyền truy cập Trợ lý AI Studio." },
       { status: 403 },
     );
   }
-  if (pathname.includes("/agent/orgAgent") && !auth.canAccessOrg) {
+  if (agentId === "orgAgent" && !auth.canAccessOrg) {
     return NextResponse.json(
       { error: "Bạn không có quyền truy cập Trợ lý AI Tổ chức." },
       { status: 403 },
     );
   }
-  if (pathname.includes("/agent/adminAgent") && !auth.canAccessAdmin) {
+  if (agentId === "adminAgent" && !auth.canAccessAdmin) {
     return NextResponse.json(
       { error: "Bạn không có quyền truy cập Trợ lý AI Điều hành Hệ thống." },
       { status: 403 },

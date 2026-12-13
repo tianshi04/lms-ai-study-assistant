@@ -147,10 +147,13 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       const weekTitle = (parsed.fields.title ?? parsed.raw).trim();
       const weekSummary = (parsed.fields.summary ?? "").trim();
       if (!weekTitle) {
-        return "Cần cung cấp tên tuần học để tạo mới.";
+        throw new Error("Cần cung cấp tên tuần học để tạo mới.");
       }
       const ok = await builder.handleCreateWeek(weekTitle, weekSummary);
-      return ok ? `Đã tạo tuần học "${weekTitle}" thành công.` : "Tạo tuần học thất bại.";
+      if (!ok) {
+        throw new Error("Tạo tuần học thất bại.");
+      }
+      return `Đã tạo tuần học "${weekTitle}" thành công.`;
     },
   });
 

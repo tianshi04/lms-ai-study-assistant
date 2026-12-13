@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, CheckCircle2, Pencil, ShieldCheck, X } from "lucide-react";
 import { ToolCallStatus } from "@copilotkit/react-core/v2";
 import { z } from "zod";
@@ -113,6 +113,7 @@ export function PageActionConfirmCard({
   const items = useMemo(() => args?.items ?? [], [args?.items]);
 
   const [isExecuting, setIsExecuting] = useState(false);
+  const originPathRef = useRef(typeof window !== "undefined" ? window.location.pathname : "");
   const [isEditing, setIsEditing] = useState(false);
   const [fieldEdits, setFieldEdits] = useState<Record<string, string>>({});
   const [deselectedIds, setDeselectedIds] = useState<Record<string, boolean>>({});
@@ -188,9 +189,10 @@ export function PageActionConfirmCard({
     if (!respond || isExecuting) return;
     setIsExecuting(true);
     try {
-      // Stale check before executing in case the user navigated away from the page
+      // Stale check before executing in case the user navigated to a different route or course
+      const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
       const liveAction = lookupPageAction(actionId);
-      if (!liveAction) {
+      if (!liveAction || (originPathRef.current && currentPath !== originPathRef.current)) {
         await respond({
           approved: true,
           ok: false,

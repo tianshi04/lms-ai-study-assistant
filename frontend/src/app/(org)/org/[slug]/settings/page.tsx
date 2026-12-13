@@ -140,12 +140,14 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
               )}
             </div>
           ) : (
-            <PartnerSelfServiceForm
-              key={partner.id}
-              activePartner={partner}
-              refetchPartners={refetch}
-              slugReadOnly
-            />
+            <div data-ai-private="true">
+              <PartnerSelfServiceForm
+                key={partner.id}
+                activePartner={partner}
+                refetchPartners={refetch}
+                slugReadOnly
+              />
+            </div>
           )}
         </Surface>
       </main>

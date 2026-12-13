@@ -240,7 +240,7 @@ function AccountSettingsContent() {
         </Tabs.Panel>
 
         <Tabs.Panel value="security">
-          <Surface variant="low" shape="2xl" className="p-6 space-y-4">
+          <Surface variant="low" shape="2xl" className="p-6 space-y-4" data-ai-private="true">
             <h2 className="text-lg font-extrabold text-foreground">
               Mật khẩu &amp; Xác thực Google
             </h2>

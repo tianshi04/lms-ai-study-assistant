@@ -240,8 +240,10 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
       ? `${rawText.slice(0, MAX_SCREEN_SNAPSHOT_CHARS).trimEnd()}\n… (đã rút gọn nội dung màn hình)`
       : rawText;
 
-  const content = truncated
-    ? `<untrusted_screen_content>\n${truncated}\n</untrusted_screen_content>`
+  const sanitized = truncated.replace(/<\/?untrusted_screen_content[^>]*>/gi, "");
+
+  const content = sanitized
+    ? `<untrusted_screen_content>\n${sanitized}\n</untrusted_screen_content>`
     : "<untrusted_screen_content>(Trang hiện không có nội dung văn bản hiển thị)</untrusted_screen_content>";
 
   return {

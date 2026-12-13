@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 interface SpeechRecognitionEventLike {
   resultIndex: number;
@@ -39,6 +39,10 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   };
   return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
 }
+
+const subscribeNoop = () => () => {};
+const getClientSpeechSupported = () => getSpeechRecognitionCtor() !== null;
+const getServerSpeechSupported = () => false;
 
 function mapSpeechErrorMessage(code: string | undefined): string | null {
   switch (code) {
@@ -85,7 +89,11 @@ export function useVoiceInput({
   getBaseTextRef.current = getBaseText;
   onTranscriptChangeRef.current = onTranscriptChange;
 
-  const isSupported = typeof window !== "undefined" && getSpeechRecognitionCtor() !== null;
+  const isSupported = useSyncExternalStore(
+    subscribeNoop,
+    getClientSpeechSupported,
+    getServerSpeechSupported,
+  );
 
   const clearError = useCallback(() => {
     setError(null);

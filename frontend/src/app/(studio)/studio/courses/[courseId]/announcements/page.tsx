@@ -70,7 +70,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
       const nextTitle = (parsed.fields.title ?? "").trim();
       const nextContent = (parsed.fields.content ?? parsed.raw).trim();
       if (!nextTitle || !nextContent) {
-        return "Cần cung cấp đầy đủ tiêu đề và nội dung thông báo.";
+        throw new Error("Cần cung cấp đầy đủ tiêu đề và nội dung thông báo.");
       }
       setSubmitting(true);
       setMessage(null);
