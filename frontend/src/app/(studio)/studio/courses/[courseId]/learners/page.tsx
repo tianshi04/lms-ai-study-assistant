@@ -1,58 +1,68 @@
 "use client";
 
 import { use, useMemo, useState, Suspense } from "react";
-import Link from "next/link";
-import dynamic from "next/dynamic";
-import { GraduationCap, Users } from "lucide-react";
+import {
+  Award,
+  Users,
+  Search,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  X,
+  CheckCircle2,
+  Clock,
+} from "lucide-react";
 import { useCourseDetailQuery, useInstructorAnalyticsQuery } from "@/lib/query_hooks";
+import type { EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Table } from "@/components/ui/Table";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { InstructorSpecificStudentTable } from "@/components/dashboard/instructor/components/InstructorSpecificStudentTable";
-import { useInstructorCourseData } from "@/components/dashboard/instructor/hooks/useInstructorCourseData";
-import type { StudentWithPacing } from "@/components/dashboard/instructor/types";
-import type { StudentDetailRecord } from "@/components/dashboard/InstructorStudentDetailModal";
-import {
-  formatLastActiveLabel,
-  isInactiveOver7Days,
-} from "@/components/dashboard/student-dossier/dossier_helpers";
 
-const InstructorStudentDetailModal = dynamic(
-  () =>
-    import("@/components/dashboard/InstructorStudentDetailModal").then(
-      (m) => m.InstructorStudentDetailModal,
-    ),
-  { ssr: false },
-);
+type RosterFilter = "ALL" | "PAID" | "AUDIT" | "CERTIFIED" | "NOT_CERTIFIED";
+type SortColumn = "none" | "progress" | "enrolledAt";
 
-const InstructorBulkReminderModal = dynamic(
-  () =>
-    import("@/components/dashboard/InstructorBulkReminderModal").then(
-      (m) => m.InstructorBulkReminderModal,
-    ),
-  { ssr: false },
-);
+function formatDateVi(value?: string): string {
+  if (!value) return "—";
+  const trimmed = value.trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+  const ms = Date.parse(trimmed);
+  if (Number.isNaN(ms)) return "—";
+  return new Date(ms).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function getTierDisplay(enrollmentType?: string): {
+  label: string;
+  variant: "secondary" | "outlined" | "muted" | "tertiary";
+} {
+  switch (enrollmentType) {
+    case "PAID":
+      return { label: "Chính thức", variant: "secondary" };
+    case "PLUS":
+      return { label: "Plus", variant: "secondary" };
+    case "ENTERPRISE":
+      return { label: "Doanh nghiệp", variant: "tertiary" };
+    case "FINANCIAL_AID":
+      return { label: "Học bổng", variant: "tertiary" };
+    default:
+      return { label: "Học thử", variant: "muted" };
+  }
+}
 
 function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = use(params);
-  const [currentTimeMs] = useState(() => Date.now());
-  const [nudgedStudentIds, setNudgedStudentIds] = useState<Set<string>>(() => new Set());
-  const [selectedStudentForDetail, setSelectedStudentForDetail] =
-    useState<StudentDetailRecord | null>(null);
-  const [isStudentDetailModalOpen, setIsStudentDetailModalOpen] = useState(false);
-  const [isBulkReminderModalOpen, setIsBulkReminderModalOpen] = useState(false);
-
-  // Bộ lọc danh sách học viên
-  const [studentStatusFilter, setStudentStatusFilter] = useState<
-    "ALL" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE"
-  >("ALL");
-  const [studentPacingFilter, setStudentPacingFilter] = useState<
-    "ALL" | "AHEAD" | "ON_TRACK" | "BEHIND"
-  >("ALL");
-  const [studentTierFilter, setStudentTierFilter] = useState<"ALL" | "PAID" | "AUDIT">("ALL");
-  const [studentSearchQuery, setStudentSearchQuery] = useState("");
+  const [filter, setFilter] = useState<RosterFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortColumn>("none");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
   const { data: courseRes, isLoading: loadingCourse } = useCourseDetailQuery(courseId, {
     enabled: Boolean(courseId),
@@ -69,161 +79,112 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
     enabled: Boolean(courseId),
   });
 
-  const courseData = useInstructorCourseData({
-    activeCourse,
-    analytics,
-    currentTimeMs,
-  });
-
-  const handleSelectTierFilter = (tier: "ALL" | "PAID" | "AUDIT") => {
-    setStudentTierFilter(tier);
-    if (tier === "AUDIT" && studentStatusFilter === "COMPLETED") {
-      setStudentStatusFilter("ALL");
-    }
-  };
-
-  const handleSelectStatusFilter = (status: "ALL" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE") => {
-    setStudentStatusFilter(status);
-    if (status === "COMPLETED" && studentTierFilter === "AUDIT") {
-      setStudentTierFilter("ALL");
-    }
-  };
-
-  const handleClearFilters = () => {
-    setStudentPacingFilter("ALL");
-    setStudentStatusFilter("ALL");
-    setStudentTierFilter("ALL");
-    setStudentSearchQuery("");
-  };
-
-  const filteredStudents = useMemo(() => {
-    return courseData.rawStudentsWithPacing.filter((student) => {
-      if (studentStatusFilter === "IN_PROGRESS" && student.progressPercent >= 100) return false;
-      if (studentStatusFilter === "COMPLETED" && student.progressPercent < 100) return false;
-      if (studentStatusFilter === "OVERDUE" && student.pace !== "BEHIND") return false;
-
-      if (studentTierFilter === "PAID" && student.enrollmentType === "AUDIT") return false;
-      if (studentTierFilter === "AUDIT" && student.enrollmentType !== "AUDIT") return false;
-
-      if (studentPacingFilter !== "ALL" && student.pace !== studentPacingFilter) return false;
-
-      if (studentSearchQuery.trim()) {
-        const q = studentSearchQuery.trim().toLowerCase();
-        const matchName = student.userName.toLowerCase().includes(q);
-        const matchEmail = student.userEmail.toLowerCase().includes(q);
-        const matchId = student.userId.toLowerCase().includes(q);
-        if (!matchName && !matchEmail && !matchId) return false;
-      }
-
-      return true;
-    });
-  }, [
-    courseData.rawStudentsWithPacing,
-    studentStatusFilter,
-    studentTierFilter,
-    studentPacingFilter,
-    studentSearchQuery,
-  ]);
-
-  const { activeCourseItemWeekMap, activeCourseEstimatedMinutes } = useMemo(() => {
-    const map = new Map<string, number>();
-    let totalEstMinutes = 0;
-    for (const wk of activeCourse?.weekModules || []) {
-      const wkNum = wk.weekNumber || 1;
-      for (const lesson of wk.lessons || []) {
-        for (const item of lesson.items || []) {
-          map.set(item.id, wkNum);
-          totalEstMinutes +=
-            item.estimatedMinutes && item.estimatedMinutes > 0 ? item.estimatedMinutes : 10;
-        }
-      }
-    }
-    return { activeCourseItemWeekMap: map, activeCourseEstimatedMinutes: totalEstMinutes };
+  const totalCourseItems = useMemo(() => {
+    if (!activeCourse?.weekModules) return 0;
+    return activeCourse.weekModules.reduce((acc, wm) => {
+      const items = wm.lessons
+        ? wm.lessons.reduce((lAcc, l) => lAcc + (l.items?.length || 0), 0)
+        : 0;
+      return acc + items;
+    }, 0);
   }, [activeCourse]);
 
-  const rosterDetailRecords = useMemo<StudentDetailRecord[]>(() => {
-    const weeks = courseData.calculatedWeeks;
-    const totalItems = courseData.totalItemsInActiveCourse;
-    return courseData.rawStudentsWithPacing.map((student) => {
-      const isDone = student.progressPercent >= 100;
-      const studentWeekNum = isDone
-        ? weeks.length || 1
-        : Math.min(
-            weeks.length || 1,
-            Math.floor((student.progressPercent / 100) * (weeks.length || 1)) + 1,
-          );
-      const currentWeekTitle =
-        weeks.find((w) => w.weekNumber === studentWeekNum)?.title || `Tuần ${studentWeekNum}`;
+  const students = useMemo<EnrolledStudent[]>(() => analytics?.students || [], [analytics]);
 
-      return {
-        userId: student.userId,
-        userName: student.userName,
-        userEmail: student.userEmail,
-        progressPercent: student.progressPercent,
-        pace: student.pace,
-        enrolledAt: student.enrolledAt,
-        enrollmentType: student.enrollmentType,
-        totalTimeSpentSeconds: student.totalTimeSpentSeconds,
-        currentWeekNumber: studentWeekNum,
-        currentWeekTitle,
-        currentLessonTitle: student.lastAccessedItemTitle || undefined,
-        quizScore:
-          student.quizAttemptsCount && student.quizAttemptsCount > 0
-            ? Number(student.averageQuizScore.toFixed(1))
-            : undefined,
-        quizAttemptsCount: student.quizAttemptsCount,
-        isInCooldown: student.isInCooldown,
-        cooldownUntil: student.cooldownUntil,
-        peerReviewDutyStatus: student.peerReviewDutyStatus,
-        isPeerReviewOverdue: student.isPeerReviewOverdue,
-        lastActiveTime: formatLastActiveLabel(student.lastAccessedAt, currentTimeMs),
-        isInactive: isInactiveOver7Days(student.lastAccessedAt, currentTimeMs),
-        isCompleted: isDone,
-        completedItemsCount:
-          student.totalCourseItems > 0
-            ? student.completedItemsCount
-            : totalItems > 0
-              ? Math.round((student.progressPercent / 100) * totalItems)
-              : 0,
-        totalCourseItems: student.totalCourseItems > 0 ? student.totalCourseItems : totalItems,
-        courseEstimatedMinutes: activeCourseEstimatedMinutes,
-        dailyActivities: student.dailyActivities,
-        currentStreak: student.currentStreak,
-        longestStreak: student.longestStreak,
-        courseId: activeCourse?.id || courseId,
-        courseTitle: activeCourse?.title,
-      };
-    });
-  }, [
-    activeCourse?.id,
-    activeCourse?.title,
-    activeCourseEstimatedMinutes,
-    courseData.calculatedWeeks,
-    courseData.rawStudentsWithPacing,
-    courseData.totalItemsInActiveCourse,
-    courseId,
-    currentTimeMs,
-  ]);
-
-  const handleNudgeStudent = (student: StudentWithPacing) => {
-    const matched = rosterDetailRecords.find((r) => r.userId === student.userId);
-    if (matched) {
-      setSelectedStudentForDetail(matched);
-      setIsStudentDetailModalOpen(true);
+  const counts = useMemo(() => {
+    let paid = 0;
+    let audit = 0;
+    let certified = 0;
+    for (const s of students) {
+      if (s.enrollmentType === "AUDIT") {
+        audit += 1;
+      } else {
+        paid += 1;
+      }
+      if (s.hasCertificate) {
+        certified += 1;
+      }
     }
+    return {
+      total: students.length,
+      paid,
+      audit,
+      certified,
+      notCertified: students.length - certified,
+    };
+  }, [students]);
+
+  const filteredAndSortedStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = students.filter((s) => {
+      if (filter === "PAID" && s.enrollmentType === "AUDIT") return false;
+      if (filter === "AUDIT" && s.enrollmentType !== "AUDIT") return false;
+      if (filter === "CERTIFIED" && !s.hasCertificate) return false;
+      if (filter === "NOT_CERTIFIED" && s.hasCertificate) return false;
+
+      if (q) {
+        const matchName = s.userName.toLowerCase().includes(q);
+        const matchEmail = s.userEmail.toLowerCase().includes(q);
+        const matchId = s.userId.toLowerCase().includes(q);
+        if (!matchName && !matchEmail && !matchId) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === "none") return filtered;
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "progress") {
+        const diff = a.progressPercent - b.progressPercent;
+        return sortDir === "asc" ? diff : -diff;
+      }
+      const aMs = a.enrolledAt ? Date.parse(a.enrolledAt) : 0;
+      const bMs = b.enrolledAt ? Date.parse(b.enrolledAt) : 0;
+      const safeA = Number.isNaN(aMs) ? 0 : aMs;
+      const safeB = Number.isNaN(bMs) ? 0 : bMs;
+      const diff = safeA - safeB;
+      return sortDir === "asc" ? diff : -diff;
+    });
+  }, [students, filter, searchQuery, sortBy, sortDir]);
+
+  const handleToggleSort = (column: "progress" | "enrolledAt") => {
+    if (sortBy !== column) {
+      setSortBy(column);
+      setSortDir("desc");
+    } else if (sortDir === "desc") {
+      setSortDir("asc");
+    } else {
+      setSortBy("none");
+    }
+  };
+
+  const renderSortIcon = (column: "progress" | "enrolledAt") => {
+    if (sortBy !== column) {
+      return <ArrowUpDown className="size-3.5 text-muted-foreground/70" aria-hidden="true" />;
+    }
+    return sortDir === "asc" ? (
+      <ArrowUp className="size-3.5 text-primary" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="size-3.5 text-primary" aria-hidden="true" />
+    );
   };
 
   const isLoading = loadingCourse || loadingAnalytics;
-  const totalStudents = courseData.rawStudents.length;
-  const paidCount = analytics?.paidStudentsCount ?? courseData.paidStudentsCount;
-  const auditCount = analytics?.auditStudentsCount ?? courseData.auditStudentsCount;
-  const completedCount = courseData.completedStudents.length;
+  const hasActiveFilters = filter !== "ALL" || searchQuery.trim() !== "";
+
+  const filterOptions: Array<{ key: RosterFilter; label: string; count: number }> = [
+    { key: "ALL", label: "Tất cả", count: counts.total },
+    { key: "PAID", label: "Chính thức", count: counts.paid },
+    { key: "AUDIT", label: "Học thử", count: counts.audit },
+    { key: "CERTIFIED", label: "Đã nhận chứng chỉ", count: counts.certified },
+    { key: "NOT_CERTIFIED", label: "Chưa nhận chứng chỉ", count: counts.notCertified },
+  ];
 
   return (
     <div className="bg-background text-foreground flex flex-col transition-colors">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
-        {/* Compact Studio Header */}
-        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Header danh sách học viên */}
+        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <Users className="size-5 text-primary shrink-0" aria-hidden="true" />
@@ -233,40 +194,31 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
               {!isLoading && (
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Badge variant="muted" size="sm">
-                    {totalStudents} học viên
+                    {counts.total} học viên
                   </Badge>
                   <Badge variant="secondary" size="sm">
-                    {paidCount} chính thức
+                    {counts.paid} chính thức
                   </Badge>
-                  {auditCount > 0 && (
+                  {counts.audit > 0 && (
                     <Badge variant="outlined" size="sm">
-                      {auditCount} học thử
+                      {counts.audit} học thử
                     </Badge>
                   )}
                   <Badge variant="success" size="sm">
-                    {completedCount} hoàn thành
+                    <Award className="size-3 text-success" aria-hidden="true" />
+                    <span>{counts.certified} đã nhận chứng chỉ</span>
                   </Badge>
                 </div>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Quản lý thông tin học viên ghi danh, lọc theo gói học, trạng thái hoàn thành và xem hồ
-              sơ chi tiết từng học viên.
+              Theo dõi danh sách học viên ghi danh, tiến độ hoàn thành và trạng thái cấp chứng chỉ
+              của khóa học.
             </p>
           </div>
-
-          <Button
-            variant="outlined"
-            size="sm"
-            render={<Link href={`/studio/courses/${courseId}/gradebook`} />}
-            className="gap-1.5 shrink-0"
-          >
-            <GraduationCap className="size-4" aria-hidden="true" />
-            <span>Mở Sổ điểm</span>
-          </Button>
         </div>
 
-        {/* Focused Student Roster Table */}
+        {/* Nội dung danh sách */}
         {isLoading ? (
           <div
             aria-busy="true"
@@ -276,10 +228,10 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
               Đang tải danh sách học viên…
             </span>
             <div className="flex items-center justify-between gap-4 pb-3 border-b border-border">
-              <Skeleton className="h-5 w-48" />
               <Skeleton className="h-9 w-64" />
+              <Skeleton className="h-8 w-80" />
             </div>
-            {Array.from({ length: 5 }).map((_, idx) => (
+            {Array.from({ length: 6 }).map((_, idx) => (
               <div key={idx} className="flex items-center justify-between gap-4 py-2">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <Skeleton className="size-9 shrink-0" />
@@ -288,7 +240,7 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
                     <Skeleton className="h-3 w-56 max-w-full" />
                   </div>
                 </div>
-                <Skeleton className="h-5 w-24 shrink-0" />
+                <Skeleton className="h-5 w-28 shrink-0" />
               </div>
             ))}
           </div>
@@ -298,86 +250,233 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
             description={error?.message || "Đã xảy ra lỗi khi kết nối tới máy chủ."}
             onRetry={() => void refetch()}
           />
-        ) : (
-          <InstructorSpecificStudentTable
-            filteredStudents={filteredStudents}
-            rawStudentsWithPacing={courseData.rawStudentsWithPacing}
-            coursePacingCounts={courseData.coursePacingCounts}
-            studentPacingFilter={studentPacingFilter}
-            onChangeStudentPacingFilter={setStudentPacingFilter}
-            studentStatusFilter={studentStatusFilter}
-            onChangeStudentStatusFilter={handleSelectStatusFilter}
-            studentTierFilter={studentTierFilter}
-            onChangeStudentTierFilter={handleSelectTierFilter}
-            studentSearchQuery={studentSearchQuery}
-            onChangeStudentSearchQuery={setStudentSearchQuery}
-            selectedDayFilter={null}
-            selectedWeekFilter={null}
-            onClearFilters={handleClearFilters}
-            calculatedWeeks={courseData.calculatedWeeks}
-            totalItemsInActiveCourse={courseData.totalItemsInActiveCourse}
-            currentTimeMs={currentTimeMs}
-            nudgedSpecificStudentIds={nudgedStudentIds}
-            onNudgeStudent={handleNudgeStudent}
-            onNudgeAllBehind={() => setIsBulkReminderModalOpen(true)}
-            onSelectStudentForDetail={(record) => {
-              const matched = rosterDetailRecords.find((r) => r.userId === record.userId);
-              setSelectedStudentForDetail(matched ?? record);
-              setIsStudentDetailModalOpen(true);
-            }}
+        ) : students.length === 0 ? (
+          <EmptyState
+            icon={<Users className="size-6" aria-hidden="true" />}
+            title="Chưa có học viên nào ghi danh"
+            description="Khi có học viên đăng ký khóa học này, thông tin danh sách và tình trạng chứng chỉ sẽ hiển thị tại đây."
           />
+        ) : (
+          <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+            {/* Thanh tìm kiếm & lọc */}
+            <div className="p-4 border-b border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="w-full lg:w-72 shrink-0">
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm theo tên hoặc email..."
+                  aria-label="Tìm kiếm học viên theo tên hoặc email"
+                  startAdornment={
+                    <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+                  }
+                  className="h-9"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {filterOptions.map((opt) => {
+                  const isActive = filter === opt.key;
+                  return (
+                    <Button
+                      key={opt.key}
+                      type="button"
+                      variant={isActive ? "tonal" : "text"}
+                      size="sm"
+                      onClick={() => setFilter(opt.key)}
+                      className="h-8"
+                    >
+                      {opt.label} ({opt.count})
+                    </Button>
+                  );
+                })}
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="text"
+                    size="sm"
+                    onClick={() => {
+                      setFilter("ALL");
+                      setSearchQuery("");
+                    }}
+                    className="h-8 gap-1"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                    <span>Xóa lọc</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Bảng danh sách học viên */}
+            {filteredAndSortedStudents.length === 0 ? (
+              <div className="p-8">
+                <EmptyState
+                  size="sm"
+                  icon={<Search className="size-5" aria-hidden="true" />}
+                  title="Không tìm thấy học viên phù hợp"
+                  description="Thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác."
+                  action={
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      onClick={() => {
+                        setFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                    >
+                      Đặt lại bộ lọc
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.Head>
+                        <span className="text-xs font-semibold">Học viên</span>
+                      </Table.Head>
+                      <Table.Head>
+                        <span className="text-xs font-semibold">Gói học</span>
+                      </Table.Head>
+                      <Table.Head>
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          onClick={() => handleToggleSort("enrolledAt")}
+                          className="h-7 gap-1"
+                        >
+                          <span>Ngày ghi danh</span>
+                          {renderSortIcon("enrolledAt")}
+                        </Button>
+                      </Table.Head>
+                      <Table.Head className="min-w-44">
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          onClick={() => handleToggleSort("progress")}
+                          className="h-7 gap-1"
+                        >
+                          <span>Tiến độ khóa học</span>
+                          {renderSortIcon("progress")}
+                        </Button>
+                      </Table.Head>
+                      <Table.Head>
+                        <div className="text-right text-xs font-semibold">Chứng chỉ</div>
+                      </Table.Head>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {filteredAndSortedStudents.map((student) => {
+                      const tier = getTierDisplay(student.enrollmentType);
+                      const totalItems =
+                        student.totalCourseItems > 0 ? student.totalCourseItems : totalCourseItems;
+                      const completedItems =
+                        student.totalCourseItems > 0
+                          ? student.completedItemsCount
+                          : totalItems > 0
+                            ? Math.round((student.progressPercent / 100) * totalItems)
+                            : 0;
+                      const pct = Math.min(100, Math.max(0, Math.round(student.progressPercent)));
+                      const initial = student.userName
+                        ? student.userName.trim().charAt(0).toUpperCase()
+                        : "H";
+
+                      return (
+                        <Table.Row key={student.userId}>
+                          <Table.Cell>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="size-9 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
+                                {initial}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-foreground truncate">
+                                  {student.userName}
+                                </div>
+                                <div className="text-xs text-muted-foreground font-mono truncate">
+                                  {student.userEmail || "—"}
+                                </div>
+                              </div>
+                            </div>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <Badge variant={tier.variant} size="sm">
+                              {tier.label}
+                            </Badge>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+                              {formatDateVi(student.enrolledAt)}
+                            </span>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <div className="space-y-1.5 max-w-52">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-bold font-mono text-foreground">{pct}%</span>
+                                {totalItems > 0 && (
+                                  <span className="text-muted-foreground font-mono">
+                                    {completedItems}/{totalItems} bài
+                                  </span>
+                                )}
+                              </div>
+                              <Progress.Linear
+                                value={pct}
+                                aria-label={`Tiến độ học tập ${pct}%`}
+                                className="h-1.5"
+                              />
+                            </div>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <div className="flex justify-end">
+                              {student.hasCertificate ? (
+                                <div className="inline-flex flex-col items-end gap-0.5">
+                                  <Badge variant="success" size="sm">
+                                    <CheckCircle2
+                                      className="size-3.5 text-success"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Đã nhận chứng chỉ</span>
+                                  </Badge>
+                                  {student.certificateIssuedAt && (
+                                    <span className="text-xs text-muted-foreground font-mono">
+                                      Cấp ngày {formatDateVi(student.certificateIssuedAt)}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : student.enrollmentType === "AUDIT" ? (
+                                <Badge variant="muted" size="sm">
+                                  Không cấp (Học thử)
+                                </Badge>
+                              ) : (
+                                <Badge variant="outlined" size="sm" className="gap-1">
+                                  <Clock
+                                    className="size-3 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Chưa nhận</span>
+                                </Badge>
+                              )}
+                            </div>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table>
+              </div>
+            )}
+          </section>
         )}
       </main>
-
-      {isStudentDetailModalOpen && (
-        <InstructorStudentDetailModal
-          open={isStudentDetailModalOpen}
-          onOpenChange={setIsStudentDetailModalOpen}
-          student={selectedStudentForDetail}
-          students={rosterDetailRecords}
-          onSelectStudent={setSelectedStudentForDetail}
-          itemWeekMap={activeCourseItemWeekMap}
-          courseTitle={activeCourse?.title || "Khóa học"}
-          courseId={activeCourse?.id || courseId}
-          nudgedStudentIds={nudgedStudentIds}
-          isNudged={
-            selectedStudentForDetail ? nudgedStudentIds.has(selectedStudentForDetail.userId) : false
-          }
-          onSendReminder={(studentId) => {
-            setNudgedStudentIds((prev) => new Set(prev).add(studentId));
-          }}
-        />
-      )}
-
-      {isBulkReminderModalOpen && activeCourse && (
-        <InstructorBulkReminderModal
-          key={`${activeCourse.id}-bulk`}
-          open={isBulkReminderModalOpen}
-          onOpenChange={setIsBulkReminderModalOpen}
-          courseId={activeCourse.id}
-          courseTitle={activeCourse.title}
-          students={courseData.rawStudentsWithPacing
-            .filter((s) => s.pace === "BEHIND")
-            .map((s) => ({
-              userId: s.userId,
-              userName: s.userName,
-              userEmail: s.userEmail,
-              progressPercent: s.progressPercent,
-              pace: s.pace,
-              paceDesc: s.paceDesc,
-              courseId: activeCourse.id,
-              courseTitle: activeCourse.title,
-            }))}
-          bottleneckWeek={courseData.bottleneckWeek}
-          onSuccess={(studentIds) => {
-            setNudgedStudentIds((prev) => {
-              const next = new Set(prev);
-              studentIds.forEach((id) => next.add(id));
-              return next;
-            });
-          }}
-        />
-      )}
     </div>
   );
 }

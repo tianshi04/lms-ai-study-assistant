@@ -1513,6 +1513,9 @@ class CatalogHandler(CatalogService):
                         current_streak=s.current_streak,
                         longest_streak=s.longest_streak,
                         is_peer_review_overdue=s.is_peer_review_overdue,
+                        has_certificate=s.has_certificate,
+                        certificate_id=s.certificate_id,
+                        certificate_issued_at=s.certificate_issued_at,
                     )
                     for s in analytics.students
                 ],

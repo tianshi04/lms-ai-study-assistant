@@ -453,6 +453,9 @@ class EnrolledStudent(ValueObject):
     current_streak: int = 0
     longest_streak: int = 0
     is_peer_review_overdue: bool = False
+    has_certificate: bool = False
+    certificate_id: str = ""
+    certificate_issued_at: str = ""
 
 
 class InstructorAnalytics(Entity):

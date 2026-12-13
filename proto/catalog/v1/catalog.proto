@@ -624,6 +624,9 @@ message EnrolledStudent {
   int32 current_streak = 18;
   int32 longest_streak = 19;
   bool is_peer_review_overdue = 20;
+  bool has_certificate = 21;
+  string certificate_id = 22;
+  string certificate_issued_at = 23;
 }
 
 message InstructorAnalytics {

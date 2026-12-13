@@ -2961,8 +2961,11 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         user_res = await self.session.execute(user_stmt)
         user_map = {u.id: u for u in user_res.scalars().all()}
 
-        # 3. Batch query Access Tiers (Paid, Plus, Enterprise, Financial Aid)
-        from src.modules.certificate.infrastructure.models import FinancialAidModel
+        # 3. Batch query Access Tiers (Paid, Plus, Enterprise, Financial Aid) & Verified Certificates
+        from src.modules.certificate.infrastructure.models import (
+            CertificateModel,
+            FinancialAidModel,
+        )
         from src.modules.payment.infrastructure.models import (
             CoursePurchaseModel,
             UserSubscriptionModel,
@@ -2996,6 +2999,17 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             FinancialAidModel.status.in_(["APPROVED", "AUTO_APPROVED"]),
         )
         fa_users = set((await self.session.execute(fa_stmt)).scalars().all())
+
+        # 3c-2. Issued & non-revoked Course Certificates
+        cert_stmt = select(CertificateModel).where(
+            CertificateModel.user_id.in_(student_user_ids),
+            CertificateModel.course_id == real_id,
+            CertificateModel.is_revoked.is_(False),
+        )
+        cert_map = {
+            c.user_id: c
+            for c in (await self.session.execute(cert_stmt)).scalars().all()
+        }
 
         # 3d. Enterprise licenses
         enterprise_keys = {
@@ -3249,6 +3263,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             stk = streak_map.get(p.user_id)
             c_streak = stk.current_streak if stk else 0
             l_streak = stk.longest_streak if stk else 0
+            cert = cert_map.get(p.user_id)
 
             students.append(
                 EnrolledStudent(
@@ -3272,6 +3287,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     current_streak=c_streak,
                     longest_streak=l_streak,
                     is_peer_review_overdue=is_peer_overdue,
+                    has_certificate=cert is not None,
+                    certificate_id=cert.certificate_id if cert else "",
+                    certificate_issued_at=cert.issue_date if cert else "",
                 )
             )
 
