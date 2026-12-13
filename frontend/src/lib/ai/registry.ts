@@ -1,8 +1,11 @@
-import type { LanguageModel } from "ai";
+import { wrapLanguageModel, type LanguageModel } from "ai";
 import { ClaudeAdapter } from "./adapters/claude";
 import { GeminiAdapter } from "./adapters/gemini";
 import { OpenAIAdapter } from "./adapters/openai";
+import { createContextManagementMiddleware } from "./context_middleware";
 import type { AgentRole, LLMProviderAdapter, LLMProviderId } from "./types";
+
+const CONTEXT_MANAGEMENT_MIDDLEWARE = createContextManagementMiddleware();
 
 const ADAPTERS: readonly LLMProviderAdapter[] = [
   new ClaudeAdapter(),
@@ -72,5 +75,12 @@ function getRawModelEnvForRole(role: AgentRole | "studio"): string | undefined {
 export function createAgentModel(role: AgentRole | "studio"): LanguageModel {
   const fallbackRole: AgentRole = role === "studio" ? "general" : role;
   const { adapter, modelId } = parseModelSpec(getRawModelEnvForRole(role), fallbackRole);
-  return adapter.createLanguageModel(modelId);
+  const baseModel = adapter.createLanguageModel(modelId);
+  if (typeof baseModel !== "string" && baseModel.specificationVersion === "v3") {
+    return wrapLanguageModel({
+      model: baseModel,
+      middleware: CONTEXT_MANAGEMENT_MIDDLEWARE,
+    });
+  }
+  return baseModel;
 }

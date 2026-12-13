@@ -261,7 +261,11 @@ const runtime = new CopilotRuntime({
     learnAgent,
     studioAgent,
   },
-  runner: new InMemoryAgentRunner(),
+  runner: new InMemoryAgentRunner({
+    maxThreads: 200,
+    maxRunsPerThread: 50,
+    maxBytes: 128 * 1024 * 1024,
+  }),
   openGenerativeUI: {
     agents: ["learnAgent"],
   },
