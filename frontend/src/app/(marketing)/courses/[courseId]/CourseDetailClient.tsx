@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setActivePageContext } from "@/lib/ai_page_context_store";
+import { usePageAction } from "@/lib/ai_page_actions";
 import {
   invalidateCourseCatalogCaches,
   useCategoriesQuery,
@@ -206,6 +207,53 @@ export function CourseDetailClient({
 
   // Review Modal States
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+
+  usePageAction({
+    id: "open-course-player",
+    label: "Mở trình phát bài học của khóa học này",
+    policy: "auto",
+    enabled: Boolean(course?.id),
+    run: () => {
+      if (!course?.id) return "Không tìm thấy khóa học để mở.";
+      router.push(`/learn/${course.id}`);
+      return `Đang mở trình phát bài học cho khóa "${course.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "open-course-review-modal",
+    label: "Mở hộp thoại viết đánh giá khóa học",
+    policy: "auto",
+    enabled: canReview,
+    run: () => {
+      setIsReviewModalOpen(true);
+      return "Đã mở hộp thoại viết đánh giá khóa học.";
+    },
+  });
+
+  usePageAction({
+    id: "open-course-financial-aid",
+    label: "Mở trang nộp đơn Hỗ trợ tài chính cho khóa học này",
+    policy: "auto",
+    enabled: Boolean(course?.id && course.financialAidEnabled),
+    run: () => {
+      if (!course?.id) return "Không tìm thấy khóa học.";
+      router.push(`/billing?tab=financial-aid&courseId=${encodeURIComponent(course.id)}`);
+      return `Đang mở biểu mẫu Hỗ trợ tài chính cho khóa "${course.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "download-course-certificate",
+    label: "Tải xuống bản PDF chứng chỉ khóa học này",
+    policy: "auto",
+    enabled: Boolean(hasCert && certId),
+    run: () => {
+      if (!certId) return "Bạn chưa có chứng chỉ cho khóa học này.";
+      void downloadPdf(certId);
+      return `Đang tải xuống chứng chỉ ${certId}.`;
+    },
+  });
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [comment, setComment] = useState<string>("");

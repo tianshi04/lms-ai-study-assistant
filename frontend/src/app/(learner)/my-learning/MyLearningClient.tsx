@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 import { Tabs } from "@/components/ui/Tabs";
 import { Progress } from "@/components/ui/Progress";
@@ -133,6 +134,46 @@ export function MyLearningClient({
       setActiveTab(TAB_PARAM_MAP[tabParam]);
     }
   }, [tabParam]);
+
+  usePageAction({
+    id: "switch-my-learning-tab",
+    label: "Chuyển tab trong Việc học của tôi",
+    policy: "auto",
+    paramsHint: "in-progress | completed | certificates",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      const targetTab = TAB_PARAM_MAP[normalized];
+      if (!targetTab) {
+        return "Tab không hợp lệ. Vui lòng chọn: in-progress, completed hoặc certificates.";
+      }
+      setActiveTab(targetTab);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `/my-learning?tab=${TAB_TO_PARAM[targetTab]}`);
+      }
+      return `Đã chuyển sang tab "${normalized}".`;
+    },
+  });
+
+  usePageAction({
+    id: "filter-my-certificates",
+    label: "Lọc danh sách chứng chỉ theo loại",
+    policy: "auto",
+    paramsHint: "all | course | specialization",
+    enabled: activeTab === "CERTIFICATES",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      if (normalized === "course" || normalized === "khóa học") {
+        setCertFilter("COURSE");
+        return "Đã lọc chứng chỉ theo Khóa học.";
+      }
+      if (normalized === "specialization" || normalized === "chuyên ngành") {
+        setCertFilter("SPECIALIZATION");
+        return "Đã lọc chứng chỉ theo Chuyên ngành.";
+      }
+      setCertFilter("ALL");
+      return "Đã hiển thị tất cả chứng chỉ.";
+    },
+  });
 
   // Use TanStack Query hooks hydrated from `"use cache: private"` Session App Shell data
   const {

@@ -23,6 +23,7 @@ import {
   useMarkAllAsReadMutation,
 } from "@/lib/query_hooks";
 import { NotificationCategory } from "@/gen/notification/v1/notification_pb";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 export function NotificationCenterClient() {
   const [selectedCategory, setSelectedCategory] = useState<NotificationCategory>(
@@ -47,6 +48,68 @@ export function NotificationCenterClient() {
       onSuccess: () => refetch(),
     });
   };
+
+  usePageAction({
+    id: "filter-notifications-category",
+    label: "Lọc trung tâm thông báo theo danh mục",
+    policy: "auto",
+    paramsHint: "all | system | academic | community | announcement",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      if (normalized === "system" || normalized.includes("hệ thống")) {
+        setSelectedCategory(NotificationCategory.SYSTEM);
+        return "Đã lọc thông báo Hệ thống.";
+      }
+      if (normalized === "academic" || normalized.includes("học tập")) {
+        setSelectedCategory(NotificationCategory.ACADEMIC);
+        return "Đã lọc thông báo Học tập.";
+      }
+      if (normalized === "community" || normalized.includes("diễn đàn")) {
+        setSelectedCategory(NotificationCategory.COMMUNITY);
+        return "Đã lọc thông báo Diễn đàn.";
+      }
+      if (normalized === "announcement" || normalized.includes("thông báo")) {
+        setSelectedCategory(NotificationCategory.ANNOUNCEMENT);
+        return "Đã lọc Thông báo lớp học & hệ thống.";
+      }
+      setSelectedCategory(NotificationCategory.UNSPECIFIED);
+      return "Đã hiển thị tất cả danh mục thông báo.";
+    },
+  });
+
+  usePageAction({
+    id: "toggle-notifications-unread-only",
+    label: "Bật hoặc tắt chế độ chỉ xem thông báo chưa đọc",
+    policy: "auto",
+    paramsHint: "true | false",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      const next =
+        normalized === "true" || normalized === "1" || normalized === "on" || normalized === "bật"
+          ? true
+          : normalized === "false" ||
+              normalized === "0" ||
+              normalized === "off" ||
+              normalized === "tắt"
+            ? false
+            : !unreadOnly;
+      setUnreadOnly(next);
+      return next
+        ? "Đã bật lọc chỉ xem thông báo chưa đọc."
+        : "Đã hiển thị cả thông báo đã đọc và chưa đọc.";
+    },
+  });
+
+  usePageAction({
+    id: "mark-all-notifications-read",
+    label: "Đánh dấu tất cả thông báo hiện tại là đã đọc",
+    policy: "confirm",
+    enabled: unreadCount > 0 && !markAllAsReadMutation.isPending,
+    run: () => {
+      handleMarkAllAsRead();
+      return "Đã gửi yêu cầu đánh dấu tất cả thông báo là đã đọc.";
+    },
+  });
 
   const categories = [
     {

@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 function NotificationPreferencesPanel() {
   const toast = useToast();
@@ -148,6 +149,26 @@ function AccountSettingsContent() {
     const next = VALID_SETTINGS_TABS.has(value) ? value : "profile";
     router.replace(next === "profile" ? "/settings" : `/settings?tab=${next}`, { scroll: false });
   };
+
+  usePageAction({
+    id: "switch-settings-tab",
+    label: "Chuyển tab trong Cài đặt tài khoản",
+    policy: "auto",
+    paramsHint: "profile | notifications | security",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      if (normalized === "notifications" || normalized.includes("thông báo")) {
+        handleTabChange("notifications");
+        return "Đã chuyển sang tab Tùy chọn thông báo.";
+      }
+      if (normalized === "security" || normalized.includes("bảo mật")) {
+        handleTabChange("security");
+        return "Đã chuyển sang tab Bảo mật.";
+      }
+      handleTabChange("profile");
+      return "Đã chuyển sang tab Hồ sơ cá nhân.";
+    },
+  });
 
   return (
     <div className="space-y-6">

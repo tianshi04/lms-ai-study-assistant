@@ -20,6 +20,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { usePartnersQuery, useCoursesQuery } from "@/lib/query_hooks";
+import { usePageAction } from "@/lib/ai_page_actions";
 import type { Partner } from "@/gen/partner/v1/partner_pb";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -136,6 +137,28 @@ export function PartnersCatalogClient({
     setSearchQuery(val);
     setCurrentPage(1);
   };
+
+  usePageAction({
+    id: "search-partners",
+    label: "Tìm kiếm đối tác đào tạo theo tên hoặc mô tả",
+    policy: "auto",
+    paramsHint: "Từ khóa tên đối tác (để trống để hiển thị tất cả)",
+    run: (value) => {
+      const q = (value ?? "").trim();
+      handleSearchChange(q);
+      return q ? `Đã lọc đối tác theo từ khóa "${q}".` : "Đã xóa bộ lọc tìm kiếm đối tác.";
+    },
+  });
+
+  usePageAction({
+    id: "open-partner-contact-modal",
+    label: "Mở hộp thoại liên hệ hợp tác đối tác B2B",
+    policy: "auto",
+    run: () => {
+      setIsContactModalOpen(true);
+      return "Đã mở hộp thoại liên hệ hợp tác đối tác.";
+    },
+  });
 
   return (
     <main className="w-full bg-background text-foreground pb-20">

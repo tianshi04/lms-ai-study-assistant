@@ -69,6 +69,10 @@ Toàn bộ Frontend Tools & Generative UI được tổ chức tách biệt thà
 
 1. **Tầng 1 — General / Domain-Agnostic Micro-Hooks (`frontend/src/components/ai/tools/`, không phụ thuộc nghiệp vụ hệ thống)**:
    - `useAskUserTool.tsx` → `askUser` (`useHumanInTheLoop` + `AskUserCard`): Tạm dừng lượt phản hồi để hiển thị 1–3 nhóm lựa chọn đơn/đa chọn (tự chuyển sang hàng đa dòng cho option dài) hoặc xác nhận hành động; dùng chung cho cả `default` và `learnAgent`.
+   - `useScreenTools.tsx` → Bộ 3 tool tổng quát cố định (chuẩn Pull / Progressive Disclosure & append-only KV-Cache):
+     - `readCurrentScreen` (`useFrontendTool`): Quét Semantic/ARIA `<main>` (`frontend/src/lib/ai_screen_snapshot.ts`, giới hạn 2.500 ký tự, tự lọc `[data-ai-private]`/`[data-ai-ignore]`/input nhạy cảm, tắt trên `/learn`, bọc `<untrusted_screen_content>`) kèm danh sách `availableActions` từ cả `[data-ai-action]` trên DOM lẫn hook `usePageAction` (`frontend/src/lib/ai_page_actions.ts`).
+     - `runSafePageAction` (`useFrontendTool`): Thực thi ngay các hành động an toàn có `policy: "auto"`; từ chối thẳng nếu action mang `policy: "confirm"`.
+     - `requestPageAction` (`useHumanInTheLoop` + `PageActionConfirmCard`): Hiển thị thẻ xác nhận HITL trước khi chạy hành động có `policy: "confirm"`.
    - `useNavigationTools.tsx` → `showNavigationCards` (`useComponent` + `NavigationActionCards`, `followUp: false`) & `navigateTo` (`useFrontendTool`): Thẻ lối tắt điều hướng và chuyển trang qua `validateNavigationPath`; chỉ đăng ký cho `default`.
    - `useStudyTools.tsx` → `showQuizCard` (`useFrontendTool`, `followUp: false` + `PracticeQuizCard` stepper 1–3 câu có Hint Socratic, chấm client-side, nút hỏi AI giải thích thêm, tự ẩn khi `assessmentMode === "graded"`) & `showFlashcards` (`useFrontendTool`, `followUp: false` + `FlashcardDeckCard` 1–5 thẻ 2D tonal cross-fade, điều hướng phím mũi tên, tự đánh giá Đã nhớ/Cần ôn); đăng ký cho `learnAgent`.
 2. **Tầng 2 — Domain Tools (gắn với ConnectRPC & trạng thái ứng dụng)**:

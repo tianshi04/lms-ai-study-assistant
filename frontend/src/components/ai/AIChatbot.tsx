@@ -32,6 +32,7 @@ import {
   isAgentThinking,
 } from "@/components/ai/AIChatStatusControls";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
+import { useScreenTools } from "@/components/ai/tools/useScreenTools";
 import {
   useNavigationTools,
   type NavigationValidationResult,
@@ -477,8 +478,9 @@ function AIChatbotPanel() {
     [canAccessAdmin, canAccessStudio, canAccessOrg],
   );
 
-  // Layer 1: Domain-agnostic Composable Micro-Hooks (askUser, showNavigationCards, navigateTo)
+  // Layer 1: Domain-agnostic Composable Micro-Hooks (askUser, screen reader/actions, navigation)
   useAskUserTool();
+  useScreenTools();
   useNavigationTools({
     onNavigate: handleSafeNavigate,
     validateNavigationPath,
@@ -491,6 +493,7 @@ function AIChatbotPanel() {
 
   return (
     <div
+      data-ai-ignore="true"
       className={
         isDockedOpen
           ? "fixed inset-y-0 right-0 z-widget flex pointer-events-auto max-w-full"
