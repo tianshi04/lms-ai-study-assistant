@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -62,7 +63,7 @@ class GroqWhisperAdapter:
         if prompt and prompt.strip():
             data["prompt"] = prompt.strip()[:220]
 
-        file_bytes = audio_path.read_bytes()
+        file_bytes = await asyncio.to_thread(audio_path.read_bytes)
         files = {"file": (audio_path.name, file_bytes, "audio/mpeg")}
 
         async with httpx.AsyncClient(timeout=SUBTITLE_HTTP_TIMEOUT_SECONDS) as client:

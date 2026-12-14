@@ -266,7 +266,7 @@ class SubtitleUseCase:
                         video_bytes = await s3.download_file(minio_key)
                         ext = Path(minio_key).suffix or ".mp4"
                         local_video = work_dir / f"source{ext}"
-                        local_video.write_bytes(video_bytes)
+                        await asyncio.to_thread(local_video.write_bytes, video_bytes)
 
                         segments, resolved_lang = await self._transcribe_media_file(
                             job=job,
