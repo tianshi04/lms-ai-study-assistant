@@ -16,6 +16,11 @@ message ChatAttachmentMeta {
   string kind = 3;
 }
 
+message ChatSuggestionItem {
+  string title = 1;
+  string message = 2;
+}
+
 message ChatThreadItem {
   string id = 1;
   string agent_id = 2;
@@ -25,6 +30,7 @@ message ChatThreadItem {
   int32 message_count = 6;
   string created_at = 7;
   string updated_at = 8;
+  repeated ChatSuggestionItem last_suggestions = 9;
 }
 
 message ChatMessageItem {
@@ -89,6 +95,15 @@ message RenameChatThreadResponse {
   ChatThreadItem thread = 1;
 }
 
+message UpdateChatThreadSuggestionsRequest {
+  string thread_id = 1;
+  repeated ChatSuggestionItem suggestions = 2;
+}
+
+message UpdateChatThreadSuggestionsResponse {
+  ChatThreadItem thread = 1;
+}
+
 service AiChatService {
   rpc ListChatThreads(ListChatThreadsRequest) returns (ListChatThreadsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
@@ -107,6 +122,10 @@ service AiChatService {
   }
 
   rpc RenameChatThread(RenameChatThreadRequest) returns (RenameChatThreadResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc UpdateChatThreadSuggestions(UpdateChatThreadSuggestionsRequest) returns (UpdateChatThreadSuggestionsResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
 }

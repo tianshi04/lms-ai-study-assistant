@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, FileText, Mic, MicOff, Plus, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Mic, MicOff, Plus, X, Zap } from "lucide-react";
 import { ButtonPrimitive } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
@@ -27,6 +27,7 @@ export interface AIChatComposerProps {
   placeholder?: string;
   ariaLabel?: string;
   canScrollDown?: boolean;
+  onScrollToBottom?: () => void;
   followUpSuggestions?: FollowUpSuggestionItem[];
   onSelectSuggestion?: (prompt: string) => void;
   autoApproveWrites?: boolean;
@@ -50,6 +51,7 @@ export function AIChatComposer({
   placeholder = "Hỏi tôi bất cứ điều gì…",
   ariaLabel = "Nhập câu hỏi cho Trợ lý AI",
   canScrollDown = false,
+  onScrollToBottom,
   followUpSuggestions,
   onSelectSuggestion,
   autoApproveWrites = false,
@@ -204,6 +206,26 @@ export function AIChatComposer({
         )}
         aria-hidden="true"
       />
+
+      {/* Scroll-to-Bottom Floating Button */}
+      {onScrollToBottom && (
+        <ButtonPrimitive
+          type="button"
+          onClick={onScrollToBottom}
+          aria-label="Cuộn xuống tin nhắn mới nhất"
+          title="Cuộn xuống cuối"
+          tabIndex={canScrollDown ? 0 : -1}
+          aria-hidden={!canScrollDown}
+          className={cn(
+            "absolute -top-10 left-1/2 -translate-x-1/2 z-30 size-8 rounded-full inline-flex items-center justify-center bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-[opacity,transform,background-color] duration-150 cursor-pointer",
+            canScrollDown
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-1 pointer-events-none",
+          )}
+        >
+          <ArrowDown className="size-4" aria-hidden="true" />
+        </ButtonPrimitive>
+      )}
 
       {/* Hidden File Input (utility control) */}
       <input

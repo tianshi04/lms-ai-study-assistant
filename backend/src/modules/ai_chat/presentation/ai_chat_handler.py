@@ -11,6 +11,7 @@ from src.modules.ai_chat.domain import (
     ChatAttachmentMeta,
     ChatMessage,
     ChatMessageRole,
+    ChatSuggestion,
     ChatThread,
 )
 from src.shared.auth import require_current_user
@@ -34,6 +35,10 @@ def _to_pb_thread(thread: ChatThread) -> pb.ChatThreadItem:
         message_count=thread.message_count,
         created_at=thread.created_at.isoformat() if thread.created_at else "",
         updated_at=thread.updated_at.isoformat() if thread.updated_at else "",
+        last_suggestions=[
+            pb.ChatSuggestionItem(title=s.title, message=s.message)
+            for s in thread.last_suggestions
+        ],
     )
 
 
@@ -177,6 +182,31 @@ class AiChatHandler(AiChatService):
                 title=request.title,
             )
             return pb.RenameChatThreadResponse(thread=_to_pb_thread(thread))
+        except ValueError as exc:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(exc)) from exc
+        except PermissionError as exc:
+            raise ConnectError(Code.PERMISSION_DENIED, str(exc)) from exc
+        except LookupError as exc:
+            raise ConnectError(Code.NOT_FOUND, str(exc)) from exc
+
+    async def update_chat_thread_suggestions(
+        self,
+        request: pb.UpdateChatThreadSuggestionsRequest,
+        ctx: RequestContext,
+    ) -> pb.UpdateChatThreadSuggestionsResponse:
+        del ctx
+        user = require_current_user()
+        suggestions = [
+            ChatSuggestion(title=s.title, message=s.message)
+            for s in request.suggestions
+        ]
+        try:
+            thread = await self._use_case.update_thread_suggestions(
+                user_id=user.id,
+                thread_id=request.thread_id,
+                suggestions=suggestions,
+            )
+            return pb.UpdateChatThreadSuggestionsResponse(thread=_to_pb_thread(thread))
         except ValueError as exc:
             raise ConnectError(Code.INVALID_ARGUMENT, str(exc)) from exc
         except PermissionError as exc:

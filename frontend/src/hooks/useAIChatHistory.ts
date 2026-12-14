@@ -3,8 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getMessageText } from "@/components/ai/utils";
+import type { FollowUpSuggestionItem } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import type { ChatAttachment } from "@/lib/ai_attachments";
-import { fetchChatThreadMessages, useSaveChatTurnMutation } from "@/lib/queries/useAiChatQueries";
+import {
+  fetchChatThreadMessages,
+  useSaveChatTurnMutation,
+  useUpdateChatThreadSuggestionsMutation,
+} from "@/lib/queries/useAiChatQueries";
 import { ChatMessageRole, type ChatThreadItem } from "@/gen/ai_chat/v1/ai_chat_pb";
 
 interface PendingTurn {
@@ -40,10 +45,13 @@ export function useAIChatHistory({
   const { isAuthenticated } = useAuth();
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [isLoadingThread, setIsLoadingThread] = useState(false);
+  const [restoredSuggestions, setRestoredSuggestions] = useState<FollowUpSuggestionItem[]>([]);
 
   const activeThreadIdRef = useRef<string | null>(null);
   const pendingTurnRef = useRef<PendingTurn | null>(null);
+  const lastSavedSuggestionsKeyRef = useRef<string>("");
   const saveMutation = useSaveChatTurnMutation();
+  const updateSuggestionsMutation = useUpdateChatThreadSuggestionsMutation();
 
   const updateActiveThreadId = useCallback((nextId: string | null) => {
     activeThreadIdRef.current = nextId;
@@ -51,6 +59,7 @@ export function useAIChatHistory({
   }, []);
 
   const markPendingTurn = useCallback((userMessage: string, files: ChatAttachment[] = []) => {
+    setRestoredSuggestions([]);
     pendingTurnRef.current = {
       userMessage: userMessage.trim(),
       userAttachments: files.map((file) => ({
@@ -144,7 +153,7 @@ export function useAIChatHistory({
         if (agentObj.isRunning && typeof agentObj.abortRun === "function") {
           agentObj.abortRun();
         }
-        const { messages } = await fetchChatThreadMessages(thread.id);
+        const { thread: fetchedThread, messages } = await fetchChatThreadMessages(thread.id);
         const hydrated = messages
           .filter(
             (msg) => msg.role === ChatMessageRole.USER || msg.role === ChatMessageRole.ASSISTANT,
@@ -178,6 +187,12 @@ export function useAIChatHistory({
         }
         pendingTurnRef.current = null;
         updateActiveThreadId(thread.id);
+        const savedSuggestions: FollowUpSuggestionItem[] = (fetchedThread?.lastSuggestions ?? [])
+          .filter((item) => item.title?.trim() && item.message?.trim())
+          .slice(0, 3)
+          .map((item) => ({ title: item.title.trim(), message: item.message.trim() }));
+        lastSavedSuggestionsKeyRef.current = `${thread.id}:${JSON.stringify(savedSuggestions)}`;
+        setRestoredSuggestions(savedSuggestions);
         onThreadHydrated?.();
       } catch {
         // Keep current thread untouched if fetch fails
@@ -188,8 +203,35 @@ export function useAIChatHistory({
     [agent, isLoadingThread, onThreadHydrated, updateActiveThreadId],
   );
 
+  const persistFollowUpSuggestions = useCallback(
+    async (suggestions: FollowUpSuggestionItem[]) => {
+      const threadId = activeThreadIdRef.current;
+      if (!isAuthenticated || !threadId || suggestions.length === 0) return;
+
+      const normalized = suggestions
+        .filter((item) => item.title.trim() && item.message.trim())
+        .slice(0, 3)
+        .map((item) => ({ title: item.title.trim(), message: item.message.trim() }));
+      if (normalized.length === 0) return;
+
+      const dedupeKey = `${threadId}:${JSON.stringify(normalized)}`;
+      if (lastSavedSuggestionsKeyRef.current === dedupeKey) return;
+      lastSavedSuggestionsKeyRef.current = dedupeKey;
+
+      try {
+        await updateSuggestionsMutation.mutateAsync({ threadId, suggestions: normalized });
+      } catch {
+        // Best-effort persistence: reset dedupe key so a future batch can retry
+        lastSavedSuggestionsKeyRef.current = "";
+      }
+    },
+    [isAuthenticated, updateSuggestionsMutation],
+  );
+
   const resetHistorySession = useCallback(() => {
     pendingTurnRef.current = null;
+    lastSavedSuggestionsKeyRef.current = "";
+    setRestoredSuggestions([]);
     updateActiveThreadId(null);
   }, [updateActiveThreadId]);
 
@@ -197,6 +239,8 @@ export function useAIChatHistory({
     (deletedThreadId: string) => {
       if (activeThreadIdRef.current === deletedThreadId) {
         pendingTurnRef.current = null;
+        lastSavedSuggestionsKeyRef.current = "";
+        setRestoredSuggestions([]);
         updateActiveThreadId(null);
         onActiveThreadDeleted?.();
       }
@@ -207,8 +251,10 @@ export function useAIChatHistory({
   return {
     activeThreadId,
     isLoadingThread,
+    restoredSuggestions,
     markPendingTurn,
     persistCompletedTurn,
+    persistFollowUpSuggestions,
     selectThread,
     resetHistorySession,
     handleDeletedThread,

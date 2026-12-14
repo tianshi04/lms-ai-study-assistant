@@ -125,6 +125,7 @@ function AIChatbotShellInner({
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
+  const [hasSentInSession, setHasSentInSession] = useState(false);
 
   const {
     scrollRef: messagesContainerRef,
@@ -134,6 +135,7 @@ function AIChatbotShellInner({
   } = useScrollEdgeFade<HTMLDivElement>();
   const lastUserMessageRef = useRef<HTMLDivElement>(null);
   const wasAbortedRef = useRef(false);
+  const scrollModeRef = useRef<"pin-user" | "bottom-instant">("pin-user");
 
   const handleMessagesScroll = useCallback(() => {
     handleEdgeFadeScroll();
@@ -153,18 +155,26 @@ function AIChatbotShellInner({
     setExpandedActivityId(null);
   }, [clearFollowUpSuggestions]);
 
+  const handleThreadHydrated = useCallback(() => {
+    scrollModeRef.current = "bottom-instant";
+    setHasSentInSession(false);
+    clearChatUiState();
+  }, [clearChatUiState]);
+
   const {
     activeThreadId,
     isLoadingThread,
+    restoredSuggestions,
     markPendingTurn,
     persistCompletedTurn,
+    persistFollowUpSuggestions,
     selectThread,
     resetHistorySession,
     handleDeletedThread,
   } = useAIChatHistory({
     agentId,
     agent,
-    onThreadHydrated: clearChatUiState,
+    onThreadHydrated: handleThreadHydrated,
     onActiveThreadDeleted: () => {
       if (agent) {
         const agentRec = agent as unknown as Record<string, unknown>;
@@ -248,6 +258,8 @@ function AIChatbotShellInner({
       if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
       const content = buildUserMessageContent(trimmed, files);
+      scrollModeRef.current = "pin-user";
+      setHasSentInSession(true);
       markPendingTurn(trimmed, files);
       agent.addMessage({
         id: crypto.randomUUID(),
@@ -295,6 +307,7 @@ function AIChatbotShellInner({
       }
     }
     resetHistorySession();
+    setHasSentInSession(false);
     clearChatUiState();
     setAutoApproveWrites(agentId, false);
   }, [agent, agentId, clearChatUiState, resetHistorySession]);
@@ -410,16 +423,41 @@ function AIChatbotShellInner({
   useEffect(() => {
     if (!isOpen || !lastUserMsgId) return;
     const container = messagesContainerRef.current;
-    const target = lastUserMessageRef.current;
-    if (!container || !target) return;
+    if (!container) return;
+    const mode = scrollModeRef.current;
     const frameId = requestAnimationFrame(() => {
-      container.scrollTo({
-        top: Math.max(0, target.offsetTop - 24),
-        behavior: "smooth",
-      });
+      if (mode === "bottom-instant") {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "instant",
+        });
+        handleEdgeFadeScroll();
+      } else {
+        const target = lastUserMessageRef.current;
+        if (!target) return;
+        container.scrollTo({
+          top: Math.max(0, target.offsetTop - 24),
+          behavior: "smooth",
+        });
+      }
     });
     return () => cancelAnimationFrame(frameId);
-  }, [lastUserMsgId, isOpen, viewMode, messagesContainerRef]);
+  }, [lastUserMsgId, isOpen, viewMode, messagesContainerRef, handleEdgeFadeScroll]);
+
+  const handleScrollToBottom = useCallback(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [messagesContainerRef]);
+
+  useEffect(() => {
+    if (activeThreadId && followUpSuggestions.length > 0) {
+      void persistFollowUpSuggestions(followUpSuggestions);
+    }
+  }, [activeThreadId, followUpSuggestions, persistFollowUpSuggestions]);
+
+  const effectiveFollowUpSuggestions =
+    followUpSuggestions.length > 0 ? followUpSuggestions : restoredSuggestions;
 
   const launcherLabel = tooltipLabel || title;
 
@@ -465,13 +503,6 @@ function AIChatbotShellInner({
                 <h3 className="font-bold text-sm text-on-surface truncate">{title}</h3>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <AIChatHistoryPopover
-                  agentId={agentId}
-                  activeThreadId={activeThreadId}
-                  isLoadingThread={isLoadingThread}
-                  onSelectThread={(thread) => void selectThread(thread)}
-                  onDeletedThread={handleDeletedThread}
-                />
                 <IconButton
                   type="button"
                   variant="standard"
@@ -482,6 +513,17 @@ function AIChatbotShellInner({
                 >
                   <MessageSquarePlus className="size-4" aria-hidden="true" />
                 </IconButton>
+                <AIChatHistoryPopover
+                  agentId={agentId}
+                  activeThreadId={activeThreadId}
+                  isLoadingThread={isLoadingThread}
+                  onSelectThread={(thread) => void selectThread(thread)}
+                  onDeletedThread={handleDeletedThread}
+                />
+                <span
+                  className="h-4 w-px bg-outline-variant/45 mx-0.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <IconButton
                   type="button"
                   variant="standard"
@@ -624,7 +666,8 @@ function AIChatbotShellInner({
                     {priorMessages.map((msg, idx) => renderMessageNode(msg, idx))}
                     <div
                       className={cn(
-                        "min-h-[calc(100%+16px)] flex flex-col gap-4",
+                        "flex flex-col gap-4",
+                        hasSentInSession && "min-h-[calc(100%+16px)]",
                         priorMessages.length > 0 && "pt-6",
                       )}
                     >
@@ -702,7 +745,8 @@ function AIChatbotShellInner({
             placeholder={placeholder}
             ariaLabel={`Nhập câu hỏi cho ${title}`}
             canScrollDown={canScrollDown}
-            followUpSuggestions={followUpSuggestions}
+            onScrollToBottom={handleScrollToBottom}
+            followUpSuggestions={effectiveFollowUpSuggestions}
             onSelectSuggestion={(prompt) => void sendMessage(prompt)}
             autoApproveWrites={autoApproveWrites}
             onAutoApproveWritesChange={(enabled) => setAutoApproveWrites(agentId, enabled)}

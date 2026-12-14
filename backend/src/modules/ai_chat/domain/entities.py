@@ -24,6 +24,12 @@ class ChatAttachmentMeta:
     kind: str  # "image" | "file"
 
 
+@dataclass(frozen=True)
+class ChatSuggestion:
+    title: str
+    message: str
+
+
 @dataclass
 class ChatThread:
     id: str
@@ -35,6 +41,7 @@ class ChatThread:
     message_count: int = 0
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    last_suggestions: list[ChatSuggestion] = field(default_factory=list)
 
 
 @dataclass

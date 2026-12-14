@@ -13,6 +13,7 @@ from src.modules.ai_chat.domain import (
     ChatAttachmentMeta,
     ChatMessage,
     ChatMessageRole,
+    ChatSuggestion,
     ChatThread,
 )
 from src.modules.ai_chat.infrastructure.models import (
@@ -55,6 +56,14 @@ class PostgresAiChatRepository(AiChatRepository):
         self._session = session
 
     def _to_thread_domain(self, model: AiChatThreadModel) -> ChatThread:
+        suggestions = [
+            ChatSuggestion(
+                title=str(item.get("title", "")),
+                message=str(item.get("message", "")),
+            )
+            for item in (model.last_suggestions or [])
+            if isinstance(item, dict) and item.get("title") and item.get("message")
+        ]
         return ChatThread(
             id=model.id,
             user_id=model.user_id,
@@ -65,6 +74,7 @@ class PostgresAiChatRepository(AiChatRepository):
             message_count=model.message_count,
             created_at=_ensure_utc(model.created_at),
             updated_at=_ensure_utc(model.updated_at),
+            last_suggestions=suggestions,
         )
 
     def _to_message_domain(self, model: AiChatMessageModel) -> ChatMessage:
@@ -244,6 +254,7 @@ class PostgresAiChatRepository(AiChatRepository):
         )
         thread_model.last_message_preview = last_message_preview
         thread_model.message_count = int(thread_model.message_count or 0) + 2
+        thread_model.last_suggestions = []
         thread_model.updated_at = updated_at
 
         self._session.add_all([user_model, assistant_model])
@@ -280,5 +291,26 @@ class PostgresAiChatRepository(AiChatRepository):
         await self._session.flush()
         domain = self._to_thread_domain(thread_model)
         domain.title = title
+        domain.updated_at = _ensure_utc(preserved_updated_at)
+        return domain
+
+    async def update_thread_suggestions(
+        self, thread_id: str, suggestions: list[ChatSuggestion]
+    ) -> ChatThread:
+        stmt = select(AiChatThreadModel).where(AiChatThreadModel.id == thread_id)
+        result = await self._session.execute(stmt)
+        thread_model = result.scalar_one_or_none()
+        if thread_model is None:
+            raise LookupError("Không tìm thấy cuộc trò chuyện")
+        preserved_updated_at = thread_model.updated_at
+        serialized = [{"title": s.title, "message": s.message} for s in suggestions]
+        await self._session.execute(
+            update(AiChatThreadModel)
+            .where(AiChatThreadModel.id == thread_id)
+            .values(last_suggestions=serialized, updated_at=preserved_updated_at)
+        )
+        await self._session.flush()
+        domain = self._to_thread_domain(thread_model)
+        domain.last_suggestions = list(suggestions)
         domain.updated_at = _ensure_utc(preserved_updated_at)
         return domain

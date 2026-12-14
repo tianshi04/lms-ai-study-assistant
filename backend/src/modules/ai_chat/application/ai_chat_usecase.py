@@ -15,11 +15,15 @@ from src.modules.ai_chat.domain import (
     MAX_ATTACHMENTS_PER_MESSAGE,
     MAX_MESSAGE_CONTENT_LENGTH,
     MAX_PAGE_SIZE,
+    MAX_SUGGESTIONS_PER_THREAD,
+    SUGGESTION_MESSAGE_MAX_LENGTH,
+    SUGGESTION_TITLE_MAX_LENGTH,
     THREAD_TITLE_MAX_LENGTH,
     AiChatRepository,
     ChatAttachmentMeta,
     ChatMessage,
     ChatMessageRole,
+    ChatSuggestion,
     ChatThread,
     clamp_text,
     derive_message_preview,
@@ -335,3 +339,49 @@ class AiChatUseCase:
         if thread.user_id != user_id:
             raise PermissionError("Bạn không có quyền đổi tên cuộc trò chuyện này")
         return await repo.update_thread_title(thread_id, title)
+
+    async def update_thread_suggestions(
+        self,
+        user_id: str,
+        thread_id: str,
+        suggestions: Sequence[ChatSuggestion],
+    ) -> ChatThread:
+        if not user_id:
+            raise PermissionError(
+                "Vui lòng đăng nhập để cập nhật gợi ý cuộc trò chuyện"
+            )
+        cleaned_id = (thread_id or "").strip()
+        if not cleaned_id:
+            raise ValueError("Mã cuộc trò chuyện không được để trống")
+
+        sanitized: list[ChatSuggestion] = []
+        for item in suggestions[:MAX_SUGGESTIONS_PER_THREAD]:
+            title = clamp_text(item.title, SUGGESTION_TITLE_MAX_LENGTH)
+            message = clamp_text(item.message, SUGGESTION_MESSAGE_MAX_LENGTH)
+            if title and message:
+                sanitized.append(ChatSuggestion(title=title, message=message))
+
+        if self._repo is not None:
+            return await self._update_thread_suggestions_impl(
+                self._repo, user_id, cleaned_id, sanitized
+            )
+
+        async with async_session_scope() as session:
+            repo = PostgresAiChatRepository(session)
+            return await self._update_thread_suggestions_impl(
+                repo, user_id, cleaned_id, sanitized
+            )
+
+    async def _update_thread_suggestions_impl(
+        self,
+        repo: AiChatRepository,
+        user_id: str,
+        thread_id: str,
+        suggestions: list[ChatSuggestion],
+    ) -> ChatThread:
+        thread = await repo.get_thread(thread_id)
+        if thread is None:
+            raise LookupError("Không tìm thấy cuộc trò chuyện")
+        if thread.user_id != user_id:
+            raise PermissionError("Bạn không có quyền cập nhật cuộc trò chuyện này")
+        return await repo.update_thread_suggestions(thread_id, suggestions)
