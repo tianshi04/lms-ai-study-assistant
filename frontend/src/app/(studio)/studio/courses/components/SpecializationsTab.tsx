@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 import {
   Layers,
   Plus,
@@ -51,6 +52,27 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
     setEditingSpec(null);
     setFormOpen(true);
   };
+
+  usePageAction({
+    id: "open-create-specialization-modal",
+    label: "Mở hộp thoại tạo Lộ trình Chuyên ngành mới",
+    policy: "auto",
+    enabled: isInstructorOrAdmin,
+    run: () => {
+      handleOpenCreate();
+      return "Đã mở hộp thoại tạo Chuyên ngành mới.";
+    },
+  });
+
+  usePageAction({
+    id: "refresh-specializations",
+    label: "Làm mới danh sách Chuyên ngành",
+    policy: "auto",
+    run: () => {
+      void refetch();
+      return "Đã làm mới danh sách Chuyên ngành.";
+    },
+  });
 
   const handleOpenEdit = (spec: Specialization) => {
     if (!isInstructorOrAdmin) {

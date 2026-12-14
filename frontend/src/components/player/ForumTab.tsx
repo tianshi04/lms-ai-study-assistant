@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 interface ForumTabProps {
   courseId: string;
@@ -63,6 +64,62 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
         course.coInstructorIds?.includes(currentUserId) ||
         course.taIds?.includes(currentUserId))),
   );
+
+  // Register Studio Q&A page actions only on course-level Q&A (not inside /learn player)
+  const isCourseLevelQna = !itemId;
+
+  usePageAction({
+    id: "search-course-qna",
+    label: "Tìm kiếm câu hỏi thảo luận trong khóa học theo từ khóa",
+    policy: "auto",
+    enabled: isCourseLevelQna,
+    paramsHint: "Từ khóa câu hỏi hoặc chủ đề",
+    run: (value) => {
+      const next = (value ?? "").trim();
+      setSearchQuery(next);
+      setDebouncedSearchQuery(next);
+      return next
+        ? `Đã tìm thảo luận với từ khóa "${next}".`
+        : "Đã xóa từ khóa tìm kiếm thảo luận.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-course-qna-resolution",
+    label: "Lọc câu hỏi thảo luận theo trạng thái giải đáp (ALL / SOLVED / UNSOLVED)",
+    policy: "auto",
+    enabled: isCourseLevelQna,
+    paramsHint: "ALL | SOLVED | UNSOLVED",
+    run: (value) => {
+      const normalized = (value || "").trim().toUpperCase();
+      if (!normalized || normalized === "ALL") {
+        setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
+        return "Đã hiển thị tất cả câu hỏi thảo luận.";
+      }
+      if (normalized === "SOLVED") {
+        setResolutionFilter(ThreadResolutionFilter.SOLVED);
+        return "Đã lọc các câu hỏi đã được giải đáp.";
+      }
+      if (normalized === "UNSOLVED") {
+        setResolutionFilter(ThreadResolutionFilter.UNSOLVED);
+        return "Đã lọc các câu hỏi chưa được giải đáp.";
+      }
+      throw new Error("Trạng thái lọc không hợp lệ (ALL, SOLVED hoặc UNSOLVED).");
+    },
+  });
+
+  usePageAction({
+    id: "reset-course-qna-filters",
+    label: "Xóa bộ lọc tìm kiếm và trạng thái thảo luận khóa học",
+    policy: "auto",
+    enabled: isCourseLevelQna,
+    run: () => {
+      setSearchQuery("");
+      setDebouncedSearchQuery("");
+      setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
+      return "Đã đặt lại bộ lọc thảo luận khóa học.";
+    },
+  });
 
   // Thread Edit State
   const [editingThreadId, setEditingThreadId] = useState<string | null>(null);

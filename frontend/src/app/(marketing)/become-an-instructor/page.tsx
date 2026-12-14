@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import {
   useSubmitInstructorApplicationMutation,
   useMyInstructorApplicationQuery,
@@ -53,6 +54,24 @@ export default function BecomeAnInstructorPage() {
   });
 
   const isInstructor = isInstructorOrAdmin;
+
+  usePageAction({
+    id: "draft-instructor-application",
+    label:
+      "Điền nháp Chức danh chuyên môn và Tiểu sử năng lực vào đơn đăng ký Giảng viên (chưa gửi)",
+    policy: "auto",
+    enabled: Boolean(userName && !isInstructor),
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Chức danh chuyên môn' }, { key: 'bio', label: 'Tiểu sử năng lực' }]",
+    run: (value) => {
+      const parsed = parsePageActionPayload(value);
+      const nextTitle = (parsed.fields.title ?? "").trim();
+      const nextBio = (parsed.fields.bio ?? parsed.raw).trim();
+      if (nextTitle) setTitle(nextTitle);
+      if (nextBio) setBio(nextBio);
+      return "Đã điền sẵn bản nháp đơn đăng ký Giảng viên để bạn rà soát trước khi gửi.";
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

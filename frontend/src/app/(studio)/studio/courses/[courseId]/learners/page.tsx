@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use, Suspense } from "react";
+import { useCallback, useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService, type InstructorAnalytics } from "@/gen/catalog/v1/catalog_pb";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: string }> }) {
   const resolvedParams = use(params);
@@ -21,22 +22,34 @@ function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: st
   const [loading, setLoading] = useState(true);
   const isMobile = useIsMobile();
 
-  useEffect(() => {
-    async function loadAnalytics() {
-      try {
-        const client = getRpcClient(CatalogService);
-        const res = await client.getInstructorAnalytics({ courseId });
-        if (res.analytics) {
-          setAnalytics(res.analytics);
-        }
-      } catch (err: unknown) {
-        console.error("Failed to load instructor analytics:", err);
-      } finally {
-        setLoading(false);
+  const loadAnalytics = useCallback(async () => {
+    try {
+      setLoading(true);
+      const client = getRpcClient(CatalogService);
+      const res = await client.getInstructorAnalytics({ courseId });
+      if (res.analytics) {
+        setAnalytics(res.analytics);
       }
+    } catch (err: unknown) {
+      console.error("Failed to load instructor analytics:", err);
+    } finally {
+      setLoading(false);
     }
-    loadAnalytics();
   }, [courseId]);
+
+  useEffect(() => {
+    void loadAnalytics();
+  }, [loadAnalytics]);
+
+  usePageAction({
+    id: "refresh-course-learners",
+    label: "Làm mới thống kê và danh sách học viên của khóa học",
+    policy: "auto",
+    run: async () => {
+      await loadAnalytics();
+      return "Đã làm mới thống kê và danh sách học viên.";
+    },
+  });
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
