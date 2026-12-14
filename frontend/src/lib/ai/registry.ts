@@ -1,8 +1,11 @@
-import type { LanguageModel } from "ai";
+import { wrapLanguageModel, type LanguageModel } from "ai";
 import { ClaudeAdapter } from "./adapters/claude";
 import { GeminiAdapter } from "./adapters/gemini";
 import { OpenAIAdapter } from "./adapters/openai";
+import { createContextManagementMiddleware } from "./context_middleware";
 import type { AgentRole, LLMProviderAdapter, LLMProviderId } from "./types";
+
+const CONTEXT_MANAGEMENT_MIDDLEWARE = createContextManagementMiddleware();
 
 const ADAPTERS: readonly LLMProviderAdapter[] = [
   new ClaudeAdapter(),
@@ -59,14 +62,25 @@ export function parseModelSpec(rawSpec: string | undefined, role: AgentRole): Pa
   return { adapter, modelId: trimmed };
 }
 
-function getRawModelEnvForRole(role: AgentRole): string | undefined {
+function getRawModelEnvForRole(role: AgentRole | "studio"): string | undefined {
   if (role === "general") {
     return process.env.COPILOT_GENERAL_MODEL || process.env.COPILOT_MODEL;
+  }
+  if (role === "studio") {
+    return process.env.COPILOT_STUDIO_MODEL || process.env.COPILOT_MODEL;
   }
   return process.env.COPILOT_LEARN_MODEL || process.env.COPILOT_MODEL;
 }
 
-export function createAgentModel(role: AgentRole): LanguageModel {
-  const { adapter, modelId } = parseModelSpec(getRawModelEnvForRole(role), role);
-  return adapter.createLanguageModel(modelId);
+export function createAgentModel(role: AgentRole | "studio"): LanguageModel {
+  const fallbackRole: AgentRole = role === "studio" ? "general" : role;
+  const { adapter, modelId } = parseModelSpec(getRawModelEnvForRole(role), fallbackRole);
+  const baseModel = adapter.createLanguageModel(modelId);
+  if (typeof baseModel !== "string" && baseModel.specificationVersion === "v3") {
+    return wrapLanguageModel({
+      model: baseModel,
+      middleware: CONTEXT_MANAGEMENT_MIDDLEWARE,
+    });
+  }
+  return baseModel;
 }

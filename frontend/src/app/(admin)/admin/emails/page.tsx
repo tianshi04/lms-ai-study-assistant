@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -155,6 +157,62 @@ export default function AdminEmailsPage() {
     },
     { enabled: isSuperAdmin },
   );
+
+  usePageAction({
+    id: "search-admin-emails",
+    label: "Tìm kiếm email trong hộp thư đi theo người nhận hoặc tiêu đề",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    paramsHint: "Từ khóa email hoặc tiêu đề",
+    run: (value) => {
+      const next = (value ?? "").trim();
+      setSearchInput(next);
+      setSearchQuery(next);
+      setPage(1);
+      return next ? `Đã tìm kiếm email với từ khóa "${next}".` : "Đã xóa bộ lọc tìm kiếm email.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-admin-emails-status",
+    label: "Lọc email theo trạng thái (0=Tất cả, 1=Đang chờ, 2=Đang gửi, 3=Đã gửi, 4=Thất bại)",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    paramsHint: "0 | 1 | 2 | 3 | 4",
+    run: (value) => {
+      const trimmed = (value ?? "").trim();
+      const num = trimmed === "" ? Number.NaN : Number(trimmed);
+      if (!Number.isInteger(num) || num < 0 || num > 4) {
+        throw new Error("Trạng thái email không hợp lệ (0..4).");
+      }
+      setStatusFilter(num as EmailDeliveryStatus);
+      setPage(1);
+      return `Đã lọc hộp thư đi theo trạng thái ${num}.`;
+    },
+  });
+
+  usePageAction({
+    id: "open-compose-email-modal",
+    label: "Mở hộp thoại soạn email thông báo mới",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    run: () => {
+      setComposeDialogOpen(true);
+      return "Đã mở hộp thoại soạn email mới.";
+    },
+  });
+
+  usePageAction({
+    id: "refresh-admin-emails",
+    label: "Làm mới thống kê và danh sách hộp thư đi",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    run: () => {
+      void overviewQuery.refetch();
+      void outboxQuery.refetch();
+      return "Đã làm mới dữ liệu hệ thống email.";
+    },
+  });
 
   const retryMutation = useRetryAdminEmailMutation({
     onSuccess: (res) => {

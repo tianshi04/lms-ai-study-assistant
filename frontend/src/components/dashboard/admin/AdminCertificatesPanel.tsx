@@ -17,6 +17,7 @@ import { AdminTableFilters, type FilterOption } from "./AdminTableFilters";
 import { PagedQueryStatus } from "./PagedQueryStatus";
 import { RevokeCertificateDialog } from "./RevokeCertificateDialog";
 import { useAdminTableState } from "./useAdminTableState";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 const PAGE_SIZE = 10;
 const NO_CERTIFICATES: AdminCertificateSummary[] = [];
@@ -109,6 +110,45 @@ export function AdminCertificatesPanel() {
       status: tableState.status,
     },
   );
+
+  usePageAction({
+    id: "search-admin-certificates",
+    label: "Tìm kiếm chứng chỉ toàn sàn theo mã chứng chỉ, học viên hoặc khóa học",
+    policy: "auto",
+    paramsHint: "Từ khóa tìm kiếm",
+    run: (value) => {
+      tableState.onSearchChange(value ?? "");
+      return value ? `Đã tìm kiếm chứng chỉ với từ khóa "${value}".` : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-admin-certificates-status",
+    label: "Lọc chứng chỉ toàn sàn theo trạng thái (0=Tất cả, 1=Hợp lệ, 2=Đã thu hồi)",
+    policy: "auto",
+    paramsHint: "0 | 1 | 2",
+    run: (value) => {
+      const trimmed = (value ?? "").trim();
+      const num = trimmed === "" ? Number.NaN : Number(trimmed);
+      if (!Number.isInteger(num) || num < 0 || num > 2) {
+        throw new Error("Trạng thái chứng chỉ không hợp lệ (0..2).");
+      }
+      tableState.onStatusChange(String(num));
+      return `Đã lọc chứng chỉ theo trạng thái ${num}.`;
+    },
+  });
+
+  usePageAction({
+    id: "reset-admin-certificates-filters",
+    label: "Đặt lại bộ lọc và làm mới danh sách chứng chỉ",
+    policy: "auto",
+    run: () => {
+      tableState.onSearchChange("");
+      tableState.onStatusChange("0");
+      void refetch();
+      return "Đã đặt lại bộ lọc và làm mới danh sách chứng chỉ.";
+    },
+  });
 
   const certificates = data?.certificates ?? NO_CERTIFICATES;
   const totalCount = data?.totalCount ?? 0;

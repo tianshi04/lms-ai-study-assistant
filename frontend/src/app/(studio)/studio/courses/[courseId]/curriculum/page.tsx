@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState, Suspense } from "react";
+import { use, useEffect, useMemo, useState, Suspense } from "react";
 import {
   CatalogService,
   CourseStatus,
@@ -33,6 +33,8 @@ import { WeekFormModal } from "./components/modals/WeekFormModal";
 import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
 import { Trash2 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -82,6 +84,75 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const [editingItem, setEditingItem] = useState<(LearningItemPayload & { id: string }) | null>(
     null,
   );
+
+  useEffect(() => {
+    const course = builder.course;
+    if (!course) {
+      setStudioActiveContext(null);
+      return;
+    }
+    const weeks = (course.weekModules ?? []).map((w, idx) => ({
+      weekNumber: w.weekNumber || idx + 1,
+      title: w.title,
+      lessons: (w.lessons ?? []).map((l) => ({
+        title: l.title,
+        items: (l.items ?? []).map((it) => ({
+          title: it.title,
+          type: ItemType[it.type] ?? String(it.type),
+        })),
+      })),
+    }));
+    const lessonCount = weeks.reduce((acc, w) => acc + w.lessons.length, 0);
+    const itemCount = weeks.reduce(
+      (acc, w) => acc + w.lessons.reduce((la, l) => la + l.items.length, 0),
+      0,
+    );
+    setStudioActiveContext({
+      pageType: "studio_curriculum",
+      courseId: course.id,
+      courseTitle: course.title,
+      courseStatus: CourseStatus[course.status] ?? String(course.status),
+      weekCount: weeks.length,
+      lessonCount,
+      itemCount,
+      weeks,
+    });
+    return () => setStudioActiveContext(null);
+  }, [builder.course]);
+
+  usePageAction({
+    id: "open-create-week-modal",
+    label: "Mở hộp thoại thêm tuần học mới vào giáo trình",
+    policy: "auto",
+    enabled: Boolean(builder.course && !isPublished),
+    run: () => {
+      setEditingWeek(null);
+      setShowWeekModal(true);
+      return "Đã mở hộp thoại thêm tuần học mới.";
+    },
+  });
+
+  usePageAction({
+    id: "create-course-week",
+    label: "Tạo một tuần học mới trong giáo trình khóa học",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Tên tuần học' }, { key: 'summary', label: 'Tóm tắt mục tiêu tuần' }]",
+    enabled: Boolean(builder.course && !isPublished && !builder.saving),
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const weekTitle = (parsed.fields.title ?? parsed.raw).trim();
+      const weekSummary = (parsed.fields.summary ?? "").trim();
+      if (!weekTitle) {
+        throw new Error("Cần cung cấp tên tuần học để tạo mới.");
+      }
+      const ok = await builder.handleCreateWeek(weekTitle, weekSummary);
+      if (!ok) {
+        throw new Error("Tạo tuần học thất bại.");
+      }
+      return `Đã tạo tuần học "${weekTitle}" thành công.`;
+    },
+  });
 
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({

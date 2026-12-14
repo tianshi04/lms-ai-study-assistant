@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 function NotificationPreferencesPanel() {
   const toast = useToast();
@@ -149,6 +150,26 @@ function AccountSettingsContent() {
     router.replace(next === "profile" ? "/settings" : `/settings?tab=${next}`, { scroll: false });
   };
 
+  usePageAction({
+    id: "switch-settings-tab",
+    label: "Chuyển tab trong Cài đặt tài khoản",
+    policy: "auto",
+    paramsHint: "profile | notifications | security",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      if (normalized === "notifications" || normalized.includes("thông báo")) {
+        handleTabChange("notifications");
+        return "Đã chuyển sang tab Tùy chọn thông báo.";
+      }
+      if (normalized === "security" || normalized.includes("bảo mật")) {
+        handleTabChange("security");
+        return "Đã chuyển sang tab Bảo mật.";
+      }
+      handleTabChange("profile");
+      return "Đã chuyển sang tab Hồ sơ cá nhân.";
+    },
+  });
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -219,7 +240,7 @@ function AccountSettingsContent() {
         </Tabs.Panel>
 
         <Tabs.Panel value="security">
-          <Surface variant="low" shape="2xl" className="p-6 space-y-4">
+          <Surface variant="low" shape="2xl" className="p-6 space-y-4" data-ai-private="true">
             <h2 className="text-lg font-extrabold text-foreground">
               Mật khẩu &amp; Xác thực Google
             </h2>

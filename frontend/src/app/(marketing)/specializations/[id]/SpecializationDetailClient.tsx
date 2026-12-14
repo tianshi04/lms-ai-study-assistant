@@ -31,6 +31,7 @@ import {
   useSpecializationDetailQuery,
 } from "@/lib/query_hooks";
 import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { getRpcClient } from "@/lib/connect_client";
 import { CertificateType, type VerifiedCertificate } from "@/gen/certificate/v1/certificate_pb";
 import type { Specialization } from "@/gen/catalog/v1/catalog_pb";
@@ -134,6 +135,57 @@ export function SpecializationDetailClient({
     }
   };
 
+  const courses = specialization?.courses || [];
+  const totalCourses = courses.length;
+  const completedCount = courses.filter((c) => earnedCourseCertMap.has(c.id)).length;
+  const completionPercent =
+    totalCourses > 0 ? Math.round((completedCount / totalCourses) * 100) : 0;
+  const isEligibleForSpecCert =
+    totalCourses > 0 && completedCount === totalCourses && !earnedSpecCert;
+  const ownedCourseIds = new Set(
+    (userPurchasesData?.purchases ?? []).map((p) => p.courseId).filter(Boolean),
+  );
+  const ownsAllSpecCourses =
+    isAuthenticated &&
+    totalCourses > 0 &&
+    (Boolean(userPurchasesData?.activeSubscription) ||
+      courses.every((c) => ownedCourseIds.has(c.id)));
+
+  usePageAction({
+    id: "download-specialization-certificate",
+    label: "Tải xuống bản PDF Chứng chỉ Chuyên ngành",
+    policy: "auto",
+    enabled: Boolean(specialization && earnedSpecCert?.certificateId),
+    run: () => {
+      if (!earnedSpecCert?.certificateId) return "Bạn chưa có Chứng chỉ Chuyên ngành này.";
+      void downloadPdf(earnedSpecCert.certificateId);
+      return `Đang tải xuống Chứng chỉ Chuyên ngành ${earnedSpecCert.certificateId}.`;
+    },
+  });
+
+  usePageAction({
+    id: "issue-specialization-certificate",
+    label: "Gửi yêu cầu cấp Chứng chỉ Chuyên ngành",
+    policy: "confirm",
+    enabled: Boolean(specialization && isEligibleForSpecCert),
+    run: () => {
+      if (!specialization) return "Không tìm thấy chuyên ngành.";
+      issueSpecCertMutation.mutate({ specializationId: specialization.id });
+      return `Đã gửi yêu cầu cấp Chứng chỉ Chuyên ngành "${specialization.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "checkout-specialization",
+    label: "Khởi tạo thanh toán VNPay cho gói Chuyên ngành này",
+    policy: "confirm",
+    enabled: Boolean(specialization && !ownsAllSpecCourses && totalCourses > 0 && !checkoutLoading),
+    run: async () => {
+      await handleCheckoutSpecialization();
+      return "Đang chuyển sang cổng thanh toán VNPay cho gói Chuyên ngành.";
+    },
+  });
+
   if (loadingSpec) {
     return (
       <main className="max-w-6xl mx-auto px-4 py-12 w-full">
@@ -166,22 +218,6 @@ export function SpecializationDetailClient({
       </main>
     );
   }
-
-  const courses = specialization.courses || [];
-  const totalCourses = courses.length;
-  const completedCount = courses.filter((c) => earnedCourseCertMap.has(c.id)).length;
-  const completionPercent =
-    totalCourses > 0 ? Math.round((completedCount / totalCourses) * 100) : 0;
-  const isEligibleForSpecCert =
-    totalCourses > 0 && completedCount === totalCourses && !earnedSpecCert;
-  const ownedCourseIds = new Set(
-    (userPurchasesData?.purchases ?? []).map((p) => p.courseId).filter(Boolean),
-  );
-  const ownsAllSpecCourses =
-    isAuthenticated &&
-    totalCourses > 0 &&
-    (Boolean(userPurchasesData?.activeSubscription) ||
-      courses.every((c) => ownedCourseIds.has(c.id)));
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10 w-full flex-1 space-y-10">

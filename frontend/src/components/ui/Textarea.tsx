@@ -14,6 +14,8 @@ export const textareaVariants = cva(
           "bg-background border border-input rounded-xl focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary",
         filled:
           "bg-surface-container-highest border-b-2 border-input rounded-t-xl rounded-b-none focus-visible:ring-0 focus-visible:border-primary",
+        ghost:
+          "block bg-transparent border-none shadow-none min-h-6 px-1.5 py-1 resize-none overflow-y-auto leading-5 focus-visible:ring-0",
       },
     },
     defaultVariants: {

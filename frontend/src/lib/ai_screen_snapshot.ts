@@ -1,0 +1,257 @@
+"use client";
+
+import { listAvailablePageActions, type PageActionDescriptor } from "@/lib/ai_page_actions";
+
+const MAX_SCREEN_SNAPSHOT_CHARS = 2500;
+const MAX_TABLE_ROWS = 12;
+
+const SKIPPED_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "SVG",
+  "CANVAS",
+  "IFRAME",
+  "TEMPLATE",
+  "HEAD",
+  "META",
+  "LINK",
+]);
+
+const BLOCK_TAGS = new Set([
+  "ADDRESS",
+  "ARTICLE",
+  "ASIDE",
+  "BLOCKQUOTE",
+  "DD",
+  "DIV",
+  "DL",
+  "DT",
+  "FIELDSET",
+  "FIGCAPTION",
+  "FIGURE",
+  "FOOTER",
+  "FORM",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "HEADER",
+  "HR",
+  "LI",
+  "MAIN",
+  "NAV",
+  "OL",
+  "P",
+  "PRE",
+  "SECTION",
+  "TR",
+  "UL",
+]);
+
+export interface ScreenSnapshotResult {
+  path: string;
+  title: string;
+  heading: string;
+  blocked: boolean;
+  reason?: string;
+  content: string;
+  availableActions: PageActionDescriptor[];
+}
+
+function shouldSkipElement(el: Element): boolean {
+  if (SKIPPED_TAGS.has(el.tagName)) return true;
+  if (
+    el.hasAttribute("data-ai-ignore") ||
+    el.hasAttribute("data-ai-private") ||
+    el.hasAttribute("hidden") ||
+    el.getAttribute("aria-hidden") === "true" ||
+    el.classList.contains("hidden") ||
+    el.classList.contains("invisible") ||
+    el.classList.contains("sr-only")
+  ) {
+    return true;
+  }
+  if (el instanceof HTMLInputElement) {
+    const t = (el.type || "").toLowerCase();
+    if (t === "password" || t === "hidden" || t === "file") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function normalizeInlineText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function serializeTable(table: HTMLTableElement, budgetRemaining: number): string {
+  const lines: string[] = [];
+  const rows = Array.from(table.querySelectorAll("tr")).slice(0, MAX_TABLE_ROWS);
+  for (const row of rows) {
+    if (shouldSkipElement(row)) continue;
+    const cells = Array.from(row.querySelectorAll("th, td"))
+      .filter((cell) => !shouldSkipElement(cell))
+      .map((cell) => normalizeInlineText(cell.textContent ?? "").slice(0, 80));
+    if (cells.some(Boolean)) {
+      const line = `| ${cells.join(" | ")} |`;
+      if (lines.join("\n").length + line.length > budgetRemaining) break;
+      lines.push(line);
+    }
+  }
+  return lines.join("\n");
+}
+
+function walkNode(node: Node, chunks: string[], state: { length: number }): void {
+  if (state.length >= MAX_SCREEN_SNAPSHOT_CHARS) return;
+
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = normalizeInlineText(node.textContent ?? "");
+    if (!text) return;
+    const next = `${text} `;
+    chunks.push(next);
+    state.length += next.length;
+    return;
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const el = node as Element;
+  if (shouldSkipElement(el)) return;
+
+  const tag = el.tagName;
+
+  if (tag === "H1" || tag === "H2" || tag === "H3") {
+    const headingText = normalizeInlineText(el.textContent ?? "");
+    if (headingText) {
+      const prefix = tag === "H1" ? "# " : tag === "H2" ? "## " : "### ";
+      const line = `\n${prefix}${headingText}\n`;
+      chunks.push(line);
+      state.length += line.length;
+    }
+    return;
+  }
+
+  if (el.getAttribute("role") === "tab" && el.getAttribute("aria-selected") === "true") {
+    const tabText = normalizeInlineText(el.textContent ?? "");
+    if (tabText) {
+      const line = `\n[Tab đang chọn: ${tabText}]\n`;
+      chunks.push(line);
+      state.length += line.length;
+    }
+    return;
+  }
+
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    const val = normalizeInlineText(el.value);
+    if (val) {
+      const label =
+        el.getAttribute("aria-label")?.trim() || el.getAttribute("placeholder")?.trim() || el.name;
+      const line = `\n[Ô nhập ${label || "dữ liệu"}: "${val.slice(0, 100)}"]\n`;
+      chunks.push(line);
+      state.length += line.length;
+    }
+    return;
+  }
+
+  if (el instanceof HTMLTableElement) {
+    const tableText = serializeTable(el, MAX_SCREEN_SNAPSHOT_CHARS - state.length);
+    if (tableText) {
+      const block = `\n${tableText}\n`;
+      chunks.push(block);
+      state.length += block.length;
+    }
+    return;
+  }
+
+  const isBlock = BLOCK_TAGS.has(tag);
+  if (isBlock) {
+    chunks.push("\n");
+    state.length += 1;
+  }
+
+  for (const child of el.childNodes) {
+    if (state.length >= MAX_SCREEN_SNAPSHOT_CHARS) break;
+    walkNode(child, chunks, state);
+  }
+
+  if (isBlock) {
+    chunks.push("\n");
+    state.length += 1;
+  }
+}
+
+export function getPrimaryPageHeading(): string {
+  if (typeof document === "undefined") return "";
+  const root = document.querySelector("main") ?? document.body;
+  const h1 = root.querySelector("h1");
+  if (!h1 || shouldSkipElement(h1)) return "";
+  return normalizeInlineText(h1.textContent ?? "").slice(0, 160);
+}
+
+/**
+ * Captures a compact, sanitized semantic snapshot of `<main>` along with
+ * opt-in page actions (`data-ai-action` & `usePageAction`).
+ * Disabled on `/learn/*` which has its own 4-tier Socratic context and graded-exam guardrails.
+ */
+export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return {
+      path: "",
+      title: "",
+      heading: "",
+      blocked: true,
+      reason: "Không thể đọc DOM trên máy chủ.",
+      content: "",
+      availableActions: [],
+    };
+  }
+
+  const path = window.location.pathname;
+  const title = document.title.trim();
+  const heading = getPrimaryPageHeading();
+
+  if (path === "/learn" || path.startsWith("/learn/")) {
+    return {
+      path,
+      title,
+      heading,
+      blocked: true,
+      reason: "Trang học bài đã có Trợ lý AI Học tập riêng với ngữ cảnh bài học.",
+      content: "",
+      availableActions: [],
+    };
+  }
+
+  const root = document.querySelector("main") ?? document.body;
+  const chunks: string[] = [];
+  const state = { length: 0 };
+  walkNode(root, chunks, state);
+
+  const rawText = chunks
+    .join("")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const truncated =
+    rawText.length > MAX_SCREEN_SNAPSHOT_CHARS
+      ? `${rawText.slice(0, MAX_SCREEN_SNAPSHOT_CHARS).trimEnd()}\n… (đã rút gọn nội dung màn hình)`
+      : rawText;
+
+  const sanitized = truncated.replace(/<\/?untrusted_screen_content[^>]*>/gi, "");
+
+  const content = sanitized
+    ? `<untrusted_screen_content>\n${sanitized}\n</untrusted_screen_content>`
+    : "<untrusted_screen_content>(Trang hiện không có nội dung văn bản hiển thị)</untrusted_screen_content>";
+
+  return {
+    path,
+    title,
+    heading,
+    blocked: false,
+    content,
+    availableActions: listAvailablePageActions(),
+  };
+}

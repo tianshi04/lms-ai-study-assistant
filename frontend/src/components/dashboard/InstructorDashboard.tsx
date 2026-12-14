@@ -13,6 +13,7 @@ import { InstructorCourseDeepDiveView } from "./instructor/views/InstructorCours
 import { useInstructorOverviewData } from "./instructor/hooks/useInstructorOverviewData";
 import { useInstructorCourseData } from "./instructor/hooks/useInstructorCourseData";
 import type { StudentWithPacing } from "./instructor/types";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 export type { TimeDataPoint } from "./instructor/types";
 
@@ -96,6 +97,56 @@ export function InstructorDashboard({ userName }: { userName: string }) {
     setSelectedCourseId(courseId);
     setViewMode("specific");
   };
+
+  usePageAction({
+    id: "switch-dashboard-course",
+    label: "Chuyển chế độ xem tổng quan toàn bộ khóa học hoặc chọn 1 khóa cụ thể",
+    policy: "auto",
+    paramsHint:
+      courses.length > 0
+        ? `all hoặc tên/ID khóa học (${courses
+            .slice(0, 5)
+            .map((c: Course) => c.title)
+            .join(", ")})`
+        : "all hoặc tên khóa học",
+    run: (value) => {
+      const raw = (value ?? "").trim();
+      if (!raw || raw.toLowerCase() === "all" || raw.toLowerCase().includes("tất cả")) {
+        setViewMode("all");
+        return "Đã chuyển sang chế độ tổng quan tất cả khóa học.";
+      }
+      const lower = raw.toLowerCase();
+      const matched = courses.find(
+        (c: Course) => c.id.toLowerCase() === lower || c.title.toLowerCase().includes(lower),
+      );
+      if (!matched) {
+        return `Không tìm thấy khóa học khớp "${raw}".`;
+      }
+      handleSelectCourse(matched.id);
+      return `Đã chuyển sang phân tích chuyên sâu khóa "${matched.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "open-pacing-modal",
+    label: "Mở bảng chi tiết nhịp độ học tập của học viên",
+    policy: "auto",
+    paramsHint: "ALL | AHEAD | ON_TRACK | BEHIND",
+    run: (value) => {
+      const raw = (value ?? "").trim().toUpperCase();
+      if (raw === "BEHIND" || raw.includes("CHẬM") || raw.includes("TRỄ")) {
+        setPacingModalCategory("BEHIND");
+      } else if (raw === "AHEAD" || raw.includes("NHANH")) {
+        setPacingModalCategory("AHEAD");
+      } else if (raw === "ON_TRACK" || raw.includes("ĐÚNG")) {
+        setPacingModalCategory("ON_TRACK");
+      } else {
+        setPacingModalCategory("ALL");
+      }
+      setIsPacingModalOpen(true);
+      return "Đã mở bảng chi tiết nhịp độ học tập của học viên.";
+    },
+  });
 
   // Ánh xạ itemId -> Tuần & tổng thời lượng ước tính do giảng viên cấu hình cho khóa học đang chọn
   const { activeCourseItemWeekMap, activeCourseEstimatedMinutes } = useMemo(() => {

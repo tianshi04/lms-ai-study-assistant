@@ -16,6 +16,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
+import { useRouter } from "next/navigation";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 import {
   BookOpen,
@@ -87,6 +89,18 @@ export default function InstructorCoursesPage() {
   } | null>(null);
   const toast = useToast();
 
+  const router = useRouter();
+
+  usePageAction({
+    id: "open-create-course-modal",
+    label: "Mở trang tạo khóa học mới",
+    policy: "auto",
+    enabled: isInstructorOrAdmin,
+    run: () => {
+      router.push("/studio/courses/new");
+      return "Đã chuyển tới trang tạo khóa học mới.";
+    },
+  });
   useEffect(() => {
     let ignore = false;
     async function loadData() {

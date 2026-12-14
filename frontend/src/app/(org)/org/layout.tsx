@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SidebarProvider } from "@/components/ui/Sidebar";
 import { OrgSidebarShell, OrgTopbar } from "@/components/layout/OrgShell";
+import { WorkspaceAIChatbotMount } from "@/components/ai/WorkspaceAIChatbotMount";
 
 export default function OrgLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -23,6 +24,7 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
           <div className="flex-1 min-w-0">{children}</div>
         </div>
+        <WorkspaceAIChatbotMount workspace="org" />
       </div>
     </SidebarProvider>
   );

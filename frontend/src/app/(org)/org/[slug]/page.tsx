@@ -1,6 +1,6 @@
 "use client";
 
-import { use, Suspense } from "react";
+import { use, useState, Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -31,6 +31,7 @@ import {
 } from "@/lib/query_hooks";
 
 import { OrgCertificatesTab } from "./components/OrgCertificatesTab";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { OrgCoursesQualityTab } from "./components/OrgCoursesQualityTab";
 import { OrgHeaderNav } from "./components/OrgHeaderNav";
 import { OrgSeatHoldersTab } from "./components/OrgSeatHoldersTab";
@@ -77,6 +78,23 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
 
   const certificatesIssued = certStats?.certificatesIssued ?? 0;
   const certificatesRevoked = certStats?.certificatesRevoked ?? 0;
+
+  const [activeTab, setActiveTab] = useState<"courses" | "seats" | "certificates">("courses");
+
+  usePageAction({
+    id: "switch-org-overview-tab",
+    label: "Chuyển tab quản trị tổ chức (courses / seats / certificates)",
+    policy: "auto",
+    paramsHint: "courses | seats | certificates",
+    run: (value) => {
+      const normalized = (value || "").trim().toLowerCase();
+      if (normalized === "courses" || normalized === "seats" || normalized === "certificates") {
+        setActiveTab(normalized);
+        return `Đã chuyển sang tab ${normalized}.`;
+      }
+      throw new Error("Tab không hợp lệ. Hãy chọn courses, seats hoặc certificates.");
+    },
+  });
 
   const isSeatQuotaWarning = totalSeats > 0 && usedSeats / totalSeats >= SEAT_QUOTA_WARNING_RATIO;
 
@@ -305,7 +323,14 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
 
         {/* Server-Paginated Management Tabs */}
         <Surface variant="low" shape="2xl" className="p-6 sm:p-8">
-          <Tabs defaultValue="courses">
+          <Tabs
+            value={activeTab}
+            onValueChange={(val) => {
+              if (val === "courses" || val === "seats" || val === "certificates") {
+                setActiveTab(val);
+              }
+            }}
+          >
             <Tabs.List aria-label="Phân hệ quản trị tổ chức">
               <Tabs.Trigger value="courses">
                 <BookOpen className="size-4" aria-hidden="true" />

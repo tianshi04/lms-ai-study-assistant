@@ -13,6 +13,7 @@ import {
 import { InvitationType } from "@/gen/identity/v1/identity_pb";
 import { mapConnectError } from "@/lib/connect_error_mapper";
 import { OrgHeaderNav } from "../components/OrgHeaderNav";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import { IconButton } from "@/components/ui/IconButton";
@@ -55,6 +56,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
     roleUpper.includes("OWNER");
 
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"members" | "invitations">("members");
   const isMobile = useIsMobile();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -73,6 +75,60 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
   } | null>(null);
 
   const { data: members = [], isLoading, refetch } = useOrganizationMembersQuery(slug);
+
+  usePageAction({
+    id: "search-org-members",
+    label: "Tìm kiếm thành viên tổ chức theo tên hoặc email",
+    policy: "auto",
+    paramsHint: "Tên hoặc email thành viên",
+    run: (value) => {
+      setSearch(value ?? "");
+      return value
+        ? `Đã lọc danh sách thành viên với từ khóa "${value}".`
+        : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "switch-org-members-tab",
+    label: "Chuyển tab quản lý thành viên (members / invitations)",
+    policy: "auto",
+    paramsHint: "members | invitations",
+    run: (value) => {
+      const next = (value || "").trim().toLowerCase();
+      if (next === "members") {
+        setActiveTab("members");
+        return "Đã chuyển sang tab Thành viên.";
+      }
+      if (next === "invitations" && isOwnerOrAdmin) {
+        setActiveTab("invitations");
+        return "Đã chuyển sang tab Lời mời đã gửi.";
+      }
+      throw new Error("Tab không hợp lệ hoặc bạn không có quyền xem lời mời đã gửi.");
+    },
+  });
+
+  usePageAction({
+    id: "open-org-member-invite-modal",
+    label: "Mở hộp thoại mời thành viên mới vào tổ chức",
+    policy: "auto",
+    enabled: isOwnerOrAdmin,
+    run: () => {
+      setInviteFeedback(null);
+      setIsInviteModalOpen(true);
+      return "Đã mở hộp thoại mời thành viên mới.";
+    },
+  });
+
+  usePageAction({
+    id: "refresh-org-members",
+    label: "Tải lại danh sách thành viên tổ chức",
+    policy: "auto",
+    run: () => {
+      void refetch();
+      return "Đã làm mới danh sách thành viên tổ chức.";
+    },
+  });
   const { data: partners = [] } = usePartnersQuery();
 
   const partner = partners.find((p) => p.slug === slug || p.id === slug);
@@ -148,7 +204,15 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
           isOwnerOrAdmin={isOwnerOrAdmin}
         />
 
-        <Tabs.Root defaultValue="members" className="space-y-6">
+        <Tabs.Root
+          value={activeTab}
+          onValueChange={(val) => {
+            if (val === "members" || val === "invitations") {
+              setActiveTab(val);
+            }
+          }}
+          className="space-y-6"
+        >
           <Tabs.List className="w-fit">
             <Tabs.Tab value="members" className="gap-2">
               <Users className="size-4" aria-hidden="true" />

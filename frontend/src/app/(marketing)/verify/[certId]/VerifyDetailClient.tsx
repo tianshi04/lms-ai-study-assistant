@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { shareContent } from "@/lib/share";
 import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 interface VerifiedCertPayload {
   isValid: boolean;
@@ -91,6 +92,54 @@ export function VerifyDetailClient({
       router.push(`/verify/${searchCertId.trim()}`);
     }
   };
+
+  usePageAction({
+    id: "verify-another-certificate",
+    label: "Tra cứu một mã chứng chỉ khác",
+    policy: "auto",
+    paramsHint: "Mã chứng chỉ cần tra cứu",
+    run: (value) => {
+      const trimmed = (value ?? "").trim();
+      if (!trimmed) return "Vui lòng cung cấp mã chứng chỉ cần tra cứu.";
+      setSearchCertId(trimmed);
+      router.push(`/verify/${encodeURIComponent(trimmed)}`);
+      return `Đang tra cứu mã chứng chỉ ${trimmed}.`;
+    },
+  });
+
+  usePageAction({
+    id: "download-verified-certificate-pdf",
+    label: "Tải xuống bản PDF của chứng chỉ đang xác minh",
+    policy: "auto",
+    enabled: Boolean(isValid && cert),
+    run: () => {
+      if (!cert) return "Chứng chỉ không hợp lệ để tải xuống.";
+      void downloadPdf(cert.certificateId);
+      return `Đang tải bản PDF cho chứng chỉ ${cert.certificateId}.`;
+    },
+  });
+
+  usePageAction({
+    id: "share-certificate",
+    label: "Chia sẻ hoặc sao chép liên kết chứng chỉ",
+    policy: "auto",
+    enabled: Boolean(isValid && cert),
+    run: () => {
+      handleShareCertificate();
+      return "Đã kích hoạt chia sẻ liên kết chứng chỉ.";
+    },
+  });
+
+  usePageAction({
+    id: "add-certificate-to-linkedin",
+    label: "Thêm chứng chỉ này vào hồ sơ LinkedIn",
+    policy: "auto",
+    enabled: Boolean(isValid && cert),
+    run: () => {
+      handleAddToLinkedIn();
+      return "Đã mở trang thêm chứng chỉ vào LinkedIn.";
+    },
+  });
 
   const handleFallbackCopy = () => {
     if (typeof window !== "undefined" && navigator.clipboard) {

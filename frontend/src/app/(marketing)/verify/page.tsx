@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 export default function VerifyPortalPage() {
   const router = useRouter();
@@ -17,6 +18,20 @@ export default function VerifyPortalPage() {
       router.push(`/verify/${certId.trim()}`);
     }
   };
+
+  usePageAction({
+    id: "verify-certificate-by-id",
+    label: "Tra cứu và xác minh chứng chỉ theo mã chứng chỉ",
+    policy: "auto",
+    paramsHint: "Mã chứng chỉ (ví dụ: CERT-DEMO12345)",
+    run: (value) => {
+      const trimmed = (value ?? "").trim();
+      if (!trimmed) return "Vui lòng cung cấp mã chứng chỉ cần tra cứu.";
+      setCertId(trimmed);
+      router.push(`/verify/${encodeURIComponent(trimmed)}`);
+      return `Đang mở kết quả xác minh cho mã chứng chỉ ${trimmed}.`;
+    },
+  });
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-16 w-full flex-1 flex flex-col justify-center">

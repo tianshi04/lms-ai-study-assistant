@@ -23,6 +23,7 @@ import { Progress } from "@/components/ui/Progress";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
   InvitationType,
@@ -97,6 +98,59 @@ export function OrgSeatHoldersTab({
       searchQuery: tableState.searchQuery,
       revocableOnly,
     });
+
+  usePageAction({
+    id: "search-org-seat-holders",
+    label: "Tìm kiếm học viên đang giữ suất học Enterprise theo tên hoặc email",
+    policy: "auto",
+    paramsHint: "Tên hoặc email học viên",
+    run: (value) => {
+      tableState.onSearchChange(value ?? "");
+      return value
+        ? `Đã tìm người giữ suất học với từ khóa "${value}".`
+        : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-org-seat-holders-status",
+    label: "Lọc danh sách suất học (0=Tất cả, 1=Chỉ suất có thể thu hồi)",
+    policy: "auto",
+    paramsHint: "0 | 1",
+    run: (value) => {
+      const num = value === "1" || value === "revocable" ? 1 : 0;
+      tableState.onStatusChange(String(num));
+      return num === 1
+        ? "Đã lọc chỉ hiển thị suất có thể thu hồi."
+        : "Đã hiển thị toàn bộ suất học.";
+    },
+  });
+
+  usePageAction({
+    id: "open-org-seat-invite-modal",
+    label: "Mở hộp thoại gửi lời mời cấp suất học Enterprise mới",
+    policy: "auto",
+    enabled: isOwnerOrAdmin && activeSeats.length > 0,
+    run: () => {
+      if (activeSeats[0]) {
+        setSelectedSeatKey(activeSeats[0].seatKey);
+      }
+      setInviteDialogOpen(true);
+      return "Đã mở hộp thoại mời học viên nhận suất học Enterprise.";
+    },
+  });
+
+  usePageAction({
+    id: "reset-org-seat-holders-filters",
+    label: "Đặt lại bộ lọc và làm mới danh sách suất học Enterprise",
+    policy: "auto",
+    run: () => {
+      tableState.onSearchChange("");
+      tableState.onStatusChange("0");
+      void refetch();
+      return "Đã đặt lại bộ lọc và làm mới danh sách suất học.";
+    },
+  });
 
   const revokeMutation = useRevokeEnterpriseSeatMutation();
   const inviteMutation = useCreateInvitationMutation();

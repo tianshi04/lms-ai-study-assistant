@@ -18,6 +18,7 @@ import { Progress } from "@/components/ui/Progress";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 const emptySubscribe = () => () => {};
 
@@ -42,6 +43,30 @@ export default function InstructorFinancialAidPage() {
   const [activeTab, setActiveTab] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">(
     "PENDING",
   );
+
+  usePageAction({
+    id: "switch-financial-aid-tab",
+    label: "Chuyển tab lọc đơn Hỗ trợ tài chính",
+    policy: "auto",
+    paramsHint: "ALL | PENDING | APPROVED | REJECTED",
+    run: (value) => {
+      const raw = (value ?? "").trim().toUpperCase();
+      if (raw === "PENDING" || raw.includes("CHỜ")) {
+        setActiveTab("PENDING");
+        return "Đã lọc đơn Hỗ trợ tài chính đang chờ duyệt.";
+      }
+      if (raw === "APPROVED" || raw.includes("DUYỆT")) {
+        setActiveTab("APPROVED");
+        return "Đã lọc đơn Hỗ trợ tài chính đã duyệt.";
+      }
+      if (raw === "REJECTED" || raw.includes("TỪ CHỐI")) {
+        setActiveTab("REJECTED");
+        return "Đã lọc đơn Hỗ trợ tài chính bị từ chối.";
+      }
+      setActiveTab("ALL");
+      return "Đã hiển thị tất cả đơn Hỗ trợ tài chính.";
+    },
+  });
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   useEffect(() => {

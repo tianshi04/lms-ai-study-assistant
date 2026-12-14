@@ -24,11 +24,57 @@ import {
   DEFAULT_COURSE_PAGE_SIZE,
 } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { Award, Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
 
 import type { Course, Category, Specialization } from "@/gen/catalog/v1/catalog_pb";
 
 const DEFAULT_TWO_ROW_SUBJECT_LIMIT = 8;
+
+const LEVEL_ALIAS_TERMS: Record<string, string[]> = {
+  beginner: ["cơ bản", "nhập môn", "người mới", "beginner"],
+  intermediate: ["trung bình", "trung cấp", "intermediate"],
+  advanced: ["nâng cao", "chuyên sâu", "advanced"],
+};
+
+const SUBJECT_ALIAS_TERMS: Record<string, string[]> = {
+  "computer science": ["khoa học máy tính", "lập trình", "computer science"],
+  "data science": ["khoa học dữ liệu", "phân tích dữ liệu", "data science"],
+  "artificial intelligence": [
+    "trí tuệ nhân tạo",
+    "machine learning",
+    "ai",
+    "deep learning",
+    "artificial intelligence",
+  ],
+  business: ["kinh doanh", "kinh tế", "business"],
+  "information technology": ["công nghệ thông tin", "đám mây", "cloud", "information technology"],
+};
+
+function findCategoryByInput(
+  categories: Category[],
+  rawInput: string,
+  aliases: Record<string, string[]>,
+): Category | undefined {
+  const lower = rawInput.toLowerCase();
+  const direct = categories.find(
+    (c) =>
+      c.id.toLowerCase() === lower ||
+      c.slug.toLowerCase() === lower ||
+      c.name.toLowerCase() === lower ||
+      c.name.toLowerCase().includes(lower),
+  );
+  if (direct) return direct;
+  for (const [canonical, terms] of Object.entries(aliases)) {
+    if (terms.some((term) => lower.includes(term))) {
+      const matched = categories.find(
+        (c) => c.name.toLowerCase().includes(canonical) || c.slug.toLowerCase().includes(canonical),
+      );
+      if (matched) return matched;
+    }
+  }
+  return undefined;
+}
 
 function isCategoryMatch(category: Category, selected: string): boolean {
   return Boolean(
@@ -329,6 +375,96 @@ export function CourseCatalogClient({
   }, [isSubjectsExpanded, hasOverflowSubjects, orderedCollapsedSubjects, effectiveLimit]);
 
   const error = queryError ? queryError.message : null;
+
+  usePageAction({
+    id: "search-catalog-courses",
+    label: "Tìm kiếm khóa học theo từ khóa trên trang Danh mục",
+    policy: "auto",
+    paramsHint: "Từ khóa tìm kiếm (để trống để xóa từ khóa)",
+    run: (value) => {
+      const q = (value ?? "").trim();
+      setSearchQuery(q);
+      return q ? `Đã tìm kiếm khóa học với từ khóa "${q}".` : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-catalog-subject",
+    label: "Lọc danh mục khóa học theo chủ đề",
+    policy: "auto",
+    paramsHint:
+      subjects.length > 0
+        ? `Tên/slug chủ đề (${subjects
+            .slice(0, 6)
+            .map((s) => s.name)
+            .join(", ")}) hoặc 'all' để xem tất cả`
+        : "Tên chủ đề hoặc 'all'",
+    run: (value) => {
+      const raw = (value ?? "").trim();
+      if (!raw || raw.toLowerCase() === "all" || raw.toLowerCase() === "tất cả") {
+        setSubject("");
+        return "Đã bỏ lọc chủ đề (hiển thị tất cả chủ đề).";
+      }
+      const matched = findCategoryByInput(subjects, raw, SUBJECT_ALIAS_TERMS);
+      if (!matched) {
+        return `Không tìm thấy chủ đề khớp "${raw}".`;
+      }
+      setSubject(matched.id);
+      return `Đã lọc theo chủ đề "${matched.name}".`;
+    },
+  });
+
+  usePageAction({
+    id: "filter-catalog-level",
+    label: "Lọc danh mục khóa học theo cấp độ",
+    policy: "auto",
+    paramsHint:
+      levels.length > 0
+        ? `Tên/slug cấp độ (${levels.map((l) => l.name).join(", ")}) hoặc 'all'`
+        : "Tên cấp độ hoặc 'all'",
+    run: (value) => {
+      const raw = (value ?? "").trim();
+      if (!raw || raw.toLowerCase() === "all" || raw.toLowerCase() === "tất cả") {
+        setLevel("");
+        return "Đã bỏ lọc cấp độ (hiển thị tất cả cấp độ).";
+      }
+      const matched = findCategoryByInput(levels, raw, LEVEL_ALIAS_TERMS);
+      if (!matched) {
+        return `Không tìm thấy cấp độ khớp "${raw}".`;
+      }
+      setLevel(matched.id);
+      return `Đã lọc theo cấp độ "${matched.name}".`;
+    },
+  });
+
+  usePageAction({
+    id: "sort-catalog-courses",
+    label: "Sắp xếp danh sách khóa học",
+    policy: "auto",
+    paramsHint: "default | rating | popular | newest",
+    run: (value) => {
+      const normalized = (value ?? "").trim().toLowerCase();
+      const next =
+        normalized === "rating" || normalized === "popular" || normalized === "newest"
+          ? normalized
+          : "";
+      setSortBy(next);
+      return next ? `Đã sắp xếp khóa học theo "${next}".` : "Đã đặt lại thứ tự sắp xếp mặc định.";
+    },
+  });
+
+  usePageAction({
+    id: "reset-catalog-filters",
+    label: "Xóa toàn bộ bộ lọc, từ khóa tìm kiếm và đặt lại sắp xếp mặc định",
+    policy: "auto",
+    run: () => {
+      setSubject("");
+      setLevel("");
+      setSearchQuery("");
+      setSortBy("");
+      return "Đã xóa toàn bộ bộ lọc, từ khóa tìm kiếm và đặt lại sắp xếp mặc định.";
+    },
+  });
 
   const getCategoryTranslation = (slug: string, fallback: string) => fallback;
 

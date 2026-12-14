@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -86,6 +88,17 @@ export default function AdminPartnersPage() {
     isLoading: partnersLoading,
     refetch: refetchPartners,
   } = usePartnersQuery();
+
+  usePageAction({
+    id: "refresh-admin-partners",
+    label: "Làm mới danh sách đối tác đào tạo",
+    policy: "auto",
+    enabled: isAdmin,
+    run: () => {
+      void refetchPartners();
+      return "Đã làm mới danh sách đối tác.";
+    },
+  });
   const createMutation = useCreatePartnerMutation();
   const updateMutation = useUpdatePartnerMutation();
   const deleteMutation = useDeletePartnerMutation();

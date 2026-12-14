@@ -17,6 +17,7 @@ import { useAcknowledgeLowReviewMutation } from "@/lib/queries/useCatalogQueries
 import { AdminCertificatesPanel } from "./AdminCertificatesPanel";
 import { AdminSection, EmptyState } from "./AdminSection";
 import { formatDateTime, formatNumber } from "./formatters";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 type AlertTab = "assessment" | "reviews" | "certificates";
 
@@ -192,6 +193,21 @@ export function AdminQualityAlerts({
   isReviewsLoading = false,
 }: AdminQualityAlertsProps) {
   const [activeTab, setActiveTab] = useState<AlertTab>("assessment");
+
+  usePageAction({
+    id: "switch-admin-alerts-tab",
+    label: "Chuyển tab cảnh báo chất lượng (assessment / reviews / certificates)",
+    policy: "auto",
+    paramsHint: "assessment | reviews | certificates",
+    run: (value) => {
+      const next = (value || "").trim().toLowerCase();
+      if (next === "assessment" || next === "reviews" || next === "certificates") {
+        setActiveTab(next);
+        return `Đã chuyển sang tab ${next}.`;
+      }
+      throw new Error("Tab không hợp lệ. Hãy chọn assessment, reviews hoặc certificates.");
+    },
+  });
 
   return (
     <AdminSection

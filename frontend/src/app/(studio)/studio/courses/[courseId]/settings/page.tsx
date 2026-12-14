@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
 function getCourseAuditActionMeta(action: CourseAuditAction): {
   label: string;
@@ -132,6 +133,51 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
   const [financialAidEnabled, setFinancialAidEnabled] = useState(course.financialAidEnabled);
   const [showCollaborators, setShowCollaborators] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  usePageAction({
+    id: "open-course-collaborators",
+    label: "Mở hộp thoại quản lý Cộng tác viên & Trợ giảng",
+    policy: "auto",
+    run: () => {
+      setShowCollaborators(true);
+      return "Đã mở hộp thoại quản lý Cộng tác viên & Trợ giảng.";
+    },
+  });
+
+  usePageAction({
+    id: "update-course-metadata",
+    label: "Cập nhật tiêu đề và mô tả khóa học",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Tiêu đề khóa học' }, { key: 'description', label: 'Mô tả tổng quan' }]",
+    enabled: !saving,
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const nextTitle = (parsed.fields.title ?? title).trim();
+      const nextDesc = (parsed.fields.description ?? description).trim();
+      if (!nextTitle) return "Tiêu đề khóa học không được để trống.";
+      setTitle(nextTitle);
+      setDescription(nextDesc);
+      setSaving(true);
+      try {
+        const client = getRpcClient(CatalogService);
+        await client.updateCourse({
+          id: course.id,
+          title: nextTitle,
+          description: nextDesc,
+          partnerName: partnerName.trim(),
+          partnerLogoUrl: partnerLogoUrl.trim(),
+          financialAidEnabled,
+        });
+        await invalidateCourseCatalogCaches(queryClient, course.id);
+        toast.success("Đã cập nhật cài đặt khóa học thành công!");
+        onSaved();
+        return `Đã cập nhật thông tin khóa học "${nextTitle}".`;
+      } finally {
+        setSaving(false);
+      }
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

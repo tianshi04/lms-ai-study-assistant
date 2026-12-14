@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, use, useState } from "react";
+import React, { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -40,6 +40,8 @@ import {
   QuestionEditorDrawer,
   type QuestionEditorValue,
 } from "./components/QuestionEditorDrawer";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 function QuestionBankContent({ params }: { params: Promise<{ courseId: string }> }) {
   const resolvedParams = use(params);
@@ -111,6 +113,125 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     });
     setEditorDrawerOpen(true);
   };
+
+  useEffect(() => {
+    setStudioActiveContext({
+      pageType: "studio_question_bank",
+      courseId,
+      bankCount: banks.length,
+      selectedBankTitle: selectedBank?.title ?? null,
+      selectedBankQuestionCount: selectedBank?.questions?.length ?? 0,
+      banks: banks.map((b) => ({
+        id: b.id,
+        title: b.title,
+        category: b.category,
+        questionCount: b.questions?.length ?? 0,
+      })),
+    });
+    return () => setStudioActiveContext(null);
+  }, [courseId, banks, selectedBank]);
+
+  usePageAction({
+    id: "select-question-bank",
+    label: "Chọn bộ ngân hàng câu hỏi đang xem",
+    policy: "auto",
+    paramsHint:
+      banks.length > 0
+        ? `Tên hoặc ID bộ câu hỏi (${banks.map((b) => b.title).join(", ")})`
+        : "Tên bộ câu hỏi",
+    enabled: banks.length > 0,
+    run: (value) => {
+      const raw = (value ?? "").trim().toLowerCase();
+      if (!raw) return "Vui lòng cung cấp tên bộ câu hỏi cần chọn.";
+      const matched = banks.find(
+        (b) => b.id.toLowerCase() === raw || b.title.toLowerCase().includes(raw),
+      );
+      if (!matched) return `Không tìm thấy bộ câu hỏi khớp "${value}".`;
+      setSelectedBankId(matched.id);
+      return `Đã chuyển sang bộ câu hỏi "${matched.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "open-create-question-bank",
+    label: "Mở hộp thoại tạo bộ câu hỏi mới",
+    policy: "auto",
+    run: () => {
+      setShowCreateBankModal(true);
+      return "Đã mở hộp thoại tạo bộ câu hỏi mới.";
+    },
+  });
+
+  usePageAction({
+    id: "open-add-question-drawer",
+    label: "Mở ngăn soạn thảo để thêm câu hỏi mới vào bộ đang chọn",
+    policy: "auto",
+    enabled: Boolean(selectedBank),
+    run: () => {
+      handleOpenAddQuestionDrawer();
+      return `Đã mở ngăn thêm câu hỏi mới cho bộ "${selectedBank?.title ?? ""}".`;
+    },
+  });
+
+  usePageAction({
+    id: "create-bank-question",
+    label: "Tạo và lưu 1 câu hỏi trắc nghiệm mới vào bộ câu hỏi đang chọn",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'text', label: 'Nội dung câu hỏi' }, { key: 'difficulty', label: 'Độ khó (EASY|MEDIUM|HARD)' }, { key: 'topic', label: 'Chủ đề' }, { key: 'optionA', label: 'Phương án A' }, { key: 'optionB', label: 'Phương án B' }, { key: 'optionC', label: 'Phương án C' }, { key: 'optionD', label: 'Phương án D' }, { key: 'correctOption', label: 'Đáp án đúng (A|B|C|D)' }, { key: 'explanation', label: 'Giải thích đáp án' }]",
+    enabled: Boolean(selectedBank && effectiveBankId && !submittingQuestion),
+    run: async (value) => {
+      if (!effectiveBankId || !selectedBank) {
+        throw new Error("Vui lòng chọn một bộ câu hỏi trước khi thêm câu hỏi mới.");
+      }
+      const parsed = parsePageActionPayload(value);
+      const questionText = (parsed.fields.text ?? "").trim();
+      if (!questionText) {
+        throw new Error("Nội dung câu hỏi không được để trống.");
+      }
+      const rawDiff = (parsed.fields.difficulty ?? "MEDIUM").trim().toUpperCase();
+      const difficulty: QuestionDifficultyValue =
+        rawDiff === "EASY" || rawDiff === "HARD" ? rawDiff : "MEDIUM";
+      const topic = (parsed.fields.topic ?? selectedBank.title).trim() || "Tổng quan";
+      const explanation = (parsed.fields.explanation ?? "").trim();
+      const correctLetter = (parsed.fields.correctOption ?? "A").trim().toUpperCase();
+
+      const candidateOptions = [
+        { letter: "A", text: (parsed.fields.optionA ?? "").trim() },
+        { letter: "B", text: (parsed.fields.optionB ?? "").trim() },
+        { letter: "C", text: (parsed.fields.optionC ?? "").trim() },
+        { letter: "D", text: (parsed.fields.optionD ?? "").trim() },
+      ].filter((item) => item.text.length > 0);
+
+      if (candidateOptions.length < 2) {
+        throw new Error("Cần ít nhất 2 phương án trả lời (optionA, optionB...).");
+      }
+
+      const hasCorrect = candidateOptions.some((item) => item.letter === correctLetter);
+      const options = candidateOptions.map((item, idx) => ({
+        optionText: item.text,
+        isCorrect: hasCorrect ? item.letter === correctLetter : idx === 0,
+      }));
+
+      setSubmittingQuestion(true);
+      try {
+        await addQuestionMutation.mutateAsync({
+          bankId: effectiveBankId,
+          questionType: "SINGLE_CHOICE",
+          difficulty,
+          text: questionText,
+          explanation,
+          topic,
+          options,
+        });
+        toast.success(`Đã thêm câu hỏi mới vào bộ "${selectedBank.title}"!`);
+        await refetch();
+        return `Đã lưu câu hỏi mới vào bộ "${selectedBank.title}" (độ khó ${difficulty}).`;
+      } finally {
+        setSubmittingQuestion(false);
+      }
+    },
+  });
 
   const handleOpenEditQuestionDrawer = (q: Question) => {
     setEditingQuestionId(q.id);

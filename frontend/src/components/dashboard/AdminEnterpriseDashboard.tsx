@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -124,6 +126,28 @@ export function AdminEnterpriseDashboard() {
     setNewTotalSeats(DEFAULT_SEAT_QUOTA);
     setShowCreateModal(true);
   };
+
+  usePageAction({
+    id: "open-create-enterprise-seat-modal",
+    label: "Mở hộp thoại tạo mã suất học Enterprise mới",
+    policy: "auto",
+    enabled: isAdmin,
+    run: () => {
+      handleOpenCreateModal();
+      return "Đã mở hộp thoại tạo mã suất học Enterprise mới.";
+    },
+  });
+
+  usePageAction({
+    id: "refresh-enterprise-seats",
+    label: "Làm mới danh sách suất học Enterprise",
+    policy: "auto",
+    enabled: isAdmin,
+    run: () => {
+      void fetchEnterpriseSeats();
+      return "Đã làm mới danh sách suất học Enterprise.";
+    },
+  });
 
   const handleRegenerateSeatKey = () => {
     const suffix = generateRandomKeySuffix();

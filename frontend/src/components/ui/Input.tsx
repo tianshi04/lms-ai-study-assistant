@@ -14,6 +14,7 @@ export const inputVariants = cva(
           "bg-background border border-input rounded-xl hover:border-outline/70 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary",
         filled:
           "bg-surface-container-highest border-b-2 border-input rounded-t-xl rounded-b-none focus-visible:ring-0 focus-visible:border-primary",
+        ghost: "bg-transparent border-none shadow-none px-2 py-1 focus-visible:ring-0",
       },
     },
     defaultVariants: {

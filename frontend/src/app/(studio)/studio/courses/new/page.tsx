@@ -20,6 +20,7 @@ import { Surface } from "@/components/ui/Surface";
 import { Switch } from "@/components/ui/Switch";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
 const emptySubscribe = () => () => {};
 
@@ -110,6 +111,38 @@ export default function NewCoursePage() {
 
   const selectedPartner = partners.find((p) => p.id === selectedOrgId);
   const partnerDisplayName = selectedPartner ? selectedPartner.name : "LMS AI Platform";
+
+  usePageAction({
+    id: "fill-new-course-form",
+    label: "Điền nháp thông tin khóa học mới vào biểu mẫu",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'title', label: 'Tiêu đề' }, { key: 'description', label: 'Mô tả' }, { key: 'subject', label: 'Chủ đề' }, { key: 'level', label: 'Cấp độ' }]",
+    run: (value) => {
+      const parsed = parsePageActionPayload(value);
+      const nextTitle = (parsed.fields.title ?? "").trim();
+      const nextDesc = (parsed.fields.description ?? "").trim();
+      const nextSubject = (parsed.fields.subject ?? "").trim();
+      const nextLevel = (parsed.fields.level ?? "").trim();
+      if (nextTitle) {
+        setTitle(nextTitle);
+        setSlug(
+          nextTitle
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d")
+            .replace(/[^a-z0-9\s-]/g, "")
+            .trim()
+            .replace(/\s+/g, "-"),
+        );
+      }
+      if (nextDesc) setDescription(nextDesc);
+      if (nextSubject) setSubject(nextSubject);
+      if (nextLevel) setLevel(nextLevel);
+      return "Đã điền nháp thông tin khóa học vào biểu mẫu. Hãy rà lại và bấm Tạo khóa học khi sẵn sàng.";
+    },
+  });
 
   const handleSubmit = async (e?: React.FormEvent | React.MouseEvent) => {
     if (e?.preventDefault) {
