@@ -33,6 +33,7 @@ import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStat
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
+import { setAutoApproveWrites, useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +117,7 @@ function AIChatbotShellInner({
   const [isResizing, setIsResizing] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const autoApproveWrites = useAutoApproveWrites(agentId);
   const { followUpSuggestions, clearFollowUpSuggestions } = useDynamicFollowUpSuggestions(agentId);
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -257,7 +259,8 @@ function AIChatbotShellInner({
     setAttachments([]);
     clearFollowUpSuggestions();
     setExpandedActivityId(null);
-  }, [agent, clearFollowUpSuggestions]);
+    setAutoApproveWrites(agentId, false);
+  }, [agent, agentId, clearFollowUpSuggestions]);
 
   const isDockedOpen = isOpen && viewMode === "sidebar";
 
@@ -657,6 +660,8 @@ function AIChatbotShellInner({
             canScrollDown={canScrollDown}
             followUpSuggestions={followUpSuggestions}
             onSelectSuggestion={(prompt) => void sendMessage(prompt)}
+            autoApproveWrites={autoApproveWrites}
+            onAutoApproveWritesChange={(enabled) => setAutoApproveWrites(agentId, enabled)}
           />
         </section>
       )}

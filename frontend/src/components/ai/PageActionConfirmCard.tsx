@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Pencil, ShieldCheck, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, Check, CheckCircle2, Pencil, ShieldCheck, X, Zap } from "lucide-react";
 import { ToolCallStatus } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Surface } from "@/components/ui/Surface";
@@ -11,6 +11,11 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { executePageAction, lookupPageAction } from "@/lib/ai_page_actions";
+import {
+  getAutoApproveWrites,
+  setAutoApproveWrites,
+  useAutoApproveWrites,
+} from "@/lib/ai_auto_approve_store";
 
 export const pageActionFieldSchema = z.object({
   key: z.string().describe("Khóa trường dữ liệu (ví dụ: 'title', 'content', 'summary')"),
@@ -99,11 +104,13 @@ const RISK_META: Record<
 };
 
 export function PageActionConfirmCard({
+  agentId,
   args,
   status,
   result,
   respond,
 }: {
+  agentId?: string;
   args?: Partial<RequestPageActionArgs>;
   status: ToolCallStatus;
   result?: string;
@@ -114,16 +121,20 @@ export function PageActionConfirmCard({
 
   const [isExecuting, setIsExecuting] = useState(false);
   const originPathRef = useRef(typeof window !== "undefined" ? window.location.pathname : "");
+  const hasAutoTriggeredRef = useRef(false);
   const [isEditing, setIsEditing] = useState(false);
   const [fieldEdits, setFieldEdits] = useState<Record<string, string>>({});
   const [deselectedIds, setDeselectedIds] = useState<Record<string, boolean>>({});
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [rejectFeedback, setRejectFeedback] = useState("");
+  const autoApproveWrites = useAutoApproveWrites(agentId);
 
   const actionId = args?.actionId?.trim() ?? "";
   const resolvedMeta = actionId ? lookupPageAction(actionId) : null;
   const displayLabel = resolvedMeta?.label || args?.label || actionId || "Hành động trên trang";
-  const riskInfo = RISK_META[args?.riskLevel ?? "write"];
+  const effectiveRiskLevel = args?.riskLevel ?? "write";
+  const riskInfo = RISK_META[effectiveRiskLevel];
+  const isWriteRisk = effectiveRiskLevel === "write";
 
   const currentFieldValues = useMemo(() => {
     const map: Record<string, string> = {};
@@ -139,6 +150,84 @@ export function PageActionConfirmCard({
   );
 
   const hasEditableFields = fields.some((f) => f.editable !== false);
+
+  const runConfirmExecution = useCallback(
+    async (autoApproved = false) => {
+      if (!respond || isExecuting) return;
+      setIsExecuting(true);
+      try {
+        // Stale check before executing in case the user navigated to a different route or course
+        const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+        const liveAction = lookupPageAction(actionId);
+        if (!liveAction || (originPathRef.current && currentPath !== originPathRef.current)) {
+          await respond({
+            approved: true,
+            ok: false,
+            actionId,
+            label: displayLabel,
+            message:
+              "Hành động đã hết hạn vì trang hiện tại đã thay đổi. Vui lòng quay lại trang trước để thực hiện.",
+          });
+          return;
+        }
+
+        const hasStructuredPayload = fields.length > 0 || items.length > 0;
+        const finalValue = hasStructuredPayload
+          ? JSON.stringify({
+              fields: currentFieldValues,
+              selectedIds: items.length > 0 ? selectedIds : undefined,
+              value: args?.value,
+            })
+          : args?.value;
+
+        const execResult = await executePageAction(actionId, finalValue, {
+          expectedPolicy: "confirm",
+        });
+        await respond({
+          approved: true,
+          ok: execResult.ok,
+          actionId,
+          label: execResult.label ?? displayLabel,
+          message:
+            autoApproved && execResult.ok
+              ? `⚡ Tự động thực thi: ${execResult.message}`
+              : execResult.message,
+          editedFields: fields.length > 0 ? currentFieldValues : undefined,
+          selectedIds: items.length > 0 ? selectedIds : undefined,
+        });
+      } finally {
+        setIsExecuting(false);
+      }
+    },
+    [
+      actionId,
+      args?.value,
+      currentFieldValues,
+      displayLabel,
+      fields.length,
+      isExecuting,
+      items.length,
+      respond,
+      selectedIds,
+    ],
+  );
+
+  // Auto-execute `write` actions immediately when session auto-approve is active
+  // (`external` and `payment` actions always remain strictly HITL-gated).
+  useEffect(() => {
+    if (
+      status !== ToolCallStatus.Executing ||
+      !respond ||
+      !isWriteRisk ||
+      !actionId ||
+      hasAutoTriggeredRef.current ||
+      !getAutoApproveWrites(agentId)
+    ) {
+      return;
+    }
+    hasAutoTriggeredRef.current = true;
+    void runConfirmExecution(true);
+  }, [actionId, agentId, autoApproveWrites, isWriteRisk, respond, runConfirmExecution, status]);
 
   if (status === ToolCallStatus.InProgress) {
     return (
@@ -185,49 +274,13 @@ export function PageActionConfirmCard({
     );
   }
 
-  const handleConfirm = async () => {
-    if (!respond || isExecuting) return;
-    setIsExecuting(true);
-    try {
-      // Stale check before executing in case the user navigated to a different route or course
-      const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
-      const liveAction = lookupPageAction(actionId);
-      if (!liveAction || (originPathRef.current && currentPath !== originPathRef.current)) {
-        await respond({
-          approved: true,
-          ok: false,
-          actionId,
-          label: displayLabel,
-          message:
-            "Hành động đã hết hạn vì trang hiện tại đã thay đổi. Vui lòng quay lại trang trước để thực hiện.",
-        });
-        return;
-      }
+  const handleConfirm = () => {
+    void runConfirmExecution(false);
+  };
 
-      const hasStructuredPayload = fields.length > 0 || items.length > 0;
-      const finalValue = hasStructuredPayload
-        ? JSON.stringify({
-            fields: currentFieldValues,
-            selectedIds: items.length > 0 ? selectedIds : undefined,
-            value: args?.value,
-          })
-        : args?.value;
-
-      const execResult = await executePageAction(actionId, finalValue, {
-        expectedPolicy: "confirm",
-      });
-      await respond({
-        approved: true,
-        ok: execResult.ok,
-        actionId,
-        label: execResult.label ?? displayLabel,
-        message: execResult.message,
-        editedFields: fields.length > 0 ? currentFieldValues : undefined,
-        selectedIds: items.length > 0 ? selectedIds : undefined,
-      });
-    } finally {
-      setIsExecuting(false);
-    }
+  const handleApproveAndTrustSession = () => {
+    setAutoApproveWrites(agentId, true);
+    void runConfirmExecution(true);
   };
 
   const handleCancel = async () => {
@@ -399,7 +452,7 @@ export function PageActionConfirmCard({
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="text"
@@ -409,6 +462,19 @@ export function PageActionConfirmCard({
           >
             {showRejectInput ? "Gửi hủy" : "Hủy"}
           </Button>
+          {isWriteRisk && !autoApproveWrites && (
+            <Button
+              type="button"
+              variant="tonal"
+              size="xs"
+              disabled={!canConfirm}
+              onClick={handleApproveAndTrustSession}
+              leadingIcon={<Zap className="size-3.5" aria-hidden="true" />}
+              title="Thực thi ngay và tự động duyệt các thao tác ghi (write) khác trong phiên này"
+            >
+              Tự duyệt phiên này
+            </Button>
+          )}
           <Button
             type="button"
             variant="filled"

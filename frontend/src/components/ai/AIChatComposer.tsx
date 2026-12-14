@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, FileText, Mic, MicOff, Plus, X } from "lucide-react";
+import { ArrowUp, FileText, Mic, MicOff, Plus, X, Zap } from "lucide-react";
+import { ButtonPrimitive } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
 import { Textarea } from "@/components/ui/Textarea";
@@ -28,6 +29,8 @@ export interface AIChatComposerProps {
   canScrollDown?: boolean;
   followUpSuggestions?: FollowUpSuggestionItem[];
   onSelectSuggestion?: (prompt: string) => void;
+  autoApproveWrites?: boolean;
+  onAutoApproveWritesChange?: (enabled: boolean) => void;
 }
 
 /**
@@ -49,6 +52,8 @@ export function AIChatComposer({
   canScrollDown = false,
   followUpSuggestions,
   onSelectSuggestion,
+  autoApproveWrites = false,
+  onAutoApproveWritesChange,
 }: AIChatComposerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -239,8 +244,12 @@ export function AIChatComposer({
       {/* 2-Row Stacked Composer Card (ChatGPT / Claude / Gemini / CopilotKit v2 pattern) */}
       <div
         className={cn(
-          "flex flex-col gap-1.5 bg-surface-container-low border rounded-2xl px-3 pt-2.5 pb-2 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-colors",
-          isDragging ? "border-primary bg-primary/5" : "border-outline-variant/40",
+          "flex flex-col gap-1.5 bg-surface-container-low border rounded-2xl px-3 pt-2.5 pb-2 focus-within:ring-2 transition-colors",
+          isDragging
+            ? "border-primary bg-primary/5 focus-within:border-primary focus-within:ring-primary/20"
+            : autoApproveWrites
+              ? "border-warning/70 focus-within:border-warning focus-within:ring-warning/25"
+              : "border-outline-variant/40 focus-within:border-primary focus-within:ring-primary/20",
         )}
       >
         {/* Inside-card Attachment Previews */}
@@ -324,6 +333,36 @@ export function AIChatComposer({
             >
               <Plus className="size-4" aria-hidden="true" />
             </IconButton>
+
+            {onAutoApproveWritesChange && (
+              <ButtonPrimitive
+                type="button"
+                onClick={() => onAutoApproveWritesChange(!autoApproveWrites)}
+                className={cn(
+                  "inline-flex items-center justify-center rounded-full text-xs font-medium transition-colors cursor-pointer select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
+                  autoApproveWrites
+                    ? "h-8 px-2.5 gap-1 bg-warning/15 text-warning-text border border-warning/45 hover:bg-warning/25"
+                    : "size-8 text-on-surface-variant hover:bg-on-surface-variant/10 active:bg-on-surface-variant/15",
+                )}
+                title={
+                  autoApproveWrites
+                    ? "Đang tự chạy thao tác ghi trong phiên này · vẫn hỏi khi gửi thông báo/thanh toán (bấm để tắt)"
+                    : "Bật tự chạy thao tác ghi trong phiên này (vẫn hỏi khi gửi thông báo/thanh toán)"
+                }
+                aria-label={
+                  autoApproveWrites
+                    ? "Tắt chế độ tự chạy thao tác ghi"
+                    : "Bật chế độ tự chạy thao tác ghi trong phiên này"
+                }
+                aria-pressed={autoApproveWrites}
+              >
+                <Zap
+                  className={cn("shrink-0", autoApproveWrites ? "size-3.5 fill-current" : "size-4")}
+                  aria-hidden="true"
+                />
+                {autoApproveWrites && <span>Tự chạy</span>}
+              </ButtonPrimitive>
+            )}
           </div>
 
           <div className="flex items-center gap-1">
