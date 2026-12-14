@@ -295,6 +295,28 @@ class AssessmentRepositoryInterface(ABC):
     async def list_question_banks(self, course_id: str) -> list[QuestionBank]:
         pass
 
+    async def count_quiz_matrices_by_bank_id(self, bank_id: str) -> int:
+        del bank_id
+        return 0
+
+    async def get_quiz_matrices_by_bank_id(self, bank_id: str) -> list[QuizMatrix]:
+        del bank_id
+        return []
+
+    async def get_question_by_id(self, question_id: str) -> Question | None:
+        del question_id
+        return None
+
+    async def get_question_bank_difficulty_counts(
+        self, bank_id: str
+    ) -> dict[str, int] | None:
+        del bank_id
+        return None
+
+    async def delete_question_bank(self, bank_id: str) -> bool:
+        del bank_id
+        return False
+
     @abstractmethod
     async def add_question_to_bank(
         self,

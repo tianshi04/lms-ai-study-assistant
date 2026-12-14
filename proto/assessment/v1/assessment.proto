@@ -205,6 +205,7 @@ message QuestionBank {
   string description = 5;
   repeated Question questions = 6;
   string created_at = 7;
+  int32 linked_quiz_count = 8;
 }
 
 message QuizMatrix {
@@ -237,6 +238,15 @@ message ListQuestionBanksRequest {
 
 message ListQuestionBanksResponse {
   repeated QuestionBank banks = 1;
+}
+
+message DeleteQuestionBankRequest {
+  string bank_id = 1;
+}
+
+message DeleteQuestionBankResponse {
+  bool success = 1;
+  string message = 2;
 }
 
 message AddQuestionToBankRequest {
@@ -336,6 +346,9 @@ service AssessmentService {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc ListQuestionBanks(ListQuestionBanksRequest) returns (ListQuestionBanksResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+  rpc DeleteQuestionBank(DeleteQuestionBankRequest) returns (DeleteQuestionBankResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
   rpc AddQuestionToBank(AddQuestionToBankRequest) returns (AddQuestionToBankResponse) {

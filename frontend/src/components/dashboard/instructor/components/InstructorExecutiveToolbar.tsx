@@ -45,7 +45,7 @@ export function InstructorExecutiveToolbar({
         {/* 1. Thông tin giảng viên & Ngữ cảnh định danh */}
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="size-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
-            {userName ? userName.charAt(0).toUpperCase() : "P"}
+            {userName ? userName.charAt(0).toUpperCase() : "G"}
           </div>
           <div className="min-w-0">
             <span
@@ -55,7 +55,7 @@ export function InstructorExecutiveToolbar({
               {greeting}, Thầy/Cô
             </span>
             <h1 className="text-lg sm:text-xl font-black text-foreground tracking-tight truncate">
-              {userName || "PGS. TS. Trần Minh Tuấn"}
+              {userName || "Giảng viên"}
             </h1>
           </div>
         </div>
@@ -67,7 +67,7 @@ export function InstructorExecutiveToolbar({
             variant="outlined"
             size="sm"
             onClick={onOpenOrgModal}
-            className="text-xs font-bold gap-1.5 shrink-0 h-9 px-3"
+            className="gap-1.5 shrink-0 h-9"
           >
             <Users className="size-3.5" aria-hidden="true" />
             <span>Thành viên tổ chức</span>
@@ -77,9 +77,7 @@ export function InstructorExecutiveToolbar({
             variant="filled"
             size="sm"
             render={<Link href="/studio/courses/new" />}
-            className={`text-xs font-bold shadow-xs shrink-0 ${
-              hasNoCourses ? "ring-4 ring-primary/25 shadow-md" : ""
-            }`}
+            className="gap-1.5 shrink-0 h-9"
           >
             {hasNoCourses ? (
               <Sparkles className="size-4" aria-hidden="true" />
@@ -95,28 +93,24 @@ export function InstructorExecutiveToolbar({
       <div className="pt-2.5 border-t border-outline-variant/40 flex items-center gap-2.5 flex-wrap">
         {/* Segmented Control: Tất cả môn vs Chi tiết từng lớp */}
         <div className="p-1 rounded-2xl bg-surface-container border border-outline-variant/50 flex items-center gap-1 shrink-0">
-          <button
+          <Button
             type="button"
+            variant={viewMode === "all" ? "tonal" : "text"}
+            size="sm"
             onClick={() => onSelectViewMode("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              viewMode === "all"
-                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className="h-8"
           >
             Tất cả môn ({courses.length})
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant={viewMode === "specific" ? "tonal" : "text"}
+            size="sm"
             onClick={() => onSelectViewMode("specific")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              viewMode === "specific"
-                ? "bg-surface text-primary ring-1 ring-primary/15 shadow-xs font-extrabold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className="h-8"
           >
             Chi tiết từng lớp
-          </button>
+          </Button>
         </div>
 
         {/* Dropdown danh sách khóa học kèm số lượng học viên (Xử lý cả khi có và chưa có khóa học) */}
@@ -124,11 +118,7 @@ export function InstructorExecutiveToolbar({
           <div className="animate-fade-in flex-1 min-w-65 max-w-xl sm:max-w-2xl">
             {hasNoCourses ? (
               <Select disabled value="">
-                <Select.Trigger
-                  disabled
-                  aria-label="Chưa có khóa học nào"
-                  className="h-9 w-full px-3 py-0 rounded-xl bg-muted/50 border border-outline-variant/60 text-xs font-medium text-muted-foreground"
-                >
+                <Select.Trigger disabled aria-label="Chưa có khóa học nào" className="h-9 w-full">
                   <Select.Value placeholder="Chưa có khóa học nào" />
                 </Select.Trigger>
               </Select>
@@ -141,7 +131,7 @@ export function InstructorExecutiveToolbar({
               >
                 <Select.Trigger
                   aria-label="Chọn khóa học để xem phân tích chi tiết"
-                  className="h-9 w-full px-3 py-0 rounded-xl bg-surface border border-outline-variant text-xs font-semibold text-foreground shadow-2xs hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary transition"
+                  className="h-9 w-full"
                   title={courses.find((c) => c.id === selectedCourseId)?.title}
                 >
                   <Select.Value placeholder="Chọn khóa học...">
@@ -161,12 +151,8 @@ export function InstructorExecutiveToolbar({
                     const countLabel =
                       studentCount !== undefined ? ` (${studentCount} học viên)` : "";
                     return (
-                      <Select.Item
-                        key={course.id}
-                        value={course.id}
-                        className="text-xs py-2 px-3 rounded-xl cursor-pointer"
-                      >
-                        <span className="whitespace-normal leading-relaxed">
+                      <Select.Item key={course.id} value={course.id}>
+                        <span className="text-xs whitespace-normal leading-relaxed">
                           {course.title}
                           {countLabel}
                         </span>

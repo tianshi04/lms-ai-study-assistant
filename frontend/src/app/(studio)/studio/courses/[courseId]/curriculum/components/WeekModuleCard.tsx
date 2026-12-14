@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { GripVertical, Pencil, Trash2, Plus } from "lucide-react";
 import {
   type WeekModule,
   type Lesson,
@@ -8,7 +8,7 @@ import {
   type LearningItemRevision,
 } from "@/gen/catalog/v1/catalog_pb";
 import { LessonCard } from "./LessonCard";
-import { Button } from "@/components/ui/Button";
+import { ButtonPrimitive } from "@/components/ui/Button";
 
 interface WeekModuleCardProps {
   week: WeekModule;
@@ -83,113 +83,118 @@ export function WeekModuleCard({
     <div
       data-week-id={week.id}
       style={{ touchAction: "none" }}
-      className={`bg-card rounded-3xl border ${
+      className={`bg-card rounded-2xl border ${
         activeDraggingWeekId === week.id
-          ? "border-primary shadow-xl opacity-100 scale-[1.005]"
-          : "border-border hover:border-input"
-      } p-6 shadow-sm space-y-4 transition-shadow`}
+          ? "border-primary shadow-lg opacity-100 scale-[1.003]"
+          : "border-border/80"
+      } transition-shadow overflow-hidden`}
     >
       {/* Week Module Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            {isInstructorOrAdmin && !isPublished && (
-              <div
-                onPointerDown={(e) => onWeekPointerDown(e, week.id, index)}
-                onPointerMove={onWeekPointerMove}
-                onPointerUp={onWeekPointerUp}
-                onPointerCancel={onWeekPointerUp}
-                className="flex items-center bg-muted rounded-lg px-2 py-1 border border-border cursor-grab active:cursor-grabbing select-none hover:bg-muted/80"
-                title={"Kéo thả Tuần học để sắp xếp"}
-              >
-                <span className="text-muted-foreground hover:text-foreground text-xs font-bold select-none">
-                  ⋮⋮
-                </span>
-              </div>
+      <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border/60">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {isInstructorOrAdmin && !isPublished && (
+            <div
+              onPointerDown={(e) => onWeekPointerDown(e, week.id, index)}
+              onPointerMove={onWeekPointerMove}
+              onPointerUp={onWeekPointerUp}
+              onPointerCancel={onWeekPointerUp}
+              className="p-1 -ml-1 text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing select-none rounded-md hover:bg-muted/60 transition-colors shrink-0"
+              title={"Kéo thả để sắp xếp tuần học"}
+            >
+              <GripVertical className="size-4" aria-hidden="true" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-primary shrink-0">
+                {"Tuần"} {week.weekNumber}
+              </span>
+              <span className="text-border" aria-hidden="true">
+                ·
+              </span>
+              <h3 className="text-sm font-bold text-foreground truncate">{week.title}</h3>
+            </div>
+            {week.summary && (
+              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{week.summary}</p>
             )}
-            <span className="px-2.5 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-black uppercase">
-              {"Tuần"} {week.weekNumber}
-            </span>
-            <h3 className="text-lg font-extrabold text-foreground">{week.title}</h3>
           </div>
-          {week.summary && <p className="text-xs text-muted-foreground">{week.summary}</p>}
         </div>
 
         {isInstructorOrAdmin && !isPublished && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+          <div className="flex items-center gap-1 shrink-0">
+            <ButtonPrimitive
               type="button"
-              variant="outlined"
-              size="sm"
               onClick={() => onEditWeek(week)}
-              className="bg-muted text-foreground border-border text-xs font-semibold hover:bg-muted/80"
+              title="Sửa tuần học"
+              aria-label="Sửa tuần học"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Pencil className="size-3.5" aria-hidden="true" />
-              <span>{"Sửa Tuần"}</span>
-            </Button>
+            </ButtonPrimitive>
 
-            <Button
+            <ButtonPrimitive
               type="button"
-              variant="outlined"
-              size="sm"
               onClick={() => onDeleteWeek(week.id, week.title)}
-              className="bg-destructive/10 text-destructive border-destructive/20 text-xs font-semibold hover:bg-destructive/20"
+              title="Xóa tuần học"
+              aria-label="Xóa tuần học"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              <span>{"Xóa Tuần"}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              onClick={() => onAddLesson(week.id)}
-              className="bg-muted hover:bg-muted/80 text-foreground text-xs font-bold"
-            >
-              <Plus className="size-4 text-primary" aria-hidden="true" />
-              <span>{"Thêm Bài học"}</span>
-            </Button>
+            </ButtonPrimitive>
           </div>
         )}
       </div>
 
       {/* Lessons List under this Week */}
-      {!week.lessons || week.lessons.length === 0 ? (
-        <div className="py-6 text-center border border-dashed border-border rounded-2xl p-4">
-          <p className="text-xs text-muted-foreground">
-            {"Chưa có Bài học nào trong Tuần"} {week.weekNumber}
-          </p>
-        </div>
-      ) : (
-        <div data-lessons-container className="space-y-4 relative">
-          {week.lessons.map((lesson, lIdx) => (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              courseId={courseId}
-              weekId={week.id}
-              index={lIdx}
-              isInstructorOrAdmin={isInstructorOrAdmin}
-              isPublished={isPublished}
-              revisionsByItemId={revisionsByItemId}
-              onCancelRevision={onCancelRevision}
-              activeDraggingLessonId={activeDraggingLessonId}
-              activeDraggingItemId={activeDraggingItemId}
-              onLessonPointerDown={onLessonPointerDown}
-              onLessonPointerMove={onLessonPointerMove}
-              onLessonPointerUp={onLessonPointerUp}
-              onItemPointerDown={onItemPointerDown}
-              onItemPointerMove={onItemPointerMove}
-              onItemPointerUp={onItemPointerUp}
-              onEditLesson={onEditLesson}
-              onDeleteLesson={onDeleteLesson}
-              onAddItem={onAddItem}
-              onEditItem={onEditItem}
-              onDeleteItem={onDeleteItem}
-            />
-          ))}
-        </div>
-      )}
+      <div className="p-4 space-y-3">
+        {week.lessons && week.lessons.length > 0 ? (
+          <div data-lessons-container className="space-y-3 relative">
+            {week.lessons.map((lesson, lIdx) => (
+              <LessonCard
+                key={lesson.id}
+                lesson={lesson}
+                courseId={courseId}
+                weekId={week.id}
+                index={lIdx}
+                isInstructorOrAdmin={isInstructorOrAdmin}
+                isPublished={isPublished}
+                revisionsByItemId={revisionsByItemId}
+                onCancelRevision={onCancelRevision}
+                activeDraggingLessonId={activeDraggingLessonId}
+                activeDraggingItemId={activeDraggingItemId}
+                onLessonPointerDown={onLessonPointerDown}
+                onLessonPointerMove={onLessonPointerMove}
+                onLessonPointerUp={onLessonPointerUp}
+                onItemPointerDown={onItemPointerDown}
+                onItemPointerMove={onItemPointerMove}
+                onItemPointerUp={onItemPointerUp}
+                onEditLesson={onEditLesson}
+                onDeleteLesson={onDeleteLesson}
+                onAddItem={onAddItem}
+                onEditItem={onEditItem}
+                onDeleteItem={onDeleteItem}
+              />
+            ))}
+          </div>
+        ) : (
+          (!isInstructorOrAdmin || isPublished) && (
+            <p className="py-4 text-center text-xs text-muted-foreground">
+              {"Chưa có bài học nào trong tuần"} {week.weekNumber}
+            </p>
+          )
+        )}
+
+        {isInstructorOrAdmin && !isPublished && (
+          <ButtonPrimitive
+            type="button"
+            onClick={() => onAddLesson(week.id)}
+            className="w-full rounded-xl border border-dashed border-border/70 bg-transparent hover:border-primary/40 hover:bg-primary/5 px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            <span>{"Thêm bài học"}</span>
+          </ButtonPrimitive>
+        )}
+      </div>
     </div>
   );
 }

@@ -8,8 +8,8 @@ export class InstructorAnalyticsPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.totalStudentsCard = page.locator('text=/Tổng Học Viên/i');
-    this.completionRateCard = page.locator('text=/Tỷ Lệ Hoàn Thành/i');
+    this.totalStudentsCard = page.locator('text=/Danh sách Học viên|học viên/i').first();
+    this.completionRateCard = page.locator('text=/hoàn thành|tiến độ/i').first();
     this.studentTable = page.locator('table');
   }
 

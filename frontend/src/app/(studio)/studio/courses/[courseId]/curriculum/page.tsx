@@ -1,8 +1,6 @@
 "use client";
 
 import { use, useEffect, useMemo, useState, Suspense } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import {
   CatalogService,
   CourseStatus,
@@ -24,6 +22,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { Progress } from "@/components/ui/Progress";
 
+import { protoTrackToItem } from "@/lib/subtitle_languages";
 import { useCourseBuilder, type LearningItemPayload } from "./hooks/useCourseBuilder";
 import { usePointerDragOrder } from "./hooks/usePointerDragOrder";
 import { useScormActions } from "./hooks/useScormActions";
@@ -34,7 +33,6 @@ import { WeekFormModal } from "./components/modals/WeekFormModal";
 import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
-import { CourseCollaboratorsModal } from "@/components/course/CourseCollaboratorsModal";
 import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
@@ -80,7 +78,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const [showWeekModal, setShowWeekModal] = useState(false);
   const [showLessonModal, setShowLessonModal] = useState<string | null>(null); // weekModuleId
   const [showItemModal, setShowItemModal] = useState<string | null>(null); // lessonId
-  const [showCollaboratorsModal, setShowCollaboratorsModal] = useState(false);
 
   const [editingWeek, setEditingWeek] = useState<WeekModule | null>(null);
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
@@ -157,17 +154,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
     },
   });
 
-  usePageAction({
-    id: "open-collaborators-modal",
-    label: "Mở hộp thoại quản lý cộng tác viên & trợ giảng khóa học",
-    policy: "auto",
-    enabled: Boolean(builder.course),
-    run: () => {
-      setShowCollaboratorsModal(true);
-      return "Đã mở hộp thoại quản lý cộng tác viên khóa học.";
-    },
-  });
-
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({
     isInstructorOrAdmin: isInstructorOrAdmin && !isPublished,
@@ -207,7 +193,10 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       type: item.type,
       estimatedMinutes: pendingRev ? pendingRev.proposedEstimatedMinutes : item.estimatedMinutes,
       videoUrl: pendingRev ? pendingRev.proposedVideoUrl : item.videoUrl || "",
-      vttSubtitleUrl: pendingRev ? pendingRev.proposedVttSubtitleUrl : item.vttSubtitleUrl || "",
+      subtitleTracks: (pendingRev
+        ? pendingRev.proposedSubtitleTracks
+        : item.subtitleTracks || []
+      ).map(protoTrackToItem),
       readingMarkdown: pendingRev ? pendingRev.proposedReadingMarkdown : item.readingMarkdown || "",
       inVideoQuizzes: quizzesSource
         ? quizzesSource.map((q) => ({
@@ -270,27 +259,8 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Breadcrumb & Return Nav */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link href="/studio/courses" className="hover:text-primary transition-colors">
-              {"Giảng viên"}
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-foreground">{"Biên soạn bài học"}</span>
-          </div>
-
-          <Link
-            href="/studio/courses"
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 transition-colors flex items-center gap-1.5"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            <span>{"Danh sách Khóa học"}</span>
-          </Link>
-        </div>
-
+    <div className="bg-background text-foreground flex flex-col transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
         {/* Course Header Banner */}
         {builder.course && (
           <CourseHeaderBanner
@@ -299,12 +269,9 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
             submittingLaunch={builder.submittingLaunch}
             saving={builder.saving}
             scormImporting={scorm.scormImporting}
-            isInstructorOrAdmin={isInstructorOrAdmin}
             onSubmitForLaunch={builder.handleSubmitForLaunch}
             onExportScorm={scorm.handleExportScorm}
             onImportScormFile={scorm.handleImportScormFile}
-            onAddWeek={() => setShowWeekModal(true)}
-            onOpenCollaboratorsModal={() => setShowCollaboratorsModal(true)}
           />
         )}
 
@@ -436,14 +403,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
         courseId={courseId}
         scormImporting={scorm.scormImporting}
         onConfirmImport={handleConfirmScormImport}
-      />
-
-      {/* Modal: Course Collaborators Management */}
-      <CourseCollaboratorsModal
-        isOpen={showCollaboratorsModal}
-        onClose={() => setShowCollaboratorsModal(false)}
-        courseId={courseId}
-        courseTitle={builder.course?.title}
       />
 
       {/* Confirm Delete Alert Dialog */}

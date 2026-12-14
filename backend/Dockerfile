@@ -37,6 +37,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # --------------------------------------------------------------------
 FROM python:3.13-slim AS runner
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Copy application and virtual environment from builder stage

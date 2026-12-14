@@ -36,6 +36,7 @@ import {
   type GetCourseGradebookResponse,
   type GetInstructorActionTasksResponse,
   type SendStudentReminderResponse,
+  type StudentReminderLog,
   type GetAdminCatalogStatsResponse,
   type GetAdminCatalogTrendResponse,
   type ListAdminCourseMetricsResponse,
@@ -1165,9 +1166,32 @@ export function useSendStudentReminderMutation(
         queryClient.invalidateQueries({
           queryKey: ["instructorActionTasks", variables.courseId],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["studentReminders", variables.courseId],
+        });
       }
       onSuccess?.(res, variables, context, mutation);
     },
+  });
+}
+
+/**
+ * Hook lấy lịch sử các lần gửi nhắc nhở học viên (cá nhân / nhóm) của khóa học
+ */
+export function useStudentRemindersQuery(
+  courseId: string,
+  options?: Partial<UseQueryOptions<StudentReminderLog[], Error>>,
+) {
+  return useQuery<StudentReminderLog[], Error>({
+    queryKey: ["studentReminders", courseId],
+    queryFn: async () => {
+      const client = getRpcClient(CatalogService);
+      const res = await client.listStudentReminders({ courseId });
+      return res.reminders || [];
+    },
+    enabled: Boolean(courseId) && (options?.enabled ?? true),
+    staleTime: 30 * 1000,
+    ...options,
   });
 }
 

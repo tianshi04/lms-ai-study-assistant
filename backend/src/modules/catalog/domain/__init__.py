@@ -67,6 +67,7 @@ from .entities import (
     StudentCourseDailyLog,
     StudentDailyActivity,
     StudentDayItemLog,
+    StudentReminderLog,
     UserSearchHistory,
     WeekModule,
 )
@@ -76,6 +77,14 @@ from .events import (
     StudentReminderSentDomainEvent,
 )
 from .repositories import ICatalogRepository
+from .subtitle_generator import (
+    SubtitleJobState,
+    SubtitleJobStatus,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
+    TranscriptSegment,
+)
 
 __all__ = [
     "ADMIN_LOW_RATING_MAX_STARS",
@@ -145,7 +154,14 @@ __all__ = [
     "StudentCourseDailyLog",
     "StudentDailyActivity",
     "StudentDayItemLog",
+    "StudentReminderLog",
     "StudentReminderSentDomainEvent",
+    "SubtitleJobState",
+    "SubtitleJobStatus",
+    "SubtitleSource",
+    "SubtitleTrack",
+    "SubtitleVerificationStatus",
+    "TranscriptSegment",
     "UserSearchHistory",
     "WeekModule",
 ]

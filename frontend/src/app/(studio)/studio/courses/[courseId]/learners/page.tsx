@@ -1,304 +1,499 @@
 "use client";
 
-import { useCallback, useEffect, useState, use, Suspense } from "react";
-import Link from "next/link";
-import { getRpcClient } from "@/lib/connect_client";
-import { CatalogService, type InstructorAnalytics } from "@/gen/catalog/v1/catalog_pb";
-import { Users, Star } from "lucide-react";
-import { Surface } from "@/components/ui/Surface";
-import { Table } from "@/components/ui/Table";
+import { use, useMemo, useState, Suspense } from "react";
+import {
+  Award,
+  Users,
+  Search,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  X,
+  CheckCircle2,
+  Clock,
+} from "lucide-react";
+import { useCourseDetailQuery, useInstructorAnalyticsQuery } from "@/lib/query_hooks";
+import type { EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Table } from "@/components/ui/Table";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { useIsMobile } from "@/lib/hooks/useIsMobile";
 import { usePageAction } from "@/lib/ai_page_actions";
 
-function InstructorAnalyticsContent({ params }: { params: Promise<{ courseId: string }> }) {
-  const resolvedParams = use(params);
-  const courseId = resolvedParams.courseId;
+type RosterFilter = "ALL" | "PAID" | "AUDIT" | "CERTIFIED" | "NOT_CERTIFIED";
+type SortColumn = "none" | "progress" | "enrolledAt";
 
-  const [analytics, setAnalytics] = useState<InstructorAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const isMobile = useIsMobile();
+function formatDateVi(value?: string): string {
+  if (!value) return "—";
+  const trimmed = value.trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+  const ms = Date.parse(trimmed);
+  if (Number.isNaN(ms)) return "—";
+  return new Date(ms).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
 
-  const loadAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const client = getRpcClient(CatalogService);
-      const res = await client.getInstructorAnalytics({ courseId });
-      if (res.analytics) {
-        setAnalytics(res.analytics);
+function getTierDisplay(enrollmentType?: string): {
+  label: string;
+  variant: "secondary" | "outlined" | "muted" | "tertiary";
+} {
+  switch (enrollmentType) {
+    case "PAID":
+      return { label: "Chính thức", variant: "secondary" };
+    case "PLUS":
+      return { label: "Plus", variant: "secondary" };
+    case "ENTERPRISE":
+      return { label: "Doanh nghiệp", variant: "tertiary" };
+    case "FINANCIAL_AID":
+      return { label: "Học bổng", variant: "tertiary" };
+    default:
+      return { label: "Học thử", variant: "muted" };
+  }
+}
+
+function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: string }> }) {
+  const { courseId } = use(params);
+  const [filter, setFilter] = useState<RosterFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortColumn>("none");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const { data: courseRes, isLoading: loadingCourse } = useCourseDetailQuery(courseId, {
+    enabled: Boolean(courseId),
+  });
+  const activeCourse = courseRes?.course ?? null;
+
+  const {
+    data: analytics,
+    isLoading: loadingAnalytics,
+    isError,
+    error,
+    refetch,
+  } = useInstructorAnalyticsQuery(courseId, {
+    enabled: Boolean(courseId),
+  });
+
+  const totalCourseItems = useMemo(() => {
+    if (!activeCourse?.weekModules) return 0;
+    return activeCourse.weekModules.reduce((acc, wm) => {
+      const items = wm.lessons
+        ? wm.lessons.reduce((lAcc, l) => lAcc + (l.items?.length || 0), 0)
+        : 0;
+      return acc + items;
+    }, 0);
+  }, [activeCourse]);
+
+  const students = useMemo<EnrolledStudent[]>(() => analytics?.students || [], [analytics]);
+
+  const counts = useMemo(() => {
+    let paid = 0;
+    let audit = 0;
+    let certified = 0;
+    for (const s of students) {
+      if (s.enrollmentType === "AUDIT") {
+        audit += 1;
+      } else {
+        paid += 1;
       }
-    } catch (err: unknown) {
-      console.error("Failed to load instructor analytics:", err);
-    } finally {
-      setLoading(false);
+      if (s.hasCertificate) {
+        certified += 1;
+      }
     }
-  }, [courseId]);
+    return {
+      total: students.length,
+      paid,
+      audit,
+      certified,
+      notCertified: students.length - certified,
+    };
+  }, [students]);
 
-  useEffect(() => {
-    void loadAnalytics();
-  }, [loadAnalytics]);
+  const filteredAndSortedStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = students.filter((s) => {
+      if (filter === "PAID" && s.enrollmentType === "AUDIT") return false;
+      if (filter === "AUDIT" && s.enrollmentType !== "AUDIT") return false;
+      if (filter === "CERTIFIED" && !s.hasCertificate) return false;
+      if (filter === "NOT_CERTIFIED" && s.hasCertificate) return false;
+
+      if (q) {
+        const matchName = s.userName.toLowerCase().includes(q);
+        const matchEmail = s.userEmail.toLowerCase().includes(q);
+        const matchId = s.userId.toLowerCase().includes(q);
+        if (!matchName && !matchEmail && !matchId) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === "none") return filtered;
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "progress") {
+        const diff = a.progressPercent - b.progressPercent;
+        return sortDir === "asc" ? diff : -diff;
+      }
+      const aMs = a.enrolledAt ? Date.parse(a.enrolledAt) : 0;
+      const bMs = b.enrolledAt ? Date.parse(b.enrolledAt) : 0;
+      const safeA = Number.isNaN(aMs) ? 0 : aMs;
+      const safeB = Number.isNaN(bMs) ? 0 : bMs;
+      const diff = safeA - safeB;
+      return sortDir === "asc" ? diff : -diff;
+    });
+  }, [students, filter, searchQuery, sortBy, sortDir]);
+
+  const handleToggleSort = (column: "progress" | "enrolledAt") => {
+    if (sortBy !== column) {
+      setSortBy(column);
+      setSortDir("desc");
+    } else if (sortDir === "desc") {
+      setSortDir("asc");
+    } else {
+      setSortBy("none");
+    }
+  };
+
+  const renderSortIcon = (column: "progress" | "enrolledAt") => {
+    if (sortBy !== column) {
+      return <ArrowUpDown className="size-3.5 text-muted-foreground/70" aria-hidden="true" />;
+    }
+    return sortDir === "asc" ? (
+      <ArrowUp className="size-3.5 text-primary" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="size-3.5 text-primary" aria-hidden="true" />
+    );
+  };
+
+  const isLoading = loadingCourse || loadingAnalytics;
+  const hasActiveFilters = filter !== "ALL" || searchQuery.trim() !== "";
+
+  const filterOptions: Array<{ key: RosterFilter; label: string; count: number }> = [
+    { key: "ALL", label: "Tất cả", count: counts.total },
+    { key: "PAID", label: "Chính thức", count: counts.paid },
+    { key: "AUDIT", label: "Học thử", count: counts.audit },
+    { key: "CERTIFIED", label: "Đã nhận chứng chỉ", count: counts.certified },
+    { key: "NOT_CERTIFIED", label: "Chưa nhận chứng chỉ", count: counts.notCertified },
+  ];
 
   usePageAction({
     id: "refresh-course-learners",
     label: "Làm mới thống kê và danh sách học viên của khóa học",
     policy: "auto",
     run: async () => {
-      await loadAnalytics();
+      await refetch();
       return "Đã làm mới thống kê và danh sách học viên.";
     },
   });
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors">
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
-        {/* Breadcrumb */}
-        <div className="flex items-center justify-between">
-          <Breadcrumb>
-            <Breadcrumb.List className="text-xs">
-              <Breadcrumb.Item>
-                <Breadcrumb.Link href="/studio/courses">Giảng viên</Breadcrumb.Link>
-              </Breadcrumb.Item>
-              <Breadcrumb.Separator />
-              <Breadcrumb.Item>
-                <Breadcrumb.Link href={`/studio/courses/${courseId}`}>
-                  Chi tiết khóa học
-                </Breadcrumb.Link>
-              </Breadcrumb.Item>
-              <Breadcrumb.Separator />
-              <Breadcrumb.Item>
-                <Breadcrumb.Page>Thống kê lớp học</Breadcrumb.Page>
-              </Breadcrumb.Item>
-            </Breadcrumb.List>
-          </Breadcrumb>
-
-          <Link
-            href={`/studio/courses/${courseId}`}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-          >
-            Quay lại Biên soạn
-          </Link>
-        </div>
-
-        {/* Page Header */}
-        <div className="bg-card rounded-3xl p-6 sm:p-8 border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-extrabold uppercase mb-2">
-              Instructor Analytics & Student Roster
+    <div className="bg-background text-foreground flex flex-col transition-colors">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
+        {/* Header danh sách học viên */}
+        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Users className="size-5 text-primary shrink-0" aria-hidden="true" />
+              <h1 className="text-xl font-black text-foreground tracking-tight">
+                Danh sách Học viên
+              </h1>
+              {!isLoading && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Badge variant="muted" size="sm">
+                    {counts.total} học viên
+                  </Badge>
+                  <Badge variant="secondary" size="sm">
+                    {counts.paid} chính thức
+                  </Badge>
+                  {counts.audit > 0 && (
+                    <Badge variant="outlined" size="sm">
+                      {counts.audit} học thử
+                    </Badge>
+                  )}
+                  <Badge variant="success" size="sm">
+                    <Award className="size-3 text-success" aria-hidden="true" />
+                    <span>{counts.certified} đã nhận chứng chỉ</span>
+                  </Badge>
+                </div>
+              )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground text-balance">
-              Thống kê & Danh sách Học viên
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Theo dõi tình hình ghi danh, tiến độ học tập và mức độ hài lòng của sinh viên theo
-              thời gian thực.
+            <p className="text-xs text-muted-foreground">
+              Theo dõi danh sách học viên ghi danh, tiến độ hoàn thành và trạng thái cấp chứng chỉ
+              của khóa học.
             </p>
           </div>
         </div>
 
-        {loading ? (
-          <div className="space-y-8" aria-busy="true">
-            <span className="sr-only" aria-live="polite">
-              Đang tổng hợp dữ liệu học tập…
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <Surface key={idx} variant="low" shape="2xl" className="space-y-2.5 p-5">
-                  <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="h-9 w-20" />
-                  <Skeleton className="h-3 w-32" />
-                </Surface>
-              ))}
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
-              <Skeleton className="h-5 w-48" />
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-4 py-2">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Skeleton className="size-9 rounded-full shrink-0" />
-                      <div className="space-y-1.5 flex-1">
-                        <Skeleton className="h-4 w-40 max-w-full" />
-                        <Skeleton className="h-3 w-52 max-w-full" />
-                      </div>
-                    </div>
-                    <Skeleton className="h-4 w-24 shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : !analytics ? (
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="py-12 text-center text-muted-foreground p-6"
+        {/* Nội dung danh sách */}
+        {isLoading ? (
+          <div
+            aria-busy="true"
+            className="bg-card rounded-2xl border border-border p-6 space-y-4 shadow-sm"
           >
-            Không tìm thấy dữ liệu thống kê cho khóa học này.
-          </Surface>
-        ) : (
-          <div className="space-y-8">
-            {/* Stat Cards Overview */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tổng Học Viên
-                </span>
-                <div className="text-3xl font-black text-primary">
-                  {analytics.totalEnrolledStudents}
-                </div>
-                <p className="text-xs text-muted-foreground">Học viên đã ghi danh</p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tỷ Lệ Hoàn Thành
-                </span>
-                <div className="text-3xl font-black text-success">
-                  {analytics.averageCompletionRate}%
-                </div>
-                <p className="text-xs text-muted-foreground">Tiến độ hoàn thành trung bình</p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Đánh Giá Trung Bình
-                </span>
-                <div className="text-3xl font-black text-warning-text flex items-center gap-1.5">
-                  <span>{analytics.averageRating.toFixed(1)}</span>
-                  <Star className="size-5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Dựa trên {analytics.reviewCount} nhận xét
-                </p>
-              </Surface>
-
-              <Surface variant="low" shape="2xl" className="space-y-2 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Trạng Thái Khóa Học
-                </span>
-                <div className="text-xl font-bold text-primary pt-1">Đang hoạt động</div>
-                <p className="text-xs text-muted-foreground">Mở ghi danh công khai</p>
-              </Surface>
+            <span className="sr-only" aria-live="polite">
+              Đang tải danh sách học viên…
+            </span>
+            <div className="flex items-center justify-between gap-4 pb-3 border-b border-border">
+              <Skeleton className="h-9 w-64" />
+              <Skeleton className="h-8 w-80" />
             </div>
-
-            {/* Enrolled Students Table */}
-            <Surface variant="low" shape="2xl" className="space-y-4 p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                  <Users className="size-5 text-success" aria-hidden="true" />
-                  Danh sách Học viên Lớp học ({analytics.students.length})
-                </h2>
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-4 py-2">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Skeleton className="size-9 shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <Skeleton className="h-4 w-40 max-w-full" />
+                    <Skeleton className="h-3 w-56 max-w-full" />
+                  </div>
+                </div>
+                <Skeleton className="h-5 w-28 shrink-0" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <ErrorState
+            title="Không thể tải danh sách học viên"
+            description={error?.message || "Đã xảy ra lỗi khi kết nối tới máy chủ."}
+            onRetry={() => void refetch()}
+          />
+        ) : students.length === 0 ? (
+          <EmptyState
+            icon={<Users className="size-6" aria-hidden="true" />}
+            title="Chưa có học viên nào ghi danh"
+            description="Khi có học viên đăng ký khóa học này, thông tin danh sách và tình trạng chứng chỉ sẽ hiển thị tại đây."
+          />
+        ) : (
+          <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+            {/* Thanh tìm kiếm & lọc */}
+            <div className="p-4 border-b border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="w-full lg:w-72 shrink-0">
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm theo tên hoặc email..."
+                  aria-label="Tìm kiếm học viên theo tên hoặc email"
+                  startAdornment={
+                    <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+                  }
+                  className="h-9"
+                />
               </div>
 
-              {analytics.students.length === 0 ? (
-                <div className="py-10 text-center text-muted-foreground text-sm">
-                  Chưa có dữ liệu học viên tham gia khóa học này.
-                </div>
-              ) : isMobile ? (
-                <div className="divide-y divide-border">
-                  {analytics.students.map((student) => (
-                    <div key={student.userId} className="py-4 space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-foreground">{student.userName}</div>
-                          <div className="text-xs font-mono text-muted-foreground truncate">
-                            {student.userEmail || "Learner"}
-                          </div>
-                          <div className="text-xs font-mono text-muted-foreground truncate">
-                            {student.userId}
-                          </div>
-                        </div>
-                        {student.progressPercent >= 100 ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success shrink-0">
-                            HOÀN THÀNH
-                          </span>
-                        ) : student.progressPercent > 0 ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary shrink-0">
-                            ĐANG HỌC
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground shrink-0">
-                            MỚI GHI DANH
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <Progress.Linear value={Math.min(100, student.progressPercent)} />
-                        </div>
-                        <span className="text-xs font-bold text-foreground font-mono shrink-0">
-                          {student.progressPercent.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <Table.Header>
-                      <Table.Row>
-                        <Table.Head>Tên / Email</Table.Head>
-                        <Table.Head>Mã Học Viên</Table.Head>
-                        <Table.Head className="text-center">Tiến Độ Học Tập</Table.Head>
-                        <Table.Head className="text-right">Trạng Thái</Table.Head>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {analytics.students.map((student) => (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {filterOptions.map((opt) => {
+                  const isActive = filter === opt.key;
+                  return (
+                    <Button
+                      key={opt.key}
+                      type="button"
+                      variant={isActive ? "tonal" : "text"}
+                      size="sm"
+                      onClick={() => setFilter(opt.key)}
+                      className="h-8"
+                    >
+                      {opt.label} ({opt.count})
+                    </Button>
+                  );
+                })}
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="text"
+                    size="sm"
+                    onClick={() => {
+                      setFilter("ALL");
+                      setSearchQuery("");
+                    }}
+                    className="h-8 gap-1"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                    <span>Xóa lọc</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Bảng danh sách học viên */}
+            {filteredAndSortedStudents.length === 0 ? (
+              <div className="p-8">
+                <EmptyState
+                  size="sm"
+                  icon={<Search className="size-5" aria-hidden="true" />}
+                  title="Không tìm thấy học viên phù hợp"
+                  description="Thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác."
+                  action={
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      onClick={() => {
+                        setFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                    >
+                      Đặt lại bộ lọc
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.Head>
+                        <span className="text-xs font-semibold">Học viên</span>
+                      </Table.Head>
+                      <Table.Head>
+                        <span className="text-xs font-semibold">Gói học</span>
+                      </Table.Head>
+                      <Table.Head>
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          onClick={() => handleToggleSort("enrolledAt")}
+                          className="h-7 gap-1"
+                        >
+                          <span>Ngày ghi danh</span>
+                          {renderSortIcon("enrolledAt")}
+                        </Button>
+                      </Table.Head>
+                      <Table.Head className="min-w-44">
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          onClick={() => handleToggleSort("progress")}
+                          className="h-7 gap-1"
+                        >
+                          <span>Tiến độ khóa học</span>
+                          {renderSortIcon("progress")}
+                        </Button>
+                      </Table.Head>
+                      <Table.Head>
+                        <div className="text-right text-xs font-semibold">Chứng chỉ</div>
+                      </Table.Head>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {filteredAndSortedStudents.map((student) => {
+                      const tier = getTierDisplay(student.enrollmentType);
+                      const totalItems =
+                        student.totalCourseItems > 0 ? student.totalCourseItems : totalCourseItems;
+                      const completedItems =
+                        student.totalCourseItems > 0
+                          ? student.completedItemsCount
+                          : totalItems > 0
+                            ? Math.round((student.progressPercent / 100) * totalItems)
+                            : 0;
+                      const pct = Math.min(100, Math.max(0, Math.round(student.progressPercent)));
+                      const initial = student.userName
+                        ? student.userName.trim().charAt(0).toUpperCase()
+                        : "H";
+
+                      return (
                         <Table.Row key={student.userId}>
-                          <Table.Cell className="font-semibold">
-                            <div>{student.userName}</div>
-                            <div className="text-xs font-mono font-normal text-muted-foreground">
-                              {student.userEmail || "Learner"}
-                            </div>
-                          </Table.Cell>
-                          <Table.Cell className="font-mono text-xs text-muted-foreground">
-                            {student.userId}
-                          </Table.Cell>
-                          <Table.Cell className="text-center">
-                            <div className="flex items-center justify-center gap-3">
-                              <div className="w-32">
-                                <Progress.Linear value={Math.min(100, student.progressPercent)} />
+                          <Table.Cell>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="size-9 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
+                                {initial}
                               </div>
-                              <span className="text-xs font-bold text-foreground font-mono">
-                                {student.progressPercent.toFixed(1)}%
-                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-foreground truncate">
+                                  {student.userName}
+                                </div>
+                                <div className="text-xs text-muted-foreground font-mono truncate">
+                                  {student.userEmail || "—"}
+                                </div>
+                              </div>
                             </div>
                           </Table.Cell>
-                          <Table.Cell className="text-right">
-                            {student.progressPercent >= 100 ? (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-success/10 text-success">
-                                HOÀN THÀNH
-                              </span>
-                            ) : student.progressPercent > 0 ? (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-primary/10 text-primary">
-                                ĐANG HỌC
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-muted text-muted-foreground">
-                                MỚI GHI DANH
-                              </span>
-                            )}
+
+                          <Table.Cell>
+                            <Badge variant={tier.variant} size="sm">
+                              {tier.label}
+                            </Badge>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+                              {formatDateVi(student.enrolledAt)}
+                            </span>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <div className="space-y-1.5 max-w-52">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-bold font-mono text-foreground">{pct}%</span>
+                                {totalItems > 0 && (
+                                  <span className="text-muted-foreground font-mono">
+                                    {completedItems}/{totalItems} bài
+                                  </span>
+                                )}
+                              </div>
+                              <Progress.Linear
+                                value={pct}
+                                aria-label={`Tiến độ học tập ${pct}%`}
+                                className="h-1.5"
+                              />
+                            </div>
+                          </Table.Cell>
+
+                          <Table.Cell>
+                            <div className="flex justify-end">
+                              {student.hasCertificate ? (
+                                <div className="inline-flex flex-col items-end gap-0.5">
+                                  <Badge variant="success" size="sm">
+                                    <CheckCircle2
+                                      className="size-3.5 text-success"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Đã nhận chứng chỉ</span>
+                                  </Badge>
+                                  {student.certificateIssuedAt && (
+                                    <span className="text-xs text-muted-foreground font-mono">
+                                      Cấp ngày {formatDateVi(student.certificateIssuedAt)}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : student.enrollmentType === "AUDIT" ? (
+                                <Badge variant="muted" size="sm">
+                                  Không cấp (Học thử)
+                                </Badge>
+                              ) : (
+                                <Badge variant="outlined" size="sm" className="gap-1">
+                                  <Clock
+                                    className="size-3 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Chưa nhận</span>
+                                </Badge>
+                              )}
+                            </div>
                           </Table.Cell>
                         </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table>
-                </div>
-              )}
-            </Surface>
-          </div>
+                      );
+                    })}
+                  </Table.Body>
+                </Table>
+              </div>
+            )}
+          </section>
         )}
       </main>
     </div>
   );
 }
 
-export default function InstructorAnalyticsPage({
+export default function InstructorLearnersPage({
   params,
 }: {
   params: Promise<{ courseId: string }>;
@@ -306,12 +501,13 @@ export default function InstructorAnalyticsPage({
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-muted-foreground animate-pulse">
-          Đang tải dữ liệu thống kê…
+        <div className="py-20 flex items-center justify-center gap-3 text-muted-foreground">
+          <Progress.Circular size="md" />
+          <span className="text-sm font-medium">Đang tải danh sách học viên…</span>
         </div>
       }
     >
-      <InstructorAnalyticsContent params={params} />
+      <CourseLearnersRosterContent params={params} />
     </Suspense>
   );
 }

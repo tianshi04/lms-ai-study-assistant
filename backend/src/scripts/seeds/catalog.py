@@ -131,7 +131,6 @@ def build_sample_catalog(
         type=ItemType.VIDEO,
         estimated_minutes=12,
         video_url=sample_url,
-        vtt_subtitle_url="",
     )
 
     raw_transcripts_ml1 = [
@@ -556,7 +555,6 @@ def build_sample_catalog(
         type=ItemType.VIDEO,
         estimated_minutes=20,
         video_url=sample_url_3,
-        vtt_subtitle_url="",
     )
     raw_transcripts_web1 = [
         (
@@ -820,7 +818,6 @@ def build_sample_catalog(
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_1,
-        vtt_subtitle_url="",
     )
     raw_transcripts_micro1 = [
         (
@@ -989,7 +986,6 @@ Nhưng một câu hỏi sống còn đặt ra cho mọi nhà quản trị kinh d
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_2,
-        vtt_subtitle_url="",
     )
     raw_transcripts_micro2 = [
         (
@@ -1201,7 +1197,6 @@ Vì sản lượng $Q > 0$, dấu của đạo hàm $\frac{d(TR)}{dP}$ hoàn to�
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_2,
-        vtt_subtitle_url="",
     )
     raw_transcripts_micro3 = [
         (
@@ -1420,7 +1415,6 @@ Tại Việt Nam, Bộ Giao thông Vận tải quy định khung giá trần vé
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_3,
-        vtt_subtitle_url="",
     )
     raw_transcripts_econ1 = [
         (
@@ -1592,7 +1586,6 @@ Nhờ kỹ thuật này, hệ số hồi quy vẫn giữ nguyên giá trị khô
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_3,
-        vtt_subtitle_url="",
     )
     raw_transcripts_econ2 = [
         (
@@ -1840,7 +1833,6 @@ def estimate_ols_elasticity(prices: list[float], quantities: list[float]) -> flo
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_3,
-        vtt_subtitle_url="",
     )
     raw_transcripts_econ3 = [
         (
@@ -2063,7 +2055,6 @@ Chúng ta kiểm định giả định này bằng đồ thị Event Study qua c
         type=ItemType.VIDEO,
         estimated_minutes=16,
         video_url=econ_video_4,
-        vtt_subtitle_url="",
     )
     raw_transcripts_pricing1 = [
         (
@@ -2217,7 +2208,6 @@ Tại sao các siêu thị từ Walmart cho đến WinMart đều yết giá 199
         type=ItemType.VIDEO,
         estimated_minutes=15,
         video_url=econ_video_4,
-        vtt_subtitle_url="",
     )
     raw_transcripts_pricing2 = [
         (
@@ -2417,7 +2407,6 @@ Bằng phương pháp Đóng gói Hỗn hợp, Microsoft đã **gia tăng 45% do
         type=ItemType.VIDEO,
         estimated_minutes=16,
         video_url=econ_video_4,
-        vtt_subtitle_url="",
     )
     raw_transcripts_pricing3 = [
         (

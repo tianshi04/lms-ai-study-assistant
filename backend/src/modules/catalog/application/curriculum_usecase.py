@@ -16,8 +16,11 @@ from src.modules.catalog.domain import (
     LearningItem,
     LearningItemRevision,
     Lesson,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
 )
 from src.modules.catalog.domain.constants import DOC_CONVERSION_TIMEOUT_SECONDS
+from src.modules.catalog.domain.subtitle_generator import convert_srt_to_webvtt
 from src.modules.catalog.infrastructure.document_converter import DocumentConverter
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.shared.auth import CurrentUser
@@ -322,7 +325,7 @@ class CurriculumUseCase:
         estimated_minutes: int = 10,
         video_url: str = "",
         reading_markdown: str = "",
-        vtt_subtitle_url: str = "",
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -352,7 +355,7 @@ class CurriculumUseCase:
                 estimated_minutes=estimated_minutes,
                 video_url=video_url,
                 reading_markdown=reading_markdown,
-                vtt_subtitle_url=vtt_subtitle_url,
+                subtitle_tracks=subtitle_tracks,
                 in_video_quizzes=in_video_quizzes,
                 starter_code=starter_code,
                 test_cases_json=test_cases_json,
@@ -381,7 +384,7 @@ class CurriculumUseCase:
         estimated_minutes: int,
         video_url: str,
         reading_markdown: str,
-        vtt_subtitle_url: str | None = None,
+        subtitle_tracks: list[SubtitleTrack] | None = None,
         in_video_quizzes: list | None = None,
         starter_code: str = "",
         test_cases_json: str = "",
@@ -459,18 +462,49 @@ class CurriculumUseCase:
                         "Không thể thay đổi loại học liệu hoặc cấu hình chấm điểm khi khóa học đã được xuất bản (PUBLISHED)."
                     )
 
-                final_vtt = (
-                    vtt_subtitle_url
-                    if vtt_subtitle_url is not None
-                    else existing_item.vtt_subtitle_url
+                final_tracks = (
+                    subtitle_tracks
+                    if subtitle_tracks is not None
+                    else existing_item.subtitle_tracks
                 )
-                if (
-                    existing_item.type == ItemType.VIDEO
-                    and not (final_vtt or "").strip()
-                ):
-                    raise ValueError(
-                        "Bài video đã xuất bản phải có tệp phụ đề VTT hợp lệ."
+                if existing_item.type == ItemType.VIDEO:
+                    default_track = next(
+                        (t for t in final_tracks if t.is_default),
+                        final_tracks[0] if final_tracks else None,
                     )
+                    if not default_track or not (default_track.vtt_url or "").strip():
+                        raise ValueError(
+                            "Bài video đã xuất bản phải có tệp phụ đề VTT hợp lệ."
+                        )
+                    if (
+                        default_track.verification_status
+                        != SubtitleVerificationStatus.VERIFIED
+                    ):
+                        raise ValueError(
+                            f"Phụ đề gốc ({default_track.label}) của bài video đã xuất bản phải được xác nhận kiểm duyệt."
+                        )
+
+                def _serialize_tracks(
+                    tracks: list[SubtitleTrack],
+                ) -> list[dict[str, Any]]:
+                    return [
+                        {
+                            "id": t.id,
+                            "language": t.language,
+                            "label": t.label,
+                            "vtt_url": t.vtt_url,
+                            "source": t.source.value,
+                            "verification_status": t.verification_status.value,
+                            "is_default": t.is_default,
+                            "is_visible": t.is_visible,
+                            "cue_count": t.cue_count,
+                            "content_version": t.content_version,
+                            "source_version": t.source_version,
+                            "verified_by": t.verified_by,
+                            "verified_at": t.verified_at,
+                        }
+                        for t in tracks
+                    ]
 
                 proposed_quizzes = (
                     _serialize_in_video_quizzes(in_video_quizzes)
@@ -481,7 +515,7 @@ class CurriculumUseCase:
                     "title": title,
                     "estimated_minutes": estimated_minutes,
                     "video_url": video_url,
-                    "vtt_subtitle_url": final_vtt or "",
+                    "subtitle_tracks": _serialize_tracks(final_tracks),
                     "reading_markdown": reading_markdown,
                     "starter_code": starter_code,
                     "in_video_quizzes": proposed_quizzes,
@@ -490,7 +524,7 @@ class CurriculumUseCase:
                     "title": existing_item.title,
                     "estimated_minutes": existing_item.estimated_minutes,
                     "video_url": existing_item.video_url,
-                    "vtt_subtitle_url": existing_item.vtt_subtitle_url,
+                    "subtitle_tracks": _serialize_tracks(existing_item.subtitle_tracks),
                     "reading_markdown": existing_item.reading_markdown,
                     "starter_code": existing_item.starter_code,
                     "in_video_quizzes": _serialize_in_video_quizzes(
@@ -517,7 +551,7 @@ class CurriculumUseCase:
                 estimated_minutes=estimated_minutes,
                 video_url=video_url,
                 reading_markdown=reading_markdown,
-                vtt_subtitle_url=vtt_subtitle_url,
+                subtitle_tracks=subtitle_tracks,
                 in_video_quizzes=in_video_quizzes,
                 starter_code=starter_code,
                 test_cases_json=test_cases_json,
@@ -585,7 +619,7 @@ class CurriculumUseCase:
         upload_url = await s3.generate_presigned_upload_url(
             object_key, content_type=content_type or "application/octet-stream"
         )
-        file_url = s3.to_public_url(f"{s3.endpoint_url}/{s3.bucket_name}/{object_key}")
+        file_url = s3.build_asset_url(object_key)
         return upload_url, file_url, object_key
 
     async def upload_media_file(
@@ -599,16 +633,32 @@ class CurriculumUseCase:
 
         s3 = get_s3_storage_service()
         await s3.ensure_bucket_exists()
-        ext = filename.split(".")[-1] if "." in filename else "bin"
+        ext = filename.split(".")[-1].lower() if "." in filename else "bin"
         safe_folder = folder.strip("/") if folder else "videos"
+
+        # Auto-convert uploaded .srt subtitles to canonical WebVTT (.vtt)
+        upload_bytes = file_bytes
+        upload_content_type = content_type or "application/octet-stream"
+        if safe_folder == "subtitles":
+            safe_folder = "public/subtitles"
+            if ext == "srt":
+                vtt_text = convert_srt_to_webvtt(
+                    file_bytes.decode("utf-8", errors="replace")
+                )
+                upload_bytes = vtt_text.encode("utf-8")
+                ext = "vtt"
+                upload_content_type = "text/vtt; charset=utf-8"
+            elif ext == "vtt":
+                upload_content_type = "text/vtt; charset=utf-8"
+
         object_key = f"{safe_folder}/{uuid7().hex}.{ext}"
 
         await s3.upload_file(
-            file_bytes=file_bytes,
+            file_bytes=upload_bytes,
             object_key=object_key,
-            content_type=content_type or "application/octet-stream",
+            content_type=upload_content_type,
         )
-        file_url = s3.to_public_url(f"{s3.endpoint_url}/{s3.bucket_name}/{object_key}")
+        file_url = s3.build_asset_url(object_key)
         return file_url, object_key
 
     async def import_document_to_markdown(

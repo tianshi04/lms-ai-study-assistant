@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 import logging
@@ -17,6 +18,9 @@ from src.modules.catalog.domain import (
     ItemType,
     LearningItem,
     Lesson,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
     WeekModule,
 )
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
@@ -28,6 +32,55 @@ from src.shared.permissions import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _build_scorm_zip_bytes(course_dict: dict[str, Any], template_dir: str) -> bytes:
+    """Build SCORM 1.2 + OpenLMS Native ZIP archive synchronously (run via asyncio.to_thread)."""
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        if os.path.exists(template_dir):
+            for root, _, files in os.walk(template_dir):
+                for file in files:
+                    full_path = os.path.join(root, file)
+                    rel_path = os.path.relpath(full_path, template_dir)
+                    z.write(full_path, rel_path)
+
+        z.writestr(
+            "content/course_data.json",
+            json.dumps(course_dict, ensure_ascii=False, indent=2),
+        )
+
+        openlms_metadata = {
+            "exporter": "OpenLMS",
+            "version": "1.0",
+            "course": course_dict,
+        }
+        z.writestr(
+            "openlms-course.json",
+            json.dumps(openlms_metadata, ensure_ascii=False, indent=2),
+        )
+    return zip_buffer.getvalue()
+
+
+def _extract_scorm_metadata_from_zip(
+    file_bytes: bytes,
+) -> tuple[dict[str, Any] | None, bool]:
+    """Read and parse openlms-course.json from a SCORM ZIP synchronously (run via asyncio.to_thread).
+
+    Returns (metadata_dict_or_none, has_imsmanifest).
+    """
+    zip_buffer = io.BytesIO(file_bytes)
+    with zipfile.ZipFile(zip_buffer) as z:
+        namelist = z.namelist()
+        metadata_file = next(
+            (f for f in namelist if f.endswith("openlms-course.json")), None
+        )
+        if metadata_file:
+            metadata_content = z.read(metadata_file).decode("utf-8")
+            return json.loads(metadata_content), False
+
+        has_manifest = any(f.endswith("imsmanifest.xml") for f in namelist)
+        return None, has_manifest
 
 
 class ScormUseCase:
@@ -118,6 +171,10 @@ class ScormUseCase:
                         elif item.type == ItemType.PEER_REVIEW:
                             type_val = 6
 
+                        default_sub = next(
+                            (t for t in item.subtitle_tracks if t.is_default),
+                            item.subtitle_tracks[0] if item.subtitle_tracks else None,
+                        )
                         item_dict = {
                             "id": item.id,
                             "title": item.title,
@@ -125,7 +182,24 @@ class ScormUseCase:
                             "estimatedMinutes": item.estimated_minutes,
                             "videoUrl": item.video_url,
                             "readingMarkdown": item.reading_markdown,
-                            "vttSubtitleUrl": item.vtt_subtitle_url,
+                            "vttSubtitleUrl": default_sub.vtt_url
+                            if default_sub
+                            else "",
+                            "subtitleTracks": [
+                                {
+                                    "id": t.id,
+                                    "language": t.language,
+                                    "label": t.label,
+                                    "vttUrl": t.vtt_url,
+                                    "source": t.source.value,
+                                    "verificationStatus": t.verification_status.value,
+                                    "isDefault": t.is_default,
+                                    "isVisible": t.is_visible,
+                                    "cueCount": t.cue_count,
+                                }
+                                for t in item.subtitle_tracks
+                                if t.is_visible
+                            ],
                             "starterCode": item.starter_code,
                             "testCasesJson": item.test_cases_json,
                             "language": item.language,
@@ -156,40 +230,15 @@ class ScormUseCase:
                     wm_dict["lessons"].append(lesson_dict)
                 course_dict["weekModules"].append(wm_dict)
 
-            # 2. Package everything in a ZIP file in memory
-            zip_buffer = io.BytesIO()
+            # 2. Package everything in a ZIP file off the event loop
             template_dir = os.path.join(
                 os.path.dirname(__file__), "..", "infrastructure", "scorm_templates"
             )
-
-            with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as z:
-                # Add all static files from SCORM templates
-                if os.path.exists(template_dir):
-                    for root, _, files in os.walk(template_dir):
-                        for file in files:
-                            full_path = os.path.join(root, file)
-                            rel_path = os.path.relpath(full_path, template_dir)
-                            z.write(full_path, rel_path)
-
-                # Add course_data.json
-                z.writestr(
-                    "content/course_data.json",
-                    json.dumps(course_dict, ensure_ascii=False, indent=2),
-                )
-
-                # Add Level 1 Native file: openlms-course.json
-                openlms_metadata = {
-                    "exporter": "OpenLMS",
-                    "version": "1.0",
-                    "course": course_dict,
-                }
-                z.writestr(
-                    "openlms-course.json",
-                    json.dumps(openlms_metadata, ensure_ascii=False, indent=2),
-                )
+            zip_bytes = await asyncio.to_thread(
+                _build_scorm_zip_bytes, course_dict, template_dir
+            )
 
             # 3. Upload ZIP file to storage
-            zip_bytes = zip_buffer.getvalue()
             object_key = f"scorm/exports/{uuid7().hex}.zip"
             s3 = get_s3_storage_service()
             await s3.ensure_bucket_exists()
@@ -237,6 +286,34 @@ class ScormUseCase:
                     }
                     itype = type_mapping.get(raw_type, ItemType.UNSPECIFIED)
 
+                    scorm_tracks = [
+                        SubtitleTrack(
+                            id=str(t.get("id") or f"sub-{uuid7().hex}"),
+                            language=str(t.get("language", "vi")),
+                            label=str(t.get("label", "Tiếng Việt")),
+                            vtt_url=str(t.get("vttUrl", "")),
+                            source=SubtitleSource.MANUAL,
+                            verification_status=SubtitleVerificationStatus.VERIFIED,
+                            is_default=bool(t.get("isDefault", False)),
+                            is_visible=bool(t.get("isVisible", True)),
+                            cue_count=int(t.get("cueCount", 0) or 0),
+                        )
+                        for t in (item.get("subtitleTracks") or [])
+                        if isinstance(t, dict) and t.get("vttUrl")
+                    ]
+                    if not scorm_tracks and item.get("vttSubtitleUrl"):
+                        scorm_tracks = [
+                            SubtitleTrack(
+                                id=f"sub-{uuid7().hex}",
+                                language="vi",
+                                label="Tiếng Việt",
+                                vtt_url=str(item["vttSubtitleUrl"]),
+                                source=SubtitleSource.MANUAL,
+                                verification_status=SubtitleVerificationStatus.VERIFIED,
+                                is_default=True,
+                                is_visible=True,
+                            )
+                        ]
                     items.append(
                         LearningItem(
                             id=item.get("id", ""),
@@ -244,7 +321,7 @@ class ScormUseCase:
                             type=itype,
                             estimated_minutes=item.get("estimatedMinutes", 10),
                             video_url=item.get("videoUrl", ""),
-                            vtt_subtitle_url=item.get("vttSubtitleUrl", ""),
+                            subtitle_tracks=scorm_tracks,
                             interactive_transcripts=transcripts,
                             in_video_quizzes=quizzes,
                             reading_markdown=item.get("readingMarkdown", ""),
@@ -299,54 +376,48 @@ class ScormUseCase:
         except Exception as e:  # noqa: BLE001
             raise ValueError(f"Không thể tải tệp tin SCORM từ storage: {e!s}")
 
-        zip_buffer = io.BytesIO(file_bytes)
         try:
-            with zipfile.ZipFile(zip_buffer) as z:
-                namelist = z.namelist()
-
-                # Level 1 check: openlms-course.json
-                metadata_file = next(
-                    (f for f in namelist if f.endswith("openlms-course.json")), None
-                )
-                if metadata_file:
-                    try:
-                        metadata_content = z.read(metadata_file).decode("utf-8")
-                        metadata = json.loads(metadata_content)
-                        if "exporter" not in metadata or "course" not in metadata:
-                            raise ValueError(
-                                "Thiếu trường thông tin exporter hoặc course trong metadata."
-                            )
-
-                        course_dict = metadata["course"]
-                        if "weekModules" not in course_dict or not isinstance(
-                            course_dict["weekModules"], list
-                        ):
-                            raise ValueError(
-                                "Khóa học thiếu danh sách collection 'weekModules'."
-                            )
-
-                        preview_course = self._map_dict_to_course_entity(course_dict)
-                        return preview_course, False, None
-                    except Exception as err:  # noqa: BLE001
-                        raise ValueError(
-                            f"Không thể phục hồi cấu trúc khóa học Native: {err!s}"
-                        )
-
-                # Level 2 check (standard SCORM): reject it
-                manifest_file = next(
-                    (f for f in namelist if f.endswith("imsmanifest.xml")), None
-                )
-                if manifest_file:
-                    raise ValueError(
-                        "Hệ thống chỉ hỗ trợ import gói SCORM Native định dạng khóa học (Level 1). Gói SCORM tương tác (Level 2) bị từ chối."
-                    )
-
-                # Invalid package
-                raise ValueError(
-                    "Không tìm thấy tệp openlms-course.json hợp lệ trong gói SCORM."
-                )
+            metadata, has_manifest = await asyncio.to_thread(
+                _extract_scorm_metadata_from_zip, file_bytes
+            )
         except zipfile.BadZipFile:
             raise ValueError("Định dạng tệp ZIP không hợp lệ.")
+        except Exception as err:  # noqa: BLE001
+            raise ValueError(f"Không thể phục hồi cấu trúc khóa học Native: {err!s}")
+
+        # Level 1 check: openlms-course.json
+        if metadata is not None:
+            try:
+                if "exporter" not in metadata or "course" not in metadata:
+                    raise ValueError(
+                        "Thiếu trường thông tin exporter hoặc course trong metadata."
+                    )
+
+                course_dict = metadata["course"]
+                if "weekModules" not in course_dict or not isinstance(
+                    course_dict["weekModules"], list
+                ):
+                    raise ValueError(
+                        "Khóa học thiếu danh sách collection 'weekModules'."
+                    )
+
+                preview_course = self._map_dict_to_course_entity(course_dict)
+                return preview_course, False, None
+            except Exception as err:  # noqa: BLE001
+                raise ValueError(
+                    f"Không thể phục hồi cấu trúc khóa học Native: {err!s}"
+                )
+
+        # Level 2 check (standard SCORM): reject it
+        if has_manifest:
+            raise ValueError(
+                "Hệ thống chỉ hỗ trợ import gói SCORM Native định dạng khóa học (Level 1). Gói SCORM tương tác (Level 2) bị từ chối."
+            )
+
+        # Invalid package
+        raise ValueError(
+            "Không tìm thấy tệp openlms-course.json hợp lệ trong gói SCORM."
+        )
 
     async def import_course_from_scorm(
         self,
@@ -362,95 +433,94 @@ class ScormUseCase:
         except Exception as e:  # noqa: BLE001
             raise ValueError(f"Không thể tải tệp tin SCORM từ storage: {e!s}")
 
-        zip_buffer = io.BytesIO(file_bytes)
-
-        with zipfile.ZipFile(zip_buffer) as z:
-            namelist = z.namelist()
-            metadata_file = next(
-                (f for f in namelist if f.endswith("openlms-course.json")), None
+        try:
+            metadata, has_manifest = await asyncio.to_thread(
+                _extract_scorm_metadata_from_zip, file_bytes
             )
+        except zipfile.BadZipFile:
+            raise ValueError("Định dạng tệp ZIP không hợp lệ.")
 
-            # ----------------------------------------------------
-            # Level 1: Full Native Course Restore
-            # ----------------------------------------------------
-            if metadata_file:
-                metadata_content = z.read(metadata_file).decode("utf-8")
-                metadata = json.loads(metadata_content)
-                course_dict = metadata["course"]
+        # ----------------------------------------------------
+        # Level 1: Full Native Course Restore
+        # ----------------------------------------------------
+        if metadata is not None:
+            course_dict = metadata["course"]
 
-                async with async_session_scope() as session:
-                    repo = self.repo_factory(session)
-                    await self._verify_ownership(
-                        repo,
-                        course_id,
-                        current_user,
-                        "import SCORM",
-                        disallow_published_mutation=True,
-                    )
-
-                    existing = await repo.get_course_detail(course_id)
-                    if not existing:
-                        raise ValueError("Không tìm thấy khóa học đích để ghi đè.")
-
-                    # 1. Truncate existing outline completely
-                    await repo.clear_course_outline(course_id)
-
-                    # 2. Iterate and restore week modules, lessons, and items
-                    for wm_dict in course_dict.get("weekModules", []):
-                        wm = await repo.create_week_module(
-                            course_id=course_id,
-                            title=wm_dict.get("title", ""),
-                            summary=wm_dict.get("summary", ""),
-                        )
-                        for lesson_dict in wm_dict.get("lessons", []):
-                            lesson = await repo.create_lesson(
-                                course_id=course_id,
-                                week_module_id=wm.id,
-                                title=lesson_dict.get("title", ""),
-                                estimated_minutes=lesson_dict.get(
-                                    "estimatedMinutes", 15
-                                ),
-                            )
-                            for item_dict in lesson_dict.get("items", []):
-                                await repo.create_learning_item(
-                                    course_id=course_id,
-                                    lesson_id=lesson.id,
-                                    title=item_dict.get("title", ""),
-                                    item_type=item_dict.get("type", 1),
-                                    estimated_minutes=item_dict.get(
-                                        "estimatedMinutes", 10
-                                    ),
-                                    video_url=item_dict.get("videoUrl", ""),
-                                    reading_markdown=item_dict.get(
-                                        "readingMarkdown", ""
-                                    ),
-                                    vtt_subtitle_url=item_dict.get(
-                                        "vttSubtitleUrl", ""
-                                    ),
-                                    in_video_quizzes=item_dict.get(
-                                        "inVideoQuizzes", []
-                                    ),
-                                    starter_code=item_dict.get("starterCode", ""),
-                                    test_cases_json=item_dict.get("testCasesJson", ""),
-                                    language=item_dict.get("language", ""),
-                                    rubric_criteria_json=item_dict.get(
-                                        "rubricCriteriaJson", ""
-                                    ),
-                                    quiz_matrix_id=item_dict.get("quizMatrixId", ""),
-                                )
-
-                    refreshed = await repo.get_course_detail(course_id)
-                    return refreshed, None
-
-            # ----------------------------------------------------
-            # Level 2: Standard SCORM Package (Single Learning Item) - REJECTED
-            # ----------------------------------------------------
-            manifest_file = next(
-                (f for f in namelist if f.endswith("imsmanifest.xml")), None
-            )
-            if manifest_file:
-                raise ValueError(
-                    "Hệ thống chỉ hỗ trợ import gói SCORM Native định dạng khóa học (Level 1). Gói SCORM tương tác (Level 2) bị từ chối."
+            async with async_session_scope() as session:
+                repo = self.repo_factory(session)
+                await self._verify_ownership(
+                    repo,
+                    course_id,
+                    current_user,
+                    "import SCORM",
+                    disallow_published_mutation=True,
                 )
 
-            raise ValueError("Không tìm thấy tệp openlms-course.json hợp lệ trong ZIP.")
+                existing = await repo.get_course_detail(course_id)
+                if not existing:
+                    raise ValueError("Không tìm thấy khóa học đích để ghi đè.")
+
+                # 1. Truncate existing outline completely
+                await repo.clear_course_outline(course_id)
+
+                # 2. Iterate and restore week modules, lessons, and items
+                for wm_dict in course_dict.get("weekModules", []):
+                    wm = await repo.create_week_module(
+                        course_id=course_id,
+                        title=wm_dict.get("title", ""),
+                        summary=wm_dict.get("summary", ""),
+                    )
+                    for lesson_dict in wm_dict.get("lessons", []):
+                        lesson = await repo.create_lesson(
+                            course_id=course_id,
+                            week_module_id=wm.id,
+                            title=lesson_dict.get("title", ""),
+                            estimated_minutes=lesson_dict.get("estimatedMinutes", 15),
+                        )
+                        for item_dict in lesson_dict.get("items", []):
+                            import_tracks = [
+                                SubtitleTrack(
+                                    id=f"sub-{uuid7().hex}",
+                                    language=str(t.get("language", "vi")),
+                                    label=str(t.get("label", "Tiếng Việt")),
+                                    vtt_url=str(t.get("vttUrl", "")),
+                                    source=SubtitleSource.MANUAL,
+                                    verification_status=SubtitleVerificationStatus.VERIFIED,
+                                    is_default=bool(t.get("isDefault", False)),
+                                    is_visible=bool(t.get("isVisible", True)),
+                                    cue_count=int(t.get("cueCount", 0) or 0),
+                                )
+                                for t in (item_dict.get("subtitleTracks") or [])
+                                if isinstance(t, dict) and t.get("vttUrl")
+                            ]
+                            await repo.create_learning_item(
+                                course_id=course_id,
+                                lesson_id=lesson.id,
+                                title=item_dict.get("title", ""),
+                                item_type=item_dict.get("type", 1),
+                                estimated_minutes=item_dict.get("estimatedMinutes", 10),
+                                video_url=item_dict.get("videoUrl", ""),
+                                reading_markdown=item_dict.get("readingMarkdown", ""),
+                                subtitle_tracks=import_tracks,
+                                in_video_quizzes=item_dict.get("inVideoQuizzes", []),
+                                starter_code=item_dict.get("starterCode", ""),
+                                test_cases_json=item_dict.get("testCasesJson", ""),
+                                language=item_dict.get("language", ""),
+                                rubric_criteria_json=item_dict.get(
+                                    "rubricCriteriaJson", ""
+                                ),
+                                quiz_matrix_id=item_dict.get("quizMatrixId", ""),
+                            )
+
+                refreshed = await repo.get_course_detail(course_id)
+                return refreshed, None
+
+        # ----------------------------------------------------
+        # Level 2: Standard SCORM Package (Single Learning Item) - REJECTED
+        # ----------------------------------------------------
+        if has_manifest:
+            raise ValueError(
+                "Hệ thống chỉ hỗ trợ import gói SCORM Native định dạng khóa học (Level 1). Gói SCORM tương tác (Level 2) bị từ chối."
+            )
+
+        raise ValueError("Không tìm thấy tệp openlms-course.json hợp lệ trong ZIP.")

@@ -41,6 +41,8 @@ dependencies = [
     "tzdata>=2026.6",
     "uuid6>=2025.0.1",
     "uvicorn>=0.54.0",
+    "youtube-transcript-api>=1.2.6",
+    "yt-dlp>=2026.12.6",
 ]
 
 [dependency-groups]

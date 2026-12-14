@@ -125,3 +125,31 @@ async def cap_learning_heartbeat_delta(user_id: str, requested_delta: int) -> in
             exc,
         )
     return clamped
+
+
+async def check_subtitle_job_rate_limit(
+    user_id: str,
+    max_jobs_per_window: int = 15,
+    window_seconds: int = 3600,
+) -> tuple[bool, int]:
+    """Rate limit subtitle generation/translation jobs per user per hour."""
+    try:
+        redis = await get_redis_client()
+        key = f"subtitle_jobs:{user_id}"
+        pipe = redis.pipeline()
+        pipe.incr(key)
+        pipe.ttl(key)
+        results = await pipe.execute()
+        count = int(results[0])
+        ttl = int(results[1])
+        if count == 1 or ttl < 0:
+            await redis.expire(key, window_seconds)
+            ttl = window_seconds
+        if count > max_jobs_per_window:
+            return False, max(ttl, 60)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "[RATE_LIMIT] Redis error in check_subtitle_job_rate_limit, failing open: %s",
+            exc,
+        )
+    return True, 0

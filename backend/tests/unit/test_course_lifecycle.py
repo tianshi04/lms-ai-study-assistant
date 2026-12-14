@@ -6,6 +6,9 @@ from src.modules.catalog.domain import (
     ItemType,
     LearningItem,
     Lesson,
+    SubtitleSource,
+    SubtitleTrack,
+    SubtitleVerificationStatus,
     WeekModule,
 )
 
@@ -40,7 +43,7 @@ def test_submit_for_launch_missing_vtt():
         title="Video 1",
         type=ItemType.VIDEO,
         video_url="http://video.mp4",
-        vtt_subtitle_url="",
+        subtitle_tracks=[],
     )
     lesson = Lesson(id="l1", title="Lesson 1", items=[item])
     week = WeekModule(id="w1", week_number=1, title="Week 1", lessons=[lesson])
@@ -56,13 +59,55 @@ def test_submit_for_launch_missing_vtt():
         course.submit_for_launch()
 
 
+def test_submit_for_launch_unverified_default_subtitle_blocked():
+    item = LearningItem(
+        id="i1",
+        title="Video 1",
+        type=ItemType.VIDEO,
+        video_url="http://video.mp4",
+        subtitle_tracks=[
+            SubtitleTrack(
+                id="sub-1",
+                language="vi",
+                label="Tiếng Việt",
+                vtt_url="http://sub.vtt",
+                source=SubtitleSource.AUTO_ASR,
+                verification_status=SubtitleVerificationStatus.UNVERIFIED,
+                is_default=True,
+            )
+        ],
+    )
+    lesson = Lesson(id="l1", title="Lesson 1", items=[item])
+    week = WeekModule(id="w1", week_number=1, title="Week 1", lessons=[lesson])
+    course = Course(
+        id="c1",
+        title="Test Course",
+        slug="test-course",
+        owner_id="user-1",
+        week_modules=[week],
+    )
+
+    with pytest.raises(ValueError, match="chưa được xác nhận kiểm duyệt phụ đề gốc"):
+        course.submit_for_launch()
+
+
 def test_submit_for_launch_success_and_review_flow():
     item = LearningItem(
         id="i1",
         title="Video 1",
         type=ItemType.VIDEO,
         video_url="http://video.mp4",
-        vtt_subtitle_url="http://sub.vtt",
+        subtitle_tracks=[
+            SubtitleTrack(
+                id="sub-1",
+                language="vi",
+                label="Tiếng Việt",
+                vtt_url="http://sub.vtt",
+                source=SubtitleSource.MANUAL,
+                verification_status=SubtitleVerificationStatus.VERIFIED,
+                is_default=True,
+            )
+        ],
     )
     lesson = Lesson(id="l1", title="Lesson 1", items=[item])
     week = WeekModule(id="w1", week_number=1, title="Week 1", lessons=[lesson])

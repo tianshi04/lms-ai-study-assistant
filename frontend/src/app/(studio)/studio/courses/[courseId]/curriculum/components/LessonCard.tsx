@@ -1,13 +1,13 @@
 "use client";
 
-import { FileText, Pencil, Trash2, Plus } from "lucide-react";
+import { FileText, GripVertical, Pencil, Trash2, Plus } from "lucide-react";
 import {
   type Lesson,
   type LearningItem,
   type LearningItemRevision,
 } from "@/gen/catalog/v1/catalog_pb";
 import { LearningItemRow } from "./LearningItemRow";
-import { Button } from "@/components/ui/Button";
+import { ButtonPrimitive } from "@/components/ui/Button";
 
 interface LessonCardProps {
   lesson: Lesson;
@@ -70,79 +70,64 @@ export function LessonCard({
     <div
       data-lesson-id={lesson.id}
       style={{ touchAction: "none" }}
-      className={`bg-muted/50 rounded-2xl p-4 border ${
+      className={`rounded-xl p-3.5 space-y-2.5 transition-shadow ${
         activeDraggingLessonId === lesson.id
-          ? "border-primary shadow-xl opacity-100 scale-[1.005]"
-          : "border-border hover:border-input"
-      } space-y-3 transition-shadow`}
+          ? "bg-muted/60 ring-1 ring-primary shadow-md opacity-100 scale-[1.003]"
+          : "bg-muted/35"
+      }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {isInstructorOrAdmin && !isPublished && (
             <div
               onPointerDown={(e) => onLessonPointerDown(e, weekId, lesson.id, index)}
               onPointerMove={onLessonPointerMove}
               onPointerUp={onLessonPointerUp}
               onPointerCancel={onLessonPointerUp}
-              className="flex items-center bg-card rounded-lg px-2 py-1 border border-border cursor-grab active:cursor-grabbing select-none hover:bg-muted"
-              title={"Kéo thả Bài học để sắp xếp"}
+              className="p-0.5 -ml-0.5 text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing select-none rounded hover:bg-muted transition-colors shrink-0"
+              title={"Kéo thả để sắp xếp bài học"}
             >
-              <span className="text-muted-foreground hover:text-foreground text-xs font-bold select-none">
-                ⋮⋮
-              </span>
+              <GripVertical className="size-3.5" aria-hidden="true" />
             </div>
           )}
-          <FileText className="size-4 text-primary" aria-hidden="true" />
-          <span className="font-bold text-sm text-foreground">{lesson.title}</span>
-          <span className="text-xs font-mono text-muted-foreground">
-            ({lesson.estimatedMinutes} {"phút"})
+          <FileText className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className="font-semibold text-sm text-foreground truncate">{lesson.title}</span>
+          <span className="text-xs text-muted-foreground shrink-0">
+            · {lesson.estimatedMinutes} {"phút"}
           </span>
         </div>
 
         {isInstructorOrAdmin && !isPublished && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
+          <div className="flex items-center gap-0.5 shrink-0">
+            <ButtonPrimitive
               type="button"
-              variant="outlined"
-              size="sm"
               onClick={() => onEditLesson(lesson)}
-              className="bg-muted text-foreground text-xs font-semibold hover:bg-muted/80 h-7 px-2"
+              title="Sửa bài học"
+              aria-label="Sửa bài học"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Pencil className="size-3" aria-hidden="true" />
-              <span>{"Sửa Bài"}</span>
-            </Button>
+              <Pencil className="size-3.5" aria-hidden="true" />
+            </ButtonPrimitive>
 
-            <Button
+            <ButtonPrimitive
               type="button"
-              variant="outlined"
-              size="sm"
               onClick={() => onDeleteLesson(lesson.id, lesson.title)}
-              className="bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/20 h-7 px-2 border-transparent"
+              title="Xóa bài học"
+              aria-label="Xóa bài học"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Trash2 className="size-3" aria-hidden="true" />
-              <span>{"Xóa Bài"}</span>
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onAddItem(lesson.id)}
-              className="bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 h-7 px-2.5 shadow-none"
-            >
-              <Plus className="size-3.5" aria-hidden="true" />
-              <span>{"Thêm Học liệu"}</span>
-            </Button>
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            </ButtonPrimitive>
           </div>
         )}
       </div>
 
       {/* Learning Items under this Lesson */}
-      {!lesson.items || lesson.items.length === 0 ? (
-        <p className="text-xs italic text-muted-foreground pl-6">
-          {"Chưa có nội dung video/bài đọc"}
-        </p>
-      ) : (
-        <div data-items-container className="space-y-2 pl-4 relative">
+      {lesson.items && lesson.items.length > 0 ? (
+        <div
+          data-items-container
+          className="bg-card rounded-xl border border-border/60 divide-y divide-border/50 overflow-hidden relative"
+        >
           {lesson.items.map((item, iIdx) => (
             <LearningItemRow
               key={item.id}
@@ -163,6 +148,21 @@ export function LessonCard({
             />
           ))}
         </div>
+      ) : (
+        (!isInstructorOrAdmin || isPublished) && (
+          <p className="text-xs text-muted-foreground pl-5">{"Chưa có nội dung học liệu"}</p>
+        )
+      )}
+
+      {isInstructorOrAdmin && !isPublished && (
+        <ButtonPrimitive
+          type="button"
+          onClick={() => onAddItem(lesson.id)}
+          className="w-full rounded-xl border border-dashed border-border/70 bg-transparent hover:border-primary/40 hover:bg-primary/5 px-3 py-2 flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          <span>{"Thêm học liệu"}</span>
+        </ButtonPrimitive>
       )}
     </div>
   );

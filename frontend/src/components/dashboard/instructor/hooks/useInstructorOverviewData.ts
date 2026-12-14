@@ -410,7 +410,7 @@ export function useInstructorOverviewData({
         courseTitle: course?.title || "Khóa học",
         timeAgo: urgencyLabel,
         actionText: "Trả lời",
-        actionUrl: targetCourseId ? `/forum?courseId=${targetCourseId}` : "/forum",
+        actionUrl: targetCourseId ? `/studio/courses/${targetCourseId}/qna` : "/studio/qna",
         urgencyLevel,
         urgencyLabel,
         isOverdue,

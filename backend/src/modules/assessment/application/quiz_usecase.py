@@ -13,6 +13,7 @@ from src.modules.assessment.domain import (
     DEFAULT_QUIZ_HARD_COUNT,
     DEFAULT_QUIZ_MEDIUM_COUNT,
     DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
+    DIFFICULTY_LABELS_VI,
     EASY_DIFFICULTY_ALIASES,
     HARD_DIFFICULTY_ALIASES,
     MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN,
@@ -32,6 +33,7 @@ from src.modules.assessment.domain import (
     QuizSubmittedDomainEvent,
     calculate_topic_mastery,
     is_graded_quiz_item,
+    normalize_question_difficulty,
 )
 from src.shared.access_policy import AccessPolicyService
 from src.shared.auth import CurrentUser
@@ -1098,6 +1100,28 @@ class QuizUseCase(BaseAssessmentUseCase):
                 )
             return await repo.list_question_banks(course_id=course_id)
 
+    async def delete_question_bank(
+        self, bank_id: str, current_user: CurrentUser | None = None
+    ) -> bool:
+        async with async_session_scope() as session:
+            repo = await self._get_repo(session)
+            bank_course_id = await repo.get_course_id_by_bank_id(bank_id)
+            await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=bank_course_id or None,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="xóa bộ câu hỏi",
+            )
+            linked_quiz_count = await repo.count_quiz_matrices_by_bank_id(bank_id)
+            if linked_quiz_count > 0:
+                raise ValueError(
+                    f"Không thể xóa bộ câu hỏi đang được sử dụng bởi {linked_quiz_count} bài kiểm tra. "
+                    "Vui lòng gỡ liên kết hoặc đổi bộ câu hỏi trong bài kiểm tra trước khi xóa."
+                )
+            return await repo.delete_question_bank(bank_id=bank_id)
+
     async def add_question_to_bank(
         self,
         bank_id: str,
@@ -1161,6 +1185,32 @@ class QuizUseCase(BaseAssessmentUseCase):
                 raise PermissionError(
                     "Không thể thay đổi ma trận đề thi khi khóa học đã được xuất bản (PUBLISHED)."
                 )
+            if easy_count < 0 or medium_count < 0 or hard_count < 0:
+                raise ValueError("Số lượng câu hỏi theo độ khó không được âm.")
+            if (easy_count + medium_count + hard_count) <= 0:
+                raise ValueError(
+                    "Ma trận đề thi phải yêu cầu ít nhất 1 câu hỏi (Dễ, Trung bình hoặc Khó)."
+                )
+            available_counts = await repo.get_question_bank_difficulty_counts(bank_id)
+            if available_counts is not None:
+                shortages: list[str] = []
+                for diff_key, requested in (
+                    ("EASY", easy_count),
+                    ("MEDIUM", medium_count),
+                    ("HARD", hard_count),
+                ):
+                    available = available_counts.get(diff_key, 0)
+                    if requested > available:
+                        label = DIFFICULTY_LABELS_VI.get(diff_key, diff_key)
+                        shortages.append(
+                            f"mức {label} (cần {requested}, hiện có {available})"
+                        )
+                if shortages:
+                    raise ValueError(
+                        "Bộ câu hỏi không đủ câu cho cấu hình ma trận đề thi: "
+                        + ", ".join(shortages)
+                        + ". Vui lòng bổ sung câu hỏi vào bộ hoặc giảm số câu cấu hình."
+                    )
             return await repo.configure_quiz_matrix(
                 item_id=item_id,
                 bank_id=bank_id,
@@ -1190,6 +1240,43 @@ class QuizUseCase(BaseAssessmentUseCase):
                 )
             return await repo.get_quiz_matrix(item_id=item_id)
 
+    async def _ensure_bank_matrices_satisfied_after_removal(
+        self,
+        repo: AssessmentRepositoryInterface,
+        bank_id: str,
+        removed_difficulty: str,
+        action_verb: str,
+    ) -> None:
+        matrices = await repo.get_quiz_matrices_by_bank_id(bank_id)
+        if not matrices:
+            return
+        counts = await repo.get_question_bank_difficulty_counts(bank_id)
+        if counts is None:
+            return
+        norm_diff = normalize_question_difficulty(removed_difficulty)
+        attr_map = {
+            "EASY": "easy_count",
+            "MEDIUM": "medium_count",
+            "HARD": "hard_count",
+        }
+        attr_name = attr_map.get(norm_diff)
+        if not attr_name:
+            return
+        required_count = max(int(getattr(m, attr_name, 0)) for m in matrices)
+        current_count = counts.get(norm_diff, 0)
+        if required_count > 0 and (current_count - 1) < required_count:
+            label = DIFFICULTY_LABELS_VI.get(norm_diff, norm_diff)
+            affected_count = sum(
+                1
+                for m in matrices
+                if int(getattr(m, attr_name, 0)) > (current_count - 1)
+            )
+            raise ValueError(
+                f"Không thể {action_verb} câu hỏi mức {label} này vì đang có {affected_count} bài kiểm tra "
+                f"yêu cầu tối thiểu {required_count} câu mức {label} (hiện bộ câu hỏi chỉ có {current_count} câu). "
+                "Vui lòng bổ sung câu hỏi thay thế hoặc giảm cấu hình đề thi trước."
+            )
+
     async def delete_question(
         self, question_id: str, current_user: CurrentUser | None = None
     ) -> bool:
@@ -1204,6 +1291,14 @@ class QuizUseCase(BaseAssessmentUseCase):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="xóa câu hỏi",
             )
+            existing = await repo.get_question_by_id(question_id)
+            if existing is not None:
+                await self._ensure_bank_matrices_satisfied_after_removal(
+                    repo=repo,
+                    bank_id=existing.bank_id,
+                    removed_difficulty=existing.difficulty,
+                    action_verb="xóa",
+                )
             return await repo.delete_question(question_id=question_id)
 
     async def update_question(
@@ -1228,6 +1323,17 @@ class QuizUseCase(BaseAssessmentUseCase):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="cập nhật câu hỏi",
             )
+            existing = await repo.get_question_by_id(question_id)
+            if existing is not None:
+                old_diff = normalize_question_difficulty(existing.difficulty)
+                new_diff = normalize_question_difficulty(difficulty)
+                if old_diff != new_diff:
+                    await self._ensure_bank_matrices_satisfied_after_removal(
+                        repo=repo,
+                        bank_id=existing.bank_id,
+                        removed_difficulty=old_diff,
+                        action_verb="đổi độ khó của",
+                    )
             return await repo.update_question(
                 question_id=question_id,
                 text=text,

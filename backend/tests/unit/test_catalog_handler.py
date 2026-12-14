@@ -117,7 +117,7 @@ async def test_handler_list_instructor_courses_null_safety():
     for attr in [
         "estimated_minutes",
         "video_url",
-        "vtt_subtitle_url",
+        "subtitle_tracks",
         "interactive_transcripts",
         "in_video_quizzes",
         "reading_markdown",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Layers, BookOpen, Plus } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import {
   type Course,
   type WeekModule,
@@ -81,14 +81,14 @@ export function SyllabusTree({
   onDeleteItem,
 }: SyllabusTreeProps) {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-          <Layers className="size-5 text-primary" aria-hidden="true" />
-          {"Cấu trúc Chương trình bài giảng (Course Syllabus)"}
+    <div className="space-y-4">
+      <div className="flex items-center justify-between px-0.5">
+        <h2 className="text-base font-bold text-foreground tracking-tight flex items-center gap-2">
+          <Layers className="size-4 text-primary" aria-hidden="true" />
+          {"Cấu trúc chương trình bài giảng"}
         </h2>
-        <span className="text-xs font-semibold text-muted-foreground">
-          {"Tổng số tuần:"} {course?.weekModules?.length || 0}
+        <span className="text-xs font-medium text-muted-foreground">
+          {course?.weekModules?.length || 0} {"tuần học"}
         </span>
       </div>
 
@@ -115,7 +115,7 @@ export function SyllabusTree({
           )}
         </div>
       ) : (
-        <div data-weeks-container className="space-y-6 relative">
+        <div data-weeks-container className="space-y-4 relative">
           {course.weekModules.map((week, wIdx) => (
             <WeekModuleCard
               key={week.id}
@@ -150,6 +150,20 @@ export function SyllabusTree({
           ))}
         </div>
       )}
+
+      {course?.weekModules &&
+        course.weekModules.length > 0 &&
+        isInstructorOrAdmin &&
+        !isPublished && (
+          <ButtonPrimitive
+            type="button"
+            onClick={onAddWeek}
+            className="w-full rounded-2xl border border-dashed border-border/80 bg-transparent hover:border-primary/40 hover:bg-primary/5 px-5 py-3.5 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            <span>{"Thêm tuần học"}</span>
+          </ButtonPrimitive>
+        )}
     </div>
   );
 }

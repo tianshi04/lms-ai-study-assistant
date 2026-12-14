@@ -81,6 +81,12 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - SMTP_USE_TLS=${SMTP_USE_TLS:-false}
       - SMTP_STARTTLS=${SMTP_STARTTLS:-false}
+      - STT_PROVIDER=${STT_PROVIDER:-groq}
+      - STT_API_KEY=${STT_API_KEY:-}
+      - STT_API_BASE_URL=${STT_API_BASE_URL:-https://api.groq.com/openai/v1}
+      - STT_MODEL=${STT_MODEL:-whisper-large-v3-turbo}
+      - SUBTITLE_TRANSLATE_MODEL=${SUBTITLE_TRANSLATE_MODEL:-openai/gpt-oss-120b}
+      - ENABLE_YOUTUBE_AUDIO_FALLBACK=${ENABLE_YOUTUBE_AUDIO_FALLBACK:-true}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
