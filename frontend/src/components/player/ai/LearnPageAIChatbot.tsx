@@ -36,6 +36,7 @@ import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { AIChatHistoryPopover } from "@/components/ai/AIChatHistoryPopover";
 import { UserMessageContent } from "@/components/ai/UserMessageContent";
 import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
@@ -46,6 +47,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
+import { useAIChatHistory } from "@/hooks/useAIChatHistory";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 
 interface LessonSwitchDivider {
@@ -204,6 +206,44 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       ];
     }, [activeItem?.type]);
 
+    const clearLearnChatUiState = useCallback(() => {
+      setSessionStartIndex(0);
+      setLessonDividers([]);
+      setChatError(null);
+      setLastFailedPrompt(null);
+      setInputValue("");
+      setAttachments([]);
+      setExpandedActivityId(null);
+      clearFollowUpSuggestions();
+    }, [clearFollowUpSuggestions]);
+
+    const {
+      activeThreadId,
+      isLoadingThread,
+      markPendingTurn,
+      persistCompletedTurn,
+      selectThread,
+      resetHistorySession,
+      handleDeletedThread,
+    } = useAIChatHistory({
+      agentId: "learnAgent",
+      contextKey: courseId,
+      agent,
+      onThreadHydrated: clearLearnChatUiState,
+      onActiveThreadDeleted: () => {
+        if (agent) {
+          const agentRec = agent as unknown as Record<string, unknown>;
+          if (typeof agentRec.setMessages === "function") {
+            (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+          }
+          if (typeof agentRec.reset === "function") {
+            (agentRec.reset as () => void)();
+          }
+        }
+        clearLearnChatUiState();
+      },
+    });
+
     const runAgentSafely = useCallback(
       async (promptForRetry: string) => {
         if (!agent || !copilotkit) return;
@@ -226,6 +266,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
             setLastFailedPrompt(promptForRetry);
             setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+          } else {
+            void persistCompletedTurn();
           }
         } catch (err) {
           if (wasAbortedRef.current) return;
@@ -239,7 +281,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           );
         }
       },
-      [agent, copilotkit],
+      [agent, copilotkit, persistCompletedTurn],
     );
 
     const sendMessage = useCallback(
@@ -248,6 +290,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
         const content = buildUserMessageContent(trimmed, files);
+        markPendingTurn(trimmed, files);
         agent.addMessage({
           id: crypto.randomUUID(),
           role: "user",
@@ -259,7 +302,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
         await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
-      [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
+      [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
     );
 
     const handleStop = useCallback(() => {
@@ -293,15 +336,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           (agentRec.reset as () => void)();
         }
       }
-      setSessionStartIndex(0);
-      setLessonDividers([]);
-      setChatError(null);
-      setLastFailedPrompt(null);
-      setInputValue("");
-      setAttachments([]);
-      setExpandedActivityId(null);
-      clearFollowUpSuggestions();
-    }, [agent, clearFollowUpSuggestions]);
+      resetHistorySession();
+      clearLearnChatUiState();
+    }, [agent, clearLearnChatUiState, resetHistorySession]);
 
     useImperativeHandle(
       ref,
@@ -495,6 +532,16 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" aria-hidden="true" />
             <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <AIChatHistoryPopover
+              agentId="learnAgent"
+              contextKey={courseId}
+              activeThreadId={activeThreadId}
+              isLoadingThread={isLoadingThread}
+              onSelectThread={(thread) => void selectThread(thread)}
+              onDeletedThread={handleDeletedThread}
+            />
           </div>
 
           {/* Top Floating Gradient Fade Overlay */}

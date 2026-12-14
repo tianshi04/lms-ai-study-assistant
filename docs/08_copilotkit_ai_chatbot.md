@@ -103,6 +103,20 @@ Toàn bộ Frontend Tools & Generative UI được tổ chức tách biệt thà
 
 ---
 
+### 2.6 Lưu trữ Lịch sử Hội thoại (PostgreSQL + ConnectRPC + Infinite Scroll Popover)
+- **Hợp đồng API (`proto/ai_chat/v1/ai_chat.proto`)**: Dịch vụ `AiChatService` (toàn bộ RPC áp dụng `AUTH_POLICY_AUTHENTICATED`, định danh chặt qua `require_current_user()`):
+  - `ListChatThreads(agent_id, context_key?, page_size=20, page_token?)`: Phân trang con trỏ (keyset cursor trên `(updated_at DESC, id DESC)`) phục vụ cuộn vô hạn.
+  - `GetChatThreadMessages(thread_id)`: Đọc toàn bộ lịch sử tin nhắn theo thứ tự thời gian (kiểm tra quyền sở hữu `thread.user_id == user.id`).
+  - `SaveChatTurn(thread_id?, agent_id, context_key?, user_message, assistant_message, user_attachments)`: Tự tạo thread mới (tiêu đề lấy từ câu hỏi đầu tiên, tối đa 80 ký tự) hoặc nối thêm lượt mới vào thread đang mở; chỉ lưu metadata tệp đính kèm (`filename`, `media_type`, `kind`), không lưu chuỗi base64 ảnh/PDF vào cơ sở dữ liệu.
+  - `DeleteChatThread(thread_id)`: Xóa cuộc trò chuyện (kèm cascade xóa tin nhắn) cho chính chủ sở hữu.
+  - `RenameChatThread(thread_id, title)`: Cập nhật tiêu đề cuộc trò chuyện (không làm thay đổi thứ tự `updated_at`), được gọi tự động từ route server-side `POST /api/ai/chat-title` qua `after()` của Next.js ngay sau lượt đầu tiên để AI tóm tắt tiêu đề gọn 3–7 từ chạy ngầm mà không ảnh hưởng độ trễ hay mất khi đóng tab.
+- **Backend DDD (`backend/src/modules/ai_chat/`)**: 2 bảng PostgreSQL `ai_chat_threads` và `ai_chat_messages` (Alembic migration `7d3a00ebda0a_add_ai_chat_history_tables.py`), tách biệt hoàn toàn theo `user_id`, `agent_id` (`default` | `learnAgent` | `studioAgent` | `orgAgent` | `adminAgent`) và `context_key` (ví dụ `courseId` cho `learnAgent`).
+- **Frontend UI (`AIChatHistoryPopover.tsx` + `useAIChatHistory.ts` + `useAiChatQueries.ts`)**:
+  - Nút icon lịch sử (`History`) gắn ngay trên thanh tiêu đề của cả `AIChatbotShell` lẫn `LearnPageAIChatbot`.
+  - Mở Base UI `Popover` hiển thị các hội thoại gần đây nhóm theo thời gian (*Hôm nay*, *Hôm qua*, *7 ngày trước*, *Cũ hơn*), tự nạp tiếp trang sau bằng `useInfiniteQuery` + `IntersectionObserver` khi cuộn xuống cuối, hỗ trợ chọn để nạp lại vào `agent.setMessages(...)` và xóa nhanh từng hội thoại.
+
+---
+
 ## 3. Cấu hình & Khởi chạy
 
 1. **Thêm cấu hình Provider & API Key vào `frontend/.env.local`**:

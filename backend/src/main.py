@@ -13,6 +13,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 
+from src.gen.ai_chat.v1.ai_chat_connect import AiChatServiceASGIApplication
 from src.gen.assessment.v1.assessment_connect import AssessmentServiceASGIApplication
 from src.gen.catalog.v1.catalog_connect import CatalogServiceASGIApplication
 from src.gen.certificate.v1.certificate_connect import CertificateServiceASGIApplication
@@ -24,6 +25,8 @@ from src.gen.notification.v1.notification_connect import (
 )
 from src.gen.partner.v1.partner_connect import PartnerServiceASGIApplication
 from src.gen.payment.v1.payment_connect import PaymentServiceASGIApplication
+from src.modules.ai_chat.application import AiChatUseCase
+from src.modules.ai_chat.presentation import AiChatHandler
 from src.modules.assessment.application import AssessmentUseCase
 from src.modules.assessment.presentation.assessment_handler import AssessmentHandler
 from src.modules.catalog.application import CatalogUseCase
@@ -271,6 +274,10 @@ notification_app = NotificationServiceASGIApplication(
     notification_handler, interceptors=interceptors
 )
 
+ai_chat_usecase = AiChatUseCase()
+ai_chat_handler = AiChatHandler(use_case=ai_chat_usecase)
+ai_chat_app = AiChatServiceASGIApplication(ai_chat_handler, interceptors=interceptors)
+
 
 def _get_cors_origin(request) -> str:
     """Return the request origin only if it is allow-listed, otherwise empty string."""
@@ -399,6 +406,7 @@ routes = [
     Mount("/partner.v1.PartnerService", app=cast(Any, partner_app)),
     Mount("/payment.v1.PaymentService", app=cast(Any, payment_app)),
     Mount("/notification.v1.NotificationService", app=cast(Any, notification_app)),
+    Mount("/ai_chat.v1.AiChatService", app=cast(Any, ai_chat_app)),
     Route(
         "/coursera-assets/{path:path}",
         endpoint=proxy_media,

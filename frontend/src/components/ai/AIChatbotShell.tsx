@@ -28,12 +28,14 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { AIChatHistoryPopover } from "@/components/ai/AIChatHistoryPopover";
 import { UserMessageContent } from "@/components/ai/UserMessageContent";
 import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { setAutoApproveWrites, useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
+import { useAIChatHistory } from "@/hooks/useAIChatHistory";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { cn } from "@/lib/utils";
 
@@ -141,6 +143,43 @@ function AIChatbotShellInner({
   const { copilotkit } = useCopilotKit();
   const { renderActivityMessage } = useRenderActivityMessage();
 
+  const clearChatUiState = useCallback(() => {
+    setSessionStartIndex(0);
+    setChatError(null);
+    setLastFailedPrompt(null);
+    setInputValue("");
+    setAttachments([]);
+    clearFollowUpSuggestions();
+    setExpandedActivityId(null);
+  }, [clearFollowUpSuggestions]);
+
+  const {
+    activeThreadId,
+    isLoadingThread,
+    markPendingTurn,
+    persistCompletedTurn,
+    selectThread,
+    resetHistorySession,
+    handleDeletedThread,
+  } = useAIChatHistory({
+    agentId,
+    agent,
+    onThreadHydrated: clearChatUiState,
+    onActiveThreadDeleted: () => {
+      if (agent) {
+        const agentRec = agent as unknown as Record<string, unknown>;
+        if (typeof agentRec.setMessages === "function") {
+          (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+        }
+        if (typeof agentRec.reset === "function") {
+          (agentRec.reset as () => void)();
+        }
+      }
+      clearChatUiState();
+      setAutoApproveWrites(agentId, false);
+    },
+  });
+
   const agentMessages = agent?.messages;
   const displayMessages = useMemo(() => {
     if (!agentMessages) return [];
@@ -182,6 +221,8 @@ function AIChatbotShellInner({
         if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
           setLastFailedPrompt(promptForRetry);
           setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+        } else {
+          void persistCompletedTurn();
         }
       } catch (err) {
         if (wasAbortedRef.current) return;
@@ -198,7 +239,7 @@ function AIChatbotShellInner({
         );
       }
     },
-    [agent, copilotkit],
+    [agent, copilotkit, persistCompletedTurn],
   );
 
   const sendMessage = useCallback(
@@ -207,6 +248,7 @@ function AIChatbotShellInner({
       if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
       const content = buildUserMessageContent(trimmed, files);
+      markPendingTurn(trimmed, files);
       agent.addMessage({
         id: crypto.randomUUID(),
         role: "user",
@@ -218,7 +260,7 @@ function AIChatbotShellInner({
 
       await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
     },
-    [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
+    [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
   );
 
   const handleStop = useCallback(() => {
@@ -252,15 +294,10 @@ function AIChatbotShellInner({
         (agentRec.reset as () => void)();
       }
     }
-    setSessionStartIndex(0);
-    setChatError(null);
-    setLastFailedPrompt(null);
-    setInputValue("");
-    setAttachments([]);
-    clearFollowUpSuggestions();
-    setExpandedActivityId(null);
+    resetHistorySession();
+    clearChatUiState();
     setAutoApproveWrites(agentId, false);
-  }, [agent, agentId, clearFollowUpSuggestions]);
+  }, [agent, agentId, clearChatUiState, resetHistorySession]);
 
   const isDockedOpen = isOpen && viewMode === "sidebar";
 
@@ -428,6 +465,13 @@ function AIChatbotShellInner({
                 <h3 className="font-bold text-sm text-on-surface truncate">{title}</h3>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <AIChatHistoryPopover
+                  agentId={agentId}
+                  activeThreadId={activeThreadId}
+                  isLoadingThread={isLoadingThread}
+                  onSelectThread={(thread) => void selectThread(thread)}
+                  onDeletedThread={handleDeletedThread}
+                />
                 <IconButton
                   type="button"
                   variant="standard"

@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package ai_chat.v1;
+
+import "auth/v1/options.proto";
+
+enum ChatMessageRole {
+  CHAT_MESSAGE_ROLE_UNSPECIFIED = 0;
+  CHAT_MESSAGE_ROLE_USER = 1;
+  CHAT_MESSAGE_ROLE_ASSISTANT = 2;
+}
+
+message ChatAttachmentMeta {
+  string filename = 1;
+  string media_type = 2;
+  string kind = 3;
+}
+
+message ChatThreadItem {
+  string id = 1;
+  string agent_id = 2;
+  string context_key = 3;
+  string title = 4;
+  string last_message_preview = 5;
+  int32 message_count = 6;
+  string created_at = 7;
+  string updated_at = 8;
+}
+
+message ChatMessageItem {
+  string id = 1;
+  string thread_id = 2;
+  ChatMessageRole role = 3;
+  string content = 4;
+  repeated ChatAttachmentMeta attachments = 5;
+  string created_at = 6;
+}
+
+message ListChatThreadsRequest {
+  string agent_id = 1;
+  string context_key = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListChatThreadsResponse {
+  repeated ChatThreadItem threads = 1;
+  string next_page_token = 2;
+}
+
+message GetChatThreadMessagesRequest {
+  string thread_id = 1;
+}
+
+message GetChatThreadMessagesResponse {
+  ChatThreadItem thread = 1;
+  repeated ChatMessageItem messages = 2;
+}
+
+message SaveChatTurnRequest {
+  string thread_id = 1;
+  string agent_id = 2;
+  string context_key = 3;
+  string user_message = 4;
+  string assistant_message = 5;
+  repeated ChatAttachmentMeta user_attachments = 6;
+}
+
+message SaveChatTurnResponse {
+  ChatThreadItem thread = 1;
+  ChatMessageItem user_message = 2;
+  ChatMessageItem assistant_message = 3;
+}
+
+message DeleteChatThreadRequest {
+  string thread_id = 1;
+}
+
+message DeleteChatThreadResponse {
+  bool success = 1;
+}
+
+message RenameChatThreadRequest {
+  string thread_id = 1;
+  string title = 2;
+}
+
+message RenameChatThreadResponse {
+  ChatThreadItem thread = 1;
+}
+
+service AiChatService {
+  rpc ListChatThreads(ListChatThreadsRequest) returns (ListChatThreadsResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc GetChatThreadMessages(GetChatThreadMessagesRequest) returns (GetChatThreadMessagesResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc SaveChatTurn(SaveChatTurnRequest) returns (SaveChatTurnResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc DeleteChatThread(DeleteChatThreadRequest) returns (DeleteChatThreadResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+
+  rpc RenameChatThread(RenameChatThreadRequest) returns (RenameChatThreadResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
+}
