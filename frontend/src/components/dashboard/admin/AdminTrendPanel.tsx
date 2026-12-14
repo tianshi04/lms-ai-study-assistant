@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useId, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from "react";
 import { AlertCircle, RefreshCw, TrendingUp, X } from "lucide-react";
 import { Surface } from "@/components/ui/Surface";
@@ -285,6 +287,21 @@ export interface AdminTrendPanelProps {
 
 export function AdminTrendPanel({ metric, onClose }: AdminTrendPanelProps) {
   const [days, setDays] = useState<DayRange>(30);
+
+  usePageAction({
+    id: "change-admin-trend-range",
+    label: "Đổi khoảng thời gian biểu đồ xu hướng Admin (7 / 30 / 90 ngày)",
+    policy: "auto",
+    paramsHint: "7 | 30 | 90",
+    run: (value) => {
+      const parsed = Number(value);
+      if (parsed === 7 || parsed === 30 || parsed === 90) {
+        setDays(parsed);
+        return `Đã đổi biểu đồ xu hướng sang ${parsed} ngày gần nhất.`;
+      }
+      throw new Error("Khoảng thời gian không hợp lệ. Hãy chọn 7, 30 hoặc 90.");
+    },
+  });
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const gradientId = useId().replace(/:/g, "");

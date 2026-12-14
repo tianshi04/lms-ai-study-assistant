@@ -303,6 +303,12 @@ const adminAgent = new BuiltInAgent({
 - **Ranh giới an toàn**: Tuyệt đối không tự phê duyệt/từ chối khóa học, đơn giảng viên, đơn hỗ trợ tài chính hay thu hồi chứng chỉ. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng.`,
 });
 
+const suggestionAgent = new BuiltInAgent({
+  model: createAgentModel("general"),
+  prompt:
+    "Bạn chỉ có một nhiệm vụ duy nhất: gọi công cụ `copilotkitSuggest` để đề xuất 2 đến 3 gợi ý câu hỏi/bước tiếp theo ngắn gọn bằng tiếng Việt (mỗi `title` dài 3–6 từ, `message` là câu hỏi đầy đủ) sát với cuộc trò chuyện vừa rồi.",
+});
+
 const runtime = new CopilotRuntime({
   agents: {
     default: generalAgent,
@@ -310,6 +316,7 @@ const runtime = new CopilotRuntime({
     studioAgent,
     orgAgent,
     adminAgent,
+    suggestionAgent,
   },
   runner: new InMemoryAgentRunner({
     maxThreads: 200,

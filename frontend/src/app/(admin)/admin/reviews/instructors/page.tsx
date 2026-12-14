@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { Progress } from "@/components/ui/Progress";
 import { PageHeader } from "@/components/ui/LayoutPrimitives";
+import { usePageAction } from "@/lib/ai_page_actions";
 
 export default function AdminInstructorApplicationsPage() {
   const toast = useToast();
@@ -36,6 +37,35 @@ export default function AdminInstructorApplicationsPage() {
   } = useListInstructorApplicationsQuery(statusFilter);
 
   const reviewMutation = useReviewInstructorApplicationMutation();
+
+  usePageAction({
+    id: "filter-instructor-applications-status",
+    label: "Lọc đơn đăng ký giảng viên theo trạng thái (ALL / PENDING / APPROVED / REJECTED)",
+    policy: "auto",
+    paramsHint: "ALL | PENDING | APPROVED | REJECTED",
+    run: (value) => {
+      const normalized = (value || "").trim().toUpperCase();
+      if (!normalized || normalized === "ALL") {
+        setStatusFilter("");
+        return "Đã hiển thị tất cả đơn đăng ký giảng viên.";
+      }
+      if (normalized === "PENDING" || normalized === "APPROVED" || normalized === "REJECTED") {
+        setStatusFilter(normalized);
+        return `Đã lọc đơn giảng viên theo trạng thái ${normalized}.`;
+      }
+      throw new Error("Trạng thái không hợp lệ (ALL, PENDING, APPROVED, REJECTED).");
+    },
+  });
+
+  usePageAction({
+    id: "refresh-instructor-applications",
+    label: "Làm mới danh sách đơn đăng ký giảng viên",
+    policy: "auto",
+    run: () => {
+      void refetch();
+      return "Đã làm mới danh sách đơn đăng ký giảng viên.";
+    },
+  });
 
   const handleApprove = (appId: string) => {
     setApprovingAppId(appId);

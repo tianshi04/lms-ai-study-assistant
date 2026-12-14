@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { type Category } from "@/gen/catalog/v1/catalog_pb";
@@ -78,6 +80,36 @@ export default function AdminCategoriesPage() {
 
   const { data: subjects = [], refetch: refetchSubjects } = useCategoriesQuery("SUBJECT");
   const { data: levels = [], refetch: refetchLevels } = useCategoriesQuery("LEVEL");
+
+  usePageAction({
+    id: "switch-taxonomy-type",
+    label: "Chọn loại danh mục cần thêm mới (SUBJECT=Chủ đề / LEVEL=Cấp độ)",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    paramsHint: "SUBJECT | LEVEL",
+    run: (value) => {
+      const next = (value || "").trim().toUpperCase();
+      if (next === "SUBJECT" || next === "LEVEL") {
+        setNewType(next);
+        return next === "SUBJECT"
+          ? "Đã chọn loại Chủ đề (SUBJECT)."
+          : "Đã chọn loại Cấp độ (LEVEL).";
+      }
+      throw new Error("Loại danh mục không hợp lệ (SUBJECT hoặc LEVEL).");
+    },
+  });
+
+  usePageAction({
+    id: "refresh-taxonomy",
+    label: "Làm mới danh sách Chủ đề và Cấp độ",
+    policy: "auto",
+    enabled: isSuperAdmin,
+    run: () => {
+      void refetchSubjects();
+      void refetchLevels();
+      return "Đã làm mới danh sách danh mục.";
+    },
+  });
 
   const createCategoryMutation = useCreateCategoryMutation();
   const deleteCategoryMutation = useDeleteCategoryMutation();

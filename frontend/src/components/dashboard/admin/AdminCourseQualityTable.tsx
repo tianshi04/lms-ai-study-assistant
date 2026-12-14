@@ -16,6 +16,7 @@ import { AdminTableFilters, type FilterOption } from "./AdminTableFilters";
 import { formatNumber, formatPercent, formatVnd, toPercent } from "./formatters";
 import { PagedQueryStatus } from "./PagedQueryStatus";
 import { useAdminTableState } from "./useAdminTableState";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
 
 const PAGE_SIZE = 10;
@@ -172,6 +173,45 @@ export function AdminCourseQualityTable() {
       searchQuery: tableState.searchQuery,
       status: tableState.status,
     });
+
+  usePageAction({
+    id: "search-admin-courses",
+    label: "Tìm kiếm khóa học toàn sàn theo tên hoặc giảng viên",
+    policy: "auto",
+    paramsHint: "Từ khóa tìm kiếm",
+    run: (value) => {
+      tableState.onSearchChange(value ?? "");
+      return value ? `Đã tìm kiếm khóa học với từ khóa "${value}".` : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-admin-courses-status",
+    label:
+      "Lọc khóa học toàn sàn theo trạng thái (0=Tất cả, 1=Nháp, 2=Chờ duyệt, 3=Đã xuất bản, 4=Từ chối)",
+    policy: "auto",
+    paramsHint: "0 | 1 | 2 | 3 | 4",
+    run: (value) => {
+      const num = Number(value);
+      if (Number.isNaN(num) || num < 0 || num > 4) {
+        throw new Error("Trạng thái khóa học không hợp lệ (0..4).");
+      }
+      tableState.onStatusChange(String(num));
+      return `Đã lọc khóa học theo trạng thái ${num}.`;
+    },
+  });
+
+  usePageAction({
+    id: "reset-admin-courses-filters",
+    label: "Đặt lại bộ lọc và làm mới danh sách khóa học toàn sàn",
+    policy: "auto",
+    run: () => {
+      tableState.onSearchChange("");
+      tableState.onStatusChange("0");
+      void refetch();
+      return "Đã đặt lại bộ lọc và làm mới danh sách khóa học.";
+    },
+  });
 
   const courses = data?.courses ?? NO_COURSES;
   const totalCount = data?.totalCount ?? 0;

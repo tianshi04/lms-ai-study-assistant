@@ -13,6 +13,7 @@ import {
 } from "@/components/dashboard/admin/AdminTableFilters";
 import { PagedQueryStatus } from "@/components/dashboard/admin/PagedQueryStatus";
 import { useAdminTableState } from "@/components/dashboard/admin/useAdminTableState";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -111,6 +112,46 @@ export function OrgCertificatesTab({ organizationId }: OrgCertificatesTabProps) 
       searchQuery: tableState.searchQuery,
       status: tableState.status as AdminCertificateStatusFilter,
     });
+
+  usePageAction({
+    id: "search-org-certificates",
+    label: "Tìm kiếm chứng chỉ đã cấp của tổ chức theo mã chứng chỉ, học viên hoặc khóa học",
+    policy: "auto",
+    paramsHint: "Từ khóa tìm kiếm",
+    run: (value) => {
+      tableState.onSearchChange(value ?? "");
+      return value
+        ? `Đã tìm chứng chỉ tổ chức với từ khóa "${value}".`
+        : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-org-certificates-status",
+    label: "Lọc chứng chỉ tổ chức theo trạng thái (0=Tất cả, 1=Hợp lệ, 2=Đã thu hồi)",
+    policy: "auto",
+    paramsHint: "0 | 1 | 2",
+    run: (value) => {
+      const num = Number(value);
+      if (Number.isNaN(num) || num < 0 || num > 2) {
+        throw new Error("Trạng thái chứng chỉ không hợp lệ (0..2).");
+      }
+      tableState.onStatusChange(String(num));
+      return `Đã lọc chứng chỉ theo trạng thái ${num}.`;
+    },
+  });
+
+  usePageAction({
+    id: "reset-org-certificates-filters",
+    label: "Đặt lại bộ lọc và làm mới danh sách chứng chỉ tổ chức",
+    policy: "auto",
+    run: () => {
+      tableState.onSearchChange("");
+      tableState.onStatusChange("0");
+      void refetch();
+      return "Đã đặt lại bộ lọc và làm mới danh sách chứng chỉ.";
+    },
+  });
 
   const certificates = data?.certificates ?? NO_CERTIFICATES;
   const totalCount = data?.totalCount ?? 0;

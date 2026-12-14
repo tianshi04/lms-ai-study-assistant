@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { create } from "@bufbuild/protobuf";
@@ -120,6 +122,34 @@ export default function AdminAnnouncementsPage() {
   const [page, setPage] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<SystemAnnouncement | null>(null);
+
+  usePageAction({
+    id: "set-admin-announcement-schedule",
+    label: "Chuyển chế độ gửi thông báo hệ thống (NOW=Gửi ngay / LATER=Hẹn lịch)",
+    policy: "auto",
+    paramsHint: "NOW | LATER",
+    run: (value) => {
+      const next = (value || "").trim().toUpperCase();
+      if (next === "NOW" || next === "LATER") {
+        setScheduleMode(next);
+        return next === "NOW" ? "Đã chọn chế độ gửi ngay." : "Đã chọn chế độ hẹn lịch gửi.";
+      }
+      throw new Error("Chế độ gửi không hợp lệ (NOW hoặc LATER).");
+    },
+  });
+
+  usePageAction({
+    id: "draft-admin-announcement",
+    label: "Điền nhanh tiêu đề và nội dung nháp cho thông báo hệ thống (chưa gửi)",
+    policy: "auto",
+    paramsHint: "Tiêu đề | Nội dung",
+    run: (value) => {
+      const parts = (value || "").split("|").map((s) => s.trim());
+      if (parts[0]) setTitle(parts[0]);
+      if (parts[1]) setContent(parts.slice(1).join(" | "));
+      return "Đã điền sẵn bản nháp thông báo hệ thống để bạn kiểm tra trước khi gửi.";
+    },
+  });
 
   useEffect(() => {
     const initTimer = window.setTimeout(() => {

@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { MyInvitationsDrawer } from "@/components/invitation/MyInvitationsDrawer";
 import { Button } from "@/components/ui/Button";
 import {
@@ -50,6 +51,16 @@ function MyOrganizationsContent() {
   const [isInvitationsOpen, setIsInvitationsOpen] = useState(false);
 
   const { data: organizations = [], isLoading, error } = useMyOrganizationsQuery();
+
+  usePageAction({
+    id: "open-org-invitations",
+    label: "Mở danh sách lời mời tham gia tổ chức của tôi",
+    policy: "auto",
+    run: () => {
+      setIsInvitationsOpen(true);
+      return "Đã mở hộp thoại lời mời tham gia tổ chức.";
+    },
+  });
 
   const getRoleBadge = (roleStr: string) => {
     const roleUpper = (roleStr || "").toUpperCase();

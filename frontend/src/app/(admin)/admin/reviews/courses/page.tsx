@@ -10,6 +10,7 @@ import {
   type Course,
 } from "@/gen/catalog/v1/catalog_pb";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { Dialog } from "@/components/ui/Dialog";
 
 import { Button } from "@/components/ui/Button";
@@ -50,6 +51,47 @@ export default function CourseReviewerPortalPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const toast = useToast();
+
+  usePageAction({
+    id: "switch-admin-course-review-tab",
+    label:
+      "Chuyển tab kiểm duyệt khóa học (PENDING_REVIEW / PUBLISHED / REJECTED / ITEM_REVISIONS)",
+    policy: "auto",
+    paramsHint: "PENDING_REVIEW | PUBLISHED | REJECTED | ITEM_REVISIONS",
+    run: (value) => {
+      const normalized = (value || "").trim().toUpperCase();
+      if (normalized === "PENDING_REVIEW" || normalized === "PENDING") {
+        setActiveTab(CourseStatus.PENDING_REVIEW);
+        return "Đã chuyển sang tab Khóa học chờ duyệt.";
+      }
+      if (normalized === "PUBLISHED") {
+        setActiveTab(CourseStatus.PUBLISHED);
+        return "Đã chuyển sang tab Khóa học đã xuất bản.";
+      }
+      if (normalized === "REJECTED") {
+        setActiveTab(CourseStatus.REJECTED);
+        return "Đã chuyển sang tab Khóa học bị từ chối.";
+      }
+      if (normalized === "ITEM_REVISIONS" || normalized === "REVISIONS") {
+        setActiveTab("ITEM_REVISIONS");
+        return "Đã chuyển sang tab Chỉnh sửa học liệu chờ duyệt.";
+      }
+      throw new Error("Tab kiểm duyệt không hợp lệ.");
+    },
+  });
+
+  usePageAction({
+    id: "refresh-admin-course-reviews",
+    label: "Làm mới danh sách khóa học cần kiểm duyệt",
+    policy: "auto",
+    enabled: activeTab !== "ITEM_REVISIONS",
+    run: async () => {
+      if (activeTab !== "ITEM_REVISIONS") {
+        await fetchCourses(activeTab);
+      }
+      return "Đã làm mới danh sách kiểm duyệt khóa học.";
+    },
+  });
 
   const fetchCourses = async (status: CourseStatus) => {
     try {

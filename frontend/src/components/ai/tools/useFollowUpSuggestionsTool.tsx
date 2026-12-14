@@ -24,7 +24,7 @@ export function useDynamicFollowUpSuggestions(agentId: string) {
       minSuggestions: 2,
       maxSuggestions: 3,
       available: "after-first-message",
-      providerAgentId: agentId,
+      providerAgentId: "suggestionAgent",
       consumerAgentId: agentId,
     },
     [agentId],

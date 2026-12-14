@@ -27,6 +27,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Progress } from "@/components/ui/Progress";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { usePageAction } from "@/lib/ai_page_actions";
 import {
   CourseReviewAction,
   CourseStatus,
@@ -133,6 +134,47 @@ export function OrgCoursesQualityTab({
       searchQuery: tableState.searchQuery,
       status: tableState.status as CourseStatus,
     });
+
+  usePageAction({
+    id: "search-org-courses",
+    label: "Tìm kiếm khóa học trong tổ chức theo từ khóa",
+    policy: "auto",
+    paramsHint: "Từ khóa tên khóa học hoặc giảng viên",
+    run: (value) => {
+      tableState.onSearchChange(value ?? "");
+      return value
+        ? `Đã tìm kiếm khóa học tổ chức với từ khóa "${value}".`
+        : "Đã xóa từ khóa tìm kiếm.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-org-courses-status",
+    label:
+      "Lọc khóa học tổ chức theo trạng thái (0=Tất cả, 1=Bản nháp, 2=Chờ duyệt, 3=Đã xuất bản, 4=Bị từ chối)",
+    policy: "auto",
+    paramsHint: "0 | 1 | 2 | 3 | 4",
+    run: (value) => {
+      const num = Number(value);
+      if (Number.isNaN(num) || num < 0 || num > 4) {
+        throw new Error("Trạng thái không hợp lệ (0..4).");
+      }
+      tableState.onStatusChange(String(num));
+      return `Đã lọc khóa học tổ chức theo trạng thái ${num}.`;
+    },
+  });
+
+  usePageAction({
+    id: "reset-org-courses-filters",
+    label: "Xóa bộ lọc và tải lại danh sách khóa học tổ chức",
+    policy: "auto",
+    run: () => {
+      tableState.onSearchChange("");
+      tableState.onStatusChange("0");
+      void refetch();
+      return "Đã đặt lại bộ lọc và làm mới danh sách khóa học tổ chức.";
+    },
+  });
 
   const handleApprove = async (course: AdminCourseQualityMetric) => {
     setApprovingId(course.courseId);
