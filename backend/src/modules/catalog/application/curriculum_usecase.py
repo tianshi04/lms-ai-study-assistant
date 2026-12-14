@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from uuid6 import uuid7
@@ -19,7 +19,12 @@ from src.modules.catalog.domain import (
     SubtitleTrack,
     SubtitleVerificationStatus,
 )
-from src.modules.catalog.domain.constants import DOC_CONVERSION_TIMEOUT_SECONDS
+from src.modules.catalog.domain.constants import (
+    ALLOWED_MEDIA_UPLOAD_FOLDERS,
+    DOC_CONVERSION_TIMEOUT_SECONDS,
+    MAX_MEDIA_UPLOAD_BYTES,
+    MEDIA_MULTIPART_CHUNK_BYTES,
+)
 from src.modules.catalog.domain.subtitle_generator import convert_srt_to_webvtt
 from src.modules.catalog.infrastructure.document_converter import DocumentConverter
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
@@ -630,6 +635,11 @@ class CurriculumUseCase:
         folder: str = "videos",
     ) -> tuple[str, str]:
         """Upload raw file bytes directly to MinIO/S3 storage."""
+        if len(file_bytes) > MAX_MEDIA_UPLOAD_BYTES:
+            max_mb = MAX_MEDIA_UPLOAD_BYTES // (1024 * 1024)
+            raise ValueError(
+                f"Dung lượng tệp vượt quá giới hạn cho phép (tối đa {max_mb}MB)."
+            )
 
         s3 = get_s3_storage_service()
         await s3.ensure_bucket_exists()
@@ -657,6 +667,40 @@ class CurriculumUseCase:
             file_bytes=upload_bytes,
             object_key=object_key,
             content_type=upload_content_type,
+        )
+        file_url = s3.build_asset_url(object_key)
+        return file_url, object_key
+
+    async def upload_media_stream(
+        self,
+        filename: str,
+        content_type: str,
+        chunk_iterator: AsyncIterator[bytes],
+        folder: str = "videos",
+    ) -> tuple[str, str]:
+        """Stream media bytes directly to MinIO/S3 via S3 Multipart Upload (bounded RAM)."""
+        safe_folder = (folder or "videos").strip("/")
+        if safe_folder not in ALLOWED_MEDIA_UPLOAD_FOLDERS:
+            raise ValueError(f"Thư mục lưu trữ không hợp lệ: '{safe_folder}'.")
+
+        s3 = get_s3_storage_service()
+        await s3.ensure_bucket_exists()
+        ext = filename.split(".")[-1].lower() if "." in filename else "bin"
+        if not ext.isalnum() or len(ext) > 16:
+            ext = "bin"
+
+        target_folder = (
+            "public/subtitles" if safe_folder == "subtitles" else safe_folder
+        )
+        object_key = f"{target_folder}/{uuid7().hex}.{ext}"
+        upload_content_type = content_type or "application/octet-stream"
+
+        await s3.upload_stream(
+            chunk_iterator=chunk_iterator,
+            object_key=object_key,
+            content_type=upload_content_type,
+            max_bytes=MAX_MEDIA_UPLOAD_BYTES,
+            part_size=MEDIA_MULTIPART_CHUNK_BYTES,
         )
         file_url = s3.build_asset_url(object_key)
         return file_url, object_key

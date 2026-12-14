@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { getRpcClient } from "@/lib/connect_client";
+import { uploadMediaStreamFallback } from "@/lib/media_upload";
 import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { useToast } from "@/components/ui/Toast";
 
@@ -51,13 +52,42 @@ export function useScormActions(courseId: string) {
           const xhr = new XMLHttpRequest();
           xhr.open("PUT", uploadRes.uploadUrl, true);
           xhr.setRequestHeader("Content-Type", "application/zip");
-          xhr.timeout = 10000;
-          xhr.ontimeout = () => reject(new Error("Timeout upload"));
+          const STALL_TIMEOUT_MS = 10_000;
+          let lastLoaded = 0;
+          let stallTimer: ReturnType<typeof setTimeout> | null = null;
+          const clearStallTimer = () => {
+            if (stallTimer !== null) {
+              clearTimeout(stallTimer);
+              stallTimer = null;
+            }
+          };
+          const resetStallTimer = () => {
+            clearStallTimer();
+            stallTimer = setTimeout(() => {
+              xhr.abort();
+              reject(new Error("Timeout upload"));
+            }, STALL_TIMEOUT_MS);
+          };
+          resetStallTimer();
+          xhr.upload.onprogress = (e) => {
+            if (e.loaded > lastLoaded) {
+              lastLoaded = e.loaded;
+              resetStallTimer();
+            }
+          };
           xhr.onload = () => {
+            clearStallTimer();
             if (xhr.status >= 200 && xhr.status < 300) resolve();
             else reject(new Error(`Status ${xhr.status}`));
           };
-          xhr.onerror = () => reject(new Error("Network error"));
+          xhr.onerror = () => {
+            clearStallTimer();
+            reject(new Error("Network error"));
+          };
+          xhr.onabort = () => {
+            clearStallTimer();
+            reject(new Error("Aborted"));
+          };
           xhr.send(file);
         });
         uploadSuccess = true;
@@ -66,14 +96,11 @@ export function useScormActions(courseId: string) {
       }
 
       if (!uploadSuccess) {
-        const arrayBuffer = await file.arrayBuffer();
-        const byteRes = await client.uploadMediaFile({
-          filename: file.name,
-          contentType: "application/zip",
-          fileBytes: new Uint8Array(arrayBuffer),
+        const streamRes = await uploadMediaStreamFallback(file, {
           folder: "scorm",
+          contentType: "application/zip",
         });
-        uploadedKey = byteRes.objectKey;
+        uploadedKey = streamRes.objectKey;
       }
 
       toast.info("Đang phân tích cấu trúc gói SCORM…");

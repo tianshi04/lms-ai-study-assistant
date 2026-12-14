@@ -1,10 +1,15 @@
 import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import aioboto3
 from botocore.config import Config
 
 from src.shared.config import settings
+
+
+class PayloadTooLargeError(ValueError):
+    """Raised when a streamed upload exceeds the configured byte ceiling."""
 
 
 class S3StorageService:
@@ -167,6 +172,109 @@ class S3StorageService:
                 ContentType=content_type,
             )
         return object_key
+
+    async def upload_stream(
+        self,
+        chunk_iterator: AsyncIterator[bytes],
+        object_key: str,
+        content_type: str = "application/octet-stream",
+        max_bytes: int | None = None,
+        part_size: int = 8 * 1024 * 1024,
+        bucket_name: str | None = None,
+    ) -> tuple[str, int]:
+        """Stream bytes into S3/MinIO using bounded RAM (single PUT for small files, S3 Multipart for large files).
+
+        Enforces ``max_bytes`` incrementally as chunks arrive and aborts any in-flight
+        multipart upload on error or ceiling breach so MinIO never leaks orphan parts.
+        """
+        target_bucket = bucket_name or self.bucket_name
+        effective_part_size = max(part_size, 5 * 1024 * 1024)  # S3 minimum part size
+        buf = bytearray()
+        total_bytes = 0
+        upload_id: str | None = None
+        parts: list[dict[str, object]] = []
+        part_number = 1
+
+        async with self.get_client() as s3_client:
+            try:
+                async for chunk in chunk_iterator:
+                    if not chunk:
+                        continue
+                    total_bytes += len(chunk)
+                    if max_bytes is not None and total_bytes > max_bytes:
+                        max_mb = max_bytes // (1024 * 1024)
+                        raise PayloadTooLargeError(
+                            f"Dung lượng tệp vượt quá giới hạn cho phép (tối đa {max_mb}MB)."
+                        )
+                    buf.extend(chunk)
+
+                    while len(buf) >= effective_part_size:
+                        if upload_id is None:
+                            create_resp = await s3_client.create_multipart_upload(
+                                Bucket=target_bucket,
+                                Key=object_key,
+                                ContentType=content_type,
+                            )
+                            upload_id = create_resp["UploadId"]
+
+                        part_bytes = bytes(buf[:effective_part_size])
+                        del buf[:effective_part_size]
+                        part_resp = await s3_client.upload_part(
+                            Bucket=target_bucket,
+                            Key=object_key,
+                            PartNumber=part_number,
+                            UploadId=upload_id,
+                            Body=part_bytes,
+                        )
+                        parts.append(
+                            {
+                                "ETag": part_resp["ETag"],
+                                "PartNumber": part_number,
+                            }
+                        )
+                        part_number += 1
+
+                if upload_id is None:
+                    await s3_client.put_object(
+                        Bucket=target_bucket,
+                        Key=object_key,
+                        Body=bytes(buf),
+                        ContentType=content_type,
+                    )
+                else:
+                    if buf:
+                        part_resp = await s3_client.upload_part(
+                            Bucket=target_bucket,
+                            Key=object_key,
+                            PartNumber=part_number,
+                            UploadId=upload_id,
+                            Body=bytes(buf),
+                        )
+                        parts.append(
+                            {
+                                "ETag": part_resp["ETag"],
+                                "PartNumber": part_number,
+                            }
+                        )
+                    await s3_client.complete_multipart_upload(
+                        Bucket=target_bucket,
+                        Key=object_key,
+                        UploadId=upload_id,
+                        MultipartUpload={"Parts": parts},
+                    )
+            except Exception:
+                if upload_id is not None:
+                    try:
+                        await s3_client.abort_multipart_upload(
+                            Bucket=target_bucket,
+                            Key=object_key,
+                            UploadId=upload_id,
+                        )
+                    except Exception:  # noqa: BLE001, S110
+                        pass
+                raise
+
+        return object_key, total_bytes
 
     async def download_file(
         self,

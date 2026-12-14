@@ -17,6 +17,7 @@ services:
       - DOMAIN=${DOMAIN:-localhost}
       - BACKEND_UPSTREAM=backend:8000
       - FRONTEND_UPSTREAM=frontend:3000
+      - MINIO_UPSTREAM=minio:9000
       - OPENOBSERVE_UPSTREAM=openobserve:5080
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

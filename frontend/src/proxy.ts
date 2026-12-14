@@ -156,8 +156,10 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - rpc/ (ConnectRPC proxy handles auth cookie forwarding & supports streaming)
+     * - api/v1/media/upload (large streaming S3 multipart upload endpoint)
      * - public files (images, svgs, etc.)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|rpc/|api/v1/media/upload|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
