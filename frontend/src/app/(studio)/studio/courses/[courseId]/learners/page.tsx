@@ -23,6 +23,8 @@ import { Table } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 type RosterFilter = "ALL" | "PAID" | "AUDIT" | "CERTIFIED" | "NOT_CERTIFIED";
 type SortColumn = "none" | "progress" | "enrolledAt";
 
@@ -179,6 +181,16 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
     { key: "CERTIFIED", label: "Đã nhận chứng chỉ", count: counts.certified },
     { key: "NOT_CERTIFIED", label: "Chưa nhận chứng chỉ", count: counts.notCertified },
   ];
+
+  usePageAction({
+    id: "refresh-course-learners",
+    label: "Làm mới thống kê và danh sách học viên của khóa học",
+    policy: "auto",
+    run: async () => {
+      await refetch();
+      return "Đã làm mới thống kê và danh sách học viên.";
+    },
+  });
 
   return (
     <div className="bg-background text-foreground flex flex-col transition-colors">

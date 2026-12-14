@@ -45,7 +45,12 @@ export function EnterpriseRedeemTab() {
   };
 
   return (
-    <Surface variant="low" shape="2xl" className="p-6 sm:p-8 max-w-2xl space-y-6">
+    <Surface
+      variant="low"
+      shape="2xl"
+      className="p-6 sm:p-8 max-w-2xl space-y-6"
+      data-ai-private="true"
+    >
       <div className="flex items-start gap-4">
         <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Building2 className="size-6" aria-hidden="true" />
