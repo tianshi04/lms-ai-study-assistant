@@ -241,6 +241,8 @@ export function AIChatComposer({
         </div>
       )}
 
+      <p className="text-xs text-center text-on-surface-variant/70">AI có thể mắc sai sót.</p>
+
       {/* 2-Row Stacked Composer Card (ChatGPT / Claude / Gemini / CopilotKit v2 pattern) */}
       <div
         className={cn(
@@ -402,8 +404,6 @@ export function AIChatComposer({
           </div>
         </div>
       </div>
-
-      <p className="text-xs text-center text-on-surface-variant/70">AI có thể mắc sai sót.</p>
     </form>
   );
 }
