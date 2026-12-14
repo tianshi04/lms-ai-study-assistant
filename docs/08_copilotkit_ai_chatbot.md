@@ -12,9 +12,9 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
 [ Frontend Next.js ] <---> [ CopilotKit Runtime Endpoint ] <---> [ LLM Provider Adapter Registry ]
  (AIChatbot / Studio /      (/copilotkit/[[...slug]])               (Claude / Gemini / OpenAI)
   Org / Admin / Learn)               |
-           |                   (Multi-Agent: 5 agents)
+           |                   (Multi-Agent: 6 agents)
    (useFrontendTool)    (default / learnAgent / studioAgent /
-           |                orgAgent / adminAgent)
+           |           orgAgent / adminAgent / suggestionAgent)
 (readCurrentScreen / runSafePageAction / requestPageAction / findCourses / navigateTo...)
 ```
 
@@ -37,7 +37,7 @@ AI Chatbot được triển khai theo mô hình Hybrid giữa Server-Side Runtim
     - *Tầng 1 — Stepped Observation Masking (`> 32.000` ký tự)*: Nhảy bậc mỗi 4 lượt (`Math.floor((turns - 4) / 4) * 4`) để bảo toàn KV-Cache, giữ nguyên 4 lượt gần nhất và thay payload nặng của `readCurrentScreen` / `generateSandboxedUi` (cả `tool-call` input lẫn `tool-result`) / tệp đính kèm cũ / tool result lớn bằng placeholder ngắn (luôn giữ nguyên cặp `tool-call` ↔ `tool-result`).
     - *Tầng 2 — Stepped Turn-Boundary Trim + Extractive Recap (`> 64.000` ký tự)*: Cắt theo bậc 6 lượt đúng ranh giới `user` turn, chèn block tóm tắt rút trích (`role: "user"`, bọc trong `<conversation_history_recap>` để tránh nâng quyền prompt injection) kèm các công cụ đã chạy, giữ nguyên 6 lượt gần nhất.
   - `InMemoryAgentRunner` được giới hạn tài nguyên tường minh (`maxThreads: 200`, `maxRunsPerThread: 50`, `maxBytes: 128 MiB`) để chống tràn RAM trên server chạy lâu dài.
-- **Cấu hình Đa Trợ Lý (Multi-Agent Setup — 5 Agents)**:
+- **Cấu hình Đa Trợ Lý (Multi-Agent Setup — 6 Agents)**:
   1. `default` (`generalAgent`): Trợ Lý AI Tổng Quan cho toàn hệ thống LMS với bản đồ tuyến đường đầy đủ theo vai trò (Khám phá, Học viên, Studio, Tổ chức B2B, Admin) và tri thức nghiệp vụ cốt lõi (4 chế độ học, Hỗ trợ tài chính, quy chế Quiz/Lab/Peer Review, Honor Code, Reset deadlines, Chứng chỉ xác minh & đăng ký Giảng viên). Hỗ trợ điều hướng có kiểm tra quyền hạn, truy vấn danh mục khóa học thật qua `CatalogService.ListCourses` (`findCourses`) và hiển thị thẻ khóa học gợi ý trực tiếp trong khung chat (`CourseSearchResultCards`).
   2. `learnAgent`: Trợ Lý AI Học Tập Socratic chuyên biệt cho giao diện Trình phát bài học (`/learn/[courseId]`), đóng vai trò trợ giảng kiên nhẫn, đưa ra gợi ý từng bước (Scaffolding Hints) mà không cho trực tiếp đáp án bài tập; được bật **`openGenerativeUI`** trên `CopilotRuntime` để tạo mô phỏng tương tác trực quan (HTML/SVG/Canvas/Chart.js) chạy trong iframe sandbox.
   3. `studioAgent`: Trợ Lý AI Giảng Dạy & Thiết Kế Giáo Trình cho `/studio/*`, bật **`openGenerativeUI`** (`openGenerativeUI: ["learnAgent", "studioAgent"]`), bảo vệ bằng role guard `canAccessStudio`.
@@ -128,4 +128,4 @@ Toàn bộ Frontend Tools & Generative UI được tổ chức tách biệt thà
    pnpm run dev
    ```
 3. **Kiểm tra thông tin Runtime Endpoint**:
-   Sau khi đăng nhập (cần cookie `access_token`), tải `http://localhost:3000/copilotkit/info` để xác nhận danh sách 5 Agents khả dụng (`default`, `learnAgent`, `studioAgent`, `orgAgent`, `adminAgent`).
+   Sau khi đăng nhập (cần cookie `access_token`), tải `http://localhost:3000/copilotkit/info` để xác nhận danh sách 6 Agents khả dụng (`default`, `learnAgent`, `studioAgent`, `orgAgent`, `adminAgent`, `suggestionAgent`).

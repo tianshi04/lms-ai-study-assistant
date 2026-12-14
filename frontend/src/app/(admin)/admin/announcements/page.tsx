@@ -127,6 +127,7 @@ export default function AdminAnnouncementsPage() {
     id: "set-admin-announcement-schedule",
     label: "Chuyển chế độ gửi thông báo hệ thống (NOW=Gửi ngay / LATER=Hẹn lịch)",
     policy: "auto",
+    enabled: isSuperAdmin,
     paramsHint: "NOW | LATER",
     run: (value) => {
       const next = (value || "").trim().toUpperCase();
@@ -142,6 +143,7 @@ export default function AdminAnnouncementsPage() {
     id: "draft-admin-announcement",
     label: "Điền nhanh tiêu đề và nội dung nháp cho thông báo hệ thống (chưa gửi)",
     policy: "auto",
+    enabled: isSuperAdmin,
     paramsHint: "Tiêu đề | Nội dung",
     run: (value) => {
       const parts = (value || "").split("|").map((s) => s.trim());

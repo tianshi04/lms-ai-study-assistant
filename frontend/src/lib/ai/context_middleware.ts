@@ -323,12 +323,32 @@ export function compactPromptMessages(
 
   const droppedTurns = maskedTurns.slice(0, dropCount);
   const keptTurns = maskedTurns.slice(dropCount);
+  const recapText = buildExtractiveRecap(droppedTurns);
+  const flatKept = keptTurns.flat();
+
+  // Merge recap into the first kept user message to avoid consecutive `role: "user"` messages
+  // (strictly required by Gemini / Google Generative AI message alternation rules).
+  if (flatKept.length > 0 && flatKept[0].role === "user") {
+    const firstUser = flatKept[0];
+    const mergedContent = Array.isArray(firstUser.content)
+      ? [{ type: "text" as const, text: recapText }, ...firstUser.content]
+      : [
+          { type: "text" as const, text: recapText },
+          { type: "text" as const, text: firstUser.content },
+        ];
+    const mergedFirstUser: PromptMessage = {
+      ...firstUser,
+      content: mergedContent,
+    };
+    return [...leadingSystems, mergedFirstUser, ...flatKept.slice(1)];
+  }
+
   const recapMessage: PromptMessage = {
     role: "user",
-    content: [{ type: "text", text: buildExtractiveRecap(droppedTurns) }],
+    content: [{ type: "text", text: recapText }],
   };
 
-  return [...leadingSystems, recapMessage, ...keptTurns.flat()];
+  return [...leadingSystems, recapMessage, ...flatKept];
 }
 
 export function createContextManagementMiddleware(

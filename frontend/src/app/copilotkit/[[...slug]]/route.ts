@@ -333,17 +333,49 @@ const handler = createCopilotRuntimeHandler({
   basePath: "/copilotkit",
 });
 
-function extractDecodedAgentId(rawPathname: string): {
+interface ParsedAgentRoute {
   agentId: string | null;
+  action: "run" | "suggest" | "connect" | "stop" | null;
   malformed: boolean;
-} {
-  try {
-    const decoded = decodeURIComponent(rawPathname);
-    const match = decoded.match(/\/agent\/([^/]+)/);
-    return { agentId: match?.[1] ?? null, malformed: false };
-  } catch {
-    return { agentId: null, malformed: true };
+}
+
+/**
+ * Mirrors `@copilotkit/runtime/v2` `fetch-router.mjs` segment parsing from the tail,
+ * decoding each segment individually and rejecting ambiguous/multi-`agent` paths.
+ */
+function parseCopilotAgentRoute(rawPathname: string): ParsedAgentRoute {
+  const rawSegments = rawPathname.split("/").filter(Boolean);
+  const segments: string[] = [];
+  for (const seg of rawSegments) {
+    try {
+      segments.push(decodeURIComponent(seg));
+    } catch {
+      return { agentId: null, action: null, malformed: true };
+    }
   }
+
+  // Reject any path containing more than one "agent" segment (prevents left/right parser mismatch)
+  const agentSegmentCount = segments.filter((s) => s === "agent").length;
+  if (agentSegmentCount > 1) {
+    return { agentId: null, action: null, malformed: true };
+  }
+  if (agentSegmentCount === 0) {
+    return { agentId: null, action: null, malformed: false };
+  }
+
+  const len = segments.length;
+  const tail = segments[len - 1];
+  if (
+    len >= 3 &&
+    segments[len - 3] === "agent" &&
+    (tail === "run" || tail === "suggest" || tail === "connect")
+  ) {
+    return { agentId: segments[len - 2] ?? null, action: tail, malformed: false };
+  }
+  if (len >= 4 && segments[len - 4] === "agent" && segments[len - 2] === "stop") {
+    return { agentId: segments[len - 3] ?? null, action: "stop", malformed: false };
+  }
+  return { agentId: null, action: null, malformed: true };
 }
 
 async function requireAuthenticatedRequest(req: NextRequest) {
@@ -363,9 +395,15 @@ async function requireAuthenticatedRequest(req: NextRequest) {
     );
   }
 
-  const { agentId, malformed } = extractDecodedAgentId(req.nextUrl.pathname);
+  const { agentId, action, malformed } = parseCopilotAgentRoute(req.nextUrl.pathname);
   if (malformed) {
     return NextResponse.json({ error: "Đường dẫn yêu cầu không hợp lệ." }, { status: 400 });
+  }
+  if (agentId === "suggestionAgent" && action !== "suggest") {
+    return NextResponse.json(
+      { error: "Agent gợi ý chỉ hỗ trợ endpoint /suggest." },
+      { status: 403 },
+    );
   }
   if (agentId === "studioAgent" && !auth.canAccessStudio) {
     return NextResponse.json(

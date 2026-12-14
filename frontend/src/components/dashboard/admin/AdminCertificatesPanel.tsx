@@ -128,8 +128,9 @@ export function AdminCertificatesPanel() {
     policy: "auto",
     paramsHint: "0 | 1 | 2",
     run: (value) => {
-      const num = Number(value);
-      if (Number.isNaN(num) || num < 0 || num > 2) {
+      const trimmed = (value ?? "").trim();
+      const num = trimmed === "" ? Number.NaN : Number(trimmed);
+      if (!Number.isInteger(num) || num < 0 || num > 2) {
         throw new Error("Trạng thái chứng chỉ không hợp lệ (0..2).");
       }
       tableState.onStatusChange(String(num));

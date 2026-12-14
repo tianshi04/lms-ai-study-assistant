@@ -175,14 +175,15 @@ export default function AdminEmailsPage() {
 
   usePageAction({
     id: "filter-admin-emails-status",
-    label: "Lọc email theo trạng thái (0=Tất cả, 1=Đang chờ, 2=Đã gửi, 3=Thất bại)",
+    label: "Lọc email theo trạng thái (0=Tất cả, 1=Đang chờ, 2=Đang gửi, 3=Đã gửi, 4=Thất bại)",
     policy: "auto",
     enabled: isSuperAdmin,
-    paramsHint: "0 | 1 | 2 | 3",
+    paramsHint: "0 | 1 | 2 | 3 | 4",
     run: (value) => {
-      const num = Number(value);
-      if (Number.isNaN(num) || num < 0 || num > 3) {
-        throw new Error("Trạng thái email không hợp lệ (0..3).");
+      const trimmed = (value ?? "").trim();
+      const num = trimmed === "" ? Number.NaN : Number(trimmed);
+      if (!Number.isInteger(num) || num < 0 || num > 4) {
+        throw new Error("Trạng thái email không hợp lệ (0..4).");
       }
       setStatusFilter(num as EmailDeliveryStatus);
       setPage(1);

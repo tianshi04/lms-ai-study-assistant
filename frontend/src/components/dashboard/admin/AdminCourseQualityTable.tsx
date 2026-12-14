@@ -192,8 +192,9 @@ export function AdminCourseQualityTable() {
     policy: "auto",
     paramsHint: "0 | 1 | 2 | 3 | 4",
     run: (value) => {
-      const num = Number(value);
-      if (Number.isNaN(num) || num < 0 || num > 4) {
+      const trimmed = (value ?? "").trim();
+      const num = trimmed === "" ? Number.NaN : Number(trimmed);
+      if (!Number.isInteger(num) || num < 0 || num > 4) {
         throw new Error("Trạng thái khóa học không hợp lệ (0..4).");
       }
       tableState.onStatusChange(String(num));
