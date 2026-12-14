@@ -57,6 +57,19 @@ interface QuestionEditorDrawerProps {
   navigation?: QuestionEditorNavigation;
 }
 
+const QUESTION_TYPE_LABELS: Record<QuestionTypeValue, string> = {
+  SINGLE_CHOICE: "Chọn 1 đáp án",
+  MULTIPLE_CHOICE: "Chọn nhiều đáp án",
+  TRUE_FALSE: "Đúng / Sai",
+  FILL_IN_BLANK: "Điền khuyết",
+};
+
+const DIFFICULTY_LABELS: Record<QuestionDifficultyValue, string> = {
+  EASY: "Dễ (EASY)",
+  MEDIUM: "Trung bình (MEDIUM)",
+  HARD: "Khó (HARD)",
+};
+
 export const EMPTY_QUESTION_VALUE: QuestionEditorValue = {
   text: "",
   questionType: "SINGLE_CHOICE",
@@ -149,7 +162,7 @@ export function QuestionEditorDrawer({
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="right">
       <Drawer.Content
         side="right"
         showCloseButton={false}
@@ -225,6 +238,7 @@ export function QuestionEditorDrawer({
         <form
           id="question-editor-drawer-form"
           onSubmit={handleFormSubmit}
+          data-base-ui-swipe-ignore=""
           className="flex-1 overflow-y-auto px-6 py-5 space-y-5"
         >
           {/* Inline Errors & AI Warnings */}
@@ -288,7 +302,7 @@ export function QuestionEditorDrawer({
                   aria-labelledby={`${fieldPrefix}-type-lbl`}
                   className="py-2 text-xs"
                 >
-                  <Select.Value />
+                  <Select.Value>{QUESTION_TYPE_LABELS[form.questionType]}</Select.Value>
                 </Select.Trigger>
                 <Select.Content>
                   <Select.Item value="SINGLE_CHOICE">Chọn 1 đáp án</Select.Item>
@@ -316,7 +330,7 @@ export function QuestionEditorDrawer({
                   aria-labelledby={`${fieldPrefix}-diff-lbl`}
                   className="py-2 text-xs"
                 >
-                  <Select.Value />
+                  <Select.Value>{DIFFICULTY_LABELS[form.difficulty]}</Select.Value>
                 </Select.Trigger>
                 <Select.Content>
                   <Select.Item value="EASY">Dễ (EASY)</Select.Item>
@@ -372,59 +386,74 @@ export function QuestionEditorDrawer({
             </div>
 
             <div className="space-y-2">
-              {form.options.map((opt, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors ${
-                    opt.isCorrect ? "border-success/50 bg-success/5" : "border-border bg-card"
-                  }`}
-                >
-                  {form.questionType !== "FILL_IN_BLANK" && (
-                    <Checkbox
-                      checked={opt.isCorrect}
-                      onCheckedChange={(checked) => handleToggleCorrect(idx, Boolean(checked))}
-                      aria-label={`Đáp án ${String.fromCharCode(65 + idx)} đúng`}
-                    />
-                  )}
-                  <span className="text-xs font-extrabold text-muted-foreground w-5 text-center shrink-0">
-                    {String.fromCharCode(65 + idx)}.
-                  </span>
-                  <Input
-                    value={opt.optionText}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        options: prev.options.map((o, i) =>
-                          i === idx ? { ...o, optionText: e.target.value } : o,
-                        ),
-                      }))
-                    }
-                    placeholder={
-                      form.questionType === "FILL_IN_BLANK"
-                        ? `Đáp án mẫu ${idx + 1}`
-                        : `Nội dung lựa chọn ${String.fromCharCode(65 + idx)}`
-                    }
-                    className="flex-1 border-0 bg-transparent px-1 py-1 text-sm focus-visible:ring-0"
-                  />
-                  {form.options.length > (form.questionType === "FILL_IN_BLANK" ? 1 : 2) && (
-                    <IconButton
-                      type="button"
-                      variant="standard"
-                      size="sm"
-                      aria-label="Xóa lựa chọn"
-                      onClick={() =>
+              {form.options.map((opt, idx) => {
+                const optionLabel = String.fromCharCode(65 + idx);
+                const optCheckId = `${fieldPrefix}-opt-correct-${idx}`;
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-2 p-2.5 rounded-xl border transition-colors ${
+                      opt.isCorrect ? "border-success/50 bg-success/5" : "border-border bg-card"
+                    }`}
+                  >
+                    {form.questionType !== "FILL_IN_BLANK" ? (
+                      <label
+                        htmlFor={optCheckId}
+                        className="inline-flex items-center gap-2 cursor-pointer select-none py-1 px-1.5 -ml-1 rounded-lg hover:bg-muted/60 transition-colors shrink-0"
+                        title={`Đánh dấu đáp án ${optionLabel} là đáp án đúng`}
+                      >
+                        <Checkbox
+                          id={optCheckId}
+                          checked={opt.isCorrect}
+                          onCheckedChange={(checked) => handleToggleCorrect(idx, Boolean(checked))}
+                          aria-label={`Đáp án ${optionLabel} đúng`}
+                        />
+                        <span className="text-xs font-extrabold text-muted-foreground w-5 text-center shrink-0">
+                          {optionLabel}.
+                        </span>
+                      </label>
+                    ) : (
+                      <span className="text-xs font-extrabold text-muted-foreground w-5 text-center shrink-0">
+                        {optionLabel}.
+                      </span>
+                    )}
+                    <Input
+                      value={opt.optionText}
+                      onChange={(e) =>
                         setForm((prev) => ({
                           ...prev,
-                          options: prev.options.filter((_, i) => i !== idx),
+                          options: prev.options.map((o, i) =>
+                            i === idx ? { ...o, optionText: e.target.value } : o,
+                          ),
                         }))
                       }
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                    </IconButton>
-                  )}
-                </div>
-              ))}
+                      placeholder={
+                        form.questionType === "FILL_IN_BLANK"
+                          ? `Đáp án mẫu ${idx + 1}`
+                          : `Nội dung lựa chọn ${optionLabel}`
+                      }
+                      className="flex-1 border-0 bg-transparent px-1 py-1 text-sm focus-visible:ring-0"
+                    />
+                    {form.options.length > (form.questionType === "FILL_IN_BLANK" ? 1 : 2) && (
+                      <IconButton
+                        type="button"
+                        variant="standard"
+                        size="sm"
+                        aria-label="Xóa lựa chọn"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            options: prev.options.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                      </IconButton>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

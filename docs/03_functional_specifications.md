@@ -170,7 +170,11 @@ flowchart TD
 
 ### 2.3. Phân hệ Đánh giá & Chấm điểm (Assessments & Rubric Builder)
 1. **Graded Quiz & Question Bank Builder:**
-   * **Ngân hàng câu hỏi (Question Bank - `CreateQuestionBank`, `ListQuestionBanks`, `AddQuestionToBank`, `BulkAddQuestionsToBank`, `UpdateQuestion`, `DeleteQuestion`):** Quản lý tập trung các kho câu hỏi theo môn học và phân loại (`PRACTICE`, `MODULE_EXAM`, `FINAL_EXAM`). Hỗ trợ các dạng câu hỏi (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `FILL_IN_BLANK`), độ khó (`EASY`, `MEDIUM`, `HARD`), chủ đề (`topic`), nội dung Markdown và giải thích đáp án chi tiết thông qua `QuestionEditorDrawer` dùng chung.
+   * **Ngân hàng câu hỏi (Question Bank - `CreateQuestionBank`, `ListQuestionBanks`, `DeleteQuestionBank`, `AddQuestionToBank`, `BulkAddQuestionsToBank`, `UpdateQuestion`, `DeleteQuestion`):** Quản lý tập trung các kho câu hỏi theo môn học và phân loại (`PRACTICE`, `MODULE_EXAM`, `FINAL_EXAM`), trả về kèm số lượng bài kiểm tra đang liên kết (`linked_quiz_count`). Hỗ trợ các dạng câu hỏi (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `FILL_IN_BLANK`), độ khó (`EASY`, `MEDIUM`, `HARD`), chủ đề (`topic`), nội dung Markdown và giải thích đáp án chi tiết thông qua `QuestionEditorDrawer` dùng chung.
+     * **Toàn vẹn dữ liệu giữa Bộ câu hỏi và Ma trận đề thi:**
+       * `ConfigureQuizMatrix` bắt buộc tổng số câu > 0 và số câu cấu hình ở mỗi bậc (`easy_count`, `medium_count`, `hard_count`) không vượt quá số câu hiện có của bộ câu hỏi.
+       * `DeleteQuestion` và `UpdateQuestion` (khi thay đổi `difficulty`) chặn thao tác nếu số câu còn lại ở mức độ khó tương ứng tụt xuống dưới mức tối thiểu mà bất kỳ bài kiểm tra nào đang liên kết yêu cầu.
+       * `DeleteQuestionBank` chặn xóa khi bộ câu hỏi đang được gắn vào ma trận bài kiểm tra (`quiz_matrices`); nếu chưa gắn, xóa toàn bộ câu hỏi và đáp án bên trong theo cơ chế cascade.
    * **Nhập liệu Ngân hàng câu hỏi thông minh bằng AI (`ParseQuestionDocument`, `BulkAddQuestionsToBank`, `ExportQuestionsToExcel` & `/api/ai/extract-questions`):**
      * Hỗ trợ tải lên tệp Word (`.docx`), Excel nhiều trang tính (`.xlsx`), CSV (`.csv`) và PDF văn bản chuẩn (`.pdf`, tối đa 10 MB) kèm kiểm tra bảo mật (magic bytes, chống Zip Bomb, từ chối tệp mã hóa/PDF scan).
      * Bộ đọc phía Backend bảo toàn dấu hiệu đáp án đúng (in đậm, gạch chân, màu chữ nổi, highlight, màu nền ô Excel, unmerge cells) và tự động tách bảng đáp án cuối tệp / sheet `Đáp án`.

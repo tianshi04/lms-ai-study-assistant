@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
@@ -27,11 +27,13 @@ import { useToast } from "@/components/ui/Toast";
 import {
   useAddQuestionToBankMutation,
   useCreateQuestionBankMutation,
+  useDeleteQuestionBankMutation,
   useDeleteQuestionMutation,
   useQuestionBanksQuery,
   useUpdateQuestionMutation,
 } from "@/lib/query_hooks";
-import type { Question } from "@/gen/assessment/v1/assessment_pb";
+import { mapConnectError } from "@/lib/connect_error_mapper";
+import type { Question, QuestionBank } from "@/gen/assessment/v1/assessment_pb";
 import type { QuestionDifficultyValue, QuestionTypeValue } from "@/lib/ai/question_import_schema";
 import {
   EMPTY_QUESTION_VALUE,
@@ -47,6 +49,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   // Queries & Mutations
   const { data: banks = [], isLoading, refetch } = useQuestionBanksQuery(courseId);
   const createBankMutation = useCreateQuestionBankMutation();
+  const deleteBankMutation = useDeleteQuestionBankMutation();
   const addQuestionMutation = useAddQuestionToBankMutation();
   const updateQuestionMutation = useUpdateQuestionMutation();
   const deleteQuestionMutation = useDeleteQuestionMutation();
@@ -64,6 +67,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     useState<QuestionEditorValue>(EMPTY_QUESTION_VALUE);
   const [submittingQuestion, setSubmittingQuestion] = useState(false);
   const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
+  const [deletingBank, setDeletingBank] = useState<QuestionBank | null>(null);
 
   // New Bank Form States
   const [newBankTitle, setNewBankTitle] = useState("");
@@ -165,9 +169,38 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       await refetch();
     } catch (err: unknown) {
       console.error(err);
-      toast.error(editingQuestionId ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.");
+      toast.error(
+        mapConnectError(
+          err,
+          editingQuestionId ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.",
+        ),
+      );
     } finally {
       setSubmittingQuestion(false);
+    }
+  };
+
+  const handleDeleteBank = async () => {
+    if (!deletingBank) return;
+    try {
+      const res = await deleteBankMutation.mutateAsync({
+        bankId: deletingBank.id,
+        courseId,
+      });
+      if (res.success) {
+        toast.success(res.message || "Đã xóa bộ câu hỏi thành công!");
+        if (effectiveBankId === deletingBank.id) {
+          setSelectedBankId(null);
+        }
+        await refetch();
+      } else {
+        toast.error(res.message || "Xóa bộ câu hỏi thất bại.");
+      }
+    } catch (err: unknown) {
+      console.error(err);
+      toast.error(mapConnectError(err, "Xóa bộ câu hỏi thất bại."));
+    } finally {
+      setDeletingBank(null);
     }
   };
 
@@ -183,7 +216,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       }
     } catch (err: unknown) {
       console.error(err);
-      toast.error("Xóa câu hỏi thất bại.");
+      toast.error(mapConnectError(err, "Xóa câu hỏi thất bại."));
     } finally {
       setDeletingQuestionId(null);
     }
@@ -266,7 +299,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                             : "bg-card border-border hover:border-muted-foreground/30"
                         }`}
                       >
-                        <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center justify-between gap-2 w-full">
                           <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
                             {bank.category === "MODULE_EXAM"
                               ? "Tuần"
@@ -274,6 +307,11 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                 ? "Cuối khóa"
                                 : "Luyện tập"}
                           </span>
+                          {bank.linkedQuizCount > 0 && (
+                            <Badge variant="primary" size="sm">
+                              {`Đang dùng: ${bank.linkedQuizCount} bài thi`}
+                            </Badge>
+                          )}
                         </div>
                         <h3 className="font-extrabold text-sm text-foreground mt-1">
                           {bank.title}
@@ -319,13 +357,39 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                     className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
                   >
                     <div className="space-y-1">
-                      <h2 className="text-lg font-black text-foreground">{selectedBank.title}</h2>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-lg font-black text-foreground">{selectedBank.title}</h2>
+                        {selectedBank.linkedQuizCount > 0 && (
+                          <Badge variant="primary" size="sm">
+                            {`Đang gắn với ${selectedBank.linkedQuizCount} bài kiểm tra`}
+                          </Badge>
+                        )}
+                      </div>
                       {selectedBank.description && (
                         <p className="text-xs text-muted-foreground">{selectedBank.description}</p>
                       )}
-                      <p className="text-xs font-bold text-primary pt-1">
-                        {"Tổng số câu hỏi:"} {selectedBank.questions?.length || 0}
-                      </p>
+                      <div className="flex items-center gap-3 flex-wrap text-xs pt-1">
+                        <span className="font-bold text-primary">
+                          {"Tổng số câu hỏi:"} {selectedBank.questions?.length || 0}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {"Dễ:"}{" "}
+                          <strong className="text-foreground">
+                            {selectedBank.questions?.filter((q) => q.difficulty === "EASY")
+                              .length || 0}
+                          </strong>
+                          {" · TB:"}{" "}
+                          <strong className="text-foreground">
+                            {selectedBank.questions?.filter((q) => q.difficulty === "MEDIUM")
+                              .length || 0}
+                          </strong>
+                          {" · Khó:"}{" "}
+                          <strong className="text-foreground">
+                            {selectedBank.questions?.filter((q) => q.difficulty === "HARD")
+                              .length || 0}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -345,6 +409,14 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                         <Plus aria-hidden="true" className="size-4" />
                         <span>{"Thêm câu hỏi"}</span>
                       </Button>
+                      <ButtonPrimitive
+                        type="button"
+                        onClick={() => setDeletingBank(selectedBank)}
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-destructive/25 bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        <span>{"Xóa bộ"}</span>
+                      </ButtonPrimitive>
                     </div>
                   </Surface>
 
@@ -571,6 +643,44 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
         submitLabel={editingQuestionId ? "Lưu thay đổi" : "Lưu câu hỏi"}
         onSubmit={handleSaveQuestionFromDrawer}
       />
+
+      {/* --- Delete Question Bank Confirmation --- */}
+      <Dialog
+        open={deletingBank !== null}
+        onOpenChange={(open: boolean) => {
+          if (!open) setDeletingBank(null);
+        }}
+      >
+        <Dialog.Content>
+          <Dialog.Header>
+            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Title>{"Xác nhận xóa bộ câu hỏi"}</Dialog.Title>
+            <Dialog.Description>
+              {deletingBank
+                ? `Bạn có chắc chắn muốn xóa bộ câu hỏi "${deletingBank.title}" cùng toàn bộ ${deletingBank.questions?.length || 0} câu hỏi bên trong không? Thao tác này không thể hoàn tác.`
+                : ""}
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Footer>
+            <Button
+              variant="text"
+              size="sm"
+              onClick={() => setDeletingBank(null)}
+              disabled={deleteBankMutation.isPending}
+            >
+              {"Hủy"}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleDeleteBank}
+              disabled={deleteBankMutation.isPending}
+            >
+              {deleteBankMutation.isPending ? "Đang xóa…" : "Xóa bộ câu hỏi"}
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
 
       {/* --- Delete Question Confirmation --- */}
       <Dialog

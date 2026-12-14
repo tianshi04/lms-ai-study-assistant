@@ -14,6 +14,24 @@ EASY_DIFFICULTY_ALIASES: tuple[str, ...] = ("EASY", "EASY_QUESTION", "1")
 MEDIUM_DIFFICULTY_ALIASES: tuple[str, ...] = ("MEDIUM", "MEDIUM_QUESTION", "2")
 HARD_DIFFICULTY_ALIASES: tuple[str, ...] = ("HARD", "HARD_QUESTION", "3")
 
+DIFFICULTY_LABELS_VI: dict[str, str] = {
+    "EASY": "Dễ",
+    "MEDIUM": "Trung bình",
+    "HARD": "Khó",
+}
+
+
+def normalize_question_difficulty(raw: str | None) -> str:
+    val = (raw or "").strip().upper()
+    if val in EASY_DIFFICULTY_ALIASES:
+        return "EASY"
+    if val in MEDIUM_DIFFICULTY_ALIASES:
+        return "MEDIUM"
+    if val in HARD_DIFFICULTY_ALIASES:
+        return "HARD"
+    return val or "MEDIUM"
+
+
 MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN: int = 3
 QUIZ_COOLDOWN_HOURS: int = 8
 UNLIMITED_ATTEMPTS_SENTINEL: int = 999

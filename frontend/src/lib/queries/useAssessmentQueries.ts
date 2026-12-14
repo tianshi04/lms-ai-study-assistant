@@ -216,6 +216,38 @@ export function useCreateQuestionBankMutation(
   });
 }
 
+export function useDeleteQuestionBankMutation(
+  options?: Partial<
+    UseMutationOptions<
+      { success: boolean; message: string },
+      Error,
+      { bankId: string; courseId?: string }
+    >
+  >,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { success: boolean; message: string },
+    Error,
+    { bankId: string; courseId?: string }
+  >({
+    mutationFn: async ({ bankId }) => {
+      const client = getRpcClient(AssessmentService);
+      const res = await client.deleteQuestionBank({ bankId });
+      return { success: res.success, message: res.message };
+    },
+    onSuccess: (data, variables, context) => {
+      if (variables.courseId) {
+        queryClient.invalidateQueries({ queryKey: ["questionBanks", variables.courseId] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["questionBanks"] });
+      }
+      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    },
+    ...options,
+  });
+}
+
 export function useAddQuestionToBankMutation(
   options?: Partial<
     UseMutationOptions<

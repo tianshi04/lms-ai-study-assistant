@@ -52,6 +52,7 @@ from src.modules.assessment.domain import (
     check_peer_submission_pass_eligibility,
     evaluate_gradebook_course_completion,
     normalize_grade_provenance,
+    normalize_question_difficulty,
     normalize_vietnamese_search_text,
     resolve_peer_effective_grade,
 )
@@ -1334,6 +1335,17 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         res = await self.session.execute(stmt)
         models = res.scalars().all()
 
+        linked_counts: dict[str, int] = {}
+        bank_ids = [m.id for m in models]
+        if bank_ids:
+            count_stmt = (
+                select(QuizMatrixModel.bank_id, func.count())
+                .where(QuizMatrixModel.bank_id.in_(bank_ids))
+                .group_by(QuizMatrixModel.bank_id)
+            )
+            count_res = await self.session.execute(count_stmt)
+            linked_counts = {str(row[0]): int(row[1]) for row in count_res.all()}
+
         banks = []
         for m in models:
             questions = [
@@ -1344,6 +1356,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                     question_type=q.question_type,
                     difficulty=q.difficulty,
                     explanation=q.explanation,
+                    topic=q.topic,
                     options=[
                         QuestionOption(
                             id=opt.id,
@@ -1367,6 +1380,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                     description=m.description,
                     questions=questions,
                     created_at=m.created_at,
+                    linked_quiz_count=linked_counts.get(m.id, 0),
                 )
             )
         return banks
@@ -1498,6 +1512,73 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         await self.session.flush()
         await self.session.commit()
         return created
+
+    async def count_quiz_matrices_by_bank_id(self, bank_id: str) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(QuizMatrixModel)
+            .where(QuizMatrixModel.bank_id == bank_id)
+        )
+        res = await self.session.execute(stmt)
+        return int(res.scalar() or 0)
+
+    async def get_quiz_matrices_by_bank_id(self, bank_id: str) -> list[QuizMatrix]:
+        stmt = select(QuizMatrixModel).where(QuizMatrixModel.bank_id == bank_id)
+        res = await self.session.execute(stmt)
+        models = res.scalars().all()
+        return [
+            QuizMatrix(
+                item_id=m.item_id,
+                bank_id=m.bank_id,
+                time_limit_minutes=m.time_limit_minutes,
+                passing_threshold_percent=m.passing_threshold_percent,
+                easy_count=m.easy_count,
+                medium_count=m.medium_count,
+                hard_count=m.hard_count,
+                shuffle_options=m.shuffle_options,
+                max_attempts=m.max_attempts,
+                cooldown_hours=m.cooldown_hours,
+            )
+            for m in models
+        ]
+
+    async def get_question_by_id(self, question_id: str) -> Question | None:
+        stmt = select(QuestionModel).where(QuestionModel.id == question_id)
+        res = await self.session.execute(stmt)
+        model = res.scalar_one_or_none()
+        if not model:
+            return None
+        return Question(
+            id=model.id,
+            bank_id=model.bank_id,
+            text=model.text,
+            question_type=model.question_type,
+            difficulty=model.difficulty,
+            explanation=model.explanation,
+            topic=model.topic,
+            options=[],
+            created_at=model.created_at,
+        )
+
+    async def get_question_bank_difficulty_counts(self, bank_id: str) -> dict[str, int]:
+        stmt = select(QuestionModel.difficulty).where(QuestionModel.bank_id == bank_id)
+        res = await self.session.execute(stmt)
+        counts: dict[str, int] = {"EASY": 0, "MEDIUM": 0, "HARD": 0}
+        for raw_diff in res.scalars().all():
+            key = normalize_question_difficulty(raw_diff)
+            if key in counts:
+                counts[key] += 1
+        return counts
+
+    async def delete_question_bank(self, bank_id: str) -> bool:
+        stmt = select(QuestionBankModel).where(QuestionBankModel.id == bank_id)
+        res = await self.session.execute(stmt)
+        model = res.scalar_one_or_none()
+        if not model:
+            return False
+        await self.session.delete(model)
+        await self.session.commit()
+        return True
 
     async def delete_question(self, question_id: str) -> bool:
         stmt = select(QuestionModel).where(QuestionModel.id == question_id)

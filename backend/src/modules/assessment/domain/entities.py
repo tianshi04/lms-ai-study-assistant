@@ -761,6 +761,7 @@ class QuestionBank(Entity):
         description: str = "",
         questions: list[Question] | None = None,
         created_at: str | None = None,
+        linked_quiz_count: int = 0,
     ) -> None:
         super().__init__(id=id)
         self.course_id = course_id
@@ -769,6 +770,7 @@ class QuestionBank(Entity):
         self.description = description
         self.questions = questions or []
         self.created_at = created_at
+        self.linked_quiz_count = linked_quiz_count
 
 
 @dataclass(frozen=True)

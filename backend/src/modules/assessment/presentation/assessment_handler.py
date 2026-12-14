@@ -484,9 +484,50 @@ class AssessmentHandler(AssessmentService):
                     description=b.description,
                     questions=pb_questions,
                     created_at=b.created_at or "",
+                    linked_quiz_count=b.linked_quiz_count,
                 )
             )
         return pb.ListQuestionBanksResponse(banks=pb_banks)
+
+    async def delete_question_bank(
+        self,
+        request: pb.DeleteQuestionBankRequest,
+        ctx: RequestContext[
+            pb.DeleteQuestionBankRequest, pb.DeleteQuestionBankResponse
+        ],
+    ) -> pb.DeleteQuestionBankResponse:
+        user = require_current_user()
+        bank_id = request.bank_id.strip() if request.bank_id else ""
+        if not bank_id:
+            raise ConnectError(
+                Code.INVALID_ARGUMENT, "Mã bộ câu hỏi không được để trống"
+            )
+
+        try:
+            course = await self.use_case.get_course_for_item_or_submission(
+                bank_id=bank_id
+            )
+            user_ctx = CurrentUserContext(id=user.id, role=user.role, email=user.email)
+            enforce_course_ownership(
+                course=course,
+                user=user_ctx,
+                required_permission=CoursePermission.MANAGE_CURRICULUM,
+                action_name="xóa bộ câu hỏi",
+            )
+            success = await self.use_case.delete_question_bank(
+                bank_id=bank_id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
+
+        return pb.DeleteQuestionBankResponse(
+            success=success,
+            message="Đã xóa bộ câu hỏi thành công."
+            if success
+            else "Không tìm thấy bộ câu hỏi để xóa.",
+        )
 
     async def add_question_to_bank(
         self,
@@ -591,24 +632,24 @@ class AssessmentHandler(AssessmentService):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="cấu hình ma trận đề thi",
             )
+            matrix = await self.use_case.configure_quiz_matrix(
+                item_id=item_id,
+                bank_id=bank_id,
+                time_limit_minutes=request.time_limit_minutes,
+                passing_threshold_percent=request.passing_threshold_percent,
+                easy_count=request.easy_count,
+                medium_count=request.medium_count,
+                hard_count=request.hard_count,
+                shuffle_options=request.shuffle_options,
+                max_attempts=request.max_attempts,
+                cooldown_hours=request.cooldown_hours,
+                current_user=user,
+            )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
-            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+            raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
 
-        matrix = await self.use_case.configure_quiz_matrix(
-            item_id=item_id,
-            bank_id=bank_id,
-            time_limit_minutes=request.time_limit_minutes,
-            passing_threshold_percent=request.passing_threshold_percent,
-            easy_count=request.easy_count,
-            medium_count=request.medium_count,
-            hard_count=request.hard_count,
-            shuffle_options=request.shuffle_options,
-            max_attempts=request.max_attempts,
-            cooldown_hours=request.cooldown_hours,
-            current_user=user,
-        )
         return pb.ConfigureQuizMatrixResponse(
             matrix=pb.QuizMatrix(
                 item_id=matrix.item_id,
@@ -693,25 +734,25 @@ class AssessmentHandler(AssessmentService):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="cập nhật câu hỏi",
             )
+            options_data = [
+                {"option_text": opt.option_text, "is_correct": opt.is_correct}
+                for opt in request.options
+            ]
+            q = await self.use_case.update_question(
+                question_id=question_id,
+                text=request.text,
+                question_type=request.question_type,
+                difficulty=request.difficulty,
+                explanation=request.explanation,
+                options_data=options_data,
+                topic=request.topic or "Tổng quan",
+                current_user=user,
+            )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
-            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+            raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
 
-        options_data = [
-            {"option_text": opt.option_text, "is_correct": opt.is_correct}
-            for opt in request.options
-        ]
-        q = await self.use_case.update_question(
-            question_id=question_id,
-            text=request.text,
-            question_type=request.question_type,
-            difficulty=request.difficulty,
-            explanation=request.explanation,
-            options_data=options_data,
-            topic=request.topic or "Tổng quan",
-            current_user=user,
-        )
         pb_options = [
             pb.QuestionOption(
                 id=opt.id,
@@ -757,14 +798,14 @@ class AssessmentHandler(AssessmentService):
                 required_permission=CoursePermission.MANAGE_CURRICULUM,
                 action_name="xóa câu hỏi",
             )
+            success = await self.use_case.delete_question(
+                question_id=question_id, current_user=user
+            )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         except ValueError as e:
-            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+            raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
 
-        success = await self.use_case.delete_question(
-            question_id=question_id, current_user=user
-        )
         msg = (
             "Deleted successfully"
             if success

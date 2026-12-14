@@ -12,6 +12,7 @@ from .constants import (
     DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
     DEFAULT_SANDBOX_MEMORY_LIMIT_MB,
     DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+    DIFFICULTY_LABELS_VI,
     EASY_DIFFICULTY_ALIASES,
     ELIGIBLE_REVIEW_DUTY_STATUSES,
     ESSAY_GRADING_MODE_INSTRUCTOR_ONLY,
@@ -77,6 +78,7 @@ from .constants import (
     UNLIMITED_ATTEMPTS_SENTINEL,
     is_graded_quiz_item,
     is_practice_quiz_item,
+    normalize_question_difficulty,
 )
 from .entities import (
     AdminAssessmentAlert,
@@ -128,6 +130,7 @@ __all__ = [
     "DEFAULT_QUIZ_TIME_LIMIT_MINUTES",
     "DEFAULT_SANDBOX_MEMORY_LIMIT_MB",
     "DEFAULT_SANDBOX_TIMEOUT_SECONDS",
+    "DIFFICULTY_LABELS_VI",
     "EASY_DIFFICULTY_ALIASES",
     "ELIGIBLE_REVIEW_DUTY_STATUSES",
     "ESSAY_GRADING_MODE_INSTRUCTOR_ONLY",
@@ -222,6 +225,7 @@ __all__ = [
     "is_graded_quiz_item",
     "is_practice_quiz_item",
     "normalize_grade_provenance",
+    "normalize_question_difficulty",
     "normalize_vietnamese_search_text",
     "resolve_peer_effective_grade",
 ]
