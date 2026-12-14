@@ -98,7 +98,20 @@ function emitChange() {
 }
 
 export function setStudioActiveContext(next: StudioActiveContext): void {
-  currentStudioContext = next;
+  if (
+    next &&
+    next.pageType === "studio_grading" &&
+    next.activeSubmission === undefined &&
+    currentStudioContext?.pageType === "studio_grading" &&
+    currentStudioContext.activeSubmission
+  ) {
+    currentStudioContext = {
+      ...next,
+      activeSubmission: currentStudioContext.activeSubmission,
+    };
+  } else {
+    currentStudioContext = next;
+  }
   emitChange();
 }
 

@@ -12,6 +12,7 @@ from src.modules.catalog.domain.constants import (
     SUBTITLE_AUDIO_CHANNELS,
     SUBTITLE_AUDIO_SAMPLE_RATE,
     SUBTITLE_CHUNK_DURATION_SECONDS,
+    SUBTITLE_FFPROBE_TIMEOUT_SECONDS,
     SUBTITLE_MAX_CHUNK_BYTES,
     SUBTITLE_MAX_VIDEO_DURATION_SECONDS,
     SUBTITLE_SUBPROCESS_TIMEOUT_SECONDS,
@@ -44,19 +45,25 @@ class FFmpegAudioExtractor:
             "default=noprint_wrappers=1:nokey=1",
             str(media_path),
         ]
+        proc: asyncio.subprocess.Process | None = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=30.0)
+            stdout, _ = await asyncio.wait_for(
+                proc.communicate(), timeout=SUBTITLE_FFPROBE_TIMEOUT_SECONDS
+            )
         except FileNotFoundError as exc:
             raise RuntimeError(
                 "Chưa cài đặt FFmpeg/FFprobe trên máy chủ. "
                 "Vui lòng cài FFmpeg (hoặc chạy qua Docker) để tạo phụ đề từ video."
             ) from exc
         except TimeoutError as exc:
+            if proc is not None and proc.returncode is None:
+                proc.kill()
+                await proc.wait()
             raise RuntimeError(
                 "Kiểm tra thời lượng video vượt quá thời gian cho phép."
             ) from exc
@@ -69,6 +76,7 @@ class FFmpegAudioExtractor:
 
     async def _run_ffmpeg(self, args: list[str]) -> None:
         cmd = [self.ffmpeg_bin, "-y", *args]
+        proc: asyncio.subprocess.Process | None = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -84,6 +92,9 @@ class FFmpegAudioExtractor:
                 "Vui lòng cài FFmpeg (hoặc chạy qua Docker) để tạo phụ đề từ video."
             ) from exc
         except TimeoutError as exc:
+            if proc is not None and proc.returncode is None:
+                proc.kill()
+                await proc.wait()
             raise RuntimeError(
                 "Trích xuất âm thanh bằng FFmpeg vượt quá thời gian cho phép."
             ) from exc

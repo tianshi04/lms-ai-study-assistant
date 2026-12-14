@@ -38,6 +38,7 @@ class YtDlpAudioDownloader:
             canonical_url,
         ]
 
+        proc: asyncio.subprocess.Process | None = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -52,6 +53,9 @@ class YtDlpAudioDownloader:
                 "Chưa cài đặt yt-dlp trên máy chủ nên không thể tải âm thanh dự phòng từ YouTube."
             ) from exc
         except TimeoutError as exc:
+            if proc is not None and proc.returncode is None:
+                proc.kill()
+                await proc.wait()
             raise RuntimeError(
                 "Tải âm thanh từ YouTube vượt quá thời gian cho phép."
             ) from exc

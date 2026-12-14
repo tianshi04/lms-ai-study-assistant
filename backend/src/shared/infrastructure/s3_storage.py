@@ -1,3 +1,6 @@
+import asyncio
+from pathlib import Path
+
 import aioboto3
 from botocore.config import Config
 
@@ -179,6 +182,49 @@ class S3StorageService:
             )
             async with response["Body"] as stream:
                 return await stream.read()
+
+    async def download_file_to_path(
+        self,
+        object_key: str,
+        dest_path: Path,
+        max_bytes: int | None = None,
+        bucket_name: str | None = None,
+        chunk_size: int = 1024 * 1024,
+    ) -> int:
+        """Stream an S3/MinIO object directly to disk without buffering the full file in RAM."""
+        target_bucket = bucket_name or self.bucket_name
+        total_written = 0
+        async with self.get_client() as s3_client:
+            response = await s3_client.get_object(
+                Bucket=target_bucket,
+                Key=object_key,
+            )
+            content_length = response.get("ContentLength")
+            async with response["Body"] as stream:
+                if (
+                    max_bytes is not None
+                    and isinstance(content_length, int)
+                    and content_length > max_bytes
+                ):
+                    raise ValueError(
+                        f"Tệp vượt quá giới hạn dung lượng cho phép ({max_bytes // (1024 * 1024)} MB)."
+                    )
+                try:
+                    with dest_path.open("wb") as fp:
+                        while True:
+                            chunk = await stream.read(chunk_size)
+                            if not chunk:
+                                break
+                            total_written += len(chunk)
+                            if max_bytes is not None and total_written > max_bytes:
+                                raise ValueError(
+                                    f"Tệp vượt quá giới hạn dung lượng cho phép ({max_bytes // (1024 * 1024)} MB)."
+                                )
+                            await asyncio.to_thread(fp.write, chunk)
+                except Exception:
+                    dest_path.unlink(missing_ok=True)
+                    raise
+        return total_written
 
     async def generate_presigned_download_url(
         self,

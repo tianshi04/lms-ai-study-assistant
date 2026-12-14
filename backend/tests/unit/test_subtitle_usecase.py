@@ -199,3 +199,76 @@ async def test_save_verified_subtitle_cues_marks_verified_and_increments_version
     assert track.cue_count == 2
     assert track.is_visible is True
     assert Path(track.vtt_url).suffix == ".vtt"
+
+
+@pytest.mark.asyncio
+async def test_start_subtitle_translation_blocks_private_s3_key() -> None:
+    mock_s3 = MagicMock()
+    mock_s3.extract_object_key_from_url.return_value = "private/submissions/secret.txt"
+    mock_repo = MagicMock()
+    mock_repo.get_course_detail = AsyncMock(return_value=_make_course())
+
+    uc = SubtitleUseCase(
+        repo_factory=lambda _: mock_repo, job_store=_InMemoryJobStore()
+    )
+    user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
+
+    with (
+        patch(
+            "src.modules.catalog.application.subtitle_usecase.async_session_scope"
+        ) as mock_scope,
+        patch(
+            "src.modules.catalog.application.subtitle_usecase.get_s3_storage_service",
+            return_value=mock_s3,
+        ),
+    ):
+        mock_ctx = AsyncMock()
+        mock_ctx.__aenter__.return_value = AsyncMock()
+        mock_scope.return_value = mock_ctx
+
+        with pytest.raises(ValueError, match="thư mục phụ đề hợp lệ"):
+            await uc.start_subtitle_translation(
+                course_id="course-1",
+                source_vtt_url="/coursera-assets/private/submissions/secret.txt",
+                source_language="vi",
+                target_language="en",
+                lesson_title="Bài 1",
+                source_version=1,
+                current_user=user,
+            )
+
+
+@pytest.mark.asyncio
+async def test_start_subtitle_generation_blocks_non_video_s3_key() -> None:
+    mock_s3 = MagicMock()
+    mock_s3.extract_object_key_from_url.return_value = "private/certificates/cert.pdf"
+    mock_repo = MagicMock()
+    mock_repo.get_course_detail = AsyncMock(return_value=_make_course())
+
+    uc = SubtitleUseCase(
+        repo_factory=lambda _: mock_repo, job_store=_InMemoryJobStore()
+    )
+    user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
+
+    with (
+        patch(
+            "src.modules.catalog.application.subtitle_usecase.async_session_scope"
+        ) as mock_scope,
+        patch(
+            "src.modules.catalog.application.subtitle_usecase.get_s3_storage_service",
+            return_value=mock_s3,
+        ),
+    ):
+        mock_ctx = AsyncMock()
+        mock_ctx.__aenter__.return_value = AsyncMock()
+        mock_scope.return_value = mock_ctx
+
+        with pytest.raises(ValueError, match="thư mục video hợp lệ"):
+            await uc.start_subtitle_generation(
+                course_id="course-1",
+                video_url="/coursera-assets/private/certificates/cert.pdf",
+                language="vi",
+                lesson_title="Bài 1",
+                is_default=True,
+                current_user=user,
+            )

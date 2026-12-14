@@ -24,7 +24,10 @@ from src.modules.catalog.domain import (
 )
 from src.modules.catalog.domain.constants import (
     DEFAULT_SUBTITLE_LANGUAGE,
+    SUBTITLE_ALLOWED_SOURCE_VTT_PREFIXES,
+    SUBTITLE_ALLOWED_VIDEO_KEY_PREFIXES,
     SUBTITLE_MAX_CONCURRENT_JOBS,
+    SUBTITLE_MAX_VIDEO_BYTES,
     SUBTITLE_MAX_VTT_BYTES,
     SUBTITLE_PREVIEW_CUE_LIMIT,
     SUBTITLE_RATE_LIMIT_PER_HOUR,
@@ -144,10 +147,14 @@ class SubtitleUseCase:
             permission=CoursePermission.MANAGE_CURRICULUM,
         )
 
-        # Validate URL source early (SSRF guard)
+        # Validate URL source early (SSRF & cross-tenant S3 prefix guard)
         yt_video_id = extract_youtube_video_id(cleaned_url)
         s3 = get_s3_storage_service()
         minio_key = None if yt_video_id else s3.extract_object_key_from_url(cleaned_url)
+        if minio_key and not minio_key.startswith(SUBTITLE_ALLOWED_VIDEO_KEY_PREFIXES):
+            raise ValueError(
+                "Đường dẫn video lưu trữ không thuộc thư mục video hợp lệ của hệ thống."
+            )
         if not yt_video_id and not minio_key:
             raise ValueError(
                 "Chỉ hỗ trợ tự động tạo phụ đề cho liên kết YouTube hợp lệ hoặc video đã tải lên máy chủ hệ thống."
@@ -263,10 +270,13 @@ class SubtitleUseCase:
                         job.status_message = "Đang đọc tệp video từ máy chủ lưu trữ..."
                         await self.job_store.save_job(job)
 
-                        video_bytes = await s3.download_file(minio_key)
                         ext = Path(minio_key).suffix or ".mp4"
                         local_video = work_dir / f"source{ext}"
-                        await asyncio.to_thread(local_video.write_bytes, video_bytes)
+                        await s3.download_file_to_path(
+                            minio_key,
+                            local_video,
+                            max_bytes=SUBTITLE_MAX_VIDEO_BYTES,
+                        )
 
                         segments, resolved_lang = await self._transcribe_media_file(
                             job=job,
@@ -404,9 +414,11 @@ class SubtitleUseCase:
 
         s3 = get_s3_storage_service()
         object_key = s3.extract_object_key_from_url(source_vtt_url)
-        if not object_key:
+        if not object_key or not object_key.startswith(
+            SUBTITLE_ALLOWED_SOURCE_VTT_PREFIXES
+        ):
             raise ValueError(
-                "Tệp phụ đề nguồn phải nằm trên máy chủ lưu trữ của hệ thống để thực hiện dịch AI."
+                "Tệp phụ đề nguồn phải nằm trong thư mục phụ đề hợp lệ của hệ thống để thực hiện dịch AI."
             )
 
         allowed, retry_after = await check_subtitle_job_rate_limit(

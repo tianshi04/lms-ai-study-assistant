@@ -97,16 +97,24 @@ export function SubtitleTracksManager({
     ? translateTargetLang
     : (availableTranslateTargets[0]?.code ?? "en");
 
+  const tracksRef = useRef(tracks);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    tracksRef.current = tracks;
+    onChangeRef.current = onChange;
+  }, [tracks, onChange]);
+
   const upsertTrack = (incoming: SubtitleTrackItem) => {
-    const existingIdx = tracks.findIndex((t) => t.language === incoming.language);
+    const currentTracks = tracksRef.current;
+    const existingIdx = currentTracks.findIndex((t) => t.language === incoming.language);
     let next: SubtitleTrackItem[];
 
     if (existingIdx >= 0) {
-      next = tracks.map((t, idx) => (idx === existingIdx ? incoming : t));
+      next = currentTracks.map((t, idx) => (idx === existingIdx ? incoming : t));
     } else {
-      const shouldBeDefault = tracks.length === 0 || incoming.isDefault;
+      const shouldBeDefault = currentTracks.length === 0 || incoming.isDefault;
       next = [
-        ...tracks.map((t) => (shouldBeDefault ? { ...t, isDefault: false } : t)),
+        ...currentTracks.map((t) => (shouldBeDefault ? { ...t, isDefault: false } : t)),
         {
           ...incoming,
           isDefault: shouldBeDefault,
@@ -131,7 +139,7 @@ export function SubtitleTracksManager({
       });
     }
 
-    onChange(next);
+    onChangeRef.current(next);
   };
 
   // Poll active Redis subtitle job every 1.5s

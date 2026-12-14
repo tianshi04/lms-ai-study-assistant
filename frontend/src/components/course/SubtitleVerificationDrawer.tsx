@@ -116,15 +116,14 @@ export function SubtitleVerificationDrawer({
     const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(escaped, "gi");
     let replaced = 0;
-    setCues((prev) =>
-      prev.map((cue) => {
-        if (!regex.test(cue.text)) return cue;
-        replaced += 1;
-        regex.lastIndex = 0;
-        return { ...cue, text: cue.text.replace(regex, replaceText) };
-      }),
-    );
+    const nextCues = cues.map((cue) => {
+      if (!regex.test(cue.text)) return cue;
+      replaced += 1;
+      regex.lastIndex = 0;
+      return { ...cue, text: cue.text.replace(regex, replaceText) };
+    });
     if (replaced > 0) {
+      setCues(nextCues);
       toast.success(`Đã thay thế trong ${replaced} câu thoại.`);
     } else {
       toast.info("Không tìm thấy cụm từ phù hợp để thay thế.");

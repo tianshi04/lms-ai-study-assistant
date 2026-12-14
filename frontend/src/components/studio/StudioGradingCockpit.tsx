@@ -1,5 +1,8 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
+
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -230,6 +233,95 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
       outlier,
     };
   }, [scopedItems, isSubmissionOverdue]);
+
+  const resolvedCourseTitle = isCourseScoped
+    ? scopedItems[0]?.courseTitle || courseId || "Khóa học"
+    : "Tất cả khóa học";
+
+  useEffect(() => {
+    setStudioActiveContext({
+      pageType: "studio_grading",
+      courseId: isCourseScoped ? courseId || "" : "all",
+      courseTitle: resolvedCourseTitle,
+      totalItems: counts.total,
+      overdueCount: counts.overdue,
+      outlierCount: counts.outlier,
+    });
+  }, [isCourseScoped, courseId, resolvedCourseTitle, counts.total, counts.overdue, counts.outlier]);
+
+  useEffect(() => () => setStudioActiveContext(null), []);
+
+  usePageAction({
+    id: "switch-grading-tab",
+    label: "Chuyển tab hàng đợi chấm bài (ALL / PENDING / CLAIMED / APPEALED / OUTLIER / GRADED)",
+    policy: "auto",
+    paramsHint: "ALL | PENDING | CLAIMED | APPEALED | OUTLIER | GRADED",
+    run: (value) => {
+      const next = (value || "").trim().toUpperCase();
+      if (next === "ALL") {
+        setActiveTab(GradingQueueStatus.ALL);
+        return "Đã chuyển sang tab Tất cả bài nộp.";
+      }
+      if (next === "PENDING") {
+        setActiveTab(GradingQueueStatus.PENDING);
+        return "Đã chuyển sang tab Chờ chấm.";
+      }
+      if (next === "CLAIMED") {
+        setActiveTab(GradingQueueStatus.CLAIMED);
+        return "Đã chuyển sang tab Đang giữ chấm.";
+      }
+      if (next === "APPEALED") {
+        setActiveTab(GradingQueueStatus.APPEALED);
+        return "Đã chuyển sang tab Phúc khảo.";
+      }
+      if (next === "OUTLIER") {
+        setActiveTab("OUTLIER");
+        return "Đã chuyển sang tab Điểm lệch bất thường.";
+      }
+      if (next === "GRADED") {
+        setActiveTab(GradingQueueStatus.GRADED);
+        return "Đã chuyển sang tab Đã chấm.";
+      }
+      throw new Error("Tab chấm bài không hợp lệ.");
+    },
+  });
+
+  usePageAction({
+    id: "search-grading-submissions",
+    label: "Tìm kiếm bài nộp trong hàng đợi chấm bài theo tên học viên hoặc tên bài tập",
+    policy: "auto",
+    paramsHint: "Tên học viên hoặc tên bài tập",
+    run: (value) => {
+      setSearchQuery(value ?? "");
+      return value
+        ? `Đã tìm kiếm bài nộp với từ khóa "${value}".`
+        : "Đã xóa từ khóa tìm kiếm bài nộp.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-grading-course",
+    label: "Lọc hàng đợi chấm bài toàn cục theo khóa học (ALL hoặc tên/ID khóa học)",
+    policy: "auto",
+    enabled: !isCourseScoped && instructorCourses.length > 0,
+    paramsHint: "ALL hoặc tên/ID khóa học",
+    run: (value) => {
+      const raw = (value ?? "").trim();
+      if (!raw || raw.toUpperCase() === "ALL") {
+        setSelectedCourseFilter("ALL");
+        return "Đã hiển thị hàng đợi chấm bài của tất cả khóa học.";
+      }
+      const lower = raw.toLowerCase();
+      const matched = instructorCourses.find(
+        (c) => c.id.toLowerCase() === lower || c.title.toLowerCase().includes(lower),
+      );
+      if (!matched) {
+        throw new Error(`Không tìm thấy khóa học khớp "${raw}".`);
+      }
+      setSelectedCourseFilter(matched.id);
+      return `Đã lọc hàng đợi chấm bài theo khóa học "${matched.title}".`;
+    },
+  });
 
   const queueItems = useMemo(() => {
     let items = scopedItems;

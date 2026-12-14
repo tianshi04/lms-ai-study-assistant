@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageAction } from "@/lib/ai_page_actions";
+
 import { useEffect, useState, useCallback, useRef, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -205,6 +207,89 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
   const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
   const [isDeletingThread, setIsDeletingThread] = useState(false);
   const [isDeletingReply, setIsDeletingReply] = useState(false);
+
+  usePageAction({
+    id: "search-forum-threads",
+    label: "Tìm kiếm bài viết thảo luận trong diễn đàn theo từ khóa",
+    policy: "auto",
+    paramsHint: "Từ khóa tiêu đề hoặc nội dung thảo luận",
+    run: (value) => {
+      const next = (value ?? "").trim();
+      setSearchQuery(next);
+      setDebouncedSearchQuery(next);
+      return next
+        ? `Đã tìm kiếm diễn đàn với từ khóa "${next}".`
+        : "Đã xóa từ khóa tìm kiếm diễn đàn.";
+    },
+  });
+
+  usePageAction({
+    id: "filter-forum-course",
+    label: "Lọc thảo luận diễn đàn theo khóa học (ALL hoặc tên/ID khóa học)",
+    policy: "auto",
+    enabled: !fixedCourseId && courses.length > 0,
+    paramsHint: "ALL hoặc tên/ID khóa học",
+    run: (value) => {
+      const raw = (value ?? "").trim();
+      if (!raw || raw.toUpperCase() === "ALL") {
+        setSelectedCourseId("ALL");
+        return "Đã hiển thị thảo luận của tất cả khóa học.";
+      }
+      const lower = raw.toLowerCase();
+      const matched = courses.find(
+        (c) => c.id.toLowerCase() === lower || c.title.toLowerCase().includes(lower),
+      );
+      if (!matched) {
+        throw new Error(`Không tìm thấy khóa học khớp "${raw}".`);
+      }
+      setSelectedCourseId(matched.id);
+      return `Đã lọc thảo luận theo khóa học "${matched.title}".`;
+    },
+  });
+
+  usePageAction({
+    id: "filter-forum-status",
+    label: "Lọc thảo luận diễn đàn theo trạng thái giải đáp (ALL / UNANSWERED / ANSWERED)",
+    policy: "auto",
+    paramsHint: "ALL | UNANSWERED | ANSWERED",
+    run: (value) => {
+      const next = (value || "").trim().toUpperCase();
+      if (!next || next === "ALL") {
+        setStatusFilter("ALL");
+        setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
+        return "Đã hiển thị toàn bộ bài viết thảo luận.";
+      }
+      if (next === "UNANSWERED" || next === "UNSOLVED") {
+        setStatusFilter("UNANSWERED");
+        setResolutionFilter(ThreadResolutionFilter.UNSOLVED);
+        return "Đã lọc các câu hỏi chưa có giải đáp.";
+      }
+      if (next === "ANSWERED" || next === "SOLVED") {
+        setStatusFilter("ANSWERED");
+        setResolutionFilter(ThreadResolutionFilter.SOLVED);
+        return "Đã lọc các câu hỏi đã được giải đáp.";
+      }
+      throw new Error("Trạng thái lọc diễn đàn không hợp lệ (ALL, UNANSWERED hoặc ANSWERED).");
+    },
+  });
+
+  usePageAction({
+    id: "open-create-forum-thread",
+    label: "Mở hộp thoại tạo bài viết / đặt câu hỏi thảo luận mới",
+    policy: "auto",
+    enabled: isAuthenticated && courses.length > 0,
+    run: () => {
+      if (fixedCourseId) {
+        setNewCourseId(fixedCourseId);
+      } else if (selectedCourseId !== "ALL") {
+        setNewCourseId(selectedCourseId);
+      } else if (courses[0]) {
+        setNewCourseId(courses[0].id);
+      }
+      setShowCreateModal(true);
+      return "Đã mở hộp thoại tạo bài viết thảo luận mới.";
+    },
+  });
 
   // Fetch Accessible Courses (Enrolled for learners, Teaching for instructors, All for Super Admins)
   useEffect(() => {

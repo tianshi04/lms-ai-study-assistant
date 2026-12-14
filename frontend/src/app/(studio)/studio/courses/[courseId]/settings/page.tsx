@@ -155,7 +155,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
       const parsed = parsePageActionPayload(value);
       const nextTitle = (parsed.fields.title ?? title).trim();
       const nextDesc = (parsed.fields.description ?? description).trim();
-      if (!nextTitle) return "Tiêu đề khóa học không được để trống.";
+      if (!nextTitle) throw new Error("Tiêu đề khóa học không được để trống.");
       setTitle(nextTitle);
       setDescription(nextDesc);
       setSaving(true);
