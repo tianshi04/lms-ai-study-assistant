@@ -57,6 +57,20 @@ export type StudioQuestionBankContext = {
   }[];
 };
 
+export type StudioGradingActiveSubmission = {
+  submissionId: string;
+  assignmentTitle: string;
+  assignmentPrompt: string;
+  studentSubmissionExcerpt: string;
+  mode: "view" | "grade";
+  rubricCriteria: {
+    criteriaId: string;
+    title: string;
+    description: string;
+    maxScore: number;
+  }[];
+};
+
 export type StudioGradingContext = {
   pageType: "studio_grading";
   courseId: string;
@@ -64,6 +78,7 @@ export type StudioGradingContext = {
   totalItems: number;
   overdueCount: number;
   outlierCount: number;
+  activeSubmission?: StudioGradingActiveSubmission | null;
 };
 
 export type StudioActiveContext =
@@ -84,6 +99,19 @@ function emitChange() {
 
 export function setStudioActiveContext(next: StudioActiveContext): void {
   currentStudioContext = next;
+  emitChange();
+}
+
+export function patchStudioGradingActiveSubmission(
+  activeSubmission: StudioGradingActiveSubmission | null,
+): void {
+  if (!currentStudioContext || currentStudioContext.pageType !== "studio_grading") {
+    return;
+  }
+  currentStudioContext = {
+    ...currentStudioContext,
+    activeSubmission,
+  };
   emitChange();
 }
 

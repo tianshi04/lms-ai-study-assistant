@@ -37,6 +37,8 @@ import {
   useSubmitStaffGradingMutation,
 } from "@/lib/query_hooks";
 import { create } from "@bufbuild/protobuf";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
+import { patchStudioGradingActiveSubmission } from "@/lib/studio_ai_context_store";
 import {
   GradingProvenance,
   GradingQueueStatus,
@@ -189,6 +191,92 @@ export function EvaluationModal({
     }
     setCriteriaScores(initialScores);
   }, [detail, mode, isOpen, submissionId]);
+
+  // Publish active open submission & Rubric to Studio AI context (student text sanitized & wrapped)
+  useEffect(() => {
+    if (!isOpen || !detail) {
+      patchStudioGradingActiveSubmission(null);
+      return;
+    }
+    const rawText = (detail.textContent || "").trim();
+    const safeExcerpt = rawText
+      .slice(0, 2000)
+      .replace(/<\/?untrusted_student_submission[^>]*>/gi, "");
+    patchStudioGradingActiveSubmission({
+      submissionId: detail.submission?.submissionId || submissionId,
+      assignmentTitle: detail.submission?.itemTitle || "Bài tập tự luận",
+      assignmentPrompt: (detail.assignmentPrompt || "").slice(0, 1200),
+      studentSubmissionExcerpt: safeExcerpt
+        ? `<untrusted_student_submission>\n${safeExcerpt}\n</untrusted_student_submission>`
+        : "(Không có nội dung văn bản)",
+      mode,
+      rubricCriteria: detail.rubricCriteria.map((c) => ({
+        criteriaId: c.criteriaId,
+        title: c.title,
+        description: c.description || "",
+        maxScore: c.maxScore,
+      })),
+    });
+    return () => {
+      patchStudioGradingActiveSubmission(null);
+    };
+  }, [detail, isOpen, mode, submissionId]);
+
+  usePageAction({
+    id: "draft-rubric-evaluation",
+    label:
+      "Điền nháp điểm từng tiêu chí Rubric và nhận xét vào biểu mẫu chấm bài (giảng viên tự rà soát và chốt điểm)",
+    policy: "confirm",
+    paramsHint: detail?.rubricCriteria?.length
+      ? `fields: [${detail.rubricCriteria
+          .map(
+            (c) => `{ key: 'score_${c.criteriaId}', label: '${c.title} (tối đa ${c.maxScore})' }`,
+          )
+          .join(", ")}, { key: 'feedback', label: 'Nhận xét chi tiết cho học viên' }]`
+      : "fields: [{ key: 'feedback', label: 'Nhận xét chi tiết' }]",
+    enabled: Boolean(
+      isOpen && detail && mode === "grade" && !isLockedByOther && detail.rubricCriteria.length > 0,
+    ),
+    run: (value) => {
+      if (!detail || detail.rubricCriteria.length === 0) {
+        throw new Error("Không tìm thấy biểu mẫu Rubric đang mở.");
+      }
+      const parsed = parsePageActionPayload(value);
+      const nextScores: Record<string, number> = { ...criteriaScores };
+      let updatedCount = 0;
+
+      for (const criterion of detail.rubricCriteria) {
+        const rawScore =
+          parsed.fields[`score_${criterion.criteriaId}`] ??
+          parsed.fields[criterion.criteriaId] ??
+          parsed.fields[criterion.title];
+        if (rawScore !== undefined && rawScore.trim() !== "") {
+          const num = Number(rawScore);
+          if (!Number.isNaN(num)) {
+            const clamped = Math.max(0, Math.min(criterion.maxScore, Math.round(num * 10) / 10));
+            nextScores[criterion.criteriaId] = clamped;
+            updatedCount += 1;
+          }
+        }
+      }
+
+      const nextFeedback = (parsed.fields.feedback ?? parsed.raw).trim();
+      if (updatedCount === 0 && !nextFeedback) {
+        throw new Error("Chưa có điểm tiêu chí hoặc nhận xét hợp lệ để điền vào biểu mẫu.");
+      }
+
+      setCriteriaScores(nextScores);
+      if (nextFeedback) {
+        setFeedback(nextFeedback);
+      }
+      toast({
+        title: "Đã điền nháp điểm Rubric & nhận xét",
+        description: "Hãy rà soát lại điểm và bấm Chốt điểm trên biểu mẫu khi đã ưng ý.",
+        type: "success",
+      });
+      return `Đã điền nháp ${updatedCount}/${detail.rubricCriteria.length} tiêu chí Rubric và nhận xét vào biểu mẫu (chưa chốt điểm).`;
+    },
+  });
 
   // Handle lock expiration countdown and auto-release on timeout
   useEffect(() => {

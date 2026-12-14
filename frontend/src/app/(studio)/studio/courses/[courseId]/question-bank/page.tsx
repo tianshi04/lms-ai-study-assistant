@@ -28,7 +28,7 @@ import {
   QuestionEditorDrawer,
   type QuestionEditorValue,
 } from "./components/QuestionEditorDrawer";
-import { usePageAction } from "@/lib/ai_page_actions";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 function QuestionBankContent({ params }: { params: Promise<{ courseId: string }> }) {
@@ -156,6 +156,66 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     run: () => {
       handleOpenAddQuestionDrawer();
       return `Đã mở ngăn thêm câu hỏi mới cho bộ "${selectedBank?.title ?? ""}".`;
+    },
+  });
+
+  usePageAction({
+    id: "create-bank-question",
+    label: "Tạo và lưu 1 câu hỏi trắc nghiệm mới vào bộ câu hỏi đang chọn",
+    policy: "confirm",
+    paramsHint:
+      "fields: [{ key: 'text', label: 'Nội dung câu hỏi' }, { key: 'difficulty', label: 'Độ khó (EASY|MEDIUM|HARD)' }, { key: 'topic', label: 'Chủ đề' }, { key: 'optionA', label: 'Phương án A' }, { key: 'optionB', label: 'Phương án B' }, { key: 'optionC', label: 'Phương án C' }, { key: 'optionD', label: 'Phương án D' }, { key: 'correctOption', label: 'Đáp án đúng (A|B|C|D)' }, { key: 'explanation', label: 'Giải thích đáp án' }]",
+    enabled: Boolean(selectedBank && effectiveBankId && !submittingQuestion),
+    run: async (value) => {
+      if (!effectiveBankId || !selectedBank) {
+        throw new Error("Vui lòng chọn một bộ câu hỏi trước khi thêm câu hỏi mới.");
+      }
+      const parsed = parsePageActionPayload(value);
+      const questionText = (parsed.fields.text ?? "").trim();
+      if (!questionText) {
+        throw new Error("Nội dung câu hỏi không được để trống.");
+      }
+      const rawDiff = (parsed.fields.difficulty ?? "MEDIUM").trim().toUpperCase();
+      const difficulty: QuestionDifficultyValue =
+        rawDiff === "EASY" || rawDiff === "HARD" ? rawDiff : "MEDIUM";
+      const topic = (parsed.fields.topic ?? selectedBank.title).trim() || "Tổng quan";
+      const explanation = (parsed.fields.explanation ?? "").trim();
+      const correctLetter = (parsed.fields.correctOption ?? "A").trim().toUpperCase();
+
+      const candidateOptions = [
+        { letter: "A", text: (parsed.fields.optionA ?? "").trim() },
+        { letter: "B", text: (parsed.fields.optionB ?? "").trim() },
+        { letter: "C", text: (parsed.fields.optionC ?? "").trim() },
+        { letter: "D", text: (parsed.fields.optionD ?? "").trim() },
+      ].filter((item) => item.text.length > 0);
+
+      if (candidateOptions.length < 2) {
+        throw new Error("Cần ít nhất 2 phương án trả lời (optionA, optionB...).");
+      }
+
+      const hasCorrect = candidateOptions.some((item) => item.letter === correctLetter);
+      const options = candidateOptions.map((item, idx) => ({
+        optionText: item.text,
+        isCorrect: hasCorrect ? item.letter === correctLetter : idx === 0,
+      }));
+
+      setSubmittingQuestion(true);
+      try {
+        await addQuestionMutation.mutateAsync({
+          bankId: effectiveBankId,
+          questionType: "SINGLE_CHOICE",
+          difficulty,
+          text: questionText,
+          explanation,
+          topic,
+          options,
+        });
+        toast.success(`Đã thêm câu hỏi mới vào bộ "${selectedBank.title}"!`);
+        await refetch();
+        return `Đã lưu câu hỏi mới vào bộ "${selectedBank.title}" (độ khó ${difficulty}).`;
+      } finally {
+        setSubmittingQuestion(false);
+      }
     },
   });
 
