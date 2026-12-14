@@ -198,11 +198,9 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
             submittingLaunch={builder.submittingLaunch}
             saving={builder.saving}
             scormImporting={scorm.scormImporting}
-            isInstructorOrAdmin={isInstructorOrAdmin}
             onSubmitForLaunch={builder.handleSubmitForLaunch}
             onExportScorm={scorm.handleExportScorm}
             onImportScormFile={scorm.handleImportScormFile}
-            onAddWeek={() => setShowWeekModal(true)}
           />
         )}
 

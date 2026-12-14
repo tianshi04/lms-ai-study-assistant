@@ -20,7 +20,6 @@ import {
 import { SubtitleVerificationDrawer } from "@/components/course/SubtitleVerificationDrawer";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
-import { ContextMenu } from "@/components/ui/ContextMenu";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
 import { Popover } from "@/components/ui/Popover";
@@ -543,7 +542,7 @@ export function SubtitleTracksManager({
         </div>
       ) : null}
 
-      {/* Minimalist Divided Track List with Right-Click ContextMenu */}
+      {/* Minimalist Divided Track List */}
       {tracks.length > 0 ? (
         <div className="space-y-1.5">
           <div className="rounded-xl border border-border bg-card divide-y divide-border/60 overflow-hidden">
@@ -563,153 +562,87 @@ export function SubtitleTracksManager({
                     : "text-warning-text";
 
               return (
-                <ContextMenu.Root key={track.language}>
-                  <ContextMenu.Trigger
-                    render={
-                      <div
-                        className={cn(
-                          "group flex items-center justify-between gap-2 px-3 py-2.5 transition-colors duration-[var(--duration-instant)] hover:bg-surface-container-low/80",
-                          !track.isVisible && "opacity-60",
-                        )}
-                      />
-                    }
+                <div
+                  key={track.language}
+                  className={cn(
+                    "group flex items-center justify-between gap-2 px-3 py-2.5 transition-colors duration-[var(--duration-instant)] hover:bg-surface-container-low/80",
+                    !track.isVisible && "opacity-60",
+                  )}
+                >
+                  <ButtonPrimitive
+                    type="button"
+                    onClick={() => setVerifyingTrack(track)}
+                    className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
-                    <ButtonPrimitive
-                      type="button"
-                      onClick={() => setVerifyingTrack(track)}
-                      className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-sm font-medium text-foreground truncate">
-                          {track.label}
-                        </span>
-                        <span className="text-xs font-mono text-muted-foreground shrink-0">
-                          {track.language.toUpperCase()}
-                        </span>
-                        {track.isDefault ? (
-                          <Badge variant="primary" size="sm">
-                            Mặc định
-                          </Badge>
-                        ) : null}
-                        {!track.isVisible ? (
-                          <EyeOff
-                            className="size-3.5 text-muted-foreground shrink-0"
-                            aria-label="Đang ẩn với học viên"
-                          />
-                        ) : null}
-                      </div>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-sm font-medium text-foreground truncate">
+                        {track.label}
+                      </span>
+                      <span className="text-xs font-mono text-muted-foreground shrink-0">
+                        {track.language.toUpperCase()}
+                      </span>
+                      {track.isDefault ? (
+                        <Badge variant="primary" size="sm">
+                          Mặc định
+                        </Badge>
+                      ) : null}
+                      {!track.isVisible ? (
+                        <EyeOff
+                          className="size-3.5 text-muted-foreground shrink-0"
+                          aria-label="Đang ẩn với học viên"
+                        />
+                      ) : null}
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
-                        <span className={cn("inline-flex items-center gap-1.5", statusTextClass)}>
-                          <span
-                            className={cn("size-1.5 rounded-full shrink-0", statusDotClass)}
-                            aria-hidden="true"
-                          />
-                          {verMeta.label}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{getSubtitleSourceLabel(track.source)}</span>
-                        {track.cueCount > 0 ? (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">
-                              {track.cueCount.toLocaleString("vi-VN")} câu
-                            </span>
-                          </>
-                        ) : null}
-                      </div>
-                    </ButtonPrimitive>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
+                      <span className={cn("inline-flex items-center gap-1.5", statusTextClass)}>
+                        <span
+                          className={cn("size-1.5 rounded-full shrink-0", statusDotClass)}
+                          aria-hidden="true"
+                        />
+                        {verMeta.label}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{getSubtitleSourceLabel(track.source)}</span>
+                      {track.cueCount > 0 ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {track.cueCount.toLocaleString("vi-VN")} câu
+                          </span>
+                        </>
+                      ) : null}
+                    </div>
+                  </ButtonPrimitive>
 
-                    <Menu.Root>
-                      <Menu.Trigger
-                        render={
-                          <IconButton
-                            type="button"
-                            variant="standard"
-                            size="xs"
-                            aria-label={`Tùy chọn phụ đề ${track.label}`}
-                          >
-                            <MoreHorizontal className="size-4" aria-hidden="true" />
-                          </IconButton>
-                        }
-                      />
-                      <Menu.Content align="end" sideOffset={6} className="min-w-44">
-                        <Menu.Item onClick={() => setVerifyingTrack(track)}>
-                          <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                          Kiểm duyệt &amp; Sửa
-                        </Menu.Item>
-
-                        {!track.isDefault ? (
-                          <Menu.Item onClick={() => handleSetDefault(track.language)}>
-                            <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                            Đặt làm mặc định
-                          </Menu.Item>
-                        ) : null}
-
-                        {!track.isDefault ? (
-                          <Menu.Item
-                            onClick={() => handleToggleVisible(track.language, !track.isVisible)}
-                          >
-                            {track.isVisible ? (
-                              <>
-                                <EyeOff
-                                  className="size-3.5 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                Ẩn với học viên
-                              </>
-                            ) : (
-                              <>
-                                <Eye
-                                  className="size-3.5 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                Hiện với học viên
-                              </>
-                            )}
-                          </Menu.Item>
-                        ) : null}
-
-                        {track.isDefault && availableTranslateTargets.length > 0 ? (
-                          <Menu.Item onClick={() => openAddPopover("translate")}>
-                            <Languages
-                              className="size-3.5 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            Dịch sang ngôn ngữ khác...
-                          </Menu.Item>
-                        ) : null}
-
-                        <Menu.Separator />
-
-                        <Menu.Item destructive onClick={() => handleRemoveTrack(track.language)}>
-                          <Trash2 className="size-3.5" aria-hidden="true" />
-                          Xóa phụ đề
-                        </Menu.Item>
-                      </Menu.Content>
-                    </Menu.Root>
-                  </ContextMenu.Trigger>
-
-                  <ContextMenu.Content>
-                    <ContextMenu.Group>
-                      <ContextMenu.GroupLabel>
-                        {track.label} ({track.language.toUpperCase()})
-                      </ContextMenu.GroupLabel>
-
-                      <ContextMenu.Item onClick={() => setVerifyingTrack(track)}>
+                  <Menu.Root>
+                    <Menu.Trigger
+                      render={
+                        <IconButton
+                          type="button"
+                          variant="standard"
+                          size="xs"
+                          aria-label={`Tùy chọn phụ đề ${track.label}`}
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden="true" />
+                        </IconButton>
+                      }
+                    />
+                    <Menu.Content align="end" sideOffset={6} className="min-w-44">
+                      <Menu.Item onClick={() => setVerifyingTrack(track)}>
                         <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
                         Kiểm duyệt &amp; Sửa
-                      </ContextMenu.Item>
+                      </Menu.Item>
 
                       {!track.isDefault ? (
-                        <ContextMenu.Item onClick={() => handleSetDefault(track.language)}>
+                        <Menu.Item onClick={() => handleSetDefault(track.language)}>
                           <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
                           Đặt làm mặc định
-                        </ContextMenu.Item>
+                        </Menu.Item>
                       ) : null}
 
                       {!track.isDefault ? (
-                        <ContextMenu.Item
+                        <Menu.Item
                           onClick={() => handleToggleVisible(track.language, !track.isVisible)}
                         >
                           {track.isVisible ? (
@@ -726,34 +659,34 @@ export function SubtitleTracksManager({
                               Hiện với học viên
                             </>
                           )}
-                        </ContextMenu.Item>
+                        </Menu.Item>
                       ) : null}
 
                       {track.isDefault && availableTranslateTargets.length > 0 ? (
-                        <ContextMenu.Item onClick={() => openAddPopover("translate")}>
+                        <Menu.Item onClick={() => openAddPopover("translate")}>
                           <Languages
                             className="size-3.5 text-muted-foreground"
                             aria-hidden="true"
                           />
                           Dịch sang ngôn ngữ khác...
-                        </ContextMenu.Item>
+                        </Menu.Item>
                       ) : null}
-                    </ContextMenu.Group>
 
-                    <ContextMenu.Separator />
+                      <Menu.Separator />
 
-                    <ContextMenu.Item destructive onClick={() => handleRemoveTrack(track.language)}>
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                      Xóa phụ đề
-                    </ContextMenu.Item>
-                  </ContextMenu.Content>
-                </ContextMenu.Root>
+                      <Menu.Item destructive onClick={() => handleRemoveTrack(track.language)}>
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Xóa phụ đề
+                      </Menu.Item>
+                    </Menu.Content>
+                  </Menu.Root>
+                </div>
               );
             })}
           </div>
 
           <p className="text-xs text-muted-foreground px-1">
-            Nhấp để kiểm duyệt · Chuột phải để đặt mặc định hoặc tùy chọn
+            Nhấp vào dòng phụ đề để kiểm duyệt &amp; sửa nội dung
           </p>
         </div>
       ) : (

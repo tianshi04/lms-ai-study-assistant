@@ -1,7 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, Eye, Pencil, Trash2, XCircle } from "lucide-react";
+import {
+  BookOpen,
+  Clock,
+  Code2,
+  Eye,
+  FileEdit,
+  GripVertical,
+  HelpCircle,
+  Pencil,
+  PlayCircle,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import {
   ItemType,
   LearningItemRevisionStatus,
@@ -9,7 +21,8 @@ import {
   type LearningItemRevision,
 } from "@/gen/catalog/v1/catalog_pb";
 import { Badge } from "@/components/ui/Badge";
-import { IconButton } from "@/components/ui/IconButton";
+import { ButtonPrimitive } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 
 interface LearningItemRowProps {
   item: LearningItem;
@@ -49,84 +62,85 @@ export function LearningItemRow({
   onEdit,
   onDelete,
 }: LearningItemRowProps) {
+  const typeMeta =
+    item.type === ItemType.VIDEO
+      ? { icon: PlayCircle, label: "Video", tone: "text-primary" }
+      : item.type === ItemType.READING
+        ? { icon: BookOpen, label: "Bài đọc", tone: "text-success" }
+        : item.type === ItemType.AUTO_GRADED_LAB
+          ? { icon: Code2, label: "Lab", tone: "text-primary" }
+          : item.type === ItemType.PEER_REVIEW
+            ? { icon: FileEdit, label: "Tự luận", tone: "text-primary" }
+            : { icon: HelpCircle, label: "Kiểm tra", tone: "text-warning-text" };
+  const TypeIcon = typeMeta.icon;
+
   return (
     <div
       data-item-id={item.id}
       style={{ touchAction: "none" }}
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-card border ${
+      className={cn(
+        "group flex items-center justify-between gap-3 px-3 py-2.5 bg-card text-xs transition-colors",
         activeDraggingItemId === item.id
-          ? "border-primary shadow-lg opacity-100 scale-[1.005]"
-          : "border-border hover:border-input"
-      } text-xs shadow-2xs transition-shadow`}
+          ? "ring-1 ring-primary shadow-md rounded-xl relative z-10"
+          : "hover:bg-muted/30",
+      )}
     >
-      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1 flex-wrap">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         {isInstructorOrAdmin && !isPublished && (
           <div
             onPointerDown={(e) => onPointerDown(e, lessonId, item.id, index)}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className="flex items-center border-r border-border pr-2 mr-1 cursor-grab active:cursor-grabbing select-none p-1 hover:bg-muted rounded shrink-0"
+            className="p-0.5 -ml-0.5 text-muted-foreground/50 hover:text-foreground cursor-grab active:cursor-grabbing select-none rounded hover:bg-muted transition-colors shrink-0"
             title={"Kéo lên/xuống để sắp xếp thứ tự"}
           >
-            <span className="text-muted-foreground hover:text-foreground text-xs font-bold select-none">
-              ⋮⋮
-            </span>
+            <GripVertical className="size-3.5" aria-hidden="true" />
           </div>
         )}
-        {item.type === ItemType.VIDEO ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
-            VIDEO
-          </span>
-        ) : item.type === ItemType.READING ? (
-          <span className="px-2 py-0.5 rounded bg-success/10 text-success font-bold text-xs shrink-0">
-            READING
-          </span>
-        ) : item.type === ItemType.AUTO_GRADED_LAB ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
-            LAB
-          </span>
-        ) : item.type === ItemType.PEER_REVIEW ? (
-          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-xs shrink-0">
-            TỰ LUẬN
-          </span>
-        ) : (
-          <span className="px-2 py-0.5 rounded bg-warning/10 text-warning-text font-bold text-xs shrink-0">
-            QUIZ
-          </span>
-        )}
-        <span className="font-semibold text-foreground min-w-0 break-words">{item.title}</span>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-xs font-medium shrink-0",
+            typeMeta.tone,
+          )}
+        >
+          <TypeIcon className="size-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">{typeMeta.label}</span>
+        </span>
+        <span className="text-border hidden sm:inline" aria-hidden="true">
+          ·
+        </span>
+        <span className="font-medium text-foreground truncate">{item.title}</span>
         {revision?.status === LearningItemRevisionStatus.PENDING_REVIEW && (
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 shrink-0">
             <Badge variant="warning" size="sm">
               <Clock className="size-3 mr-1" aria-hidden="true" />
               {"Chờ duyệt cập nhật"}
             </Badge>
             {onCancelRevision && (
-              <IconButton
-                variant="standard"
-                size="xs"
+              <ButtonPrimitive
+                type="button"
                 onClick={() => onCancelRevision(revision.id)}
-                className="text-muted-foreground hover:text-destructive"
+                className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                 title={"Hủy đề xuất cập nhật này"}
                 aria-label={"Hủy đề xuất cập nhật này"}
               >
                 <XCircle className="size-3.5" aria-hidden="true" />
-              </IconButton>
+              </ButtonPrimitive>
             )}
           </span>
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 shrink-0">
-        <span className="text-xs text-muted-foreground font-mono">
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-xs text-muted-foreground tabular-nums mr-1.5">
           {item.estimatedMinutes} {"phút"}
         </span>
 
         <Link
           href={`/learn/${courseId}?itemId=${item.id}&preview=true`}
           target="_blank"
-          className="p-1 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors"
+          className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
           title={"Xem trước nội dung trong Trình phát bài học"}
           aria-label={"Xem trước nội dung trong Trình phát bài học"}
         >
@@ -135,27 +149,25 @@ export function LearningItemRow({
 
         {isInstructorOrAdmin && (
           <>
-            <IconButton
-              variant="standard"
-              size="xs"
+            <ButtonPrimitive
+              type="button"
               onClick={() => onEdit(item)}
-              className="text-muted-foreground hover:text-primary hover:bg-muted"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
               aria-label={isPublished ? "Đề xuất sửa nội dung học liệu" : "Sửa nội dung học liệu"}
             >
               <Pencil className="size-3.5" aria-hidden="true" />
-            </IconButton>
+            </ButtonPrimitive>
             {!isPublished && (
-              <IconButton
-                variant="standard"
-                size="xs"
+              <ButtonPrimitive
+                type="button"
                 onClick={() => onDelete(item.id, item.title)}
-                className="text-destructive hover:bg-destructive/10"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title={"Xóa học liệu"}
                 aria-label={"Xóa học liệu"}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
-              </IconButton>
+              </ButtonPrimitive>
             )}
           </>
         )}

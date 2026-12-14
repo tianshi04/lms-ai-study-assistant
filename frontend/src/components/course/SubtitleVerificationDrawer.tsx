@@ -20,7 +20,7 @@ import {
   type UniversalVideoRef,
 } from "@/components/player/UniversalVideoPlayer";
 import { Dialog } from "@/components/ui/Dialog";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Badge } from "@/components/ui/Badge";
@@ -53,6 +53,7 @@ export function SubtitleVerificationDrawer({
   const [referenceCues, setReferenceCues] = useState<VTTCue[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [downloadingVtt, setDownloadingVtt] = useState(false);
   const [findText, setFindText] = useState("");
   const [replaceText, setReplaceText] = useState("");
 
@@ -174,6 +175,31 @@ export function SubtitleVerificationDrawer({
     }
   };
 
+  const handleDownloadVtt = async () => {
+    if (!track?.vttUrl || downloadingVtt) return;
+    setDownloadingVtt(true);
+    try {
+      const response = await fetch(track.vttUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `subtitle_${track.language}.vtt`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err: unknown) {
+      console.error("Download VTT failed:", err);
+      toast.error("Không thể tải tệp phụ đề .VTT. Vui lòng thử lại.");
+    } finally {
+      setDownloadingVtt(false);
+    }
+  };
+
   if (!track) return null;
 
   return (
@@ -207,16 +233,15 @@ export function SubtitleVerificationDrawer({
                     : "Chưa kiểm duyệt"}
               </Badge>
               {track.vttUrl && (
-                <a
-                  href={track.vttUrl}
-                  download={`subtitle_${track.language}.vtt`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-container-high transition-colors"
+                <ButtonPrimitive
+                  type="button"
+                  onClick={handleDownloadVtt}
+                  disabled={downloadingVtt}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Download className="size-3.5" aria-hidden="true" />
-                  Tải .VTT
-                </a>
+                  {downloadingVtt ? "Đang tải…" : "Tải .VTT"}
+                </ButtonPrimitive>
               )}
             </div>
           </div>

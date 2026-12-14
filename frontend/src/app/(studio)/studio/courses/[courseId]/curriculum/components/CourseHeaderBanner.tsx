@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, BookOpen, User, Check, Download, Upload, Plus, Lock } from "lucide-react";
+import { AlertCircle, BookOpen, User, Check, Download, Upload, Lock } from "lucide-react";
 import { CourseStatus, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -11,11 +11,9 @@ interface CourseHeaderBannerProps {
   submittingLaunch: boolean;
   saving: boolean;
   scormImporting: boolean;
-  isInstructorOrAdmin: boolean;
   onSubmitForLaunch: () => void;
   onExportScorm: () => void;
   onImportScormFile: (file: File) => void;
-  onAddWeek: () => void;
 }
 
 export function CourseHeaderBanner({
@@ -24,11 +22,9 @@ export function CourseHeaderBanner({
   submittingLaunch,
   saving,
   scormImporting,
-  isInstructorOrAdmin,
   onSubmitForLaunch,
   onExportScorm,
   onImportScormFile,
-  onAddWeek,
 }: CourseHeaderBannerProps) {
   return (
     <div className="space-y-4">
@@ -151,19 +147,6 @@ export function CourseHeaderBanner({
                 }}
               />
             </label>
-          )}
-
-          {isInstructorOrAdmin && course.status !== CourseStatus.PUBLISHED && (
-            <Button
-              type="button"
-              variant="tonal"
-              size="sm"
-              onClick={onAddWeek}
-              className="gap-1.5 font-bold text-xs shrink-0"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              <span>{"Thêm tuần học"}</span>
-            </Button>
           )}
         </div>
       </div>
