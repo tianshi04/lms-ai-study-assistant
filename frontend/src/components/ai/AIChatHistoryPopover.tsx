@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { History, MessageSquare, Search, Trash2 } from "lucide-react";
+import { History, MessageSquare, Search, Trash2, X } from "lucide-react";
 import { ButtonPrimitive } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
@@ -53,6 +53,7 @@ export function AIChatHistoryPopover({
   const { isAuthenticated } = useAuth();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -127,15 +128,17 @@ export function AIChatHistoryPopover({
     setOpen(nextOpen);
     if (!nextOpen) {
       setSearchQuery("");
+      setConfirmingDeleteId(null);
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent, threadId: string) => {
+  const handleConfirmDelete = async (e: React.MouseEvent, threadId: string) => {
     e.stopPropagation();
     if (deletingId) return;
     setDeletingId(threadId);
     try {
       await deleteMutation.mutateAsync(threadId);
+      setConfirmingDeleteId(null);
       onDeletedThread?.(threadId);
     } catch {
       // Keep list intact on transient failure
@@ -222,25 +225,32 @@ export function AIChatHistoryPopover({
                     {group.items.map((thread) => {
                       const isActive = thread.id === activeThreadId;
                       const isDeleting = deletingId === thread.id;
+                      const isConfirming = confirmingDeleteId === thread.id;
                       return (
                         <div
                           key={thread.id}
                           className={cn(
                             "group relative flex items-center rounded-xl transition-colors",
-                            isActive
-                              ? "bg-primary/10 text-primary"
-                              : "hover:bg-surface-container-low text-on-surface",
+                            isConfirming
+                              ? "bg-destructive/5"
+                              : isActive
+                                ? "bg-primary/10 text-primary"
+                                : "hover:bg-surface-container-low text-on-surface",
                           )}
                         >
                           <ButtonPrimitive
                             type="button"
                             disabled={isLoadingThread || isDeleting}
                             onClick={() => {
+                              setConfirmingDeleteId(null);
                               onSelectThread(thread);
                               setOpen(false);
                             }}
                             title={thread.title}
-                            className="w-full min-w-0 text-left px-2.5 py-2 group-hover:pr-8 group-focus-within:pr-8 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            className={cn(
+                              "w-full min-w-0 text-left px-2.5 py-2 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                              isConfirming ? "pr-20" : "group-hover:pr-8 group-focus-within:pr-8",
+                            )}
                           >
                             <span
                               className={cn(
@@ -254,16 +264,46 @@ export function AIChatHistoryPopover({
                             </span>
                           </ButtonPrimitive>
 
-                          <ButtonPrimitive
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={(e) => void handleDelete(e, thread.id)}
-                            title="Xóa cuộc trò chuyện"
-                            aria-label={`Xóa cuộc trò chuyện ${thread.title}`}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 size-6 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40 transition-[opacity,color,background-color] cursor-pointer disabled:opacity-40"
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                          </ButtonPrimitive>
+                          {isConfirming ? (
+                            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1">
+                              <ButtonPrimitive
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={(e) => void handleConfirmDelete(e, thread.id)}
+                                aria-label={`Xác nhận xóa cuộc trò chuyện ${thread.title}`}
+                                className="h-6 px-2 rounded-lg text-xs font-semibold bg-destructive text-destructive-foreground hover:bg-destructive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {isDeleting ? "…" : "Xóa"}
+                              </ButtonPrimitive>
+                              <ButtonPrimitive
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setConfirmingDeleteId(null);
+                                }}
+                                title="Hủy xóa"
+                                aria-label="Hủy xóa cuộc trò chuyện"
+                                className="size-6 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer"
+                              >
+                                <X className="size-3.5" aria-hidden="true" />
+                              </ButtonPrimitive>
+                            </div>
+                          ) : (
+                            <ButtonPrimitive
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmingDeleteId(thread.id);
+                              }}
+                              title="Xóa cuộc trò chuyện"
+                              aria-label={`Xóa cuộc trò chuyện ${thread.title}`}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-6 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40 transition-[opacity,color,background-color] cursor-pointer disabled:opacity-40"
+                            >
+                              <Trash2 className="size-3.5" aria-hidden="true" />
+                            </ButtonPrimitive>
+                          )}
                         </div>
                       );
                     })}
