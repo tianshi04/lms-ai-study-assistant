@@ -1,6 +1,9 @@
 "use client";
 
-import type { InteractiveTranscript } from "@/gen/catalog/v1/catalog_pb";
+export interface TranscriptCueLike {
+  timestampSeconds: number;
+  text: string;
+}
 
 export const TRANSCRIPT_CONTEXT_MAX_CHARS = 4000;
 export const READING_CONTEXT_MAX_CHARS = 4000;
@@ -130,7 +133,7 @@ export function truncateAtBoundary(text: string, maxChars: number): string {
  * - When exceeding `maxChars`, extracts a sliding window centered around `currentTimeSeconds`.
  */
 export function buildTranscriptContextWindow(
-  interactiveTranscripts: readonly InteractiveTranscript[] | undefined,
+  interactiveTranscripts: readonly TranscriptCueLike[] | undefined,
   transcriptText: string | undefined,
   currentTimeSeconds: number,
   maxChars = TRANSCRIPT_CONTEXT_MAX_CHARS,

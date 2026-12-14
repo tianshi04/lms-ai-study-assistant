@@ -31,6 +31,7 @@ import {
   truncateAtBoundary,
 } from "./utils";
 import { usePlaybackTime } from "@/lib/playback_time_store";
+import { parseVTT } from "@/lib/vtt_parser";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
@@ -369,14 +370,58 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       }
     }, [agent?.isRunning, externalPrompt, onPromptConsumed, sendMessage]);
 
+    // Resolve default multilingual VTT subtitle track (PR #171) so AI tutor reads new video subtitles too
+    const defaultSubtitleUrl = useMemo(() => {
+      if (!activeItem || activeItem.type !== 1) return "";
+      const tracks = activeItem.subtitleTracks ?? [];
+      const picked =
+        tracks.find((t) => t.isDefault && Boolean(t.vttUrl)) ??
+        tracks.find((t) => t.isVisible && Boolean(t.vttUrl));
+      return picked?.vttUrl ?? "";
+    }, [activeItem]);
+
+    const [vttTranscriptState, setVttTranscriptState] = useState<{
+      url: string;
+      cues: { timestampSeconds: number; text: string }[];
+    }>({ url: "", cues: [] });
+
+    useEffect(() => {
+      if (!defaultSubtitleUrl) return;
+      const controller = new AbortController();
+      fetch(defaultSubtitleUrl, { signal: controller.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to fetch VTT subtitle track");
+          return res.text();
+        })
+        .then((raw) => {
+          const parsed = parseVTT(raw).map((cue) => ({
+            timestampSeconds: cue.startTime,
+            text: cue.text,
+          }));
+          setVttTranscriptState({ url: defaultSubtitleUrl, cues: parsed });
+        })
+        .catch(() => {
+          // Ignore aborts/fetch errors and fall back to interactiveTranscripts / transcriptText
+        });
+      return () => controller.abort();
+    }, [defaultSubtitleUrl]);
+
     // Build transcript context: full transcript if within limit, otherwise sliding window around playback time
     const activeTranscriptSegment = useMemo(() => {
-      return buildTranscriptContextWindow(
-        activeItem?.interactiveTranscripts,
-        transcriptText,
-        currentTimeBucket,
-      );
-    }, [activeItem?.interactiveTranscripts, transcriptText, currentTimeBucket]);
+      const vttCues =
+        defaultSubtitleUrl && vttTranscriptState.url === defaultSubtitleUrl
+          ? vttTranscriptState.cues
+          : undefined;
+      const effectiveCues =
+        vttCues && vttCues.length > 0 ? vttCues : activeItem?.interactiveTranscripts;
+      return buildTranscriptContextWindow(effectiveCues, transcriptText, currentTimeBucket);
+    }, [
+      defaultSubtitleUrl,
+      vttTranscriptState,
+      activeItem?.interactiveTranscripts,
+      transcriptText,
+      currentTimeBucket,
+    ]);
 
     const activeReadingContent = useMemo(() => {
       const raw = readingMarkdown || activeItem?.readingMarkdown || "";
