@@ -108,8 +108,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
   ) {
     const [inputValue, setInputValue] = useState("");
     const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
-    const { followUpSuggestions, clearFollowUpSuggestions } =
-      useDynamicFollowUpSuggestions("learnAgent");
+    const { followUpSuggestions, generateFollowUpSuggestions, clearFollowUpSuggestions } =
+      useDynamicFollowUpSuggestions();
     // Bucketed playback time (15s steps) avoids re-rendering the chat tree every second
     // while keeping the sliding-window transcript aligned with the learner's position.
     const currentTimeBucket = usePlaybackTime(
@@ -231,7 +231,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       restoredSuggestions,
       markPendingTurn,
       persistCompletedTurn,
-      persistFollowUpSuggestions,
       selectThread,
       resetHistorySession,
       handleDeletedThread,
@@ -239,6 +238,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       agentId: "learnAgent",
       contextKey: courseId,
       agent,
+      onBeforeAbortRun: () => {
+        wasAbortedRef.current = true;
+      },
       onThreadHydrated: handleLearnThreadHydrated,
       onActiveThreadDeleted: () => {
         if (agent) {
@@ -277,7 +279,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             setLastFailedPrompt(promptForRetry);
             setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
           } else {
-            void persistCompletedTurn();
+            const completed = await persistCompletedTurn();
+            if (completed) {
+              void generateFollowUpSuggestions({
+                threadId: completed.threadId,
+                lastUserMessage: completed.userMessage,
+                lastAssistantMessage: completed.assistantMessage,
+              });
+            }
           }
         } catch (err) {
           if (wasAbortedRef.current) return;
@@ -291,7 +300,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           );
         }
       },
-      [agent, copilotkit, persistCompletedTurn],
+      [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
     );
 
     const sendMessage = useCallback(
@@ -427,12 +436,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       if (!container) return;
       container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
     }, [messagesContainerRef]);
-
-    useEffect(() => {
-      if (activeThreadId && followUpSuggestions.length > 0) {
-        void persistFollowUpSuggestions(followUpSuggestions);
-      }
-    }, [activeThreadId, followUpSuggestions, persistFollowUpSuggestions]);
 
     const effectiveFollowUpSuggestions =
       followUpSuggestions.length > 0 ? followUpSuggestions : restoredSuggestions;

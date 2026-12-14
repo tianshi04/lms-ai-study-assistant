@@ -120,7 +120,8 @@ function AIChatbotShellInner({
   const [inputValue, setInputValue] = useState("");
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const autoApproveWrites = useAutoApproveWrites(agentId);
-  const { followUpSuggestions, clearFollowUpSuggestions } = useDynamicFollowUpSuggestions(agentId);
+  const { followUpSuggestions, generateFollowUpSuggestions, clearFollowUpSuggestions } =
+    useDynamicFollowUpSuggestions();
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
@@ -167,13 +168,15 @@ function AIChatbotShellInner({
     restoredSuggestions,
     markPendingTurn,
     persistCompletedTurn,
-    persistFollowUpSuggestions,
     selectThread,
     resetHistorySession,
     handleDeletedThread,
   } = useAIChatHistory({
     agentId,
     agent,
+    onBeforeAbortRun: () => {
+      wasAbortedRef.current = true;
+    },
     onThreadHydrated: handleThreadHydrated,
     onActiveThreadDeleted: () => {
       if (agent) {
@@ -232,7 +235,14 @@ function AIChatbotShellInner({
           setLastFailedPrompt(promptForRetry);
           setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
         } else {
-          void persistCompletedTurn();
+          const completed = await persistCompletedTurn();
+          if (completed) {
+            void generateFollowUpSuggestions({
+              threadId: completed.threadId,
+              lastUserMessage: completed.userMessage,
+              lastAssistantMessage: completed.assistantMessage,
+            });
+          }
         }
       } catch (err) {
         if (wasAbortedRef.current) return;
@@ -249,7 +259,7 @@ function AIChatbotShellInner({
         );
       }
     },
-    [agent, copilotkit, persistCompletedTurn],
+    [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
   );
 
   const sendMessage = useCallback(
@@ -449,12 +459,6 @@ function AIChatbotShellInner({
     if (!container) return;
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   }, [messagesContainerRef]);
-
-  useEffect(() => {
-    if (activeThreadId && followUpSuggestions.length > 0) {
-      void persistFollowUpSuggestions(followUpSuggestions);
-    }
-  }, [activeThreadId, followUpSuggestions, persistFollowUpSuggestions]);
 
   const effectiveFollowUpSuggestions =
     followUpSuggestions.length > 0 ? followUpSuggestions : restoredSuggestions;

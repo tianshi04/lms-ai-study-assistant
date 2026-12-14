@@ -108,21 +108,3 @@ export function useDeleteChatThreadMutation() {
     },
   });
 }
-
-export function useUpdateChatThreadSuggestionsMutation() {
-  return useMutation({
-    mutationFn: async ({
-      threadId,
-      suggestions,
-    }: {
-      threadId: string;
-      suggestions: Array<{ title: string; message: string }>;
-    }) => {
-      const client = getRpcClient(AiChatService);
-      return await client.updateChatThreadSuggestions({
-        threadId,
-        suggestions,
-      });
-    },
-  });
-}

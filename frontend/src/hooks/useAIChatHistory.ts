@@ -1,44 +1,93 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getMessageText } from "@/components/ai/utils";
 import type { FollowUpSuggestionItem } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import type { ChatAttachment } from "@/lib/ai_attachments";
-import {
-  fetchChatThreadMessages,
-  useSaveChatTurnMutation,
-  useUpdateChatThreadSuggestionsMutation,
-} from "@/lib/queries/useAiChatQueries";
+import { fetchChatThreadMessages, useSaveChatTurnMutation } from "@/lib/queries/useAiChatQueries";
 import { ChatMessageRole, type ChatThreadItem } from "@/gen/ai_chat/v1/ai_chat_pb";
+
+export interface CompletedTurnInfo {
+  threadId: string;
+  userMessage: string;
+  assistantMessage: string;
+}
 
 interface PendingTurn {
   userMessage: string;
   userAttachments: Array<{ filename: string; mediaType: string; kind: string }>;
 }
 
+interface AgentMessageLike {
+  id?: string;
+  role: string;
+  content?: unknown;
+  toolCalls?: Array<{ function?: { name?: string }; name?: string }>;
+}
+
 interface AgentLike {
   isRunning?: boolean;
-  messages?: Array<{ id?: string; role: string; content?: unknown }>;
+  messages?: AgentMessageLike[];
   abortRun?: () => void;
   setMessages?: (msgs: unknown[]) => void;
   reset?: () => void;
 }
 
+const TOOL_SUMMARY_LABELS: Record<string, string> = {
+  showQuizCard: "Đã tạo bộ câu hỏi thực hành tương tác.",
+  showFlashcards: "Đã tạo bộ thẻ ghi nhớ ôn tập.",
+  showNavigationCards: "Đã hiển thị thẻ điều hướng nhanh.",
+  generateSandboxedUi: "Đã tạo trực quan hóa tương tác.",
+  findCourses: "Đã hiển thị danh sách khóa học phù hợp.",
+  getMyLearningOverview: "Đã hiển thị tổng quan tiến độ học tập.",
+  recommendVideoTimestamp: "Đã gợi ý mốc thời gian quan trọng trong video.",
+  recommendSaveToNotes: "Đã đề xuất lưu ghi chú bài học.",
+};
+
+function summarizeToolOnlyTurn(tailMessages: AgentMessageLike[]): string {
+  const summaries: string[] = [];
+  let hasActivity = false;
+  let hasAnyTool = false;
+
+  for (const msg of tailMessages) {
+    if (msg.role === "activity") {
+      hasActivity = true;
+    }
+    if (msg.role === "assistant" && Array.isArray(msg.toolCalls) && msg.toolCalls.length > 0) {
+      hasAnyTool = true;
+      for (const tc of msg.toolCalls) {
+        const name = tc.function?.name || tc.name || "";
+        const label = TOOL_SUMMARY_LABELS[name];
+        if (label && !summaries.includes(label)) {
+          summaries.push(label);
+        }
+      }
+    }
+  }
+
+  if (summaries.length > 0) return summaries.join(" ");
+  if (hasActivity) return TOOL_SUMMARY_LABELS.generateSandboxedUi;
+  if (hasAnyTool) return "Đã thực hiện thao tác tương tác.";
+  return "";
+}
+
 /**
  * Shared client controller for persisting & hydrating AI chat threads via PostgreSQL (AiChatService).
- * Used by both `AIChatbotShell` and `LearnPageAIChatbot`.
+ * Uses a monotonic session epoch guard to prevent cross-thread race conditions when switching threads mid-run.
  */
 export function useAIChatHistory({
   agentId,
   contextKey = "",
   agent,
+  onBeforeAbortRun,
   onThreadHydrated,
   onActiveThreadDeleted,
 }: {
   agentId: string;
   contextKey?: string;
   agent: unknown;
+  onBeforeAbortRun?: () => void;
   onThreadHydrated?: () => void;
   onActiveThreadDeleted?: () => void;
 }) {
@@ -49,14 +98,26 @@ export function useAIChatHistory({
 
   const activeThreadIdRef = useRef<string | null>(null);
   const pendingTurnRef = useRef<PendingTurn | null>(null);
-  const lastSavedSuggestionsKeyRef = useRef<string>("");
+  const sessionEpochRef = useRef(0);
+  const scopeKeyRef = useRef(`${agentId}|${contextKey}`);
   const saveMutation = useSaveChatTurnMutation();
-  const updateSuggestionsMutation = useUpdateChatThreadSuggestionsMutation();
 
   const updateActiveThreadId = useCallback((nextId: string | null) => {
     activeThreadIdRef.current = nextId;
     setActiveThreadId(nextId);
   }, []);
+
+  // Reset active thread state if agentId or contextKey (e.g. courseId) changes while mounted
+  useEffect(() => {
+    const nextScope = `${agentId}|${contextKey}`;
+    if (scopeKeyRef.current === nextScope) return;
+    scopeKeyRef.current = nextScope;
+    sessionEpochRef.current += 1;
+    pendingTurnRef.current = null;
+    activeThreadIdRef.current = null;
+    setActiveThreadId(null);
+    setRestoredSuggestions([]);
+  }, [agentId, contextKey]);
 
   const markPendingTurn = useCallback((userMessage: string, files: ChatAttachment[] = []) => {
     setRestoredSuggestions([]);
@@ -70,18 +131,14 @@ export function useAIChatHistory({
     };
   }, []);
 
-  const persistCompletedTurn = useCallback(async () => {
-    if (!isAuthenticated) {
-      pendingTurnRef.current = null;
-      return;
-    }
+  const persistCompletedTurn = useCallback(async (): Promise<CompletedTurnInfo | null> => {
     const pending = pendingTurnRef.current;
-    if (!pending) return;
+    if (!pending) return null;
 
+    const myEpoch = sessionEpochRef.current;
     const agentObj = agent as AgentLike | null | undefined;
     const msgs = agentObj?.messages ?? [];
 
-    // Find the latest user message and gather assistant text replies emitted after it
     let lastUserIdx = -1;
     for (let i = msgs.length - 1; i >= 0; i--) {
       if (msgs[i].role === "user") {
@@ -91,30 +148,39 @@ export function useAIChatHistory({
     }
     if (lastUserIdx < 0) {
       pendingTurnRef.current = null;
-      return;
+      return null;
     }
 
+    const tailMessages = msgs.slice(lastUserIdx + 1);
     const assistantParts: string[] = [];
-    for (let i = lastUserIdx + 1; i < msgs.length; i++) {
-      if (msgs[i].role === "assistant") {
-        const text = getMessageText(msgs[i].content).trim();
+    for (const msg of tailMessages) {
+      if (msg.role === "assistant") {
+        const text = getMessageText(msg.content).trim();
         if (text) assistantParts.push(text);
       }
     }
 
-    const assistantMessage = assistantParts.join("\n\n").trim();
+    const assistantMessage =
+      assistantParts.join("\n\n").trim() || summarizeToolOnlyTurn(tailMessages);
+    pendingTurnRef.current = null;
     if (!assistantMessage) {
-      // Nothing to persist (e.g. failed or tool-only run); keep pending clear
-      pendingTurnRef.current = null;
-      return;
+      return null;
     }
 
-    pendingTurnRef.current = null;
+    if (!isAuthenticated) {
+      return {
+        threadId: "",
+        userMessage: pending.userMessage,
+        assistantMessage,
+      };
+    }
+
     const isNewThread = !activeThreadIdRef.current;
+    let resolvedThreadId = activeThreadIdRef.current ?? "";
 
     try {
       const res = await saveMutation.mutateAsync({
-        threadId: activeThreadIdRef.current ?? "",
+        threadId: resolvedThreadId,
         agentId,
         contextKey,
         userMessage: pending.userMessage,
@@ -122,7 +188,11 @@ export function useAIChatHistory({
         userAttachments: pending.userAttachments,
       });
       if (res.thread?.id) {
-        updateActiveThreadId(res.thread.id);
+        resolvedThreadId = res.thread.id;
+        // Guard against race: only bind activeThreadId if user has not switched/reset threads
+        if (sessionEpochRef.current === myEpoch) {
+          updateActiveThreadId(res.thread.id);
+        }
         if (isNewThread) {
           void fetch("/api/ai/chat-title", {
             method: "POST",
@@ -141,19 +211,39 @@ export function useAIChatHistory({
     } catch {
       // Best-effort persistence: never disrupt the live conversation on transient DB error
     }
+
+    // If the user switched threads or cleared chat while saving, skip triggering stale suggestions
+    if (sessionEpochRef.current !== myEpoch) {
+      return null;
+    }
+
+    return {
+      threadId: resolvedThreadId,
+      userMessage: pending.userMessage,
+      assistantMessage,
+    };
   }, [agent, agentId, contextKey, isAuthenticated, saveMutation, updateActiveThreadId]);
 
   const selectThread = useCallback(
     async (thread: ChatThreadItem) => {
       const agentObj = agent as AgentLike | null | undefined;
-      if (!agentObj || isLoadingThread) return;
+      if (!agentObj) return;
 
+      // Immediately advance epoch, cancel pending turn, and mark intentional abort before stopping run
+      sessionEpochRef.current += 1;
+      const myEpoch = sessionEpochRef.current;
+      pendingTurnRef.current = null;
       setIsLoadingThread(true);
+
       try {
         if (agentObj.isRunning && typeof agentObj.abortRun === "function") {
+          onBeforeAbortRun?.();
           agentObj.abortRun();
         }
         const { thread: fetchedThread, messages } = await fetchChatThreadMessages(thread.id);
+        // Discard stale fetch if another thread selection or New Chat happened in the meantime
+        if (sessionEpochRef.current !== myEpoch) return;
+
         const hydrated = messages
           .filter(
             (msg) => msg.role === ChatMessageRole.USER || msg.role === ChatMessageRole.ASSISTANT,
@@ -185,52 +275,27 @@ export function useAIChatHistory({
         if (typeof agentObj.setMessages === "function") {
           agentObj.setMessages(hydrated);
         }
-        pendingTurnRef.current = null;
         updateActiveThreadId(thread.id);
         const savedSuggestions: FollowUpSuggestionItem[] = (fetchedThread?.lastSuggestions ?? [])
           .filter((item) => item.title?.trim() && item.message?.trim())
           .slice(0, 3)
           .map((item) => ({ title: item.title.trim(), message: item.message.trim() }));
-        lastSavedSuggestionsKeyRef.current = `${thread.id}:${JSON.stringify(savedSuggestions)}`;
         setRestoredSuggestions(savedSuggestions);
         onThreadHydrated?.();
       } catch {
         // Keep current thread untouched if fetch fails
       } finally {
-        setIsLoadingThread(false);
+        if (sessionEpochRef.current === myEpoch) {
+          setIsLoadingThread(false);
+        }
       }
     },
-    [agent, isLoadingThread, onThreadHydrated, updateActiveThreadId],
-  );
-
-  const persistFollowUpSuggestions = useCallback(
-    async (suggestions: FollowUpSuggestionItem[]) => {
-      const threadId = activeThreadIdRef.current;
-      if (!isAuthenticated || !threadId || suggestions.length === 0) return;
-
-      const normalized = suggestions
-        .filter((item) => item.title.trim() && item.message.trim())
-        .slice(0, 3)
-        .map((item) => ({ title: item.title.trim(), message: item.message.trim() }));
-      if (normalized.length === 0) return;
-
-      const dedupeKey = `${threadId}:${JSON.stringify(normalized)}`;
-      if (lastSavedSuggestionsKeyRef.current === dedupeKey) return;
-      lastSavedSuggestionsKeyRef.current = dedupeKey;
-
-      try {
-        await updateSuggestionsMutation.mutateAsync({ threadId, suggestions: normalized });
-      } catch {
-        // Best-effort persistence: reset dedupe key so a future batch can retry
-        lastSavedSuggestionsKeyRef.current = "";
-      }
-    },
-    [isAuthenticated, updateSuggestionsMutation],
+    [agent, onBeforeAbortRun, onThreadHydrated, updateActiveThreadId],
   );
 
   const resetHistorySession = useCallback(() => {
+    sessionEpochRef.current += 1;
     pendingTurnRef.current = null;
-    lastSavedSuggestionsKeyRef.current = "";
     setRestoredSuggestions([]);
     updateActiveThreadId(null);
   }, [updateActiveThreadId]);
@@ -238,8 +303,8 @@ export function useAIChatHistory({
   const handleDeletedThread = useCallback(
     (deletedThreadId: string) => {
       if (activeThreadIdRef.current === deletedThreadId) {
+        sessionEpochRef.current += 1;
         pendingTurnRef.current = null;
-        lastSavedSuggestionsKeyRef.current = "";
         setRestoredSuggestions([]);
         updateActiveThreadId(null);
         onActiveThreadDeleted?.();
@@ -254,7 +319,6 @@ export function useAIChatHistory({
     restoredSuggestions,
     markPendingTurn,
     persistCompletedTurn,
-    persistFollowUpSuggestions,
     selectThread,
     resetHistorySession,
     handleDeletedThread,
