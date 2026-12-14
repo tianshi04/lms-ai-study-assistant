@@ -75,6 +75,20 @@ MAX_SPECIALIZATION_SLUG_LENGTH: int = 50
 PUBLIC_ASSET_FOLDERS: set[str] = {"thumbnails", "banners", "avatars"}
 PUBLIC_ASSET_PREFIXES: tuple[str, ...] = ("public/",)
 
+# Media Upload & Catalog RPC Payload Limits
+MAX_MEDIA_UPLOAD_BYTES: int = (
+    500 * 1024 * 1024
+)  # 500 MB (aligned with VideoUploadWidget)
+MEDIA_MULTIPART_CHUNK_BYTES: int = (
+    8 * 1024 * 1024
+)  # 8 MiB S3 Multipart part size (>= 5 MiB S3 spec minimum)
+CATALOG_RPC_READ_MAX_BYTES: int = (
+    20 * 1024 * 1024
+)  # 20 MB (safe ceiling for DOCX/PDF 10MB, images 5MB, subtitles 5MB; large videos use Presigned PUT or streaming REST)
+ALLOWED_MEDIA_UPLOAD_FOLDERS: frozenset[str] = frozenset(
+    {"videos", "subtitles", "scorm", "thumbnails", "banners", "avatars"}
+)
+
 MIN_SEARCH_QUERY_LENGTH: int = 2
 MAX_SEARCH_QUERY_LENGTH: int = 200
 SEARCH_HISTORY_THROTTLE_SECONDS: int = 5

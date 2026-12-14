@@ -1603,12 +1603,15 @@ class CatalogHandler(CatalogService):
         ctx: RequestContext[pb.UploadMediaFileRequest, pb.UploadMediaFileResponse],
     ) -> pb.UploadMediaFileResponse:
         self._verify_instructor_permission()
-        file_url, object_key = await self.use_case.upload_media_file(
-            filename=request.filename,
-            content_type=request.content_type,
-            file_bytes=request.file_bytes,
-            folder=request.folder or "videos",
-        )
+        try:
+            file_url, object_key = await self.use_case.upload_media_file(
+                filename=request.filename,
+                content_type=request.content_type,
+                file_bytes=request.file_bytes,
+                folder=request.folder or "videos",
+            )
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.UploadMediaFileResponse(file_url=file_url, object_key=object_key)
 
     async def import_document_to_markdown(

@@ -3,6 +3,7 @@
 import React, { useState, useRef } from "react";
 import { Upload, CheckCircle2 } from "lucide-react";
 import { getRpcClient } from "@/lib/connect_client";
+import { uploadMediaStreamFallback } from "@/lib/media_upload";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { useToast } from "@/components/ui/Toast";
 import { Input } from "@/components/ui/Input";
@@ -76,13 +77,33 @@ export function VideoUploadWidget({
           xhr.open("PUT", res.uploadUrl, true);
           xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
 
-          // Timeout: if Docker port forwarding is broken (common on WSL2/Windows),
-          // the presigned PUT will hang forever. Auto-abort after 8s to trigger fallback.
-          xhr.timeout = 8000;
-          xhr.ontimeout = () =>
-            reject(new Error("Presigned PUT timed out (MinIO port unreachable)"));
+          // Inactivity / stall timer: abort if no upload progress occurs for 10s
+          // (e.g. broken WSL2/Docker port forwarding), without cutting off active
+          // multi-hundred-MB uploads that legitimately take longer than 10s.
+          const STALL_TIMEOUT_MS = 10_000;
+          let lastLoaded = 0;
+          let stallTimer: ReturnType<typeof setTimeout> | null = null;
+          const clearStallTimer = () => {
+            if (stallTimer !== null) {
+              clearTimeout(stallTimer);
+              stallTimer = null;
+            }
+          };
+          const resetStallTimer = () => {
+            clearStallTimer();
+            stallTimer = setTimeout(() => {
+              xhr.abort();
+              reject(new Error("Presigned PUT stalled (MinIO port unreachable)"));
+            }, STALL_TIMEOUT_MS);
+          };
+
+          resetStallTimer();
 
           xhr.upload.onprogress = (e) => {
+            if (e.loaded > lastLoaded) {
+              lastLoaded = e.loaded;
+              resetStallTimer();
+            }
             if (e.lengthComputable) {
               const percent = Math.round(30 + (e.loaded / e.total) * 60);
               setUploadProgress(percent);
@@ -90,6 +111,7 @@ export function VideoUploadWidget({
           };
 
           xhr.onload = () => {
+            clearStallTimer();
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve();
             } else {
@@ -97,7 +119,14 @@ export function VideoUploadWidget({
             }
           };
 
-          xhr.onerror = () => reject(new Error("Network error during presigned PUT upload"));
+          xhr.onerror = () => {
+            clearStallTimer();
+            reject(new Error("Network error during presigned PUT upload"));
+          };
+          xhr.onabort = () => {
+            clearStallTimer();
+            reject(new Error("Presigned PUT aborted"));
+          };
           xhr.send(file);
         });
         uploadSuccess = true;
@@ -107,15 +136,12 @@ export function VideoUploadWidget({
 
       let finalUrl = res.fileUrl;
       if (!uploadSuccess) {
-        setUploadProgress(50);
-        const arrayBuffer = await file.arrayBuffer();
-        const byteRes = await client.uploadMediaFile({
-          filename: file.name,
+        const streamRes = await uploadMediaStreamFallback(file, {
+          folder,
           contentType: file.type || "video/mp4",
-          fileBytes: new Uint8Array(arrayBuffer),
-          folder: folder,
+          onProgress: (pct) => setUploadProgress(Math.round(30 + pct * 0.65)),
         });
-        finalUrl = byteRes.fileUrl;
+        finalUrl = streamRes.fileUrl;
       }
 
       setUploadProgress(100);

@@ -23,13 +23,16 @@ async function handleRpcProxy(
 
   try {
     const isBodyAllowed = request.method !== "GET" && request.method !== "HEAD";
-    const body = isBodyAllowed && request.body ? await request.arrayBuffer() : undefined;
-    const backendResponse = await fetch(targetUrl, {
+    const fetchInit: RequestInit & { duplex?: "half" } = {
       method: request.method,
       headers,
-      body,
       redirect: "manual",
-    });
+    };
+    if (isBodyAllowed && request.body) {
+      fetchInit.body = request.body;
+      fetchInit.duplex = "half";
+    }
+    const backendResponse = await fetch(targetUrl, fetchInit);
 
     // 2. Stream the response directly back to client
     const responseHeaders = new Headers(backendResponse.headers);

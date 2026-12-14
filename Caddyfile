@@ -92,6 +92,19 @@
 		}
 	}
 
+	# 5a. Presigned S3 PUT Upload trực tiếp vào MinIO (Bypass Next.js & Backend Python -> 0 MB RAM)
+	# MinIO tự xác thực chữ ký mật mã AWS4-HMAC-SHA256 (X-Amz-Signature) và từ chối 403 nếu không hợp lệ
+	@presigned_minio_put {
+		method PUT
+		path /coursera-assets/*
+		query X-Amz-Signature=*
+	}
+	handle @presigned_minio_put {
+		reverse_proxy {$MINIO_UPSTREAM:127.0.0.1:9000} {
+			flush_interval -1
+		}
+	}
+
 	# 5. Stream Video & Media Assets (Bypass Next.js, đi thẳng vào Backend)
 	# Tắt buffer (flush_interval -1) để hỗ trợ HTTP 206 Partial Content (tua video HTML5)
 	handle /coursera-assets/* {

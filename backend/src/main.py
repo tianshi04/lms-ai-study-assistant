@@ -27,8 +27,12 @@ from src.gen.payment.v1.payment_connect import PaymentServiceASGIApplication
 from src.modules.assessment.application import AssessmentUseCase
 from src.modules.assessment.presentation.assessment_handler import AssessmentHandler
 from src.modules.catalog.application import CatalogUseCase
+from src.modules.catalog.domain.constants import CATALOG_RPC_READ_MAX_BYTES
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
 from src.modules.catalog.presentation.catalog_handler import CatalogHandler
+from src.modules.catalog.presentation.media_upload_handler import (
+    make_media_upload_endpoint,
+)
 from src.modules.certificate.application import CertificateUseCase
 from src.modules.certificate.infrastructure.asset_loader import CertificateAssetLoader
 from src.modules.certificate.infrastructure.pdf_renderer import (
@@ -201,7 +205,12 @@ catalog_usecase = CatalogUseCase(
     org_repo_factory=OrganizationRepository,
 )
 catalog_handler = CatalogHandler(use_case=catalog_usecase)
-catalog_app = CatalogServiceASGIApplication(catalog_handler, interceptors=interceptors)
+media_upload_endpoint = make_media_upload_endpoint(catalog_usecase)
+catalog_app = CatalogServiceASGIApplication(
+    catalog_handler,
+    interceptors=interceptors,
+    read_max_bytes=CATALOG_RPC_READ_MAX_BYTES,
+)
 
 learning_usecase = LearningUseCase(
     catalog_repo_factory=SQLAlchemyCatalogRepository,
@@ -385,6 +394,11 @@ routes = [
     Route("/health", endpoint=health_check, methods=["GET"]),
     Route("/healthz", endpoint=health_check, methods=["GET"]),
     Route("/api/v1/vnpay/ipn", endpoint=vnpay_ipn_endpoint, methods=["GET"]),
+    Route(
+        "/api/v1/media/upload",
+        endpoint=media_upload_endpoint,
+        methods=["POST"],
+    ),
     Route(
         "/api/v1/certificates/{certificate_id}/pdf",
         endpoint=certificate_pdf_endpoint,
