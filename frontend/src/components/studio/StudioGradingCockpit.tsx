@@ -24,8 +24,9 @@ import {
   ClipboardCheck,
   X,
 } from "lucide-react";
-import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
@@ -38,6 +39,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
 import { cn } from "@/lib/utils";
+import { mapConnectError } from "@/lib/connect_error_mapper";
 import {
   useGradingQueueQuery,
   useAllGradingQueueQueries,
@@ -141,8 +143,12 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     ? singleQueueQuery.isLoading
     : loadingCourses || (instructorCourses.length > 0 && allQueueQueries.some((q) => q.isLoading));
 
-  const isError = isCourseScoped ? singleQueueQuery.isError : false;
-  const error = isCourseScoped ? singleQueueQuery.error : null;
+  const isError = isCourseScoped
+    ? singleQueueQuery.isError
+    : instructorCourses.length > 0 && allQueueQueries.every((q) => q.isError);
+  const error = isCourseScoped
+    ? singleQueueQuery.error
+    : (allQueueQueries.find((q) => q.error)?.error ?? null);
 
   const refetchAll = useCallback(async () => {
     if (isCourseScoped) {
@@ -375,11 +381,17 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     if (item.lockedByUserId) {
       return (
         <Badge
-          variant={item.lockedByUserId === currentUserId ? "primary" : "muted"}
+          variant={item.lockedByUserId === currentUserId ? "secondary" : "muted"}
           size="sm"
           className="gap-1"
         >
-          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+          <Lock
+            className={cn(
+              "size-3 shrink-0",
+              item.lockedByUserId === currentUserId && "text-primary",
+            )}
+            aria-hidden="true"
+          />
           {item.lockedByUserId === currentUserId
             ? "Đang giữ: Bạn"
             : item.lockedByName
@@ -452,7 +464,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           variant="outlined"
           size="xs"
           disabled
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
           title={`Bài này đang được ${item.lockedByName || "giảng viên khác"} giữ để chấm`}
         >
           <Lock className="size-3.5 shrink-0" aria-hidden="true" />
@@ -469,7 +481,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <span>Tiếp tục chấm</span>
           <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -485,7 +497,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
           <span>Chấm lại</span>
@@ -497,14 +509,13 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
       return (
         <Button
           type="button"
-          variant="destructive"
+          variant="filled"
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <span>Xử lý khiếu nại</span>
-          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
         </Button>
       );
     }
@@ -517,10 +528,9 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <span>Xử lý lệch điểm</span>
-          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
         </Button>
       );
     }
@@ -529,14 +539,13 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
       return (
         <Button
           type="button"
-          variant="destructive"
+          variant="filled"
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <span>Chấm quá hạn</span>
-          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
         </Button>
       );
     }
@@ -550,7 +559,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           size="xs"
           onClick={() => handleGradeSubmission(item)}
           disabled={claimTaskMutation.isPending}
-          className="w-36 shrink-0 justify-center"
+          className="shrink-0"
         >
           <span>Chấm sớm</span>
           <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -561,29 +570,16 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     return (
       <Button
         type="button"
-        variant="filled"
+        variant="tonal"
         size="xs"
         onClick={() => handleGradeSubmission(item)}
         disabled={claimTaskMutation.isPending}
-        className="w-36 shrink-0 justify-center"
+        className="shrink-0"
       >
-        <span>Tiếp nhận & Chấm</span>
+        <span>Tiếp nhận &amp; chấm</span>
         <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
       </Button>
     );
-  };
-
-  const getRowBorderClass = (item: GradingQueueItem, isOverdue: boolean) => {
-    if (item.lockedByUserId) {
-      return item.lockedByUserId === currentUserId
-        ? "border-l-4 border-l-primary bg-primary/[0.04]"
-        : "border-l-4 border-l-muted-foreground/30";
-    }
-    if (item.isAppeal) return "border-l-4 border-l-tertiary bg-tertiary/[0.04]";
-    if (item.status === GradingQueueStatus.GRADED) return "border-l-4 border-l-success/30";
-    if (item.isOutlier) return "border-l-4 border-l-warning bg-warning/[0.03]";
-    if (isOverdue) return "border-l-4 border-l-destructive bg-destructive/[0.03]";
-    return "border-l-4 border-l-transparent";
   };
 
   const resolveItemScore = (item: GradingQueueItem): number | null => {
@@ -613,7 +609,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
         isPeerGraded &&
         typeof item.peerScore === "number" &&
         !Number.isNaN(item.peerScore) &&
-        item.peerScore > 0
+        item.peerScore >= 0
       ) {
         return item.peerScore;
       }
@@ -633,44 +629,36 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     score: number | null | undefined,
   ) => {
     if (score === null || score === undefined || Number.isNaN(score) || score < 0 || !provenance) {
-      return <span className="text-xs text-muted-foreground italic">Chưa có điểm</span>;
+      return <span className="text-xs text-muted-foreground">—</span>;
     }
-    switch (provenance) {
-      case GradingProvenance.AUTO:
-        return (
-          <Badge variant="muted" size="sm" className="gap-1">
-            <Cpu className="size-3.5" aria-hidden="true" />
-            Tự động: {score.toFixed(1)}
-          </Badge>
-        );
-      case GradingProvenance.PEER:
-        return (
-          <Badge variant="secondary" size="sm" className="gap-1">
-            <UserCheck className="size-3.5" aria-hidden="true" />
-            Đồng học: {score.toFixed(1)}
-          </Badge>
-        );
-      case GradingProvenance.TA:
-        return (
-          <Badge variant="success" size="sm" className="gap-1">
-            <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
-            Trợ giảng: {score.toFixed(1)}
-          </Badge>
-        );
-      case GradingProvenance.INSTRUCTOR:
-        return (
-          <Badge variant="primary" size="sm" className="gap-1">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Giảng viên: {score.toFixed(1)}
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outlined" size="sm" className="gap-1">
-            Điểm: {score.toFixed(1)}
-          </Badge>
-        );
+
+    let sourceLabel = "Đã chấm";
+    let SourceIcon = CheckCircle2;
+    if (provenance === GradingProvenance.AUTO) {
+      sourceLabel = "Tự động";
+      SourceIcon = Cpu;
+    } else if (provenance === GradingProvenance.PEER) {
+      sourceLabel = "Đồng học";
+      SourceIcon = UserCheck;
+    } else if (provenance === GradingProvenance.TA) {
+      sourceLabel = "Trợ giảng";
+      SourceIcon = CheckCircle2;
+    } else if (provenance === GradingProvenance.INSTRUCTOR) {
+      sourceLabel = "Giảng viên";
+      SourceIcon = ShieldCheck;
     }
+
+    return (
+      <div className="space-y-0.5">
+        <p className="text-sm font-semibold text-foreground tabular-nums leading-tight">
+          {score.toFixed(1)}
+        </p>
+        <p className="text-xs text-muted-foreground flex items-center gap-1 leading-tight">
+          <SourceIcon className="size-3 shrink-0" aria-hidden="true" />
+          <span>{sourceLabel}</span>
+        </p>
+      </div>
+    );
   };
 
   const handleViewSubmission = (item: GradingQueueItem) => {
@@ -688,10 +676,13 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
       setSelectedSubmissionId(item.submissionId);
       setEvaluationModalMode("grade");
       setIsEvaluationModalOpen(true);
-    } catch {
+    } catch (err) {
       toast({
         title: "Không thể tiếp nhận bài nộp",
-        description: "Bài nộp này có thể đang được nhân sự khác xử lý. Vui lòng thử lại sau.",
+        description: mapConnectError(
+          err,
+          "Bài nộp này có thể đang được nhân sự khác xử lý. Vui lòng thử lại sau.",
+        ),
         type: "error",
       });
       void refetchAll();
@@ -735,13 +726,13 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
   return (
     <div className="bg-background text-foreground flex flex-col transition-colors">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
-        {/* Compact Studio Header + 6 KPI Summary Pills */}
-        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        {/* Compact Studio Header + Unified Hairline KPI Strip */}
+        <header className="bg-card rounded-2xl px-5 py-4 border border-border/80 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
           <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2">
               <ClipboardCheck className="size-5 text-primary shrink-0" aria-hidden="true" />
-              <h1 className="text-xl font-black text-foreground tracking-tight">
-                {isCourseScoped ? "Chấm bài & Phúc khảo" : "Trung tâm Chấm bài & Phúc khảo"}
+              <h1 className="text-xl font-bold text-foreground tracking-tight">
+                {isCourseScoped ? "Chấm bài & phúc khảo" : "Trung tâm chấm bài & phúc khảo"}
               </h1>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -751,114 +742,154 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
             </p>
           </div>
 
-          {/* Separated Static Summary Metrics vs Interactive Queue Shortcuts */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full lg:w-auto shrink-0">
-            {/* Group 1: Read-only overview stats (semantic <dl>, borderless typographic pairs) */}
-            <dl className="flex items-center gap-4 px-1">
-              <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Tổng bài</dt>
-                <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
-                  {counts.total}
-                </dd>
-              </div>
-              <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Đã chấm</dt>
-                <dd
-                  className={cn(
-                    "text-lg font-bold tabular-nums leading-tight",
-                    counts.graded > 0 ? "text-success" : "text-muted-foreground",
-                  )}
-                >
-                  {counts.graded}
-                </dd>
-              </div>
-              <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Quá hạn</dt>
-                <dd
-                  className={cn(
-                    "text-lg font-bold tabular-nums leading-tight",
-                    counts.overdue > 0 ? "text-destructive" : "text-muted-foreground",
-                  )}
-                >
-                  {counts.overdue}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="hidden sm:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
-
-            {/* Group 2: Interactive queue filter shortcuts (calm neutral surface + subtle status dot) */}
-            <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
-              {(
-                [
-                  {
-                    id: GradingQueueStatus.PENDING as CockpitTab,
-                    label: "Chờ chấm",
-                    count: counts.pending,
-                    dotClass: "bg-primary",
-                    activeCountClass: "text-primary",
-                  },
-                  {
-                    id: "OUTLIER" as CockpitTab,
-                    label: "Lệch điểm",
-                    count: counts.outlier,
-                    dotClass: "bg-warning",
-                    activeCountClass: "text-warning-text",
-                  },
-                  {
-                    id: GradingQueueStatus.APPEALED as CockpitTab,
-                    label: "Khiếu nại",
-                    count: counts.appealed,
-                    dotClass: "bg-tertiary",
-                    activeCountClass: "text-tertiary",
-                  },
-                ] as const
-              ).map((item) => {
-                const isSelected = activeTab === item.id;
-                return (
-                  <ButtonPrimitive
-                    key={String(item.id)}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setActiveTab(item.id)}
-                    className={cn(
-                      "inline-flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-xl border transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                      isSelected
-                        ? "bg-primary/8 border-primary/40 text-foreground"
-                        : "bg-surface-container-low/60 border-border/70 hover:bg-muted/60 hover:border-border text-foreground",
-                    )}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "size-1.5 rounded-full shrink-0",
-                          item.dotClass,
-                          item.count === 0 && !isSelected && "opacity-40",
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span
-                        className={cn(
-                          "text-base font-bold tabular-nums leading-tight",
-                          item.count > 0 ? item.activeCountClass : "text-muted-foreground",
-                        )}
-                      >
-                        {item.count}
-                      </span>
-                    </span>
-                    <span className="text-xs font-medium text-muted-foreground">{item.label}</span>
-                  </ButtonPrimitive>
-                );
-              })}
+          {/* Single-style hairline KPI strip (no card-in-card duplication with filter chips) */}
+          <dl className="grid grid-cols-3 sm:grid-cols-6 gap-y-3 sm:gap-y-0 sm:divide-x divide-border/70 w-full xl:w-auto shrink-0">
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Tổng bài</dt>
+              <dd className="text-xl font-bold text-foreground tabular-nums leading-tight">
+                {counts.total}
+              </dd>
             </div>
-          </div>
-        </div>
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Chờ chấm</dt>
+              <dd
+                className={cn(
+                  "text-xl font-bold tabular-nums leading-tight",
+                  counts.pending > 0 ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {counts.pending}
+              </dd>
+            </div>
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Lệch điểm</dt>
+              <dd
+                className={cn(
+                  "text-xl font-bold tabular-nums leading-tight",
+                  counts.outlier > 0 ? "text-warning-text" : "text-muted-foreground",
+                )}
+              >
+                {counts.outlier}
+              </dd>
+            </div>
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Khiếu nại</dt>
+              <dd
+                className={cn(
+                  "text-xl font-bold tabular-nums leading-tight",
+                  counts.appealed > 0 ? "text-tertiary" : "text-muted-foreground",
+                )}
+              >
+                {counts.appealed}
+              </dd>
+            </div>
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Quá hạn</dt>
+              <dd
+                className={cn(
+                  "text-xl font-bold tabular-nums leading-tight",
+                  counts.overdue > 0 ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {counts.overdue}
+              </dd>
+            </div>
+            <div className="px-3 sm:px-3.5 sm:first:ps-0 sm:last:pe-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground whitespace-nowrap">Đã chấm</dt>
+              <dd
+                className={cn(
+                  "text-xl font-bold tabular-nums leading-tight",
+                  counts.graded > 0 ? "text-success" : "text-muted-foreground",
+                )}
+              >
+                {counts.graded}
+              </dd>
+            </div>
+          </dl>
+        </header>
 
-        {/* Unified Toolbar: Status Filter Chips + Global Course Filter + Search */}
-        <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            {/* Status Filter Chips (Base UI primitive) */}
-            <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
+        {/* Unified Grading Queue Card: 2-Row Non-Overlapping Toolbar + Queue List / EmptyState */}
+        <section className="bg-card rounded-2xl border border-border/80 overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-border/70 space-y-3">
+            {/* Row 1: Search + Global Course Select + Reset */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex-1 min-w-0">
+                <Input
+                  type="text"
+                  placeholder={
+                    isCourseScoped
+                      ? "Tìm theo tên học viên hoặc bài tập…"
+                      : "Tìm theo học viên, bài tập hoặc khóa học…"
+                  }
+                  aria-label="Tìm kiếm bài nộp"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  startAdornment={<Search className="size-4" aria-hidden="true" />}
+                  endAdornment={
+                    searchQuery ? (
+                      <IconButton
+                        type="button"
+                        variant="standard"
+                        size="xs"
+                        onClick={() => setSearchQuery("")}
+                        aria-label="Xóa từ khóa tìm kiếm"
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </IconButton>
+                    ) : undefined
+                  }
+                />
+              </div>
+
+              {!isCourseScoped && (
+                <div className="w-full sm:w-64 shrink-0">
+                  <Select
+                    value={selectedCourseFilter}
+                    onValueChange={(val) => {
+                      if (val) setSelectedCourseFilter(String(val));
+                    }}
+                  >
+                    <Select.Trigger aria-label="Lọc bài nộp theo khóa học" className="w-full">
+                      <Select.Value placeholder="Tất cả khóa học">
+                        {selectedCourseFilter === "ALL"
+                          ? `Tất cả khóa học (${instructorCourses.length})`
+                          : courseTitleMap.get(selectedCourseFilter) || "Khóa học đã chọn"}
+                      </Select.Value>
+                    </Select.Trigger>
+                    <Select.Content>
+                      <Select.Item value="ALL">
+                        Tất cả khóa học ({instructorCourses.length})
+                      </Select.Item>
+                      {instructorCourses.map((course) => {
+                        const pendingCount = pendingCountByCourse.get(course.id) || 0;
+                        return (
+                          <Select.Item key={course.id} value={course.id}>
+                            {course.title}
+                            {pendingCount > 0 ? ` (${pendingCount} chờ)` : ""}
+                          </Select.Item>
+                        );
+                      })}
+                    </Select.Content>
+                  </Select>
+                </div>
+              )}
+
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="shrink-0"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                  <span>Xóa lọc</span>
+                </Button>
+              )}
+            </div>
+
+            {/* Row 2: Dedicated Status Filter Chips Row (zero overlap with dropdown/search) */}
+            <div className="flex flex-wrap items-center gap-1.5">
               {filterChips.map((chip) => (
                 <Chip
                   key={String(chip.id)}
@@ -871,75 +902,8 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 </Chip>
               ))}
             </div>
-
-            {/* Course Filter (Global Mode only) + Search */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 flex-1 min-w-0">
-              {!isCourseScoped && (
-                <Select
-                  value={selectedCourseFilter}
-                  onValueChange={(val) => {
-                    if (val) setSelectedCourseFilter(String(val));
-                  }}
-                >
-                  <Select.Trigger
-                    aria-label="Lọc bài nộp theo khóa học"
-                    className="w-full sm:w-56 h-10 shrink-0"
-                  >
-                    <Select.Value placeholder="Tất cả khóa học">
-                      {selectedCourseFilter === "ALL"
-                        ? `Tất cả khóa học (${instructorCourses.length})`
-                        : courseTitleMap.get(selectedCourseFilter) || "Khóa học đã chọn"}
-                    </Select.Value>
-                  </Select.Trigger>
-                  <Select.Content>
-                    <Select.Item value="ALL">
-                      Tất cả khóa học ({instructorCourses.length})
-                    </Select.Item>
-                    {instructorCourses.map((course) => {
-                      const pendingCount = pendingCountByCourse.get(course.id) || 0;
-                      return (
-                        <Select.Item key={course.id} value={course.id}>
-                          {course.title}
-                          {pendingCount > 0 ? ` (${pendingCount} chờ)` : ""}
-                        </Select.Item>
-                      );
-                    })}
-                  </Select.Content>
-                </Select>
-              )}
-
-              <div className="w-full sm:flex-1 sm:min-w-40 sm:max-w-60">
-                <Input
-                  type="text"
-                  placeholder={
-                    isCourseScoped
-                      ? "Tìm theo học viên, bài tập…"
-                      : "Tìm học viên, bài tập, khóa học…"
-                  }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  startAdornment={<Search className="size-4" aria-hidden="true" />}
-                />
-              </div>
-
-              {hasActiveFilters && (
-                <Button
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="gap-1 shrink-0"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                  <span>Xóa lọc</span>
-                </Button>
-              )}
-            </div>
           </div>
-        </div>
 
-        {/* Main Grading Queue List */}
-        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-16 flex flex-col items-center justify-center gap-3">
               <Progress.Circular size="md" ariaLabel="Đang tải danh sách bài nộp trong hàng chờ" />
@@ -948,7 +912,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
               </p>
             </div>
           ) : isError ? (
-            <div className="p-8">
+            <div className="p-6">
               <ErrorState
                 title={
                   error?.message?.includes("quyền") ||
@@ -968,17 +932,17 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
               />
             </div>
           ) : queueItems.length === 0 ? (
-            <div className="p-8">
-              <EmptyState
-                icon={<CheckCircle2 className="size-6 text-success" aria-hidden="true" />}
-                title="Hàng chờ chấm bài sạch sẽ!"
-                description={
-                  hasActiveFilters
-                    ? "Không có bài nộp nào khớp với bộ lọc hiện tại."
-                    : "Không có bài nộp nào đang chờ xử lý. Tất cả bài làm của học viên đã được chấm và công bố kết quả."
-                }
-              />
-            </div>
+            <EmptyState
+              variant="embedded"
+              size="lg"
+              icon={<CheckCircle2 className="size-6 text-success" aria-hidden="true" />}
+              title="Hàng chờ chấm bài trống"
+              description={
+                hasActiveFilters
+                  ? "Không có bài nộp nào khớp với bộ lọc hiện tại."
+                  : "Không có bài nộp nào đang chờ xử lý. Tất cả bài làm của học viên đã được chấm và công bố kết quả."
+              }
+            />
           ) : isMobile ? (
             <div className="divide-y divide-border/60">
               {queueItems.map((item) => {
@@ -987,10 +951,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                   item.courseTitle || courseTitleMap.get(item.courseId) || item.courseId;
 
                 return (
-                  <div
-                    key={item.submissionId}
-                    className={cn("p-4 space-y-3", getRowBorderClass(item, isItemOverdue))}
-                  >
+                  <div key={item.submissionId} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar
@@ -1028,7 +989,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                       {!isCourseScoped && item.courseId && (
                         <Link
                           href={`/studio/courses/${item.courseId}/grading`}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline max-w-full min-w-0"
                         >
                           <BookOpen className="size-3 shrink-0" aria-hidden="true" />
                           <span className="truncate">{resolvedCourseTitle}</span>
@@ -1071,13 +1032,13 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
             <Table borderless>
               <Table.Header>
                 <Table.Row>
-                  <Table.Head className="w-55 min-w-50">Học viên &amp; Thời gian</Table.Head>
-                  <Table.Head className="min-w-70">
-                    {isCourseScoped ? "Bài tập" : "Bài tập & Khóa học"}
+                  <Table.Head className="w-[22%]">Học viên</Table.Head>
+                  <Table.Head className="w-[31%]">
+                    {isCourseScoped ? "Bài tập" : "Bài tập & khóa học"}
                   </Table.Head>
-                  <Table.Head className="w-52.5 min-w-50">Trạng thái &amp; Cảnh báo</Table.Head>
-                  <Table.Head className="w-37.5 min-w-35">Điểm hiện tại</Table.Head>
-                  <Table.Head className="w-65 min-w-65">
+                  <Table.Head className="w-[19%]">Trạng thái</Table.Head>
+                  <Table.Head className="w-[10%]">Điểm</Table.Head>
+                  <Table.Head className="w-[18%]">
                     <span className="block text-right">Thao tác</span>
                   </Table.Head>
                 </Table.Row>
@@ -1092,12 +1053,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                     <Table.Row key={item.submissionId}>
                       {/* Student info */}
                       <Table.Cell>
-                        <div
-                          className={cn(
-                            "flex items-center gap-3 pl-2.5 -ml-2.5 whitespace-nowrap",
-                            getRowBorderClass(item, isItemOverdue),
-                          )}
-                        >
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <Avatar
                             name={item.studentName}
                             src={item.studentAvatarUrl}
@@ -1105,29 +1061,36 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                             className="shrink-0"
                           />
                           <div className="min-w-0">
-                            <span className="font-bold text-foreground text-sm block">
+                            <span
+                              className="font-semibold text-foreground text-sm block truncate"
+                              title={item.studentName}
+                            >
                               {item.studentName}
                             </span>
-                            <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                            <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 tabular-nums">
                               <Clock className="size-3 shrink-0" aria-hidden="true" />
-                              {item.submittedAt
-                                ? new Date(item.submittedAt).toLocaleDateString("vi-VN", {
+                              {item.submittedAt ? (
+                                <time dateTime={item.submittedAt}>
+                                  {new Date(item.submittedAt).toLocaleString("vi-VN", {
                                     hour: "2-digit",
                                     minute: "2-digit",
                                     day: "2-digit",
                                     month: "2-digit",
-                                  })
-                                : "--"}
+                                  })}
+                                </time>
+                              ) : (
+                                "—"
+                              )}
                             </span>
                           </div>
                         </div>
                       </Table.Cell>
 
-                      {/* Item Title (+ Course Badge in Global Mode) */}
-                      <Table.Cell className="min-w-70">
-                        <div className="whitespace-normal">
+                      {/* Item Title (+ quiet Course link in Global Mode) */}
+                      <Table.Cell className="max-w-xs">
+                        <div className="min-w-0 space-y-0.5">
                           <span
-                            className="font-bold text-foreground text-sm leading-snug block break-words"
+                            className="font-semibold text-foreground text-sm leading-snug block line-clamp-1"
                             title={item.itemTitle}
                           >
                             {item.itemTitle}
@@ -1135,7 +1098,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                           {!isCourseScoped && item.courseId && (
                             <Link
                               href={`/studio/courses/${item.courseId}/grading`}
-                              className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-container text-xs font-semibold text-primary hover:bg-primary/10 transition-colors max-w-full"
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors max-w-full rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               title={`Mở không gian chấm bài của khóa: ${resolvedCourseTitle}`}
                             >
                               <BookOpen className="size-3 shrink-0" aria-hidden="true" />
@@ -1145,20 +1108,17 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                         </div>
                       </Table.Cell>
 
-                      {/* Badges / Warnings */}
+                      {/* Status & Peer Progress */}
                       <Table.Cell>
                         <div className="flex flex-col items-start gap-1 whitespace-nowrap">
                           <div>{renderStatusBadge(item, isItemOverdue)}</div>
-                          <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                            <Users
-                              className="size-3 text-muted-foreground shrink-0"
-                              aria-hidden="true"
-                            />
+                          <span className="text-xs text-muted-foreground flex items-center gap-1 tabular-nums">
+                            <Users className="size-3 shrink-0" aria-hidden="true" />
                             {item.essayGradingMode === "INSTRUCTOR_ONLY"
-                              ? "Chỉ Giảng viên chấm"
+                              ? "Chỉ giảng viên chấm"
                               : `Chấm chéo: ${item.peerReviewsCount}/${
                                   item.requiredPeerReviews > 0 ? item.requiredPeerReviews : 3
-                                } bạn học`}
+                                }`}
                           </span>
                         </div>
                       </Table.Cell>
@@ -1171,19 +1131,18 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                       </Table.Cell>
 
                       {/* Actions */}
-                      <Table.Cell className="w-65 min-w-65">
-                        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                          <Button
+                      <Table.Cell>
+                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                          <IconButton
                             type="button"
-                            variant="outlined"
-                            size="xs"
+                            variant="standard"
+                            size="sm"
                             onClick={() => handleViewSubmission(item)}
-                            className="w-22.5 shrink-0 justify-center"
-                            title="Xem chi tiết bài nộp và tiến độ chấm (không khóa giữ bài)"
+                            aria-label={`Xem bài nộp của ${item.studentName}`}
+                            title="Xem chi tiết bài nộp (không khóa giữ bài)"
                           >
-                            <Eye className="size-3.5 shrink-0" aria-hidden="true" />
-                            <span>Xem bài</span>
-                          </Button>
+                            <Eye className="size-4" aria-hidden="true" />
+                          </IconButton>
 
                           {renderGradeActionButton(item, isItemOverdue)}
                         </div>
@@ -1194,10 +1153,10 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
               </Table.Body>
             </Table>
           )}
-        </div>
+        </section>
       </main>
 
-      {/* Pedagogical Workbench Dual-Pane Modal */}
+      {/* Pedagogical Workbench Dual-Pane Modal (kept mounted during close so Dialog exit animation plays) */}
       {selectedSubmissionId && (
         <EvaluationModal
           isOpen={isEvaluationModalOpen}
@@ -1205,7 +1164,6 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           initialMode={evaluationModalMode}
           onClose={() => {
             setIsEvaluationModalOpen(false);
-            setSelectedSubmissionId(null);
             void refetchAll();
           }}
           onGradedSuccessfully={() => {
