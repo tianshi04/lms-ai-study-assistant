@@ -194,7 +194,7 @@ function InstructorSplineChartComponent({
 
   return (
     <div
-      className={`relative w-full rounded-2xl bg-surface border border-outline-variant/60 p-3 select-none ${isLoading ? "opacity-60 pointer-events-none transition-opacity" : ""}`}
+      className={`relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none ${isLoading ? "opacity-60 pointer-events-none transition-opacity" : ""}`}
     >
       <svg
         ref={svgRef}

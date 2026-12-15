@@ -2,13 +2,10 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import {
-  CheckSquare,
-  MessageSquare,
-  ChevronRight,
-  ClipboardList,
-  AlertTriangle,
-} from "lucide-react";
+import { CheckSquare, MessageSquare, ChevronRight, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { ButtonPrimitive } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import type { OverviewActionTask } from "../types";
 import { useGradingQueueQuery } from "@/lib/query_hooks";
 import { useForumThreadsQuery } from "@/lib/queries/useForumQueries";
@@ -113,190 +110,166 @@ export function InstructorActionTasksCard({
   const isLoadingQa = !isOverview && totalQaCount === undefined && loadingThreads;
 
   return (
-    <div className="p-4.5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3">
+    <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="size-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <ClipboardList className="size-3.5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Việc Cần Xử Lý
-            </h3>
-            <span
-              className="text-xs text-muted-foreground block truncate"
-              title={courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
-            >
-              {courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
-            </span>
-          </div>
-        </div>
+      <div className="px-4 py-3.5 border-b border-border/70">
+        <h3 className="text-sm font-semibold text-foreground">Việc cần xử lý</h3>
+        <p
+          className="text-xs text-muted-foreground truncate mt-0.5"
+          title={courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
+        >
+          {courseId ? courseTitle : "Tất cả khóa học giảng dạy"}
+        </p>
       </div>
 
-      {/* Các Nhóm Công Việc Chức Năng (Trạm Điều Hành Cockpit) */}
-      <div className="space-y-2">
-        {/* Nhóm 1: Bàn chấm bài tập & Đồ án */}
-        <div
-          className={`p-3 rounded-2xl border transition-colors flex items-center justify-between gap-2 group ${
-            effectiveGradingCount > 0
-              ? "bg-surface border-primary/30 hover:border-primary/50"
-              : "bg-surface border-outline-variant/60 hover:border-primary/40"
-          }`}
+      {/* Danh sách nhóm công việc phẳng (Mỗi dòng là một mục bấm trực tiếp) */}
+      <div className="divide-y divide-border/70">
+        {/* Nhóm 1: Hàng chờ chấm bài */}
+        <Link
+          href={
+            courseId
+              ? `/studio/courses/${courseId}/grading`
+              : topGradingTask?.actionUrl || primaryActionUrl || "/studio/grading"
+          }
+          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group"
+          title={
+            isOverview && topGradingTask?.courseTitle
+              ? `Vào chấm bài môn ${topGradingTask.courseTitle}`
+              : "Vào bàn làm việc chấm bài"
+          }
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className={`p-1.5 rounded-lg shrink-0 ${
-                effectiveGradingCount > 0
-                  ? "bg-primary/10 text-primary"
-                  : "bg-surface-container text-muted-foreground"
-              }`}
-            >
-              <CheckSquare className="size-3.5" aria-hidden="true" />
-            </span>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <CheckSquare
+              className={cn(
+                "size-4 mt-0.5 shrink-0",
+                effectiveGradingCount > 0 ? "text-primary" : "text-muted-foreground",
+              )}
+              aria-hidden="true"
+            />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
-                  Hàng Chờ Chấm Bài
-                </h4>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Hàng chờ chấm bài
+                </span>
                 {effectiveGradingCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <Badge variant="primary" size="sm">
                     {effectiveGradingCount}
-                  </span>
+                  </Badge>
                 )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingGrading
-                  ? "Đang tải dữ liệu bài nộp..."
+                  ? "Đang tải dữ liệu bài nộp…"
                   : effectiveGradingCount > 0
                     ? courseId
-                      ? `${effectiveGradingCount} bài tập tự luận cần chấm`
-                      : `${effectiveGradingCount} bài tập tự luận cần chấm trên các lớp`
+                      ? `${effectiveGradingCount} bài tập cần chấm trong lớp`
+                      : `${effectiveGradingCount} bài tập cần chấm trên các lớp`
                     : "Không có bài nộp nào cần chấm"}
               </p>
               {isOverview && topGradingTask?.courseTitle && effectiveGradingCount > 0 && (
-                <p className="text-xs text-primary font-medium mt-0.5 truncate">
-                  <span className="text-muted-foreground">Ưu tiên chấm: </span>
-                  <span className="font-bold">{topGradingTask.courseTitle}</span>
+                <p className="text-xs text-muted-foreground mt-1 truncate">
+                  Ưu tiên:{" "}
+                  <span className="font-medium text-foreground">{topGradingTask.courseTitle}</span>
                 </p>
               )}
             </div>
           </div>
+          <ChevronRight
+            className="size-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+        </Link>
 
-          <Link
-            href={
-              courseId
-                ? `/studio/courses/${courseId}/grading`
-                : topGradingTask?.actionUrl || primaryActionUrl || "/studio/grading"
-            }
-            className="font-bold text-primary hover:underline text-xs flex items-center gap-0.5 shrink-0"
-            title={
-              isOverview && topGradingTask?.courseTitle
-                ? `Vào chấm bài môn ${topGradingTask.courseTitle}`
-                : "Vào bàn làm việc chấm bài"
-            }
-          >
-            <span>{effectiveGradingCount > 0 || courseId ? "Vào chấm bài" : "Xem khóa học"}</span>
-            <ChevronRight className="size-3" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {/* Nhóm 2: Hỏi đáp & Thảo luận môn học / cộng đồng */}
-        <div
-          className={`p-3 rounded-2xl border transition-colors flex items-center justify-between gap-2 group ${
-            effectiveQaCount > 0
-              ? "bg-surface border-primary/30 hover:border-primary/50"
-              : "bg-surface border-outline-variant/60 hover:border-primary/40"
-          }`}
+        {/* Nhóm 2: Hỏi đáp & Thảo luận */}
+        <Link
+          href={
+            courseId ? `/studio/courses/${courseId}/qna` : topQaTask?.actionUrl || "/studio/qna"
+          }
+          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group"
+          title={
+            courseId
+              ? `Vào diễn đàn thảo luận môn ${courseTitle}`
+              : isOverview && topQaTask?.courseTitle
+                ? `Xem thảo luận môn ${topQaTask.courseTitle}`
+                : "Vào diễn đàn thảo luận"
+          }
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className={`p-1.5 rounded-lg shrink-0 ${
-                effectiveQaCount > 0
-                  ? "bg-primary/10 text-primary"
-                  : "bg-surface-container text-muted-foreground"
-              }`}
-            >
-              <MessageSquare className="size-3.5" aria-hidden="true" />
-            </span>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <MessageSquare
+              className={cn(
+                "size-4 mt-0.5 shrink-0",
+                effectiveQaCount > 0 ? "text-primary" : "text-muted-foreground",
+              )}
+              aria-hidden="true"
+            />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
-                  Hỏi Đáp & Thảo Luận
-                </h4>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Hỏi đáp &amp; Thảo luận
+                </span>
                 {effectiveQaCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums font-bold bg-primary/10 text-primary">
+                  <Badge variant="primary" size="sm">
                     {effectiveQaCount}
-                  </span>
+                  </Badge>
                 )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {isLoadingQa
-                  ? "Đang tải dữ liệu thảo luận..."
+                  ? "Đang tải dữ liệu thảo luận…"
                   : effectiveQaCount > 0
                     ? courseId
-                      ? `${effectiveQaCount} câu hỏi cần giảng viên giải đáp trong lớp`
-                      : `${effectiveQaCount} câu hỏi cần giảng viên giải đáp trên các lớp`
+                      ? `${effectiveQaCount} câu hỏi chờ phản hồi trong lớp`
+                      : `${effectiveQaCount} câu hỏi chờ phản hồi trên các lớp`
                     : "Không có câu hỏi nào cần giải đáp"}
               </p>
               {isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
-                <p className="text-xs text-primary font-medium mt-0.5 truncate">
-                  <span className="text-muted-foreground">Ưu tiên phản hồi: </span>
-                  <span className="font-bold">{topQaTask.courseTitle}</span>
+                <p className="text-xs text-muted-foreground mt-1 truncate">
+                  Ưu tiên:{" "}
+                  <span className="font-medium text-foreground">{topQaTask.courseTitle}</span>
                 </p>
               )}
             </div>
           </div>
+          <ChevronRight
+            className="size-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+        </Link>
 
-          <Link
-            href={
-              courseId ? `/studio/courses/${courseId}/qna` : topQaTask?.actionUrl || "/studio/qna"
-            }
-            className="font-bold text-primary hover:underline text-xs flex items-center gap-0.5 shrink-0"
-            title={
-              courseId
-                ? `Vào diễn đàn thảo luận môn ${courseTitle}`
-                : isOverview && topQaTask?.courseTitle
-                  ? `Xem thảo luận môn ${topQaTask.courseTitle}`
-                  : "Vào diễn đàn thảo luận"
-            }
-          >
-            <span>{effectiveQaCount > 0 || courseId ? "Vào thảo luận" : "Xem diễn đàn"}</span>
-            <ChevronRight className="size-3" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {/* Nhóm 4: Học viên chậm tiến độ (Chỉ hiện ở Overview khi không có Cảnh báo điểm nghẽn) */}
+        {/* Nhóm 3: Học viên chậm tiến độ */}
         {!courseId && effectiveBehindCount > 0 && (
-          <div className="p-3 rounded-2xl bg-warning/10 border border-warning/35 transition-colors flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="p-1.5 rounded-lg shrink-0 bg-warning/15 text-warning-text">
-                <AlertTriangle className="size-3.5" aria-hidden="true" />
-              </span>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">
-                  {effectiveBehindCount} Học Viên Cần Hỗ Trợ
-                </h4>
+          <ButtonPrimitive
+            type="button"
+            onClick={onFilterBehind}
+            disabled={!onFilterBehind}
+            className="w-full px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group text-left cursor-pointer disabled:cursor-default"
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertTriangle
+                className="size-4 mt-0.5 shrink-0 text-warning-text"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-foreground">Học viên cần hỗ trợ</span>
+                  <Badge variant="warning" size="sm">
+                    {effectiveBehindCount}
+                  </Badge>
+                </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {courseId
-                    ? "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá"
-                    : "Học viên vắng mặt, chậm lộ trình hoặc vướng bài đánh giá trên các lớp"}
+                  Vắng mặt, chậm lộ trình hoặc vướng bài đánh giá trên các lớp
                 </p>
               </div>
             </div>
-
             {onFilterBehind && (
-              <button
-                type="button"
-                onClick={onFilterBehind}
-                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors shrink-0 cursor-pointer"
-              >
-                Lọc học viên
-              </button>
+              <ChevronRight
+                className="size-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
             )}
-          </div>
+          </ButtonPrimitive>
         )}
       </div>
-    </div>
+    </section>
   );
 }

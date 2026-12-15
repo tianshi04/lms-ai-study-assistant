@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Star, MessageSquareQuote, ArrowRight } from "lucide-react";
+import { Star, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { InstructorReviewsModal } from "./InstructorReviewsModal";
@@ -29,95 +29,81 @@ export function InstructorRecentReviewsCard({
 
   return (
     <>
-      <div className="p-4.5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3">
+      <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="size-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <MessageSquareQuote className="size-3.5" aria-hidden="true" />
-            </div>
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Phản Hồi Học Viên
-            </h3>
-          </div>
+        <div className="px-4 py-3.5 border-b border-border/70 flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground">Phản hồi học viên</h3>
           <div
-            className="text-xs font-mono tabular-nums font-bold text-foreground flex items-center gap-1"
+            className="text-xs tabular-nums font-semibold text-foreground flex items-center gap-1 shrink-0"
             title="Điểm đánh giá trung bình"
           >
             <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
             <span>{calculatedAvg.toFixed(1)}</span>
-            <span className="text-xs text-muted-foreground font-sans font-normal">
-              ({reviews.length})
-            </span>
+            <span className="text-muted-foreground font-normal">({reviews.length})</span>
           </div>
         </div>
 
-        {/* Danh sách tối đa 3 đánh giá tiêu biểu */}
-        <div className="space-y-2.5">
-          {reviews.length === 0 ? (
-            <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 text-center space-y-1">
-              <p className="text-xs font-medium text-foreground">Chưa có đánh giá mới</p>
-              <p className="text-xs text-muted-foreground">
-                Đánh giá từ học viên sau khi hoàn thành khóa học sẽ hiển thị tại đây.
-              </p>
-            </div>
-          ) : (
-            displayReviews.map((rev) => (
-              <div
-                key={rev.id}
-                className="p-3 rounded-2xl bg-surface border border-outline-variant/60 space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Avatar
-                      name={rev.userName}
-                      src={rev.avatarUrl}
-                      size="sm"
-                      className="size-6 text-xs"
-                    />
+        {/* Danh sách tối đa 3 đánh giá phẳng (không lồng card) */}
+        {reviews.length === 0 ? (
+          <div className="px-4 py-6 text-center space-y-1">
+            <p className="text-xs font-medium text-foreground">Chưa có đánh giá mới</p>
+            <p className="text-xs text-muted-foreground">
+              Đánh giá từ học viên sau khi hoàn thành khóa học sẽ hiển thị tại đây.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-border/70">
+            {displayReviews.map((rev) => (
+              <li key={rev.id} className="px-4 py-3.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar name={rev.userName} src={rev.avatarUrl} size="sm" />
                     <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-foreground leading-tight truncate">
+                      <p className="text-xs font-semibold text-foreground leading-tight truncate">
                         {rev.userName}
-                      </h4>
-                      <span className="text-xs text-muted-foreground block truncate">
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
                         {rev.courseTitle}
-                      </span>
+                      </p>
                     </div>
                   </div>
 
-                  <span className="text-xs font-mono tabular-nums font-bold text-foreground flex items-center gap-0.5 shrink-0">
+                  <span className="text-xs tabular-nums font-semibold text-foreground flex items-center gap-0.5 shrink-0">
                     <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {rev.rating.toFixed(1)}
                   </span>
                 </div>
 
-                <p className="text-xs text-muted-foreground italic leading-relaxed line-clamp-2">
+                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                   &ldquo;{rev.comment}&rdquo;
                 </p>
 
-                <div className="pt-0.5 text-xs text-muted-foreground font-medium">
-                  <span>{rev.timeAgo}</span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Nút Xem Tất Cả Đánh Giá */}
-        {reviews.length > 0 && (
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={() => setIsModalOpen(true)}
-            className="w-full text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 hover:bg-primary/5 hover:border-primary/40 transition-colors"
-          >
-            <span>
-              {reviews.length > 3 ? `Xem tất cả ${reviews.length} đánh giá` : "Xem tất cả đánh giá"}
-            </span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-          </Button>
+                <p className="text-xs text-muted-foreground/80 tabular-nums">{rev.timeAgo}</p>
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
+
+        {/* Footer Xem tất cả đánh giá */}
+        {reviews.length > 0 && (
+          <div className="px-3 py-2 border-t border-border/70 bg-surface-container-low/40">
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              onClick={() => setIsModalOpen(true)}
+              className="w-full justify-center gap-1.5 h-8"
+            >
+              <span>
+                {reviews.length > 3
+                  ? `Xem tất cả ${reviews.length} đánh giá`
+                  : "Xem tất cả đánh giá"}
+              </span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </section>
 
       {/* Modal chi tiết đánh giá */}
       <InstructorReviewsModal

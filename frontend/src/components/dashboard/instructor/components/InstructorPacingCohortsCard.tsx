@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { TrendingUp, Zap, Clock, AlertTriangle, ArrowRight, Info } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ArrowRight, ChevronRight, Info } from "lucide-react";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { cn } from "@/lib/utils";
 import { PACING_CRITERIA_EXPLANATION } from "../utils/pacing";
 
 interface InstructorPacingCohortsCardProps {
@@ -28,219 +29,180 @@ export function InstructorPacingCohortsCard({
   onOpenModal,
 }: InstructorPacingCohortsCardProps) {
   return (
-    <div className="p-5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-4">
+    <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-4">
       {/* Header Khối Nhịp Độ */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-              <TrendingUp className="size-4" aria-hidden="true" />
-            </div>
-            <h2 className="text-sm font-bold text-foreground">
-              Kiểm Soát Nhịp Độ Học Tập Toàn Hệ Thống
-            </h2>
-            <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
-              {totalStudents} học viên
-            </span>
-            <Tooltip
-              side="bottom"
-              content={
-                <div className="max-w-xs space-y-1.5 py-0.5 text-xs leading-relaxed">
-                  <p className="font-semibold">Tiêu chí phân loại nhịp độ</p>
-                  <p>
-                    <strong>Vượt tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.ahead}
-                  </p>
-                  <p>
-                    <strong>Đúng tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.onTrack}
-                  </p>
-                  <p>
-                    <strong>Cần hỗ trợ:</strong> {PACING_CRITERIA_EXPLANATION.behind}
-                  </p>
-                </div>
-              }
+        <div className="flex items-center gap-2 flex-wrap">
+          <h2 className="text-sm font-semibold text-foreground">Nhịp độ học tập toàn hệ thống</h2>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            · {totalStudents} học viên
+          </span>
+          <Tooltip
+            side="bottom"
+            content={
+              <div className="max-w-xs space-y-1.5 py-0.5 text-xs leading-relaxed">
+                <p className="font-semibold">Tiêu chí phân loại nhịp độ</p>
+                <p>
+                  <strong>Vượt tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.ahead}
+                </p>
+                <p>
+                  <strong>Đúng tiến độ:</strong> {PACING_CRITERIA_EXPLANATION.onTrack}
+                </p>
+                <p>
+                  <strong>Cần hỗ trợ:</strong> {PACING_CRITERIA_EXPLANATION.behind}
+                </p>
+              </div>
+            }
+          >
+            <ButtonPrimitive
+              type="button"
+              aria-label="Xem tiêu chí phân loại nhịp độ học tập"
+              className="inline-flex items-center justify-center size-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <button
-                type="button"
-                aria-label="Xem tiêu chí phân loại nhịp độ học tập"
-                className="inline-flex items-center justify-center size-5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              >
-                <Info className="size-3.5" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          </div>
+              <Info className="size-3.5" aria-hidden="true" />
+            </ButtonPrimitive>
+          </Tooltip>
         </div>
 
         <Button
           type="button"
-          variant="filled"
+          variant="outlined"
           size="sm"
           onClick={() => onOpenModal("ALL")}
-          className="rounded-xl text-xs font-bold gap-1.5 shrink-0"
+          className="gap-1.5 shrink-0 h-8"
         >
-          <span>Xem danh sách học viên & Nhắc nhở</span>
+          <span>Danh sách &amp; Nhắc nhở</span>
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
 
-      {/* 1. Thanh Phân Phối Tỷ Trọng Liền Mạch (100% Cohort Distribution Bar) */}
-      <div className="space-y-1.5">
-        <div className="w-full h-3.5 rounded-full bg-muted/60 p-0.5 flex gap-1 overflow-hidden">
-          {aheadPercent > 0 && (
-            <button
-              type="button"
-              style={{ width: `${aheadPercent}%` }}
-              className="h-full rounded-full bg-success transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
-              aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
-              onClick={() => onOpenModal("AHEAD")}
-            />
-          )}
-          {onTrackPercent > 0 && (
-            <button
-              type="button"
-              style={{ width: `${onTrackPercent}%` }}
-              className="h-full rounded-full bg-primary transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
-              aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
-              onClick={() => onOpenModal("ON_TRACK")}
-            />
-          )}
-          {behindPercent > 0 && (
-            <button
-              type="button"
-              style={{ width: `${behindPercent}%` }}
-              className="h-full rounded-full bg-warning transition-[width,background-color] duration-500 hover:opacity-90 cursor-pointer border-0 p-0"
-              title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
-              aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
-              onClick={() => onOpenModal("BEHIND")}
-            />
-          )}
-        </div>
-        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground px-1">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-success" /> {aheadPercent}% Vượt tiến độ
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-primary" /> {onTrackPercent}% Đúng tiến độ
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-warning" /> {behindPercent}% Cần hỗ trợ
-          </span>
-        </div>
+      {/* 1. Thanh Phân Phối Tỷ Trọng Liền Mạch */}
+      <div className="w-full h-2.5 rounded-full bg-muted/70 p-0.5 flex gap-1 overflow-hidden">
+        {aheadPercent > 0 && (
+          <ButtonPrimitive
+            type="button"
+            style={{ width: `${aheadPercent}%` }}
+            className="h-full rounded-full bg-success transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
+            aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
+            onClick={() => onOpenModal("AHEAD")}
+          />
+        )}
+        {onTrackPercent > 0 && (
+          <ButtonPrimitive
+            type="button"
+            style={{ width: `${onTrackPercent}%` }}
+            className="h-full rounded-full bg-primary transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
+            aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
+            onClick={() => onOpenModal("ON_TRACK")}
+          />
+        )}
+        {behindPercent > 0 && (
+          <ButtonPrimitive
+            type="button"
+            style={{ width: `${behindPercent}%` }}
+            className="h-full rounded-full bg-warning transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
+            aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
+            onClick={() => onOpenModal("BEHIND")}
+          />
+        )}
       </div>
 
-      {/* 2. Bộ 3 Thẻ Tương Tác Phân Cấp Chuẩn Mực */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* Card Vượt tiến độ */}
-        <button
+      {/* 2. Bộ 3 Phân Nhóm Tương Tác Phẳng (Không lồng card) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 rounded-xl border border-border/70 divide-y md:divide-y-0 md:divide-x divide-border/70 overflow-hidden bg-surface-container-low/40">
+        {/* Vượt tiến độ */}
+        <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("AHEAD")}
-          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-success/50 transition cursor-pointer space-y-2 group text-left w-full"
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Zap className="size-3.5 text-success" /> VƯỢT TIẾN ĐỘ
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
+              Vượt tiến độ
             </span>
-            <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-success/10 text-success">
-              {aheadPercent}%
-            </span>
+            <ChevronRight
+              className="size-3.5 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0"
+              aria-hidden="true"
+            />
           </div>
-          <div>
-            <span className="text-xl font-black text-foreground font-mono">{aheadCount}</span>
-            <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-xl font-bold text-foreground">{aheadCount}</span>
+            <span className="text-xs text-muted-foreground">học viên</span>
+            <span className="text-xs font-medium text-success ml-auto">{aheadPercent}%</span>
           </div>
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            Hoàn thành bài tập trước hạn đề xuất, điểm quiz trung bình đạt 9.2/10.
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+            Hoàn thành bài học sớm hơn lộ trình đề xuất.
           </p>
-          <div className="pt-1 text-xs font-bold text-success group-hover:underline flex items-center gap-1">
-            <span>Lọc {aheadCount} học viên nhanh</span>
-            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-          </div>
-        </button>
+        </ButtonPrimitive>
 
-        {/* Card Đúng tiến độ */}
-        <button
+        {/* Đúng tiến độ */}
+        <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("ON_TRACK")}
-          className="p-3.5 rounded-2xl bg-surface border border-outline-variant/60 hover:border-primary/50 transition cursor-pointer space-y-2 group text-left w-full"
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Clock className="size-3.5 text-primary" /> ĐÚNG TIẾN ĐỘ
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+              Đúng tiến độ
             </span>
-            <span className="px-1.5 py-0.5 rounded text-xs font-bold font-mono bg-primary/10 text-primary">
-              {onTrackPercent}%
-            </span>
+            <ChevronRight
+              className="size-3.5 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0"
+              aria-hidden="true"
+            />
           </div>
-          <div>
-            <span className="text-xl font-black text-foreground font-mono">{onTrackCount}</span>
-            <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-xl font-bold text-foreground">{onTrackCount}</span>
+            <span className="text-xs text-muted-foreground">học viên</span>
+            <span className="text-xs font-medium text-primary ml-auto">{onTrackPercent}%</span>
           </div>
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            Bám sát thời khóa biểu hàng tuần, nộp bài tập và xem video đúng hạn.
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+            Bám sát lịch học hàng tuần và nộp bài đúng hạn.
           </p>
-          <div className="pt-1 text-xs font-bold text-primary group-hover:underline flex items-center gap-1">
-            <span>Lọc {onTrackCount} học viên ổn định</span>
-            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-          </div>
-        </button>
+        </ButtonPrimitive>
 
-        {/* Card Cần nhắc nhở (Chậm tiến độ) - Trung tính khi 0, tông Amber dịu mắt khi có học viên cần hỗ trợ */}
-        <button
+        {/* Cần hỗ trợ */}
+        <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("BEHIND")}
-          className={`p-3.5 rounded-2xl border transition-colors cursor-pointer space-y-2 group text-left w-full ${
-            behindCount > 0
-              ? "bg-warning/5 border-warning/35 hover:border-warning/60"
-              : "bg-surface border-outline-variant/60 hover:border-outline-variant"
-          }`}
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <AlertTriangle
-                className={`w-3.5 h-3.5 ${
-                  behindCount > 0 ? "text-warning-text" : "text-muted-foreground"
-                }`}
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span
+                className={cn(
+                  "size-2 rounded-full shrink-0",
+                  behindCount > 0 ? "bg-warning" : "bg-muted-foreground/40",
+                )}
                 aria-hidden="true"
-              />{" "}
-              CẦN HỖ TRỢ
+              />
+              Cần hỗ trợ
             </span>
+            <ChevronRight
+              className="size-3.5 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0"
+              aria-hidden="true"
+            />
+          </div>
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-xl font-bold text-foreground">{behindCount}</span>
+            <span className="text-xs text-muted-foreground">học viên</span>
             <span
-              className={`px-1.5 py-0.5 rounded text-xs font-bold font-mono tabular-nums ${
-                behindCount > 0
-                  ? "bg-warning/15 text-foreground border border-warning/30"
-                  : "bg-muted text-muted-foreground"
-              }`}
+              className={cn(
+                "text-xs font-medium ml-auto",
+                behindCount > 0 ? "text-warning-text" : "text-muted-foreground",
+              )}
             >
               {behindPercent}%
             </span>
           </div>
-          <div>
-            <span className="text-xl font-black text-foreground font-mono tabular-nums">
-              {behindCount}
-            </span>
-            <span className="text-xs text-muted-foreground ml-1.5 font-medium">học viên</span>
-          </div>
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            Vắng mặt ≥ 7 ngày, chậm lộ trình, tạm khóa kiểm tra hoặc quá hạn chấm chéo.
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+            Vắng mặt ≥ 7 ngày, chậm lộ trình hoặc quá hạn bài đánh giá.
           </p>
-          <div
-            className={`pt-1 text-xs font-bold group-hover:underline flex items-center gap-1 ${
-              behindCount > 0 ? "text-primary" : "text-muted-foreground"
-            }`}
-          >
-            <span>
-              {behindCount > 0
-                ? `Theo dõi & nhắc nhở ${behindCount} học viên`
-                : "Chưa ghi nhận học viên cần hỗ trợ"}
-            </span>
-            <ArrowRight
-              className="size-3 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </div>
-        </button>
+        </ButtonPrimitive>
       </div>
-    </div>
+    </section>
   );
 }
