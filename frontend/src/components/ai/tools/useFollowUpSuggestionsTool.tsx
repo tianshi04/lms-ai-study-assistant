@@ -1,58 +1,84 @@
 "use client";
 
-import { useMemo } from "react";
-import { useConfigureSuggestions, useSuggestions } from "@copilotkit/react-core/v2";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface FollowUpSuggestionItem {
   title: string;
   message: string;
-  isLoading?: boolean;
 }
 
-const FOLLOW_UP_INSTRUCTIONS =
-  "Đề xuất 2 đến 3 câu hỏi hoặc bước tiếp theo tự nhiên, sát với nội dung cuộc trò chuyện vừa rồi bằng tiếng Việt. Mỗi `title` phải thật ngắn gọn (3–6 từ tiếng Việt để hiển thị trên 1 dòng chip), còn `message` là câu hỏi đầy đủ gửi cho trợ lý khi người dùng bấm chọn.";
+export interface GenerateSuggestionsInput {
+  threadId?: string;
+  lastUserMessage: string;
+  lastAssistantMessage: string;
+}
 
 /**
- * Configures CopilotKit v2's native `SuggestionEngine` (`useConfigureSuggestions` + `useSuggestions`)
- * to generate 2–3 contextual Vietnamese follow-up chips after each assistant turn without touching
- * the chat message stream (works reliably across Gemini, Claude, and OpenAI models).
+ * O(1) low-latency follow-up suggestion hook calling `POST /api/ai/suggestions`
+ * with only the latest user + assistant turn (no full history, no tool schemas, no RAG context).
+ * When `threadId` is supplied, the server also persists `last_suggestions` via Next.js `after()`.
  */
-export function useDynamicFollowUpSuggestions(agentId: string) {
-  useConfigureSuggestions(
-    {
-      instructions: FOLLOW_UP_INSTRUCTIONS,
-      minSuggestions: 2,
-      maxSuggestions: 3,
-      available: "after-first-message",
-      providerAgentId: "suggestionAgent",
-      consumerAgentId: agentId,
-    },
-    [agentId],
-  );
+export function useDynamicFollowUpSuggestions() {
+  const [followUpSuggestions, setFollowUpSuggestions] = useState<FollowUpSuggestionItem[]>([]);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const { suggestions, clearSuggestions } = useSuggestions({ agentId });
+  const clearFollowUpSuggestions = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setFollowUpSuggestions([]);
+  }, []);
 
-  const followUpSuggestions = useMemo<FollowUpSuggestionItem[]>(
-    () =>
-      suggestions
-        .filter(
-          (item) =>
-            !item.isLoading &&
-            typeof item.title === "string" &&
-            item.title.trim().length > 0 &&
-            typeof item.message === "string" &&
-            item.message.trim().length > 0,
-        )
+  const generateFollowUpSuggestions = useCallback(async (input: GenerateSuggestionsInput) => {
+    const userSnippet = input.lastUserMessage.trim().slice(0, 450);
+    const assistantSnippet = input.lastAssistantMessage.trim().slice(0, 900);
+    if (!userSnippet && !assistantSnippet) return;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const res = await fetch("/api/ai/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          threadId: input.threadId ?? "",
+          lastUserMessage: userSnippet,
+          lastAssistantMessage: assistantSnippet,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok || controller.signal.aborted) return;
+
+      const data = (await res.json()) as { suggestions?: FollowUpSuggestionItem[] };
+      if (controller.signal.aborted) return;
+
+      const valid = (data.suggestions ?? [])
+        .filter((item) => item.title?.trim() && item.message?.trim())
         .slice(0, 3)
         .map((item) => ({
           title: item.title.trim(),
           message: item.message.trim(),
-        })),
-    [suggestions],
-  );
+        }));
+      setFollowUpSuggestions(valid);
+    } catch {
+      // Ignore abort or transient suggestion fetch errors
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   return {
     followUpSuggestions,
-    clearFollowUpSuggestions: clearSuggestions,
+    generateFollowUpSuggestions,
+    clearFollowUpSuggestions,
   };
 }

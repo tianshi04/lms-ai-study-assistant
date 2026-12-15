@@ -84,3 +84,16 @@ export function createAgentModel(role: AgentRole | "studio"): LanguageModel {
   }
   return baseModel;
 }
+
+/**
+ * Lightweight fast-tier model for single-turn O(1) background tasks (follow-up chips & thread titles).
+ * Honors `COPILOT_SUGGESTION_MODEL` first, falling back to `COPILOT_GENERAL_MODEL` / `COPILOT_MODEL`.
+ */
+export function createSuggestionModel(): LanguageModel {
+  const rawSpec =
+    process.env.COPILOT_SUGGESTION_MODEL ||
+    process.env.COPILOT_GENERAL_MODEL ||
+    process.env.COPILOT_MODEL;
+  const { adapter, modelId } = parseModelSpec(rawSpec, "general");
+  return adapter.createLanguageModel(modelId);
+}

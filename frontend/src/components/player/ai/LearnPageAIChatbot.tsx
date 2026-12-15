@@ -36,6 +36,7 @@ import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { AIChatHistoryPopover } from "@/components/ai/AIChatHistoryPopover";
 import { UserMessageContent } from "@/components/ai/UserMessageContent";
 import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
@@ -46,6 +47,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
+import { useAIChatHistory } from "@/hooks/useAIChatHistory";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 
 interface LessonSwitchDivider {
@@ -106,8 +108,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
   ) {
     const [inputValue, setInputValue] = useState("");
     const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
-    const { followUpSuggestions, clearFollowUpSuggestions } =
-      useDynamicFollowUpSuggestions("learnAgent");
+    const { followUpSuggestions, generateFollowUpSuggestions, clearFollowUpSuggestions } =
+      useDynamicFollowUpSuggestions();
     // Bucketed playback time (15s steps) avoids re-rendering the chat tree every second
     // while keeping the sliding-window transcript aligned with the learner's position.
     const currentTimeBucket = usePlaybackTime(
@@ -119,6 +121,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const [chatError, setChatError] = useState<string | null>(null);
     const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
     const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
+    const [hasSentInSession, setHasSentInSession] = useState(false);
+    const scrollModeRef = useRef<"pin-user" | "bottom-instant">("pin-user");
     const [lessonDividers, setLessonDividers] = useState<LessonSwitchDivider[]>([]);
     const [trackedItemId, setTrackedItemId] = useState<string | undefined>(activeItem?.id);
     const lastUserMessageRef = useRef<HTMLDivElement>(null);
@@ -204,6 +208,54 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       ];
     }, [activeItem?.type]);
 
+    const clearLearnChatUiState = useCallback(() => {
+      setSessionStartIndex(0);
+      setLessonDividers([]);
+      setChatError(null);
+      setLastFailedPrompt(null);
+      setInputValue("");
+      setAttachments([]);
+      setExpandedActivityId(null);
+      clearFollowUpSuggestions();
+    }, [clearFollowUpSuggestions]);
+
+    const handleLearnThreadHydrated = useCallback(() => {
+      scrollModeRef.current = "bottom-instant";
+      setHasSentInSession(false);
+      clearLearnChatUiState();
+    }, [clearLearnChatUiState]);
+
+    const {
+      activeThreadId,
+      isLoadingThread,
+      restoredSuggestions,
+      markPendingTurn,
+      persistCompletedTurn,
+      selectThread,
+      resetHistorySession,
+      handleDeletedThread,
+    } = useAIChatHistory({
+      agentId: "learnAgent",
+      contextKey: courseId,
+      agent,
+      onBeforeAbortRun: () => {
+        wasAbortedRef.current = true;
+      },
+      onThreadHydrated: handleLearnThreadHydrated,
+      onActiveThreadDeleted: () => {
+        if (agent) {
+          const agentRec = agent as unknown as Record<string, unknown>;
+          if (typeof agentRec.setMessages === "function") {
+            (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+          }
+          if (typeof agentRec.reset === "function") {
+            (agentRec.reset as () => void)();
+          }
+        }
+        clearLearnChatUiState();
+      },
+    });
+
     const runAgentSafely = useCallback(
       async (promptForRetry: string) => {
         if (!agent || !copilotkit) return;
@@ -226,6 +278,15 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
             setLastFailedPrompt(promptForRetry);
             setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+          } else {
+            const completed = await persistCompletedTurn();
+            if (completed) {
+              void generateFollowUpSuggestions({
+                threadId: completed.threadId,
+                lastUserMessage: completed.userMessage,
+                lastAssistantMessage: completed.assistantMessage,
+              });
+            }
           }
         } catch (err) {
           if (wasAbortedRef.current) return;
@@ -239,7 +300,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           );
         }
       },
-      [agent, copilotkit],
+      [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
     );
 
     const sendMessage = useCallback(
@@ -248,6 +309,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
         const content = buildUserMessageContent(trimmed, files);
+        scrollModeRef.current = "pin-user";
+        setHasSentInSession(true);
+        markPendingTurn(trimmed, files);
         agent.addMessage({
           id: crypto.randomUUID(),
           role: "user",
@@ -259,7 +323,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
         await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
-      [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
+      [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
     );
 
     const handleStop = useCallback(() => {
@@ -293,15 +357,10 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           (agentRec.reset as () => void)();
         }
       }
-      setSessionStartIndex(0);
-      setLessonDividers([]);
-      setChatError(null);
-      setLastFailedPrompt(null);
-      setInputValue("");
-      setAttachments([]);
-      setExpandedActivityId(null);
-      clearFollowUpSuggestions();
-    }, [agent, clearFollowUpSuggestions]);
+      resetHistorySession();
+      setHasSentInSession(false);
+      clearLearnChatUiState();
+    }, [agent, clearLearnChatUiState, resetHistorySession]);
 
     useImperativeHandle(
       ref,
@@ -347,20 +406,39 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
     const lastUserMsgId = lastUserMsgIndex >= 0 ? displayMessages[lastUserMsgIndex]?.id : undefined;
 
-    // Scroll newly submitted user message to top of chat viewport; keep steady during streaming.
+    // Scroll newly submitted user message to top of chat viewport; jump instantly to bottom on history load.
     useEffect(() => {
       if (!lastUserMsgId) return;
       const container = messagesContainerRef.current;
-      const target = lastUserMessageRef.current;
-      if (!container || !target) return;
+      if (!container) return;
+      const mode = scrollModeRef.current;
       const frameId = requestAnimationFrame(() => {
-        container.scrollTo({
-          top: Math.max(0, target.offsetTop - 24),
-          behavior: "smooth",
-        });
+        if (mode === "bottom-instant") {
+          container.scrollTo({
+            top: container.scrollHeight,
+            behavior: "instant",
+          });
+          handleEdgeFadeScroll();
+        } else {
+          const target = lastUserMessageRef.current;
+          if (!target) return;
+          container.scrollTo({
+            top: Math.max(0, target.offsetTop - 24),
+            behavior: "smooth",
+          });
+        }
       });
       return () => cancelAnimationFrame(frameId);
-    }, [lastUserMsgId, messagesContainerRef]);
+    }, [lastUserMsgId, messagesContainerRef, handleEdgeFadeScroll]);
+
+    const handleScrollToBottom = useCallback(() => {
+      const container = messagesContainerRef.current;
+      if (!container) return;
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    }, [messagesContainerRef]);
+
+    const effectiveFollowUpSuggestions =
+      followUpSuggestions.length > 0 ? followUpSuggestions : restoredSuggestions;
 
     // Handle external AI prompt trigger (from VideoPlayer Prompt Chips or external actions)
     useEffect(() => {
@@ -496,6 +574,16 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             <Sparkles className="size-4 text-primary" aria-hidden="true" />
             <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
           </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <AIChatHistoryPopover
+              agentId="learnAgent"
+              contextKey={courseId}
+              activeThreadId={activeThreadId}
+              isLoadingThread={isLoadingThread}
+              onSelectThread={(thread) => void selectThread(thread)}
+              onDeletedThread={handleDeletedThread}
+            />
+          </div>
 
           {/* Top Floating Gradient Fade Overlay */}
           <div
@@ -629,7 +717,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 <>
                   {priorMessages.map((msg, idx) => renderMessageNode(msg, idx))}
                   <div
-                    className={`min-h-[calc(100%+16px)] flex flex-col gap-4 ${priorMessages.length > 0 ? "pt-6" : ""}`}
+                    className={`${hasSentInSession ? "min-h-[calc(100%+16px)] " : ""}flex flex-col gap-4 ${priorMessages.length > 0 ? "pt-6" : ""}`}
                   >
                     {latestTurnMessages.map((msg, offset) =>
                       renderMessageNode(msg, splitIdx + offset),
@@ -717,7 +805,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           placeholder="Hỏi về bài học, dán ảnh bài tập hoặc nói…"
           ariaLabel="Nhập câu hỏi cho Trợ lý AI Học Tập"
           canScrollDown={canScrollDown}
-          followUpSuggestions={followUpSuggestions}
+          onScrollToBottom={handleScrollToBottom}
+          followUpSuggestions={effectiveFollowUpSuggestions}
           onSelectSuggestion={(prompt) => void sendMessage(prompt)}
         />
 

@@ -146,7 +146,13 @@ export function useScreenTools({ agentId }: { agentId?: string } = {}) {
         "Hiển thị thẻ xác nhận HITL tổng quát cho người dùng xem trước, sửa trực tiếp (fields), chọn lọc mục (items) hoặc hủy kèm góp ý trước khi thực hiện một hành động có policy='confirm' trên trang hiện tại. Luôn lấy actionId từ availableActions của readCurrentScreen.",
       parameters: requestPageActionSchema,
       render: ({ args, status, result, respond }) => (
-        <PageActionConfirmCard args={args} status={status} result={result} respond={respond} />
+        <PageActionConfirmCard
+          agentId={agentId}
+          args={args}
+          status={status}
+          result={result}
+          respond={respond}
+        />
       ),
     },
     [agentId],

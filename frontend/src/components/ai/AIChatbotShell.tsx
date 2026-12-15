@@ -28,11 +28,14 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { AIChatComposer } from "@/components/ai/AIChatComposer";
+import { AIChatHistoryPopover } from "@/components/ai/AIChatHistoryPopover";
 import { UserMessageContent } from "@/components/ai/UserMessageContent";
 import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStatusControls";
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
+import { setAutoApproveWrites, useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
+import { useAIChatHistory } from "@/hooks/useAIChatHistory";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { cn } from "@/lib/utils";
 
@@ -116,11 +119,14 @@ function AIChatbotShellInner({
   const [isResizing, setIsResizing] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
-  const { followUpSuggestions, clearFollowUpSuggestions } = useDynamicFollowUpSuggestions(agentId);
+  const autoApproveWrites = useAutoApproveWrites(agentId);
+  const { followUpSuggestions, generateFollowUpSuggestions, clearFollowUpSuggestions } =
+    useDynamicFollowUpSuggestions();
   const [sessionStartIndex, setSessionStartIndex] = useState(0);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
+  const [hasSentInSession, setHasSentInSession] = useState(false);
 
   const {
     scrollRef: messagesContainerRef,
@@ -130,6 +136,7 @@ function AIChatbotShellInner({
   } = useScrollEdgeFade<HTMLDivElement>();
   const lastUserMessageRef = useRef<HTMLDivElement>(null);
   const wasAbortedRef = useRef(false);
+  const scrollModeRef = useRef<"pin-user" | "bottom-instant">("pin-user");
 
   const handleMessagesScroll = useCallback(() => {
     handleEdgeFadeScroll();
@@ -138,6 +145,53 @@ function AIChatbotShellInner({
   const { agent } = useAgent({ agentId });
   const { copilotkit } = useCopilotKit();
   const { renderActivityMessage } = useRenderActivityMessage();
+
+  const clearChatUiState = useCallback(() => {
+    setSessionStartIndex(0);
+    setChatError(null);
+    setLastFailedPrompt(null);
+    setInputValue("");
+    setAttachments([]);
+    clearFollowUpSuggestions();
+    setExpandedActivityId(null);
+  }, [clearFollowUpSuggestions]);
+
+  const handleThreadHydrated = useCallback(() => {
+    scrollModeRef.current = "bottom-instant";
+    setHasSentInSession(false);
+    clearChatUiState();
+  }, [clearChatUiState]);
+
+  const {
+    activeThreadId,
+    isLoadingThread,
+    restoredSuggestions,
+    markPendingTurn,
+    persistCompletedTurn,
+    selectThread,
+    resetHistorySession,
+    handleDeletedThread,
+  } = useAIChatHistory({
+    agentId,
+    agent,
+    onBeforeAbortRun: () => {
+      wasAbortedRef.current = true;
+    },
+    onThreadHydrated: handleThreadHydrated,
+    onActiveThreadDeleted: () => {
+      if (agent) {
+        const agentRec = agent as unknown as Record<string, unknown>;
+        if (typeof agentRec.setMessages === "function") {
+          (agentRec.setMessages as (msgs: unknown[]) => void)([]);
+        }
+        if (typeof agentRec.reset === "function") {
+          (agentRec.reset as () => void)();
+        }
+      }
+      clearChatUiState();
+      setAutoApproveWrites(agentId, false);
+    },
+  });
 
   const agentMessages = agent?.messages;
   const displayMessages = useMemo(() => {
@@ -180,6 +234,15 @@ function AIChatbotShellInner({
         if (tail?.role === "user" || (tail?.role === "assistant" && !hasVisibleReply)) {
           setLastFailedPrompt(promptForRetry);
           setChatError("Trợ lý AI chưa thể phản hồi lúc này. Vui lòng thử lại.");
+        } else {
+          const completed = await persistCompletedTurn();
+          if (completed) {
+            void generateFollowUpSuggestions({
+              threadId: completed.threadId,
+              lastUserMessage: completed.userMessage,
+              lastAssistantMessage: completed.assistantMessage,
+            });
+          }
         }
       } catch (err) {
         if (wasAbortedRef.current) return;
@@ -196,7 +259,7 @@ function AIChatbotShellInner({
         );
       }
     },
-    [agent, copilotkit],
+    [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
   );
 
   const sendMessage = useCallback(
@@ -205,6 +268,9 @@ function AIChatbotShellInner({
       if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
       const content = buildUserMessageContent(trimmed, files);
+      scrollModeRef.current = "pin-user";
+      setHasSentInSession(true);
+      markPendingTurn(trimmed, files);
       agent.addMessage({
         id: crypto.randomUUID(),
         role: "user",
@@ -216,7 +282,7 @@ function AIChatbotShellInner({
 
       await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
     },
-    [agent, clearFollowUpSuggestions, copilotkit, runAgentSafely],
+    [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
   );
 
   const handleStop = useCallback(() => {
@@ -250,14 +316,11 @@ function AIChatbotShellInner({
         (agentRec.reset as () => void)();
       }
     }
-    setSessionStartIndex(0);
-    setChatError(null);
-    setLastFailedPrompt(null);
-    setInputValue("");
-    setAttachments([]);
-    clearFollowUpSuggestions();
-    setExpandedActivityId(null);
-  }, [agent, clearFollowUpSuggestions]);
+    resetHistorySession();
+    setHasSentInSession(false);
+    clearChatUiState();
+    setAutoApproveWrites(agentId, false);
+  }, [agent, agentId, clearChatUiState, resetHistorySession]);
 
   const isDockedOpen = isOpen && viewMode === "sidebar";
 
@@ -370,16 +433,35 @@ function AIChatbotShellInner({
   useEffect(() => {
     if (!isOpen || !lastUserMsgId) return;
     const container = messagesContainerRef.current;
-    const target = lastUserMessageRef.current;
-    if (!container || !target) return;
+    if (!container) return;
+    const mode = scrollModeRef.current;
     const frameId = requestAnimationFrame(() => {
-      container.scrollTo({
-        top: Math.max(0, target.offsetTop - 24),
-        behavior: "smooth",
-      });
+      if (mode === "bottom-instant") {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "instant",
+        });
+        handleEdgeFadeScroll();
+      } else {
+        const target = lastUserMessageRef.current;
+        if (!target) return;
+        container.scrollTo({
+          top: Math.max(0, target.offsetTop - 24),
+          behavior: "smooth",
+        });
+      }
     });
     return () => cancelAnimationFrame(frameId);
-  }, [lastUserMsgId, isOpen, viewMode, messagesContainerRef]);
+  }, [lastUserMsgId, isOpen, viewMode, messagesContainerRef, handleEdgeFadeScroll]);
+
+  const handleScrollToBottom = useCallback(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [messagesContainerRef]);
+
+  const effectiveFollowUpSuggestions =
+    followUpSuggestions.length > 0 ? followUpSuggestions : restoredSuggestions;
 
   const launcherLabel = tooltipLabel || title;
 
@@ -435,6 +517,17 @@ function AIChatbotShellInner({
                 >
                   <MessageSquarePlus className="size-4" aria-hidden="true" />
                 </IconButton>
+                <AIChatHistoryPopover
+                  agentId={agentId}
+                  activeThreadId={activeThreadId}
+                  isLoadingThread={isLoadingThread}
+                  onSelectThread={(thread) => void selectThread(thread)}
+                  onDeletedThread={handleDeletedThread}
+                />
+                <span
+                  className="h-4 w-px bg-outline-variant/45 mx-0.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <IconButton
                   type="button"
                   variant="standard"
@@ -577,7 +670,8 @@ function AIChatbotShellInner({
                     {priorMessages.map((msg, idx) => renderMessageNode(msg, idx))}
                     <div
                       className={cn(
-                        "min-h-[calc(100%+16px)] flex flex-col gap-4",
+                        "flex flex-col gap-4",
+                        hasSentInSession && "min-h-[calc(100%+16px)]",
                         priorMessages.length > 0 && "pt-6",
                       )}
                     >
@@ -655,8 +749,11 @@ function AIChatbotShellInner({
             placeholder={placeholder}
             ariaLabel={`Nhập câu hỏi cho ${title}`}
             canScrollDown={canScrollDown}
-            followUpSuggestions={followUpSuggestions}
+            onScrollToBottom={handleScrollToBottom}
+            followUpSuggestions={effectiveFollowUpSuggestions}
             onSelectSuggestion={(prompt) => void sendMessage(prompt)}
+            autoApproveWrites={autoApproveWrites}
+            onAutoApproveWritesChange={(enabled) => setAutoApproveWrites(agentId, enabled)}
           />
         </section>
       )}
