@@ -114,6 +114,14 @@ export function GoogleOneTapPrompt() {
     return () => {
       cancelled = true;
       if (timer) clearInterval(timer);
+      if (initializedRef.current && typeof google !== "undefined" && google.accounts?.id) {
+        try {
+          google.accounts.id.cancel();
+        } catch {
+          // ignore GSI cancel errors during teardown
+        }
+        initializedRef.current = false;
+      }
       console.error = originalConsoleError;
     };
   }, [userName, setAuth, router, toast]);
