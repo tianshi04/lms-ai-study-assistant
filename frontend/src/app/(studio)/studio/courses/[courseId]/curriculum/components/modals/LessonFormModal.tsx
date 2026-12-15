@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
-
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
@@ -12,6 +11,7 @@ interface LessonFormModalProps {
   onSubmit: (title: string, estimatedMinutes: number) => Promise<boolean>;
   initialTitle?: string;
   initialMinutes?: number;
+  derivedItemsMinutes?: number;
   isEdit?: boolean;
   saving: boolean;
 }
@@ -22,20 +22,23 @@ export function LessonFormModal({
   onSubmit,
   initialTitle = "",
   initialMinutes = 15,
+  derivedItemsMinutes = 0,
   isEdit = false,
   saving,
 }: LessonFormModalProps) {
   const [title, setTitle] = useState(initialTitle);
   const [minutes, setMinutes] = useState(initialMinutes);
+  const isAutoDerived = derivedItemsMinutes > 0;
 
   useEffect(() => {
     setTitle(initialTitle);
-    setMinutes(initialMinutes);
-  }, [initialTitle, initialMinutes, isOpen]);
+    setMinutes(derivedItemsMinutes > 0 ? derivedItemsMinutes : initialMinutes);
+  }, [initialTitle, initialMinutes, derivedItemsMinutes, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await onSubmit(title, minutes);
+    const effectiveMinutes = isAutoDerived ? derivedItemsMinutes : minutes;
+    const success = await onSubmit(title, effectiveMinutes);
     if (success) {
       onClose();
     }
@@ -50,11 +53,11 @@ export function LessonFormModal({
     >
       <Dialog.Content size="md">
         <Dialog.Header>
-          <Dialog.Title>{isEdit ? "Chỉnh sửa Bài học" : "Thêm Bài học Mới (Lesson)"}</Dialog.Title>
+          <Dialog.Title>{isEdit ? "Chỉnh sửa bài học" : "Thêm bài học mới"}</Dialog.Title>
         </Dialog.Header>
         <form onSubmit={handleSubmit} className="space-y-4 my-2">
           <Input
-            label="Tên Bài học"
+            label="Tên bài học"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -62,33 +65,36 @@ export function LessonFormModal({
             required
           />
 
-          <Input
-            label="Thời lượng ước tính (Phút)"
-            type="number"
-            min={1}
-            value={minutes}
-            onChange={(e) => setMinutes(parseInt(e.target.value) || 1)}
-            required
-          />
+          {isAutoDerived ? (
+            <div className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-border/70 text-xs text-muted-foreground leading-relaxed">
+              Thời lượng bài học đang được tự động tính từ tổng các học liệu bên trong:{" "}
+              <span className="font-semibold text-foreground tabular-nums">
+                {derivedItemsMinutes} phút
+              </span>
+              .
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <Input
+                label="Thời lượng ước tính ban đầu (phút)"
+                type="number"
+                min={1}
+                value={minutes}
+                onChange={(e) => setMinutes(parseInt(e.target.value) || 1)}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                Khi bạn thêm học liệu bên trong, thời lượng sẽ tự động cộng từ các học liệu.
+              </p>
+            </div>
+          )}
 
           <Dialog.Footer>
-            <Button
-              type="button"
-              variant="text"
-              size="sm"
-              onClick={onClose}
-              className="text-xs font-bold"
-            >
-              {"Hủy"}
+            <Button type="button" variant="text" size="sm" onClick={onClose}>
+              Hủy
             </Button>
-            <Button
-              type="submit"
-              variant="filled"
-              size="sm"
-              disabled={saving}
-              className="text-xs font-bold shadow-md"
-            >
-              {isEdit ? "Cập nhật Bài học" : "Xác nhận tạo Bài học"}
+            <Button type="submit" variant="filled" size="sm" disabled={saving}>
+              {isEdit ? "Cập nhật bài học" : "Tạo bài học"}
             </Button>
           </Dialog.Footer>
         </form>

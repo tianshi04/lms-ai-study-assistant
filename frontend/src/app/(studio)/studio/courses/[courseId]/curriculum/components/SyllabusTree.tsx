@@ -13,7 +13,6 @@ import { WeekModuleCard } from "./WeekModuleCard";
 
 interface SyllabusTreeProps {
   course: Course | null;
-  courseId: string;
   isInstructorOrAdmin: boolean;
   isPublished?: boolean;
   revisionsByItemId?: Record<string, LearningItemRevision>;
@@ -53,7 +52,6 @@ interface SyllabusTreeProps {
 
 export function SyllabusTree({
   course,
-  courseId,
   isInstructorOrAdmin,
   isPublished = false,
   revisionsByItemId,
@@ -120,7 +118,6 @@ export function SyllabusTree({
             <WeekModuleCard
               key={week.id}
               week={week}
-              courseId={courseId}
               index={wIdx}
               isInstructorOrAdmin={isInstructorOrAdmin}
               isPublished={isPublished}

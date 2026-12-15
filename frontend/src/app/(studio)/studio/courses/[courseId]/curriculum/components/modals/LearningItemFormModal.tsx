@@ -455,13 +455,13 @@ export function LearningItemFormModal({
             </div>
             {isEdit && initialData?.id && (
               <Button
-                type="button"
                 variant="outlined"
                 size="xs"
                 render={
                   <Link
                     href={`/learn/${courseId}?itemId=${initialData.id}&preview=true`}
                     target="_blank"
+                    rel="noopener noreferrer"
                   />
                 }
                 className="shrink-0"

@@ -2,13 +2,12 @@
 
 import { AlertCircle, BookOpen, Check, Download, History, Upload, Lock } from "lucide-react";
 import { CourseStatus, type Course } from "@/gen/catalog/v1/catalog_pb";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Tooltip } from "@/components/ui/Tooltip";
 
 interface CourseHeaderBannerProps {
   course: Course;
-  courseId: string;
   submittingLaunch: boolean;
   saving: boolean;
   scormImporting: boolean;
@@ -22,7 +21,6 @@ interface CourseHeaderBannerProps {
 
 export function CourseHeaderBanner({
   course,
-  courseId: _courseId,
   submittingLaunch,
   saving,
   scormImporting,
@@ -54,12 +52,15 @@ export function CourseHeaderBanner({
                   side="bottom"
                   content="Cấu trúc tuần/bài và cấu hình chấm điểm được khóa sau khi xuất bản. Chỉnh sửa nội dung học liệu sẽ được gửi kiểm duyệt trước khi áp dụng."
                 >
-                  <span className="inline-flex cursor-help">
+                  <ButtonPrimitive
+                    type="button"
+                    className="inline-flex cursor-help rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                  >
                     <Badge variant="muted" size="sm" className="gap-1">
                       <Lock className="size-3 shrink-0" aria-hidden="true" />
                       <span>Đã khóa cấu trúc</span>
                     </Badge>
-                  </span>
+                  </ButtonPrimitive>
                 </Tooltip>
               )}
 
