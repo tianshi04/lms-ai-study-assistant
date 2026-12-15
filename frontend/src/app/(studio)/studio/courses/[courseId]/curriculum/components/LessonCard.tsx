@@ -11,7 +11,6 @@ import { ButtonPrimitive } from "@/components/ui/Button";
 
 interface LessonCardProps {
   lesson: Lesson;
-  courseId: string;
   weekId: string;
   index: number;
   isInstructorOrAdmin: boolean;
@@ -45,7 +44,6 @@ interface LessonCardProps {
 
 export function LessonCard({
   lesson,
-  courseId,
   weekId,
   index,
   isInstructorOrAdmin,
@@ -66,10 +64,11 @@ export function LessonCard({
   onEditItem,
   onDeleteItem,
 }: LessonCardProps) {
-  const totalMinutes =
-    lesson.items && lesson.items.length > 0
-      ? lesson.items.reduce((sum, item) => sum + (item.estimatedMinutes || 0), 0)
-      : lesson.estimatedMinutes;
+  const itemsMinutes = (lesson.items ?? []).reduce(
+    (sum, item) => sum + (item.estimatedMinutes || 0),
+    0,
+  );
+  const totalMinutes = itemsMinutes > 0 ? itemsMinutes : lesson.estimatedMinutes;
 
   return (
     <div
@@ -137,7 +136,6 @@ export function LessonCard({
             <LearningItemRow
               key={item.id}
               item={item}
-              courseId={courseId}
               lessonId={lesson.id}
               index={iIdx}
               isInstructorOrAdmin={isInstructorOrAdmin}

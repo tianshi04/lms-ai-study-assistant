@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 
 interface LearningItemRowProps {
   item: LearningItem;
-  courseId: string;
   lessonId: string;
   index: number;
   isInstructorOrAdmin: boolean;
@@ -45,7 +44,6 @@ interface LearningItemRowProps {
 
 export function LearningItemRow({
   item,
-  courseId: _courseId,
   lessonId,
   index,
   isInstructorOrAdmin,

@@ -509,7 +509,11 @@ export function useCourseBuilder(courseId: string) {
         await client.deleteLearningItem({ id, courseId });
         toast.success(`Đã xóa Học liệu "${title}" thành công!`);
       }
-      await refreshAfterMutation();
+      try {
+        await refreshAfterMutation();
+      } catch (refreshErr: unknown) {
+        console.warn("Failed to refresh course after delete:", refreshErr);
+      }
     } catch (err: unknown) {
       toast.error(mapConnectError(err, "Xóa thất bại."));
     } finally {

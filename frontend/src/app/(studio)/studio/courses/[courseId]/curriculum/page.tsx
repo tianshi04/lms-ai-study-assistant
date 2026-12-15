@@ -278,7 +278,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
         {builder.course && (
           <CourseHeaderBanner
             course={builder.course}
-            courseId={courseId}
             submittingLaunch={builder.submittingLaunch}
             saving={builder.saving}
             scormImporting={scorm.scormImporting}
@@ -297,7 +296,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
         {/* Syllabus Tree View */}
         <SyllabusTree
           course={builder.course}
-          courseId={courseId}
           isInstructorOrAdmin={isInstructorOrAdmin}
           isPublished={isPublished}
           revisionsByItemId={revisionsByItemId}
@@ -379,6 +377,10 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
           }
           initialTitle={editingLesson.title}
           initialMinutes={editingLesson.estimatedMinutes}
+          derivedItemsMinutes={(editingLesson.items ?? []).reduce(
+            (sum, it) => sum + (it.estimatedMinutes || 0),
+            0,
+          )}
           isEdit
           saving={builder.saving}
         />

@@ -12,7 +12,6 @@ import { ButtonPrimitive } from "@/components/ui/Button";
 
 interface WeekModuleCardProps {
   week: WeekModule;
-  courseId: string;
   index: number;
   isInstructorOrAdmin: boolean;
   isPublished?: boolean;
@@ -52,7 +51,6 @@ interface WeekModuleCardProps {
 
 export function WeekModuleCard({
   week,
-  courseId,
   index,
   isInstructorOrAdmin,
   isPublished = false,
@@ -153,7 +151,6 @@ export function WeekModuleCard({
               <LessonCard
                 key={lesson.id}
                 lesson={lesson}
-                courseId={courseId}
                 weekId={week.id}
                 index={lIdx}
                 isInstructorOrAdmin={isInstructorOrAdmin}

@@ -118,7 +118,7 @@ export function ItemRevisionHistoryModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content size="lg" className="max-h-[85vh] flex flex-col">
+      <Dialog.Content size="xl" className="max-h-[85vh] flex flex-col">
         <Dialog.Header>
           <Dialog.Title className="flex items-center gap-2">
             <History className="size-4.5 text-primary shrink-0" aria-hidden="true" />
@@ -131,7 +131,7 @@ export function ItemRevisionHistoryModal({
 
         <div className="py-4 space-y-3.5 flex-1 min-h-0 flex flex-col">
           {!isLoading && !isError && counts.total > 0 && (
-            <div className="flex flex-nowrap items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               <Chip
                 variant="filter"
                 selected={effectiveFilter === "ALL"}
