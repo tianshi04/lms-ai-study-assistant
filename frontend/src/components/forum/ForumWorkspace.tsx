@@ -14,12 +14,7 @@ import {
   AlertTriangle,
   BookOpen,
   Pin,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  MessageCircle,
   Megaphone,
-  X,
 } from "lucide-react";
 import { getRpcClient } from "@/lib/connect_client";
 import { cn } from "@/lib/utils";
@@ -37,7 +32,6 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Surface } from "@/components/ui/Surface";
 import { Progress } from "@/components/ui/Progress";
 import { Badge } from "@/components/ui/Badge";
 import { ForumSearchAndFilterBar } from "@/components/forum/ForumSearchAndFilterBar";
@@ -90,10 +84,6 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
   const hasLoadedOnceRef = useRef<boolean>(false);
   const fetchSeqRef = useRef<number>(0);
 
-  // Status Filter State (Interactive Discussion KPI Strip)
-  type ForumStatusFilter = "ALL" | "UNANSWERED" | "ANSWERED";
-  const [statusFilter, setStatusFilter] = useState<ForumStatusFilter>("ALL");
-
   const forumKpis = useMemo(() => {
     const total = threads.length;
     let unanswered = 0;
@@ -135,31 +125,6 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
       resolvedRate,
     };
   }, [threads]);
-
-  const filteredThreads = useMemo(() => {
-    if (statusFilter === "UNANSWERED") {
-      return threads.filter((thread) => {
-        const r = (thread.authorRole || "").toUpperCase();
-        const isStaffThread =
-          r.includes("INSTRUCTOR") ||
-          r.includes("GIẢNG VIÊN") ||
-          r === "2" ||
-          r.includes("TA") ||
-          r === "3" ||
-          r.includes("ADMIN");
-        const titleLower = thread.title.trim().toLowerCase();
-        const isAnnouncement =
-          titleLower.startsWith("[thông báo]") ||
-          titleLower.startsWith("[thong bao]") ||
-          titleLower.startsWith("[announcement]");
-        return !isStaffThread && !isAnnouncement && !isThreadSolved(thread);
-      });
-    }
-    if (statusFilter === "ANSWERED") {
-      return threads.filter((thread) => isThreadSolved(thread));
-    }
-    return threads;
-  }, [threads, statusFilter]);
 
   const { userId: authUserId, isStaff: isStaffOrAdmin, isSuperAdmin, isAuthenticated } = useAuth();
   const currentUserId = authUserId || "";
@@ -255,17 +220,14 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
     run: (value) => {
       const next = (value || "").trim().toUpperCase();
       if (!next || next === "ALL") {
-        setStatusFilter("ALL");
         setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
         return "Đã hiển thị toàn bộ bài viết thảo luận.";
       }
       if (next === "UNANSWERED" || next === "UNSOLVED") {
-        setStatusFilter("UNANSWERED");
         setResolutionFilter(ThreadResolutionFilter.UNSOLVED);
         return "Đã lọc các câu hỏi chưa có giải đáp.";
       }
       if (next === "ANSWERED" || next === "SOLVED") {
-        setStatusFilter("ANSWERED");
         setResolutionFilter(ThreadResolutionFilter.SOLVED);
         return "Đã lọc các câu hỏi đã được giải đáp.";
       }
@@ -498,7 +460,6 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
       if (!target) return;
       lastAutoOpenedThreadIdRef.current = urlThreadId;
       const timer = setTimeout(() => {
-        setStatusFilter("ALL");
         setModalThreadSnapshot(target);
         setSelectedModalThreadId(urlThreadId);
         setExpandedThreads((prev) => ({ ...prev, [urlThreadId]: true }));
@@ -549,7 +510,6 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
         resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ||
         shouldResetCourse;
 
-      setStatusFilter("ALL");
       setSearchQuery("");
       if (willRefetchFromEffect) {
         setDebouncedSearchQuery("");
@@ -770,29 +730,76 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
             : "max-w-6xl mx-auto px-6 py-10 w-full"
         }
       >
-        {/* Header */}
+        {/* Header (Studio Mode: inline calm KPI summary + single primary action) */}
         {isStudioMode ? (
-          <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-0.5">
+          <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0 max-w-xl">
               <div className="flex items-center gap-2">
                 <MessageSquare className="size-5 text-primary shrink-0" aria-hidden="true" />
                 <h1 className="text-xl font-black text-foreground tracking-tight">
                   {isCourseLocked ? "Hỏi đáp & Điều phối Thảo luận" : "Hỏi đáp Lớp học"}
                 </h1>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {isCourseLocked
-                  ? "Trả lời thắc mắc của học viên, ghim câu trả lời chuẩn và quản lý các chủ đề thảo luận trong khóa học này."
-                  : "Theo dõi và giải đáp thắc mắc của học viên trên tất cả các khóa học bạn giảng dạy hoặc hỗ trợ trợ giảng."}
+                  ? "Trả lời thắc mắc của học viên, ghim câu trả lời chuẩn và quản lý chủ đề thảo luận."
+                  : "Theo dõi và giải đáp thắc mắc của học viên trên tất cả các khóa học bạn phụ trách."}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 shrink-0">
+              <dl className="flex items-center gap-4 px-1">
+                <div className="min-w-0">
+                  <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                    {forumKpis.total}
+                  </dd>
+                  <dt className="text-xs text-muted-foreground">Chủ đề</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd
+                    className={cn(
+                      "text-lg font-bold tabular-nums leading-tight",
+                      forumKpis.unanswered > 0 ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    {forumKpis.unanswered}
+                  </dd>
+                  <dt className="text-xs text-muted-foreground">Cần giải đáp</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd
+                    className={cn(
+                      "text-lg font-bold tabular-nums leading-tight",
+                      forumKpis.answered > 0 ? "text-success" : "text-muted-foreground",
+                    )}
+                  >
+                    {forumKpis.answered}
+                  </dd>
+                  <dt className="text-xs text-muted-foreground">Đã giải đáp</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                    {forumKpis.totalReplies}
+                  </dd>
+                  <dt className="text-xs text-muted-foreground">Phản hồi</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                    {forumKpis.resolvedRate}%
+                  </dd>
+                  <dt className="text-xs text-muted-foreground">Tỷ lệ</dt>
+                </div>
+              </dl>
+
+              <div className="hidden sm:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
+
               <Button
                 variant="filled"
                 size="sm"
                 onClick={() => {
                   setShowCreateModal(true);
                 }}
+                className="shrink-0"
               >
                 <Plus aria-hidden="true" className="size-4" />
                 <span>{"Tạo chủ đề mới"}</span>
@@ -829,108 +836,17 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
           </div>
         )}
 
-        {/* Discussion KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-          {/* Card 1: Tổng chủ đề */}
-          <ButtonPrimitive
-            type="button"
-            onClick={() => setStatusFilter("ALL")}
-            className={cn(
-              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
-              statusFilter === "ALL"
-                ? "bg-primary/5 border-primary ring-2 ring-primary/20 shadow-xs"
-                : "bg-card border-border hover:border-primary/40 hover:bg-muted/40",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Tổng chủ đề
-              </span>
-              <MessageSquare className="size-4 text-primary" aria-hidden="true" />
-            </div>
-            <div className="text-2xl font-black text-foreground">{forumKpis.total}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">Tất cả cuộc hội thoại</div>
-          </ButtonPrimitive>
-
-          {/* Card 2: Cần giải đáp */}
-          <ButtonPrimitive
-            type="button"
-            onClick={() => setStatusFilter("UNANSWERED")}
-            className={cn(
-              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
-              statusFilter === "UNANSWERED"
-                ? "bg-destructive/10 border-destructive ring-2 ring-destructive/20 shadow-xs"
-                : "bg-card border-border hover:border-destructive/40 hover:bg-destructive/5",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-destructive uppercase tracking-wider flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-destructive animate-pulse" />
-                Cần giải đáp
-              </span>
-              <AlertCircle className="size-4 text-destructive" aria-hidden="true" />
-            </div>
-            <div className="text-2xl font-black text-destructive">{forumKpis.unanswered}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">Chưa có phản hồi từ GV</div>
-          </ButtonPrimitive>
-
-          {/* Card 3: Đã giải đáp */}
-          <ButtonPrimitive
-            type="button"
-            onClick={() => setStatusFilter("ANSWERED")}
-            className={cn(
-              "p-4 rounded-2xl border text-left transition cursor-pointer relative overflow-hidden group",
-              statusFilter === "ANSWERED"
-                ? "bg-success/10 border-success ring-2 ring-success/20 shadow-xs"
-                : "bg-card border-border hover:border-success/40 hover:bg-success/5",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-success uppercase tracking-wider">
-                Đã giải đáp
-              </span>
-              <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-            </div>
-            <div className="text-2xl font-black text-success">{forumKpis.answered}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">Đã có lời giải chính thức</div>
-          </ButtonPrimitive>
-
-          {/* Card 4: Lượt trao đổi */}
-          <div className="p-4 rounded-2xl border bg-card border-border">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Lượt trao đổi
-              </span>
-              <MessageCircle className="size-4 text-primary" aria-hidden="true" />
-            </div>
-            <div className="text-2xl font-black text-foreground">{forumKpis.totalReplies}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">Phản hồi & bình luận</div>
-          </div>
-
-          {/* Card 5: Tỷ lệ giải đáp */}
-          <div className="p-4 rounded-2xl border bg-card border-border">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Tỷ lệ giải đáp
-              </span>
-              <Sparkles className="size-4 text-warning-text" aria-hidden="true" />
-            </div>
-            <div className="text-2xl font-black text-foreground">{forumKpis.resolvedRate}%</div>
-            <div className="mt-2 w-full bg-muted rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-primary h-full transition-[width,background-color] duration-500"
-                style={{ width: `${forumKpis.resolvedRate}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Bar */}
-        <Surface variant="container" shape="2xl" padding="sm" className="mb-6 flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {!isCourseLocked ? (
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+        {/* Unified Toolbar: Single-Row Filter Chips + Search (+ Course Filter when Global) */}
+        <div
+          className={cn(
+            "bg-card p-3.5 rounded-2xl border border-border shadow-sm flex flex-col gap-3",
+            !isStudioMode && "mb-6",
+          )}
+        >
+          {!isCourseLocked && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border/60">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {"Khóa học"}:
                 </span>
                 <Select
@@ -960,50 +876,20 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                   </Select.Content>
                 </Select>
               </div>
-            ) : (
-              <div className="text-xs font-semibold text-muted-foreground">
-                Thảo luận trong khóa học này
-              </div>
-            )}
-
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              {statusFilter !== "ALL" && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="xs"
-                  onClick={() => setStatusFilter("ALL")}
-                >
-                  <span>
-                    Đang lọc:{" "}
-                    <strong>
-                      {statusFilter === "UNANSWERED" ? "Cần giải đáp" : "Đã giải đáp"}
-                    </strong>
-                  </span>
-                  <X className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-              <span>
-                {"Hiển thị "}
-                <span className="font-bold text-foreground">{filteredThreads.length}</span>
-                {" / "}
-                {threads.length}
-                {" chủ đề"}
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {threads.length} chủ đề
               </span>
             </div>
-          </div>
+          )}
 
           <ForumSearchAndFilterBar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             resolutionFilter={resolutionFilter}
-            onResolutionChange={(next) => {
-              setResolutionFilter(next);
-              if (statusFilter !== "ALL") setStatusFilter("ALL");
-            }}
+            onResolutionChange={setResolutionFilter}
             isSearching={isRefreshing}
           />
-        </Surface>
+        </div>
 
         {/* Content */}
         {loading ? (
@@ -1075,26 +961,9 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
               </p>
             )}
           </div>
-        ) : filteredThreads.length === 0 ? (
-          <div className="text-center py-16 bg-card rounded-2xl border border-border p-8 space-y-3">
-            <CheckCircle2 aria-hidden="true" className="size-12 text-success mx-auto" />
-            <h3 className="text-base font-bold text-foreground">
-              {statusFilter === "UNANSWERED"
-                ? "Tuyệt vời! Không có chủ đề nào đang chờ giải đáp"
-                : "Không có chủ đề nào phù hợp với bộ lọc này"}
-            </h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              {statusFilter === "UNANSWERED"
-                ? "Tất cả các câu hỏi của học viên đều đã được Giảng viên và Ban quản trị phản hồi đầy đủ."
-                : "Bạn có thể chuyển lại bộ lọc sang Tất cả chủ đề để xem toàn bộ trao đổi."}
-            </p>
-            <Button variant="outlined" size="sm" onClick={() => setStatusFilter("ALL")}>
-              Xem tất cả chủ đề
-            </Button>
-          </div>
         ) : (
-          <div className="space-y-6">
-            {filteredThreads.map((thread) => {
+          <div className="space-y-4">
+            {threads.map((thread) => {
               const isExpanded = expandedThreads[thread.id] ?? true;
               const isThreadAuthor = Boolean(
                 currentUserId && thread.authorUserId === currentUserId,
@@ -1299,8 +1168,8 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                               className={cn(
                                 "p-4 rounded-xl text-sm transition-colors border",
                                 reply.isStaffAnswer
-                                  ? "bg-warning/10 border-warning/20"
-                                  : "bg-muted/50 border-border",
+                                  ? "bg-surface-container border-border border-s-2 border-s-warning"
+                                  : "bg-background/60 border-border/70",
                               )}
                             >
                               <div className="flex items-center justify-between gap-2 mb-2">
@@ -1316,6 +1185,28 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                                   <span className="text-xs text-muted-foreground">
                                     ({formatForumRoleName(reply.authorRole)})
                                   </span>
+                                  {reply.createdAt && (
+                                    <>
+                                      <span className="text-muted-foreground/40" aria-hidden="true">
+                                        •
+                                      </span>
+                                      <time
+                                        dateTime={reply.createdAt}
+                                        className="text-xs text-muted-foreground tabular-nums"
+                                      >
+                                        {new Date(reply.createdAt).toLocaleString(
+                                          locale === "vi" ? "vi-VN" : "en-US",
+                                          {
+                                            day: "2-digit",
+                                            month: "2-digit",
+                                            year: "numeric",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          },
+                                        )}
+                                      </time>
+                                    </>
+                                  )}
                                   {reply.isEdited && (
                                     <span className="text-xs text-warning-text font-medium italic">
                                       {"(Đã chỉnh sửa)"}
@@ -1356,12 +1247,14 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                                   )}
 
                                   <Button
-                                    variant={reply.isUpvotedByMe ? "filled" : "outlined"}
+                                    variant={reply.isUpvotedByMe ? "tonal" : "outlined"}
                                     size="xs"
                                     onClick={() => handleVote(reply.id, true)}
                                   >
                                     <ChevronUp aria-hidden="true" className="size-3.5" />
-                                    <span className="font-bold">{reply.upvoteCount}</span>
+                                    <span className="font-semibold tabular-nums">
+                                      {reply.upvoteCount}
+                                    </span>
                                   </Button>
                                 </div>
                               </div>
