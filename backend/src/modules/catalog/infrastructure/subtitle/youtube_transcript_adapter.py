@@ -71,62 +71,135 @@ class YouTubeTranscriptAdapter:
 
         selected = None
         resolved_lang = target_lang
+        available = list(transcript_list)
+        manual_tracks = [t for t in available if not getattr(t, "is_generated", False)]
+        generated_tracks = [t for t in available if getattr(t, "is_generated", False)]
 
         if target_lang:
-            try:
-                selected = transcript_list.find_manually_created_transcript(
-                    [target_lang]
+            exact_manual = [
+                t
+                for t in manual_tracks
+                if (getattr(t, "language_code", None) or "").strip().lower()
+                == target_lang
+            ]
+            norm_manual = [
+                t
+                for t in manual_tracks
+                if normalize_subtitle_language(getattr(t, "language_code", None))
+                == target_lang
+            ]
+            exact_gen = [
+                t
+                for t in generated_tracks
+                if (getattr(t, "language_code", None) or "").strip().lower()
+                == target_lang
+            ]
+            norm_gen = [
+                t
+                for t in generated_tracks
+                if normalize_subtitle_language(getattr(t, "language_code", None))
+                == target_lang
+            ]
+
+            if exact_manual or norm_manual:
+                selected = exact_manual[0] if exact_manual else norm_manual[0]
+                resolved_lang = normalize_subtitle_language(
+                    getattr(selected, "language_code", None)
                 )
-                resolved_lang = normalize_subtitle_language(selected.language_code)
-            except NoTranscriptFound:
-                try:
-                    selected = transcript_list.find_generated_transcript([target_lang])
+            elif exact_gen or norm_gen:
+                selected = exact_gen[0] if exact_gen else norm_gen[0]
+                resolved_lang = normalize_subtitle_language(
+                    getattr(selected, "language_code", None)
+                )
+                warnings.append(
+                    f"Đã dùng phụ đề tự động của YouTube ({resolved_lang}); "
+                    "nên kiểm duyệt lại thuật ngữ chuyên ngành."
+                )
+            else:
+                # Try translating from any translatable available track on YouTube
+                for base_transcript in available:
+                    if not getattr(base_transcript, "is_translatable", False):
+                        continue
+                    try:
+                        selected = base_transcript.translate(target_lang)
+                        resolved_lang = target_lang
+                        warnings.append(
+                            f"Video YouTube không có sẵn phụ đề '{target_lang}'; "
+                            "đã dùng bản dịch tự động của YouTube."
+                        )
+                        break
+                    except Exception:  # noqa: BLE001
+                        selected = None
+        else:
+            # Auto-detect the video's original spoken language:
+            # YouTube only auto-generates ASR tracks in the video's original spoken language,
+            # while manual tracks may include community translations listed alphabetically.
+            # Prefer a manual track matching the original spoken language; otherwise fall back
+            # to the generated track itself.
+            if generated_tracks:
+                original_raw_codes = {
+                    code
+                    for t in generated_tracks
+                    if (
+                        code := (getattr(t, "language_code", None) or "")
+                        .strip()
+                        .lower()
+                    )
+                }
+                original_norm_codes = {
+                    norm
+                    for t in generated_tracks
+                    if (
+                        norm := normalize_subtitle_language(
+                            getattr(t, "language_code", None)
+                        )
+                    )
+                }
+                exact_manual = [
+                    t
+                    for t in manual_tracks
+                    if (
+                        code := (getattr(t, "language_code", None) or "")
+                        .strip()
+                        .lower()
+                    )
+                    and code in original_raw_codes
+                ]
+                norm_manual = [
+                    t
+                    for t in manual_tracks
+                    if (
+                        norm := normalize_subtitle_language(
+                            getattr(t, "language_code", None)
+                        )
+                    )
+                    and norm in original_norm_codes
+                ]
+                if exact_manual:
+                    selected = exact_manual[0]
+                    resolved_lang = normalize_subtitle_language(selected.language_code)
+                elif norm_manual:
+                    selected = norm_manual[0]
+                    resolved_lang = normalize_subtitle_language(selected.language_code)
+                else:
+                    selected = generated_tracks[0]
                     resolved_lang = normalize_subtitle_language(selected.language_code)
                     warnings.append(
                         f"Đã dùng phụ đề tự động của YouTube ({resolved_lang}); "
                         "nên kiểm duyệt lại thuật ngữ chuyên ngành."
                     )
-                except NoTranscriptFound:
-                    # Try translating from any available transcript on YouTube
-                    available = list(transcript_list)
-                    if available:
-                        base_transcript = available[0]
-                        if getattr(base_transcript, "is_translatable", False):
-                            try:
-                                selected = base_transcript.translate(target_lang)
-                                resolved_lang = target_lang
-                                warnings.append(
-                                    f"Video YouTube không có sẵn phụ đề '{target_lang}'; "
-                                    "đã dùng bản dịch tự động của YouTube."
-                                )
-                            except Exception:  # noqa: BLE001
-                                selected = None
-        else:
-            # Auto-detect: prefer manual transcript first, then generated
-            available = list(transcript_list)
-            manual_tracks = [
-                t for t in available if not getattr(t, "is_generated", False)
-            ]
-            generated_tracks = [
-                t for t in available if getattr(t, "is_generated", False)
-            ]
-            if manual_tracks:
-                # Prefer default platform language if present among manual tracks
-                preferred = [
-                    t
-                    for t in manual_tracks
-                    if normalize_subtitle_language(t.language_code)
-                    == DEFAULT_SUBTITLE_LANGUAGE
-                ]
-                selected = preferred[0] if preferred else manual_tracks[0]
+            elif manual_tracks:
+                if len(manual_tracks) == 1:
+                    selected = manual_tracks[0]
+                else:
+                    preferred = [
+                        t
+                        for t in manual_tracks
+                        if normalize_subtitle_language(t.language_code)
+                        == DEFAULT_SUBTITLE_LANGUAGE
+                    ]
+                    selected = preferred[0] if preferred else manual_tracks[0]
                 resolved_lang = normalize_subtitle_language(selected.language_code)
-            elif generated_tracks:
-                selected = generated_tracks[0]
-                resolved_lang = normalize_subtitle_language(selected.language_code)
-                warnings.append(
-                    f"Đã dùng phụ đề tự động của YouTube ({resolved_lang}); "
-                    "nên kiểm duyệt lại thuật ngữ chuyên ngành."
-                )
 
         if selected is None:
             raise YouTubeCaptionsUnavailableError(
