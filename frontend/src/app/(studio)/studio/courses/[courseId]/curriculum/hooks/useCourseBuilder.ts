@@ -495,6 +495,12 @@ export function useCourseBuilder(courseId: string) {
       const client = getRpcClient(CatalogService);
       if (type === "week") {
         await client.deleteWeekModule({ id, courseId });
+        if (course?.weekModules) {
+          const remainingWeeks = course.weekModules
+            .filter((w) => w.id !== id)
+            .map((w, idx) => ({ ...w, weekNumber: idx + 1 }));
+          setCourse({ ...course, weekModules: remainingWeeks });
+        }
         toast.success(`Đã xóa Tuần học "${title}" thành công!`);
       } else if (type === "lesson") {
         await client.deleteLesson({ id, courseId });

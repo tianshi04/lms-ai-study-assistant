@@ -542,7 +542,7 @@ class ICatalogRepository(ABC):
     async def list_course_item_revisions(
         self, course_id: str
     ) -> list[LearningItemRevision]:
-        """List the latest revision per item for a course (for Studio display)."""
+        """List all item revision history records for a course (for Studio display)."""
 
     @abstractmethod
     async def list_pending_item_revisions(

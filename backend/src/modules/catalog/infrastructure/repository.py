@@ -1353,12 +1353,19 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         self, course_id: str, title: str, summary: str
     ) -> WeekModule:
         real_id = await self.get_course_id_by_slug_or_id(course_id)
-        stmt = select(func.max(WeekModuleModel.week_number)).where(
-            WeekModuleModel.course_id == real_id
+        existing_stmt = (
+            select(WeekModuleModel)
+            .where(WeekModuleModel.course_id == real_id)
+            .order_by(WeekModuleModel.week_number.asc(), WeekModuleModel.id.asc())
         )
-        res = await self.session.execute(stmt)
-        max_week = res.scalar()
-        week_number = (max_week or 0) + 1
+        existing_weeks = list(
+            (await self.session.execute(existing_stmt)).scalars().all()
+        )
+        for idx, existing in enumerate(existing_weeks, start=1):
+            if existing.week_number != idx:
+                existing.week_number = idx
+
+        week_number = len(existing_weeks) + 1
 
         wm_id = f"week-{week_number}-{uuid7().hex}"
         wm_model = WeekModuleModel(
@@ -1872,14 +1879,28 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         )
 
     async def delete_week_module(self, module_id: str, course_id: str) -> bool:
+        real_id = await self.get_course_id_by_slug_or_id(course_id)
         stmt = select(WeekModuleModel).where(
-            WeekModuleModel.id == module_id, WeekModuleModel.course_id == course_id
+            WeekModuleModel.id == module_id, WeekModuleModel.course_id == real_id
         )
         res = await self.session.execute(stmt)
         wm = res.scalar_one_or_none()
         if not wm:
             return False
+        target_course_id = wm.course_id
         await self.session.delete(wm)
+        await self.session.flush()
+
+        remaining_stmt = (
+            select(WeekModuleModel)
+            .where(WeekModuleModel.course_id == target_course_id)
+            .order_by(WeekModuleModel.week_number.asc(), WeekModuleModel.id.asc())
+        )
+        remaining_weeks = (await self.session.execute(remaining_stmt)).scalars().all()
+        for idx, remaining in enumerate(remaining_weeks, start=1):
+            if remaining.week_number != idx:
+                remaining.week_number = idx
+
         await self.session.commit()
         return True
 
@@ -4883,8 +4904,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
             .where(
                 LearningItemRevisionModel.course_id == course_id,
-                LearningItemRevisionModel.status
-                == LearningItemRevisionStatus.PENDING_REVIEW,
             )
             .order_by(LearningItemRevisionModel.submitted_at.desc())
         )

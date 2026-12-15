@@ -433,3 +433,105 @@ async def test_resolve_course_video_item(repo, mock_session):
     assert await repo.resolve_course_video_item("c1", "missing") is None
     assert await repo.resolve_course_video_item("c-1", "i1") == ("c1", True)
     assert await repo.resolve_course_video_item("c1", "i2") == ("c1", False)
+
+
+@pytest.mark.asyncio
+async def test_delete_week_module_renumbers_remaining_weeks(repo, mock_session):
+    deleted_wm = MagicMock(id="w1", course_id="c1", week_number=1)
+    remaining_w2 = MagicMock(id="w2", week_number=2)
+    remaining_w3 = MagicMock(id="w3", week_number=3)
+
+    res_find = MagicMock()
+    res_find.scalar_one_or_none.return_value = deleted_wm
+    res_remaining = MagicMock()
+    res_remaining.scalars.return_value.all.return_value = [remaining_w2, remaining_w3]
+
+    repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
+    mock_session.execute.side_effect = [res_find, res_remaining]
+
+    ok = await repo.delete_week_module("w1", "c1")
+
+    assert ok is True
+    mock_session.delete.assert_awaited_once_with(deleted_wm)
+    assert remaining_w2.week_number == 1
+    assert remaining_w3.week_number == 2
+    mock_session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_list_course_item_revisions_returns_all_statuses(repo, mock_session):
+    from datetime import UTC, datetime
+
+    from src.modules.catalog.domain import LearningItemRevisionStatus
+
+    now = datetime.now(UTC)
+    rows = []
+    for rev_id, status, reason in [
+        ("rev-1", LearningItemRevisionStatus.PENDING_REVIEW, ""),
+        ("rev-2", LearningItemRevisionStatus.APPROVED, ""),
+        ("rev-3", LearningItemRevisionStatus.REJECTED, "Thiếu ví dụ minh họa"),
+        ("rev-4", LearningItemRevisionStatus.CANCELLED, ""),
+    ]:
+        rev_model = MagicMock(
+            id=rev_id,
+            item_id="item-1",
+            course_id="c1",
+            lesson_id="l1",
+            status=status,
+            proposed_title=f"Title {rev_id}",
+            proposed_estimated_minutes=15,
+            proposed_video_url="",
+            proposed_reading_markdown="",
+            proposed_starter_code="",
+            proposed_in_video_quizzes_json="[]",
+            proposed_subtitle_tracks_json="[]",
+            submitted_by="u1",
+            submitted_at=now,
+            reviewed_by="admin-1"
+            if status != LearningItemRevisionStatus.PENDING_REVIEW
+            else None,
+            reviewed_at=now
+            if status != LearningItemRevisionStatus.PENDING_REVIEW
+            else None,
+            rejection_reason=reason,
+        )
+        item_model = MagicMock(
+            id="item-1",
+            lesson_id="l1",
+            title="Live Title",
+            type=ItemType.READING,
+            estimated_minutes=10,
+            order_index=0,
+            video_url="",
+            reading_markdown="Body",
+            starter_code="",
+            test_cases_json="",
+            language="",
+            rubric_criteria_json="",
+            essay_grading_mode=None,
+            required_peer_reviews=0,
+            cold_start_hours=0,
+            essay_max_attempts=0,
+            quiz_matrix_id="",
+            in_video_quizzes=[],
+            interactive_transcripts=[],
+            subtitle_tracks=[],
+        )
+        rows.append((rev_model, item_model, "Course 1", "Lesson 1", "Instructor A"))
+
+    mock_res = MagicMock()
+    mock_res.all.return_value = rows
+    mock_session.execute.return_value = mock_res
+
+    result = await repo.list_course_item_revisions("c1")
+
+    executed_stmt = mock_session.execute.call_args.args[0]
+    compiled_sql = str(executed_stmt)
+    assert "learning_item_revisions.status =" not in compiled_sql
+    assert [r.status for r in result] == [
+        LearningItemRevisionStatus.PENDING_REVIEW,
+        LearningItemRevisionStatus.APPROVED,
+        LearningItemRevisionStatus.REJECTED,
+        LearningItemRevisionStatus.CANCELLED,
+    ]
+    assert result[2].rejection_reason == "Thiếu ví dụ minh họa"
