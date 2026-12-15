@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  Loader2,
   FileText,
-  Check,
-  X,
-  ChevronRight,
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
   CalendarClock,
   Clock,
+  ArrowRight,
+  RefreshCw,
 } from "lucide-react";
 import { getRpcClient } from "@/lib/connect_client";
 import {
@@ -21,13 +19,59 @@ import {
   type FinancialAidApplication,
 } from "@/gen/certificate/v1/certificate_pb";
 import { CatalogService, type Course } from "@/gen/catalog/v1/catalog_pb";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
-
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Textarea";
 import { Badge } from "@/components/ui/Badge";
 import { Progress } from "@/components/ui/Progress";
+
+type AidFilter = "ALL" | "PENDING" | "APPROVED" | "INACTIVE";
+
+function formatViDate(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function getValidityInfo(app: FinancialAidApplication) {
+  const isApproved = app.status === "APPROVED" || app.status === "AUTO_APPROVED";
+  if (!isApproved || !app.expiresAt) return { isExpired: false, expiresLabel: "" };
+  const expDate = new Date(app.expiresAt);
+  if (Number.isNaN(expDate.getTime())) return { isExpired: false, expiresLabel: "" };
+  return {
+    isExpired: Date.now() > expDate.getTime(),
+    expiresLabel: formatViDate(app.expiresAt),
+  };
+}
+
+function getCooldownInfo(app: FinancialAidApplication) {
+  if (app.status !== "REJECTED" || !app.rejectedAt) {
+    return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+  }
+  const rejDate = new Date(app.rejectedAt);
+  if (Number.isNaN(rejDate.getTime())) {
+    return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+  }
+  const unlockMs = rejDate.getTime() + 14 * 86400 * 1000;
+  const diffMs = unlockMs - Date.now();
+  if (diffMs <= 0) {
+    return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
+  }
+  return {
+    inCooldown: true,
+    remainingDays: Math.max(1, Math.ceil(diffMs / (86400 * 1000))),
+    availableDateLabel: formatViDate(new Date(unlockMs).toISOString()),
+  };
+}
 
 function FinancialAidContent() {
   const searchParams = useSearchParams();
@@ -35,6 +79,7 @@ function FinancialAidContent() {
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [myApps, setMyApps] = useState<FinancialAidApplication[]>([]);
+  const [activeFilter, setActiveFilter] = useState<AidFilter>("ALL");
   const [selectedApp, setSelectedApp] = useState<FinancialAidApplication | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -44,6 +89,7 @@ function FinancialAidContent() {
   const [submitting, setSubmitting] = useState(false);
   const [isReApplying, setIsReApplying] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
 
   const wordCount = essay.trim() === "" ? 0 : essay.trim().split(/\s+/).length;
@@ -55,48 +101,6 @@ function FinancialAidContent() {
       .filter((w) => w.length >= 2),
   ).size;
   const isEnoughWords = wordCount >= 150 && uniqueWordCount >= 40;
-
-  const formatViDate = (iso?: string) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  const getValidityInfo = (app: FinancialAidApplication) => {
-    const isApproved = app.status === "APPROVED" || app.status === "AUTO_APPROVED";
-    if (!isApproved || !app.expiresAt) return { isExpired: false, expiresLabel: "" };
-    const expDate = new Date(app.expiresAt);
-    if (Number.isNaN(expDate.getTime())) return { isExpired: false, expiresLabel: "" };
-    return {
-      isExpired: Date.now() > expDate.getTime(),
-      expiresLabel: formatViDate(app.expiresAt),
-    };
-  };
-
-  const getCooldownInfo = (app: FinancialAidApplication) => {
-    if (app.status !== "REJECTED" || !app.rejectedAt) {
-      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
-    }
-    const rejDate = new Date(app.rejectedAt);
-    if (Number.isNaN(rejDate.getTime())) {
-      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
-    }
-    const unlockMs = rejDate.getTime() + 14 * 86400 * 1000;
-    const diffMs = unlockMs - Date.now();
-    if (diffMs <= 0) {
-      return { inCooldown: false, remainingDays: 0, availableDateLabel: "" };
-    }
-    return {
-      inCooldown: true,
-      remainingDays: Math.max(1, Math.ceil(diffMs / (86400 * 1000))),
-      availableDateLabel: formatViDate(new Date(unlockMs).toISOString()),
-    };
-  };
 
   // Load Course List & User's Financial Aid Applications
   useEffect(() => {
@@ -128,7 +132,7 @@ function FinancialAidContent() {
           }
         }
       } catch (err) {
-        console.error("Lỗi tải dữ liệu Hỗ trợ tài chính:", err);
+        console.error("Lỗi tải dữ liệu hỗ trợ tài chính:", err);
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -140,21 +144,23 @@ function FinancialAidContent() {
   }, [initialCourseId]);
 
   const refreshMyApps = async () => {
+    setRefreshing(true);
     try {
       const certClient = getRpcClient(CertificateService);
       const res = await certClient.listMyFinancialAids({});
       setMyApps(res.applications);
     } catch (err) {
       console.error("Failed to refresh applications:", err);
+      toast.error("Không thể tải lại danh sách đơn hỗ trợ tài chính.");
+    } finally {
+      setRefreshing(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isEnoughWords) {
-      toast.error(
-        "Bài luận cần tối thiểu 150 từ và ít nhất 40 từ phân biệt có nghĩa trước khi nộp.",
-      );
+      toast.error("Bài luận cần tối thiểu 150 từ và ít nhất 40 từ khác nhau trước khi gửi duyệt.");
       return;
     }
 
@@ -168,7 +174,7 @@ function FinancialAidContent() {
       });
 
       if (res.application) {
-        toast.success("Đơn xin hỗ trợ tài chính đã được gửi thành công!");
+        toast.success("Đơn xin hỗ trợ tài chính đã được gửi thành công.");
         setShowCreateModal(false);
         setIsReApplying(false);
         setEssay("");
@@ -183,155 +189,250 @@ function FinancialAidContent() {
     }
   };
 
-  const selectedCourse = courses.find((c) => c.id === selectedCourseId);
+  const courseById = useMemo(() => {
+    const map = new Map<string, Course>();
+    for (const c of courses) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [courses]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 aria-hidden="true" className="animate-spin size-6 text-primary" />
-          <span aria-live="polite" className="text-sm font-medium">
-            {"Đang tải danh sách Đơn Hỗ trợ tài chính…"}
-          </span>
-        </div>
-      </div>
-    );
-  }
+  const summary = useMemo(() => {
+    let pending = 0;
+    let approvedActive = 0;
+    let inactive = 0;
+    for (const app of myApps) {
+      if (app.status === "PENDING") {
+        pending += 1;
+      } else if (app.status === "APPROVED" || app.status === "AUTO_APPROVED") {
+        if (getValidityInfo(app).isExpired) {
+          inactive += 1;
+        } else {
+          approvedActive += 1;
+        }
+      } else {
+        inactive += 1;
+      }
+    }
+    return { total: myApps.length, pending, approvedActive, inactive };
+  }, [myApps]);
+
+  const filteredApps = useMemo(() => {
+    if (activeFilter === "ALL") return myApps;
+    return myApps.filter((app) => {
+      if (activeFilter === "PENDING") return app.status === "PENDING";
+      if (activeFilter === "APPROVED") {
+        return (
+          (app.status === "APPROVED" || app.status === "AUTO_APPROVED") &&
+          !getValidityInfo(app).isExpired
+        );
+      }
+      return (
+        app.status === "REJECTED" ||
+        ((app.status === "APPROVED" || app.status === "AUTO_APPROVED") &&
+          getValidityInfo(app).isExpired)
+      );
+    });
+  }, [myApps, activeFilter]);
+
+  const selectedCourse = courseById.get(selectedCourseId);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12 space-y-8">
-      {/* Header Banner */}
-      <div className="border-b border-border pb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider mb-2">
-          {"Chương trình Hỗ trợ Tài chính"}
+    <div className="space-y-5">
+      {/* Unified Summary KPI Strip */}
+      <dl className="bg-card rounded-2xl border border-border/80 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <FileText className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <span>Tổng số đơn</span>
+          </dt>
+          <dd className="text-2xl font-bold text-foreground tabular-nums">{summary.total}</dd>
         </div>
-        <h1 className="text-3xl font-extrabold text-foreground tracking-tight text-balance">
-          {"Theo dõi Đơn xin Hỗ trợ Tài chính"}
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          {
-            "Quản lý danh sách đơn xin học bổng đã gửi. Để xin hỗ trợ cho khóa học mới, vui lòng truy cập trang Chi tiết của khóa học đó."
-          }
-        </p>
-      </div>
 
-      {/* Applications List */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-          <span>{"Danh sách Đơn của tôi"}</span>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-mono">
-            {myApps.length}
-          </span>
-        </h2>
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Clock className="size-3.5 text-warning-text shrink-0" aria-hidden="true" />
+            <span>Đang chờ duyệt</span>
+          </dt>
+          <dd className="flex items-baseline gap-1.5">
+            <span
+              className={cn(
+                "text-2xl font-bold tabular-nums",
+                summary.pending > 0 ? "text-warning-text" : "text-foreground",
+              )}
+            >
+              {summary.pending}
+            </span>
+            <span className="text-xs text-muted-foreground">đơn</span>
+          </dd>
+        </div>
 
-        {myApps.length === 0 ? (
-          <div className="bg-card border border-border rounded-3xl p-12 text-center space-y-4 shadow-sm">
-            <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <FileText aria-hidden="true" className="size-6" />
-            </div>
-            <p className="text-muted-foreground text-sm font-medium">
-              {"Bạn chưa có đơn xin Hỗ trợ Tài chính nào."}
-            </p>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <CheckCircle2 className="size-3.5 text-success shrink-0" aria-hidden="true" />
+            <span>Đang hưởng học bổng</span>
+          </dt>
+          <dd className="flex items-baseline gap-1.5">
+            <span
+              className={cn(
+                "text-2xl font-bold tabular-nums",
+                summary.approvedActive > 0 ? "text-success" : "text-foreground",
+              )}
+            >
+              {summary.approvedActive}
+            </span>
+            <span className="text-xs text-muted-foreground">khóa học</span>
+          </dd>
+        </div>
+      </dl>
+
+      {/* Unified Applications Section */}
+      <section className="bg-card rounded-2xl border border-border/80 overflow-hidden">
+        <div className="px-4 py-3 border-b border-border/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5">
+            {[
+              { value: "ALL" as const, label: `Tất cả (${summary.total})` },
+              { value: "PENDING" as const, label: `Chờ duyệt (${summary.pending})` },
+              { value: "APPROVED" as const, label: `Đã duyệt (${summary.approvedActive})` },
               {
-                "Để xin Hỗ trợ Tài chính cho một khóa học, vui lòng truy cập trang Chi tiết Khóa học tương ứng và chọn 'Financial Aid available'."
+                value: "INACTIVE" as const,
+                label: `Chưa duyệt / Hết hạn (${summary.inactive})`,
+              },
+            ].map((chip) => (
+              <Chip
+                key={chip.value}
+                variant="filter"
+                selected={activeFilter === chip.value}
+                onClick={() => setActiveFilter(chip.value)}
+                className="shrink-0"
+              >
+                {chip.label}
+              </Chip>
+            ))}
+          </div>
+
+          <Button
+            type="button"
+            variant="outlined"
+            size="xs"
+            onClick={refreshMyApps}
+            disabled={refreshing || loading}
+            className="shrink-0 self-start lg:self-auto"
+          >
+            <RefreshCw
+              className={cn("size-3.5 text-muted-foreground", refreshing && "animate-spin")}
+              aria-hidden="true"
+            />
+            <span>{refreshing ? "Đang tải lại…" : "Tải lại trạng thái"}</span>
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="p-5 space-y-3" aria-live="polite" aria-busy="true">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-muted/50 rounded-xl h-20 animate-pulse" />
+            ))}
+          </div>
+        ) : filteredApps.length === 0 ? (
+          <div className="p-8">
+            <EmptyState
+              icon={<FileText className="size-6 text-muted-foreground" aria-hidden="true" />}
+              title={
+                activeFilter === "ALL"
+                  ? "Chưa có đơn xin hỗ trợ tài chính"
+                  : "Không có đơn phù hợp bộ lọc"
               }
-            </p>
-            <Button variant="filled" size="sm" render={<Link href="/courses" />}>
-              {"Khám phá danh sách khóa học →"}
-            </Button>
+              description={
+                activeFilter === "ALL"
+                  ? "Để xin học bổng cho một khóa học, hãy mở trang chi tiết khóa học đó và chọn mục Hỗ trợ tài chính."
+                  : "Không tìm thấy đơn xin hỗ trợ tài chính nào ở trạng thái đang chọn."
+              }
+              action={
+                activeFilter === "ALL" ? (
+                  <Button variant="tonal" size="sm" render={<Link href="/courses" />}>
+                    <span>Khám phá khóa học</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Button>
+                ) : undefined
+              }
+            />
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {myApps.map((app) => {
-              const matchedCourse = courses.find((c) => c.id === app.courseId);
+          <div className="divide-y divide-border/60">
+            {filteredApps.map((app) => {
+              const matchedCourse = courseById.get(app.courseId);
               const courseTitle = matchedCourse ? matchedCourse.title : app.courseId;
-              const partnerName = matchedCourse ? matchedCourse.partnerName : "Đối tác LMS AI";
+              const partnerName = matchedCourse ? matchedCourse.partnerName : "LMS AI Platform";
+              const createdLabel = formatViDate(app.createdAt);
 
               return (
-                <Button
+                <ButtonPrimitive
                   type="button"
                   key={app.id}
-                  variant="outlined"
                   onClick={() => setSelectedApp(app)}
-                  className={`w-full justify-between h-auto bg-card border rounded-2xl p-5 shadow-xs hover:shadow-md transition-colors cursor-pointer flex flex-col md:flex-row md:items-center text-left gap-4 ${
-                    selectedApp?.id === app.id
-                      ? "border-primary ring-2 ring-primary/20"
-                      : "border-border"
-                  }`}
+                  className="w-full px-5 py-4 text-left flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-muted/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="font-mono font-medium text-foreground tabular-nums">
                         #{app.id}
                       </span>
-                      <span className="text-xs text-muted-foreground font-medium">
-                        {partnerName}
-                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{partnerName}</span>
+                      {createdLabel && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">Nộp {createdLabel}</span>
+                        </>
+                      )}
                     </div>
-                    <h3 className="text-base font-bold text-foreground hover:text-primary transition-colors">
+                    <h2 className="text-sm font-semibold text-foreground line-clamp-1">
                       {courseTitle}
-                    </h3>
-                    <p className="text-xs text-muted-foreground min-w-0 line-clamp-1">
+                    </h2>
+                    <p className="text-xs text-muted-foreground line-clamp-1">
                       {app.essay150Words}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {app.status === "PENDING" && (
-                      <Badge variant="warning" className="flex items-center gap-1.5">
-                        <span className="size-2 rounded-full bg-warning animate-pulse" />
-                        {`Chờ duyệt (còn ${app.reviewDeadlineDaysLeft} ngày)`}
+                      <Badge variant="warning" size="sm">
+                        {`Chờ duyệt · còn ${app.reviewDeadlineDaysLeft} ngày`}
                       </Badge>
                     )}
+
                     {(app.status === "APPROVED" || app.status === "AUTO_APPROVED") &&
                       (() => {
                         const { isExpired, expiresLabel } = getValidityInfo(app);
                         return (
-                          <Badge
-                            variant={isExpired ? "warning" : "success"}
-                            className="flex items-center gap-1.5"
-                          >
-                            {isExpired ? (
-                              <>
-                                <Clock aria-hidden="true" className="size-3.5" />
-                                {`Đã hết hạn (${expiresLabel})`}
-                              </>
-                            ) : (
-                              <>
-                                <Check aria-hidden="true" className="size-3.5 text-success" />
-                                {expiresLabel
-                                  ? `Đã duyệt (đến ${expiresLabel})`
-                                  : "Đã phê duyệt (180 ngày)"}
-                              </>
-                            )}
-                          </Badge>
-                        );
-                      })()}
-                    {app.status === "REJECTED" &&
-                      (() => {
-                        const { inCooldown, remainingDays } = getCooldownInfo(app);
-                        return (
-                          <Badge variant="error" className="flex items-center gap-1.5">
-                            <X aria-hidden="true" className="size-3.5 text-destructive" />
-                            {inCooldown
-                              ? `Chưa duyệt (chờ ${remainingDays} ngày để nộp lại)`
-                              : "Chưa được duyệt"}
+                          <Badge variant={isExpired ? "warning" : "success"} size="sm">
+                            {isExpired
+                              ? `Hết hạn ${expiresLabel}`
+                              : expiresLabel
+                                ? `Đã duyệt · đến ${expiresLabel}`
+                                : "Đã duyệt (180 ngày)"}
                           </Badge>
                         );
                       })()}
 
-                    <span className="inline-flex items-center text-xs font-semibold text-primary">
-                      {"Xem chi tiết"}
-                      <ChevronRight aria-hidden="true" className="size-3.5 ml-1" />
-                    </span>
+                    {app.status === "REJECTED" &&
+                      (() => {
+                        const { inCooldown, remainingDays } = getCooldownInfo(app);
+                        return (
+                          <Badge variant="destructive" size="sm">
+                            {inCooldown
+                              ? `Chưa duyệt · chờ ${remainingDays} ngày`
+                              : "Chưa được duyệt"}
+                          </Badge>
+                        );
+                      })()}
                   </div>
-                </Button>
+                </ButtonPrimitive>
               );
             })}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Selected Application Detail Modal */}
       {selectedApp && (
@@ -343,57 +444,56 @@ function FinancialAidContent() {
         >
           <Dialog.Content size="lg">
             <Dialog.Header>
-              <Dialog.Title>{"Chi tiết Đơn Hỗ trợ Tài chính"}</Dialog.Title>
+              <Dialog.Title>Chi tiết đơn hỗ trợ tài chính</Dialog.Title>
             </Dialog.Header>
-            <div className="space-y-6 pt-2">
-              <div className="flex items-center justify-between pb-4 border-b border-border">
-                <div>
-                  <span className="text-xs font-mono font-semibold text-muted-foreground">
-                    Mã đơn: #{selectedApp.id}
-                  </span>
-                  <h3 className="text-lg font-bold text-foreground mt-0.5">
-                    {courses.find((c) => c.id === selectedApp.courseId)?.title ||
-                      selectedApp.courseId}
+            <div className="space-y-5 pt-2">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border/70">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-xs font-mono text-muted-foreground tabular-nums">
+                    Mã đơn #{selectedApp.id}
+                  </p>
+                  <h3 className="text-base font-bold text-foreground">
+                    {courseById.get(selectedApp.courseId)?.title || selectedApp.courseId}
                   </h3>
                 </div>
 
                 {selectedApp.status === "PENDING" && (
-                  <Badge variant="warning" className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-warning animate-pulse" />
-                    {"Đang xét duyệt (Pending)"}
+                  <Badge variant="warning" size="sm">
+                    Đang xét duyệt
                   </Badge>
                 )}
                 {(selectedApp.status === "APPROVED" || selectedApp.status === "AUTO_APPROVED") && (
                   <Badge
                     variant={getValidityInfo(selectedApp).isExpired ? "warning" : "success"}
-                    className="flex items-center gap-1.5"
+                    size="sm"
                   >
-                    <Check aria-hidden="true" className="size-4" />
                     {getValidityInfo(selectedApp).isExpired
-                      ? "Đã Hết Hạn (180 ngày)"
+                      ? "Đã hết hạn (180 ngày)"
                       : selectedApp.status === "AUTO_APPROVED"
-                        ? "Tự động Phê duyệt"
-                        : "Đã Phê Duyệt"}
+                        ? "Tự động phê duyệt"
+                        : "Đã phê duyệt"}
                   </Badge>
                 )}
                 {selectedApp.status === "REJECTED" && (
-                  <Badge variant="error" className="flex items-center gap-1.5">
-                    <X aria-hidden="true" className="size-4 text-destructive" />
-                    {"Chưa được duyệt"}
+                  <Badge variant="destructive" size="sm">
+                    Chưa được duyệt
                   </Badge>
                 )}
               </div>
 
               {selectedApp.status === "PENDING" && (
-                <div className="p-4 rounded-2xl bg-warning/10 border border-warning/20 text-xs text-warning-text space-y-1">
-                  <p className="font-bold">{"Thời gian thẩm định dự kiến:"}</p>
-                  <p>
-                    {"Giảng viên/Admin có tối đa 15 ngày để duyệt đơn. Còn lại: "}
-                    <strong className="text-primary font-bold">
+                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs space-y-1">
+                  <p className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Clock className="size-4 text-warning-text shrink-0" aria-hidden="true" />
+                    <span>Thời gian thẩm định dự kiến</span>
+                  </p>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Giảng viên hoặc quản trị viên có tối đa 15 ngày để duyệt đơn. Còn lại{" "}
+                    <strong className="font-semibold text-foreground tabular-nums">
                       {selectedApp.reviewDeadlineDaysLeft} ngày
                     </strong>
                     {selectedApp.createdAt
-                      ? ` (Nộp ngày ${formatViDate(selectedApp.createdAt)})`
+                      ? ` (nộp ngày ${formatViDate(selectedApp.createdAt)})`
                       : ""}
                     .
                   </p>
@@ -405,28 +505,35 @@ function FinancialAidContent() {
                   const { isExpired, expiresLabel } = getValidityInfo(selectedApp);
                   return (
                     <div
-                      className={`p-4 rounded-2xl text-xs space-y-1 border ${
-                        isExpired
-                          ? "bg-warning/10 border-warning/20 text-warning-text"
-                          : "bg-success/10 border-success/20 text-success"
-                      }`}
+                      className={cn(
+                        "p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 text-xs space-y-1",
+                        isExpired ? "border-s-warning" : "border-s-success",
+                      )}
                     >
-                      <p className="font-bold flex items-center gap-1.5">
+                      <p className="font-semibold text-foreground flex items-center gap-1.5">
                         {isExpired ? (
-                          <CalendarClock aria-hidden="true" className="size-4" />
+                          <CalendarClock
+                            aria-hidden="true"
+                            className="size-4 text-warning-text shrink-0"
+                          />
                         ) : (
-                          <CheckCircle2 aria-hidden="true" className="size-4 text-success" />
+                          <CheckCircle2
+                            aria-hidden="true"
+                            className="size-4 text-success shrink-0"
+                          />
                         )}
-                        {isExpired
-                          ? "Đơn Hỗ trợ Tài chính đã hết hạn hiệu lực 180 ngày."
-                          : "Đơn đã được duyệt thành công!"}
+                        <span>
+                          {isExpired
+                            ? "Đơn hỗ trợ tài chính đã hết hiệu lực 180 ngày"
+                            : "Đơn đã được phê duyệt"}
+                        </span>
                       </p>
-                      <p>
+                      <p className="text-muted-foreground leading-relaxed">
                         {isExpired
-                          ? `Hiệu lực học bổng đã kết thúc vào ngày ${expiresLabel}. Toàn bộ tiến độ học tập được bảo lưu — bạn có thể nộp lại đơn mới để tiếp tục hưởng quyền Paid Mode.`
+                          ? `Hiệu lực học bổng kết thúc vào ngày ${expiresLabel}. Tiến độ học tập của bạn vẫn được giữ nguyên — bạn có thể nộp lại đơn mới để tiếp tục học đầy đủ.`
                           : expiresLabel
-                            ? `Tài khoản của bạn đã được nâng cấp Paid Mode cho khóa học này với hiệu lực 180 ngày (đến ${expiresLabel}).`
-                            : "Tài khoản của bạn đã được nâng cấp Paid Mode cho khóa học này trong thời hạn 180 ngày."}
+                            ? `Tài khoản của bạn đã được mở quyền học đầy đủ và cấp chứng chỉ cho khóa học này trong 180 ngày (đến ${expiresLabel}).`
+                            : "Tài khoản của bạn đã được mở quyền học đầy đủ và cấp chứng chỉ cho khóa học này trong thời hạn 180 ngày."}
                       </p>
                     </div>
                   );
@@ -437,37 +544,38 @@ function FinancialAidContent() {
                   const { inCooldown, remainingDays, availableDateLabel } =
                     getCooldownInfo(selectedApp);
                   return (
-                    <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-xs text-destructive space-y-1">
-                      <p className="font-bold flex items-center gap-1.5">
-                        <AlertCircle aria-hidden="true" className="size-4 text-destructive" />
-                        {"Đơn chưa được duyệt."}
+                    <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive text-xs space-y-1">
+                      <p className="font-semibold text-foreground flex items-center gap-1.5">
+                        <AlertCircle
+                          aria-hidden="true"
+                          className="size-4 text-destructive shrink-0"
+                        />
+                        <span>Đơn chưa được duyệt</span>
                       </p>
-                      <p>
+                      <p className="text-muted-foreground leading-relaxed">
                         {inCooldown
-                          ? `Theo quy định chống spam (cooldown 14 ngày), bạn cần chờ thêm ${remainingDays} ngày (từ ngày ${availableDateLabel}) mới có thể nộp lại bài luận mới.`
-                          : "Bạn có thể nộp lại đơn bài luận mới (>= 150 từ và >= 40 từ phân biệt) để ban quản trị tiếp tục thẩm định."}
+                          ? `Theo quy định thời gian chờ 14 ngày, bạn cần đợi thêm ${remainingDays} ngày (từ ngày ${availableDateLabel}) trước khi nộp lại bài luận mới.`
+                          : "Bạn có thể chỉnh sửa và nộp lại bài luận mới (tối thiểu 150 từ và 40 từ khác nhau) để ban quản trị xem xét lại."}
                       </p>
                     </div>
                   );
                 })()}
 
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {"Bài luận đã gửi:"}
-                </span>
-                <div className="p-4 rounded-2xl bg-muted/50 border border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap font-sans">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">Bài luận đã gửi</p>
+                <div className="p-4 rounded-xl bg-muted/40 border border-border/80 text-xs text-foreground leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto">
                   {selectedApp.essay150Words}
                 </div>
               </div>
 
-              <Dialog.Footer className="pt-4 border-t border-border flex items-center justify-between gap-3">
+              <Dialog.Footer className="pt-4 border-t border-border/70 flex items-center justify-between gap-3">
                 {(selectedApp.status === "REJECTED" || getValidityInfo(selectedApp).isExpired) &&
                   (() => {
                     const { inCooldown, remainingDays } = getCooldownInfo(selectedApp);
                     return (
                       <Button
                         type="button"
-                        variant="text"
+                        variant="outlined"
                         size="sm"
                         disabled={inCooldown}
                         onClick={() => {
@@ -482,19 +590,22 @@ function FinancialAidContent() {
                     );
                   })()}
 
-                <Link
-                  href={`/courses/${selectedApp.courseId}`}
-                  className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors ml-auto"
+                <Button
+                  variant="filled"
+                  size="sm"
+                  render={<Link href={`/courses/${selectedApp.courseId}`} />}
+                  className="ml-auto"
                 >
-                  {"Trang bài giảng khóa học →"}
-                </Link>
+                  <span>Vào khóa học</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
               </Dialog.Footer>
             </div>
           </Dialog.Content>
         </Dialog.Root>
       )}
 
-      {/* Create New Application Modal (Only opens if navigated from Course Detail page via ?courseId=...) */}
+      {/* Create / Re-apply Modal (opened from Course Detail ?courseId=... or re-apply action) */}
       {showCreateModal && (
         <Dialog.Root
           open={showCreateModal}
@@ -506,52 +617,59 @@ function FinancialAidContent() {
           <Dialog.Content size="lg">
             <Dialog.Header>
               <Dialog.Title>
-                {isReApplying
-                  ? "Nộp lại Bài luận Hỗ trợ Tài chính"
-                  : "Soạn Đơn Hỗ trợ Tài chính Mới"}
+                {isReApplying ? "Nộp lại đơn hỗ trợ tài chính" : "Soạn đơn xin hỗ trợ tài chính"}
               </Dialog.Title>
             </Dialog.Header>
-            <form onSubmit={handleSubmit} className="space-y-6 pt-2">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                  {"Khóa học xin Hỗ trợ Tài chính:"}
-                </label>
-                <div className="p-3.5 rounded-xl border border-input bg-muted font-bold text-foreground text-sm">
+            <form onSubmit={handleSubmit} className="space-y-5 pt-2">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">
+                  Khóa học đăng ký hỗ trợ tài chính
+                </p>
+                <div className="px-3.5 py-2.5 rounded-xl border border-border bg-muted/40 font-semibold text-foreground text-sm">
                   {selectedCourse ? selectedCourse.title : selectedCourseId}
                 </div>
 
                 {selectedCourse && selectedCourse.financialAidEnabled === false && (
-                  <div className="mt-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold flex items-center gap-2">
-                    <AlertTriangle aria-hidden="true" className="size-4 text-destructive" />
-                    <span>
-                      {"Khóa học này hiện đã bị tắt tính năng xin Hỗ trợ Tài chính (BR_FAID_003)."}
-                    </span>
+                  <div className="p-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive text-xs text-foreground flex items-start gap-2.5">
+                    <AlertTriangle
+                      aria-hidden="true"
+                      className="size-4 text-destructive shrink-0 mt-0.5"
+                    />
+                    <span>Khóa học này hiện không mở chương trình hỗ trợ tài chính.</span>
                   </div>
                 )}
               </div>
 
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    {"Bài luận giải trình hoàn cảnh & Mục tiêu (Tối thiểu 150 từ)"}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="financialAidEssay"
+                    className="text-xs font-semibold text-foreground"
+                  >
+                    Bài luận hoàn cảnh và mục tiêu học tập
                   </label>
-                  <Badge variant={isEnoughWords ? "success" : "secondary"}>
-                    {wordCount} / 150 {"từ"}
+                  <Badge variant={isEnoughWords ? "success" : "muted"} size="sm">
+                    <span className="tabular-nums">{wordCount} / 150 từ</span>
                   </Badge>
                 </div>
                 <Textarea
+                  id="financialAidEssay"
                   rows={8}
                   value={essay}
                   onChange={(e) => setEssay(e.target.value)}
-                  placeholder={"Tôi xin nộp đơn xin hỗ trợ tài chính cho khóa học này vì…"}
+                  placeholder="Trình bày hoàn cảnh hiện tại và lý do khóa học này giúp ích cho mục tiêu học tập, nghề nghiệp của bạn…"
                   required
                 />
-                <div className="mt-3">
+                <div className="space-y-1.5">
                   <Progress.Linear value={Math.min(100, (wordCount / 150) * 100)} />
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Yêu cầu tối thiểu 150 từ và 40 từ khác nhau (hiện có {wordCount} từ,{" "}
+                    {uniqueWordCount} từ khác nhau).
+                  </p>
                 </div>
               </div>
 
-              <Dialog.Footer className="pt-4 flex justify-end gap-3 border-t border-border">
+              <Dialog.Footer className="pt-4 flex justify-end gap-2.5 border-t border-border/70">
                 <Button
                   type="button"
                   variant="text"
@@ -561,18 +679,21 @@ function FinancialAidContent() {
                     setIsReApplying(false);
                   }}
                 >
-                  {"Hủy"}
+                  Hủy
                 </Button>
                 <Button
                   type="submit"
+                  variant="filled"
+                  size="sm"
                   disabled={
                     submitting || !isEnoughWords || selectedCourse?.financialAidEnabled === false
                   }
-                  size="sm"
                 >
-                  {selectedCourse?.financialAidEnabled === false
-                    ? "Khóa học này đã tắt FinAid"
-                    : "Gửi đơn Hỗ trợ"}
+                  {submitting
+                    ? "Đang gửi đơn…"
+                    : selectedCourse?.financialAidEnabled === false
+                      ? "Khóa học không hỗ trợ học bổng"
+                      : "Gửi đơn hỗ trợ"}
                 </Button>
               </Dialog.Footer>
             </form>
@@ -583,20 +704,14 @@ function FinancialAidContent() {
   );
 }
 
-export default function FinancialAidPage() {
+export default function FinancialAidTab() {
   return (
-    <main className="w-full flex-1">
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-24">
-            <span aria-live="polite" className="text-sm text-muted-foreground">
-              Đang tải dữ liệu…
-            </span>
-          </div>
-        }
-      >
-        <FinancialAidContent />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <div className="bg-card border border-border/80 rounded-2xl p-12 animate-pulse h-64" />
+      }
+    >
+      <FinancialAidContent />
+    </Suspense>
   );
 }

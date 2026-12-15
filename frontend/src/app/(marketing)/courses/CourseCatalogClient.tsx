@@ -6,9 +6,11 @@ import type { InfiniteData } from "@tanstack/react-query";
 import { CourseCard } from "@/components/course/CourseCard";
 import { SpecializationCard } from "@/components/course/SpecializationCard";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
-import { Button } from "@/components/ui/Button";
-import { Surface } from "@/components/ui/Surface";
+import { cn } from "@/lib/utils";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -470,16 +472,11 @@ export function CourseCatalogClient({
 
   return (
     <>
-      {/* Controls Section: Search & Filters (MD3 Surface Container) */}
-      <Surface variant="container" shape="3xl" className="w-full mb-10 p-5 md:p-6 space-y-5">
+      {/* Controls Section: Search & Filters */}
+      <section className="w-full mb-8 bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-4">
         {/* Top Toolbar: Search Bar + Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant">
-          {/* Search Bar (MD3 Pill Input) */}
-          <div className="relative flex-1">
-            <Search
-              className="size-4.5 absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none z-10"
-              aria-hidden="true"
-            />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
+          <div className="flex-1 min-w-0">
             <Input
               type="search"
               name="search"
@@ -490,29 +487,30 @@ export function CourseCatalogClient({
               aria-label="Tìm kiếm khóa học"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={"Tìm kiếm khóa học theo tên hoặc từ khóa…"}
-              className="w-full pl-11 pr-9 py-2.5 text-xs sm:text-sm bg-surface-container-lowest border border-outline-variant rounded-full text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary [&::-webkit-search-cancel-button]:appearance-none"
+              placeholder="Tìm kiếm khóa học theo tên hoặc từ khóa…"
+              startAdornment={<Search className="size-4" aria-hidden="true" />}
+              endAdornment={
+                searchQuery ? (
+                  <IconButton
+                    type="button"
+                    variant="standard"
+                    size="xs"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Xóa tìm kiếm"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </IconButton>
+                ) : undefined
+              }
             />
-            {searchQuery && (
-              <IconButton
-                type="button"
-                variant="standard"
-                size="xs"
-                onClick={() => setSearchQuery("")}
-                aria-label="Xóa tìm kiếm"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </IconButton>
-            )}
           </div>
 
           {/* Action Controls: Reset Filters + Sort Dropdown */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {subject || level || searchQuery || sortBy ? (
               <Button
                 type="button"
-                variant="text"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   setSubject("");
@@ -520,18 +518,18 @@ export function CourseCatalogClient({
                   setSearchQuery("");
                   setSortBy("");
                 }}
-                className="h-10 px-4 text-xs font-bold text-error bg-error-container/30 hover:bg-error-container/60 rounded-full border border-error/20 whitespace-nowrap shrink-0"
+                className="shrink-0"
               >
-                <RotateCcw className="size-3.5 mr-1.5" aria-hidden="true" />
-                <span>{"Xóa bộ lọc"}</span>
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>Xóa bộ lọc</span>
               </Button>
             ) : null}
 
             {/* Sort Dropdown */}
             <div className="w-44 sm:w-48">
               <Select value={sortBy} onValueChange={(val) => setSortBy((val as string) || "")}>
-                <Select.Trigger className="w-full h-10 text-xs font-bold bg-surface-container-lowest border border-outline-variant rounded-full px-4 text-on-surface">
-                  <Select.Value placeholder={"Mặc định"}>
+                <Select.Trigger className="w-full" aria-label="Sắp xếp khóa học">
+                  <Select.Value placeholder="Mặc định">
                     {sortBy === "rating"
                       ? "Đánh giá cao nhất"
                       : sortBy === "popular"
@@ -541,23 +539,23 @@ export function CourseCatalogClient({
                           : "Mặc định"}
                   </Select.Value>
                 </Select.Trigger>
-                <Select.Content className="bg-surface-container-high border border-outline-variant rounded-2xl shadow-lg">
-                  <Select.Item value="">{"Mặc định"}</Select.Item>
-                  <Select.Item value="rating">{"Đánh giá cao nhất"}</Select.Item>
-                  <Select.Item value="popular">{"Phổ biến nhất"}</Select.Item>
-                  <Select.Item value="newest">{"Mới nhất"}</Select.Item>
+                <Select.Content>
+                  <Select.Item value="">Mặc định</Select.Item>
+                  <Select.Item value="rating">Đánh giá cao nhất</Select.Item>
+                  <Select.Item value="popular">Phổ biến nhất</Select.Item>
+                  <Select.Item value="newest">Mới nhất</Select.Item>
                 </Select.Content>
               </Select>
             </div>
           </div>
         </div>
 
-        {/* Filter Chips Section (MD3 Filter Chips) */}
+        {/* Filter Chips Section */}
         <div className="space-y-3">
           {/* Subject Chips (Fill 2 full rows + compact ... / ^ toggle) */}
           <div className="flex items-start gap-2">
-            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 pt-1.5 shrink-0 hidden md:inline-block">
-              {"Chủ đề"}
+            <span className="text-xs font-semibold text-muted-foreground w-16 pt-1.5 shrink-0 hidden md:inline-block">
+              Chủ đề
             </span>
             <div ref={subjectContainerRef} className="relative flex-1 min-w-0">
               {/* Hidden measurement row to pack exact 2 rows for any viewport width */}
@@ -568,7 +566,7 @@ export function CourseCatalogClient({
               >
                 <div data-measure="all" className="shrink-0">
                   <Chip variant="filter" tabIndex={-1} selected={subject === ""}>
-                    {"Tất cả chủ đề"}
+                    Tất cả chủ đề
                   </Chip>
                 </div>
                 {orderedCollapsedSubjects.map((s) => (
@@ -578,19 +576,19 @@ export function CourseCatalogClient({
                     </Chip>
                   </div>
                 ))}
-                <button
+                <ButtonPrimitive
                   type="button"
                   data-measure="toggle"
                   tabIndex={-1}
-                  className="h-8 w-9 rounded-lg border border-outline-variant shrink-0 inline-flex items-center justify-center"
+                  className="h-8 w-9 rounded-lg border border-border shrink-0 inline-flex items-center justify-center"
                 >
                   <MoreHorizontal className="size-4" aria-hidden="true" />
-                </button>
+                </ButtonPrimitive>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <Chip variant="filter" selected={subject === ""} onClick={() => setSubject("")}>
-                  {"Tất cả chủ đề"}
+                  Tất cả chủ đề
                 </Chip>
                 {visibleSubjects.map((s) => {
                   const isSelected = isCategoryMatch(s, subject);
@@ -606,7 +604,7 @@ export function CourseCatalogClient({
                   );
                 })}
                 {hasOverflowSubjects && (
-                  <button
+                  <ButtonPrimitive
                     type="button"
                     aria-expanded={isSubjectsExpanded}
                     aria-label={
@@ -620,14 +618,14 @@ export function CourseCatalogClient({
                         : `Xem thêm ${hiddenSubjectsCount} chủ đề`
                     }
                     onClick={() => setIsSubjectsExpanded((prev) => !prev)}
-                    className="h-8 w-9 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-primary hover:border-primary/40 active:scale-[0.98] transition cursor-pointer shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+                    className="h-8 w-9 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {isSubjectsExpanded ? (
                       <ChevronUp className="size-4" aria-hidden="true" />
                     ) : (
                       <MoreHorizontal className="size-4" aria-hidden="true" />
                     )}
-                  </button>
+                  </ButtonPrimitive>
                 )}
               </div>
             </div>
@@ -635,12 +633,12 @@ export function CourseCatalogClient({
 
           {/* Level Chips */}
           <div className="flex items-start gap-2">
-            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider w-16 pt-1.5 shrink-0 hidden md:inline-block">
-              {"Cấp độ"}
+            <span className="text-xs font-semibold text-muted-foreground w-16 pt-1.5 shrink-0 hidden md:inline-block">
+              Cấp độ
             </span>
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <Chip variant="filter" selected={level === ""} onClick={() => setLevel("")}>
-                {"Tất cả cấp độ"}
+                Tất cả cấp độ
               </Chip>
               {levels.map((l) => (
                 <Chip
@@ -655,29 +653,25 @@ export function CourseCatalogClient({
             </div>
           </div>
         </div>
-      </Surface>
+      </section>
 
       {/* Featured Specializations Section */}
       {!subject && !level && specializations.length > 0 && (
         <section aria-labelledby="catalog-specializations-heading" className="mb-10 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-warning/15 text-warning-text">
-                <Award aria-hidden="true" className="size-5" />
-              </div>
-              <div>
-                <h2
-                  id="catalog-specializations-heading"
-                  className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight"
-                >
-                  {"Chương trình Chuyên ngành"}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {
-                    "Học theo lộ trình bài bản, tiết kiệm học phí combo và nhận Chứng chỉ Chuyên ngành."
-                  }
-                </p>
-              </div>
+          <div className="flex items-center gap-2.5">
+            <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <Award aria-hidden="true" className="size-4" />
+            </div>
+            <div>
+              <h2
+                id="catalog-specializations-heading"
+                className="text-lg sm:text-xl font-bold text-foreground tracking-tight"
+              >
+                Chương trình chuyên ngành
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Học theo lộ trình bài bản, tiết kiệm học phí combo và nhận chứng chỉ chuyên ngành.
+              </p>
             </div>
           </div>
 
@@ -693,54 +687,48 @@ export function CourseCatalogClient({
       {loading && courses.length === 0 ? (
         <CourseGridSkeleton />
       ) : error && courses.length === 0 ? (
-        <div className="bg-error-container text-on-error-container border border-error/20 p-6 rounded-3xl text-center">
-          <p className="font-bold">{error}</p>
-          <p className="text-xs opacity-80 mt-2">
-            {"Vui lòng kiểm tra kết nối mạng hoặc thử lại sau."}
-          </p>
-        </div>
+        <ErrorState title={error} description="Vui lòng kiểm tra kết nối mạng hoặc thử lại sau." />
       ) : courses.length === 0 ? (
-        <div className="w-full min-h-90 flex flex-col items-center justify-center text-center p-8 bg-surface-container-low rounded-3xl border border-dashed border-outline-variant">
-          <div className="size-16 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center mb-4">
-            <Search className="size-8" aria-hidden="true" />
-          </div>
-          <h3 className="text-lg font-bold text-on-surface mb-1">
-            {"Không tìm thấy khóa học phù hợp"}
-          </h3>
-          <p className="text-sm text-on-surface-variant max-w-md mb-6 leading-relaxed">
-            {
-              "Chúng tôi không tìm thấy kết quả nào khớp với từ khóa tìm kiếm của bạn. Vui lòng thử từ khóa khác."
+        <div className="bg-card border border-border/80 rounded-2xl p-8">
+          <EmptyState
+            icon={<Search className="size-6 text-muted-foreground" aria-hidden="true" />}
+            title="Không tìm thấy khóa học phù hợp"
+            description="Không có kết quả nào khớp với từ khóa hoặc bộ lọc hiện tại. Thử thay đổi điều kiện tìm kiếm."
+            action={
+              subject || level || searchQuery || sortBy ? (
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  onClick={() => {
+                    setSubject("");
+                    setLevel("");
+                    setSearchQuery("");
+                    setSortBy("");
+                  }}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span>Xóa bộ lọc</span>
+                </Button>
+              ) : undefined
             }
-          </p>
-          {(subject || level || searchQuery || sortBy) && (
-            <Button
-              variant="filled"
-              size="sm"
-              onClick={() => {
-                setSubject("");
-                setLevel("");
-                setSearchQuery("");
-                setSortBy("");
-              }}
-              className="rounded-full px-6 shadow-xs flex items-center gap-2 font-bold"
-            >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-              <span>{"Xóa bộ lọc"}</span>
-            </Button>
-          )}
+          />
         </div>
       ) : (
         <>
           <div
-            className={`w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 transition-opacity duration-[200ms] ease-m3-emphasized ${isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100"}`}
+            className={cn(
+              "w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6 transition-opacity duration-[200ms] ease-m3-emphasized",
+              isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100",
+            )}
           >
             {courses.map((course) => (
               <CourseCard key={course.id} course={course} />
             ))}
           </div>
           {isFetchNextPageError ? (
-            <div className="mt-8 bg-error-container text-on-error-container border border-error/20 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-sm font-semibold">
+            <div className="mt-8 bg-surface-container-low border border-border border-s-2 border-s-destructive p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-sm font-medium text-foreground">
                 {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
               </p>
               <Button
@@ -749,20 +737,19 @@ export function CourseCatalogClient({
                 size="sm"
                 disabled={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
-                className="rounded-full px-5 font-bold shrink-0"
+                className="shrink-0"
               >
-                {"Thử lại"}
+                Thử lại
               </Button>
             </div>
           ) : hasNextPage ? (
-            <div className="mt-10 flex justify-center">
+            <div className="mt-8 flex justify-center">
               <Button
                 type="button"
                 variant="outlined"
                 size="md"
                 disabled={isFetchingNextPage || isPlaceholderData}
                 onClick={() => void fetchNextPage()}
-                className="rounded-full px-8 font-bold"
               >
                 {isFetchingNextPage ? "Đang tải thêm…" : "Xem thêm khóa học"}
               </Button>

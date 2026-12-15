@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
-import { GraduationCap } from "lucide-react";
 import { CourseGridSkeleton } from "@/components/course/CourseGridSkeleton";
 import { getPublicRpcServerClient } from "@/lib/server_connect_client";
 import {
@@ -151,24 +150,22 @@ export default function CoursesPage({
   }>;
 }) {
   return (
-    <main className="w-full max-w-7xl mx-auto px-6 py-12 min-h-[65vh] bg-surface text-on-surface">
+    <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 min-h-[65vh] bg-background text-foreground">
       {/* 🟢 KHUNG TĨNH TẦNG 1: Render ngay lập tức 0ms */}
-      <div className="mb-10 text-center md:text-left max-w-5xl">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-container border border-primary/20 text-on-primary-container text-xs font-bold uppercase tracking-wider mb-4 shadow-xs">
-          <GraduationCap className="size-4 text-primary" aria-hidden="true" />
-          {"LMS AI Specializations & Courses"}
-        </div>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight text-on-surface mb-4 text-balance">
-          {"Khám phá Khóa học & Lộ trình Học tập"}
+      <div className="mb-8 max-w-3xl space-y-2">
+        <p className="text-xs font-semibold text-primary">
+          Danh mục khóa học và lộ trình chuyên ngành
+        </p>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground text-balance">
+          Khám phá khóa học và lộ trình học tập
         </h1>
-        <p className="text-on-surface-variant text-lg leading-relaxed">
-          {
-            "Học tập với bài giảng video tương tác, phụ đề cuộn thông minh, bài tập thực hành nâng cao và thảo luận cộng đồng."
-          }
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Học tập với bài giảng video tương tác, phụ đề thông minh, bài tập thực hành và thảo luận
+          cùng giảng viên.
         </p>
       </div>
 
-      {/* 🔵 SUSPENSE BỌC KHU VỰC BỘ LỌC VÀ LƯỚI KHÓA HỌC DỘNG */}
+      {/* 🔵 SUSPENSE BỌC KHU VỰC BỘ LỌC VÀ LƯỚI KHÓA HỌC ĐỘNG */}
       <Suspense fallback={<CourseGridSkeleton />}>
         <CourseCatalogWrapper searchParamsPromise={searchParams} />
       </Suspense>
