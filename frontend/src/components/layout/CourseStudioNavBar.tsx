@@ -102,7 +102,7 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
   ];
 
   return (
-    <div className="bg-surface-container-low border-b border-outline-variant">
+    <div className="bg-card border-b border-border/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0 space-y-3">
         {/* Course Identity Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -110,15 +110,15 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
             <Link
               href="/studio/courses"
               aria-label="Quay lại danh sách khóa học"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span>Khóa học</span>
             </Link>
-            <span className="text-outline-variant" aria-hidden="true">
+            <span className="text-border" aria-hidden="true">
               /
             </span>
-            <h2 className="text-base sm:text-lg font-extrabold text-on-surface truncate">
+            <h2 className="text-base sm:text-lg font-bold text-foreground truncate">
               {course?.title || "Không gian khóa học"}
             </h2>
             {course && (
@@ -133,10 +133,10 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
               variant="outlined"
               size="sm"
               render={<Link href={`/learn/${courseId}?preview=true`} />}
-              className="gap-1.5 text-xs"
+              className="gap-1.5"
             >
               <ExternalLink className="size-3.5" aria-hidden="true" />
-              <span>Xem thử như Học viên</span>
+              <span>Xem thử như học viên</span>
             </Button>
           </div>
         </div>
@@ -155,10 +155,10 @@ export function CourseStudioNavBar({ params }: { params: Promise<{ courseId: str
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0",
+                  "inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   active
-                    ? "border-primary text-primary"
-                    : "border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant",
+                    ? "border-primary text-primary font-semibold"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />

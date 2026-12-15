@@ -20,7 +20,6 @@ import { Sidebar, useSidebar } from "@/components/ui/Sidebar";
 import { ShellTopbar } from "@/components/layout/ShellTopbar";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
-import { Surface } from "@/components/ui/Surface";
 import { useInstructorCoursesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
 
 function StudioSidebarBody() {
@@ -47,11 +46,11 @@ function StudioSidebarBody() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <BrandLogo.Icon size="sm" />
                 <div className="min-w-0">
-                  <p className="text-sm font-extrabold text-foreground leading-tight truncate">
+                  <p className="text-sm font-bold text-foreground leading-tight truncate">
                     LMS Studio
                   </p>
-                  <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
-                    Cổng Giảng dạy
+                  <p className="text-xs font-medium text-muted-foreground leading-tight">
+                    Cổng giảng dạy
                   </p>
                 </div>
               </div>
@@ -63,7 +62,7 @@ function StudioSidebarBody() {
 
       <Sidebar.Content>
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Giảng dạy &amp; Nội dung</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Giảng dạy &amp; nội dung</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/studio"
             label="Tổng quan"
@@ -87,17 +86,17 @@ function StudioSidebarBody() {
         </Sidebar.Group>
 
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Đánh giá &amp; Học viên</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Đánh giá &amp; học viên</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/studio/grading"
-            label="Chấm bài & Phúc khảo"
+            label="Chấm bài & phúc khảo"
             icon={ClipboardCheck}
             active={isActive("/studio/grading")}
           />
           {isInstructorOrAdmin && (
             <Sidebar.Item
               href="/studio/financial-aid"
-              label="Duyệt Học bổng"
+              label="Duyệt học bổng"
               icon={CircleDollarSign}
               active={isActive("/studio/financial-aid")}
             />
@@ -112,10 +111,10 @@ function StudioSidebarBody() {
 
         {isInstructorOrAdmin && (
           <Sidebar.Group>
-            <Sidebar.GroupLabel>Hồ sơ Giảng viên</Sidebar.GroupLabel>
+            <Sidebar.GroupLabel>Hồ sơ giảng viên</Sidebar.GroupLabel>
             <Sidebar.Item
               href="/studio/settings"
-              label="Chữ ký & Học hàm"
+              label="Chữ ký & học hàm"
               icon={Settings}
               active={isActive("/studio/settings")}
             />
@@ -135,7 +134,7 @@ function StudioSidebarBody() {
             <span>Tạo khóa học mới</span>
           </Button>
         )}
-        <Sidebar.Item href="/my-learning" label="Giao diện Học viên" icon={GraduationCap} />
+        <Sidebar.Item href="/my-learning" label="Giao diện học viên" icon={GraduationCap} />
       </Sidebar.Footer>
     </>
   );
@@ -160,8 +159,8 @@ export function StudioTopbar() {
       plane="studio"
       left={
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm font-bold text-on-surface truncate">
-            Không gian Giảng dạy &amp; Biên soạn
+          <span className="text-sm font-semibold text-foreground truncate">
+            Không gian giảng dạy &amp; biên soạn
           </span>
         </div>
       }
@@ -190,32 +189,28 @@ export function StudioAccessBanner() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6">
-      <Surface
-        variant="low"
-        shape="2xl"
-        className="p-6 border border-warning/30 bg-warning/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-      >
+      <div className="p-5 rounded-2xl bg-card border border-border border-s-2 border-s-warning flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <ShieldAlert className="size-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="text-sm font-bold text-foreground">
-              Tài khoản chưa có quyền Giảng viên hoặc Trợ giảng
+            <p className="text-sm font-semibold text-foreground">
+              Tài khoản chưa có quyền giảng viên hoặc trợ giảng
             </p>
-            <p className="text-xs text-muted-foreground">
-              Bạn cần được duyệt hồ sơ Giảng viên hoặc được mời làm Cộng tác viên / Trợ giảng để
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Bạn cần được duyệt hồ sơ giảng viên hoặc được mời làm cộng tác viên / trợ giảng để
               quản lý khóa học tại Studio.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button variant="filled" size="sm" render={<Link href="/become-an-instructor" />}>
-            Đăng ký Giảng viên
+            Đăng ký giảng viên
           </Button>
           <Button variant="outlined" size="sm" render={<Link href="/my-learning" />}>
             Về trang học
           </Button>
         </div>
-      </Surface>
+      </div>
     </div>
   );
 }

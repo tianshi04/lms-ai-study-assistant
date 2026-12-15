@@ -30,14 +30,16 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Select } from "@/components/ui/Select";
-import { Surface } from "@/components/ui/Surface";
+import { Table } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/utils";
 import {
   useBulkAddQuestionsToBankMutation,
   useCreateQuestionBankMutation,
@@ -684,63 +686,65 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
     <div className="min-h-screen bg-background text-foreground pb-12">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         {/* Compact Header + 3-Step Stepper */}
-        <Surface
-          variant="low"
-          shape="2xl"
-          className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-        >
+        <section className="rounded-2xl bg-card border border-border/80 p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <Link
               href={`/studio/courses/${courseId}/question-bank`}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft aria-hidden="true" className="size-3.5" />
-              <span>Quay lại Bộ câu hỏi</span>
+              <span>Quay lại bộ câu hỏi</span>
             </Link>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-foreground">
+              <h1 className="text-xl font-bold text-foreground tracking-tight">
                 Nhập câu hỏi bằng AI
               </h1>
-              <Badge variant="primary" size="sm" className="gap-1">
-                <Sparkles aria-hidden="true" className="size-3" />
-                Word • Excel • CSV • PDF
+              <Badge variant="secondary" size="sm">
+                Word · Excel · CSV · PDF
               </Badge>
             </div>
           </div>
 
           {/* 3-Step Progress Stepper */}
-          <ol className="flex items-center gap-2 sm:gap-3 text-xs font-bold flex-wrap">
+          <ol className="flex items-center gap-2 sm:gap-3 text-xs font-medium flex-wrap">
             {[
-              { step: 1, label: "Tải tệp & Phạm vi" },
-              { step: 2, label: "Duyệt & Sửa lỗi" },
-              { step: 3, label: "Lưu / Xuất chuẩn" },
+              { step: 1, label: "Tải tệp & phạm vi" },
+              { step: 2, label: "Duyệt & sửa lỗi" },
+              { step: 3, label: "Lưu / xuất chuẩn" },
             ].map((item, idx) => {
               const isDone = currentStep > item.step;
               const isActive = currentStep === item.step;
               return (
                 <li key={item.step} className="flex items-center gap-2">
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${
+                    className={cn(
+                      "size-6 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums",
                       isDone
                         ? "bg-success text-success-foreground"
                         : isActive
                           ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground"
-                    }`}
+                          : "bg-muted text-muted-foreground",
+                    )}
                   >
                     {isDone ? <Check aria-hidden="true" className="size-3.5" /> : item.step}
                   </span>
                   <span
-                    className={isActive || isDone ? "text-foreground" : "text-muted-foreground"}
+                    className={
+                      isActive || isDone ? "text-foreground font-semibold" : "text-muted-foreground"
+                    }
                   >
                     {item.label}
                   </span>
-                  {idx < 2 && <span className="text-border hidden sm:inline">/</span>}
+                  {idx < 2 && (
+                    <span className="text-border hidden sm:inline" aria-hidden="true">
+                      /
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ol>
-        </Surface>
+        </section>
 
         {/* Hidden File Input */}
         <input
@@ -756,25 +760,26 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
         />
 
         {/* Step 1: Collapsible Upload & Scope Card */}
-        <Surface variant="low" shape="2xl" className="p-5 space-y-4">
+        <section className="rounded-2xl bg-card border border-border/80 p-5 space-y-4">
           {parsedDoc && !uploadPanelExpanded && !isExtracting ? (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 flex-wrap text-xs">
+              <div className="flex items-center gap-2.5 flex-wrap text-xs">
                 <Badge variant="secondary" size="sm">
                   {parsedDoc.detectedFormat.toUpperCase()}
                 </Badge>
-                <span className="font-extrabold text-foreground">{selectedFile?.name}</span>
-                <span className="text-muted-foreground">
-                  • Phạm vi #{scopeStartBlock}–#{scopeEndBlock}/{parsedDoc.blocks.length}
+                <span className="font-semibold text-foreground">{selectedFile?.name}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  · Phạm vi #{scopeStartBlock}–#{scopeEndBlock}/{parsedDoc.blocks.length}
                 </span>
                 {selectedBank && (
                   <span className="text-muted-foreground">
-                    • Đích: <strong className="text-foreground">{selectedBank.title}</strong>
+                    · Đích:{" "}
+                    <strong className="text-foreground font-medium">{selectedBank.title}</strong>
                   </span>
                 )}
                 {overlapRemovedCount > 0 && (
                   <Badge variant="muted" size="sm">
-                    Đã tự động gộp {overlapRemovedCount} câu trùng mép nối
+                    Đã gộp {overlapRemovedCount} câu trùng mép nối
                   </Badge>
                 )}
               </div>
@@ -784,7 +789,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   variant="outlined"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-xl text-xs font-bold gap-1.5"
+                  className="gap-1.5"
                 >
                   <FileUp aria-hidden="true" className="size-3.5" />
                   Đổi tệp
@@ -794,7 +799,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   variant="text"
                   size="sm"
                   onClick={() => setUploadPanelExpanded(true)}
-                  className="rounded-xl text-xs font-bold gap-1"
+                  className="gap-1"
                 >
                   <span>Mở rộng</span>
                   <ChevronDown aria-hidden="true" className="size-4" />
@@ -805,11 +810,11 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
             <>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-extrabold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Bước 1: Chọn tài liệu, bộ câu hỏi đích &amp; phạm vi
                   </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Đọc cấu trúc &amp; giữ dấu đáp án (in đậm, gạch chân, màu chữ, highlight) ngay
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Đọc cấu trúc &amp; giữ dấu đáp án (in đậm, gạch chân, màu chữ, tô sáng) ngay
                     trên máy chủ với 0 đồng token AI.
                   </p>
                 </div>
@@ -820,7 +825,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       variant="outlined"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      className="rounded-xl gap-1.5 text-xs font-bold"
+                      className="gap-1.5"
                     >
                       <FileUp aria-hidden="true" className="size-3.5" />
                       Chọn tệp khác
@@ -832,7 +837,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       variant="text"
                       size="sm"
                       onClick={() => setUploadPanelExpanded(false)}
-                      className="rounded-xl text-xs font-bold gap-1"
+                      className="gap-1"
                     >
                       <span>Thu gọn</span>
                       <ChevronUp aria-hidden="true" className="size-4" />
@@ -842,7 +847,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               </div>
 
               {!parsedDoc ? (
-                <button
+                <ButtonPrimitive
                   type="button"
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -856,26 +861,25 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     if (file) void handleFileSelected(file);
                   }}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`w-full border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-colors ${
+                  className={cn(
+                    "w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isDraggingOver
                       ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50 bg-card/50"
-                  }`}
+                      : "border-border hover:border-primary/50 bg-surface-container-low/40",
+                  )}
                 >
                   {parseDocMutation.isPending ? (
                     <div className="flex flex-col items-center gap-3">
                       <Progress.Circular size="md" />
-                      <p className="text-sm font-bold text-foreground">
+                      <p className="text-sm font-semibold text-foreground">
                         Đang kiểm tra bảo mật &amp; đọc cấu trúc tài liệu…
                       </p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                        <FileUp aria-hidden="true" className="size-6" />
-                      </div>
+                    <div className="flex flex-col items-center gap-2.5">
+                      <FileUp aria-hidden="true" className="size-7 text-primary" />
                       <div className="space-y-1">
-                        <p className="text-sm font-bold text-foreground">
+                        <p className="text-sm font-semibold text-foreground">
                           Kéo thả tệp vào đây hoặc nhấn để chọn tệp
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -885,22 +889,25 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       </div>
                     </div>
                   )}
-                </button>
+                </ButtonPrimitive>
               ) : (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-card border border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="p-4 rounded-xl bg-surface-container-low/50 border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        {parsedDoc.detectedFormat === "xlsx" ||
-                        parsedDoc.detectedFormat === "csv" ? (
-                          <FileSpreadsheet aria-hidden="true" className="size-5" />
-                        ) : (
-                          <FileText aria-hidden="true" className="size-5" />
-                        )}
-                      </div>
+                      {parsedDoc.detectedFormat === "xlsx" || parsedDoc.detectedFormat === "csv" ? (
+                        <FileSpreadsheet
+                          aria-hidden="true"
+                          className="size-5 text-primary shrink-0 mt-0.5"
+                        />
+                      ) : (
+                        <FileText
+                          aria-hidden="true"
+                          className="size-5 text-primary shrink-0 mt-0.5"
+                        />
+                      )}
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-extrabold text-foreground">
+                          <p className="text-sm font-semibold text-foreground">
                             {selectedFile?.name}
                           </p>
                           <Badge variant="secondary" size="sm">
@@ -908,13 +915,13 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           </Badge>
                           {parsedDoc.answerKeyText && (
                             <Badge variant="success" size="sm">
-                              Đã tách sẵn Bảng đáp án
+                              Đã tách sẵn bảng đáp án
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          {parsedDoc.blocks.length} đoạn/dòng dữ liệu • Ước tính ~
-                          {parsedDoc.estimatedItemCount} câu hỏi •{" "}
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {parsedDoc.blocks.length} đoạn/dòng dữ liệu · Ước tính ~
+                          {parsedDoc.estimatedItemCount} câu hỏi ·{" "}
                           {(parsedDoc.totalChars / 1000).toFixed(1)}k ký tự
                         </p>
                       </div>
@@ -922,7 +929,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
                     {parsedDoc.sheetNames.length > 1 && (
                       <div className="space-y-1.5">
-                        <span className="block text-xs font-bold text-muted-foreground">
+                        <span className="block text-xs font-medium text-muted-foreground tabular-nums">
                           Trang tính đang chọn ({selectedSheets.length}/
                           {parsedDoc.sheetNames.length})
                         </span>
@@ -930,16 +937,15 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           {parsedDoc.sheetNames.map((sheet) => {
                             const active = selectedSheets.includes(sheet);
                             return (
-                              <Button
+                              <Chip
                                 key={sheet}
-                                type="button"
-                                size="sm"
-                                variant={active ? "filled" : "outlined"}
+                                variant="filter"
+                                selected={active}
                                 onClick={() => void handleToggleSheet(sheet)}
-                                className="h-7 px-2.5 rounded-lg text-xs font-bold"
+                                className="shrink-0"
                               >
                                 {sheet}
-                              </Button>
+                              </Chip>
                             );
                           })}
                         </div>
@@ -948,7 +954,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   </div>
 
                   {parsedDoc.warnings.length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 space-y-1">
+                    <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning space-y-1">
                       {parsedDoc.warnings.map((w, idx) => (
                         <p
                           key={idx}
@@ -964,13 +970,14 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                     <div className="md:col-span-5 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-foreground">Bộ câu hỏi đích</span>
+                        <span className="text-xs font-semibold text-foreground">
+                          Bộ câu hỏi đích
+                        </span>
                         <Button
                           type="button"
                           variant="text"
-                          size="sm"
+                          size="xs"
                           onClick={() => setShowInlineCreateBank((v) => !v)}
-                          className="h-auto py-0.5 px-1.5 text-xs font-bold text-primary"
                         >
                           + Tạo mới
                         </Button>
@@ -980,12 +987,12 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           <Input
                             value={newBankTitle}
                             onChange={(e) => setNewBankTitle(e.target.value)}
-                            placeholder="Tên bộ câu hỏi mới..."
+                            placeholder="Tên bộ câu hỏi mới…"
                             className="flex-1"
                           />
                           <Button
                             type="button"
-                            variant="filled"
+                            variant="outlined"
                             size="sm"
                             onClick={handleInlineCreateBank}
                             disabled={createBankMutation.isPending || !newBankTitle.trim()}
@@ -999,7 +1006,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           onValueChange={(v) => setTargetBankId(v ?? "")}
                         >
                           <Select.Trigger>
-                            <Select.Value placeholder="Chọn bộ câu hỏi đích..." />
+                            <Select.Value placeholder="Chọn bộ câu hỏi đích…" />
                           </Select.Trigger>
                           <Select.Content>
                             {banks.map((b) => (
@@ -1013,9 +1020,9 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     </div>
 
                     <div className="md:col-span-4 space-y-1.5">
-                      <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-foreground flex items-center gap-1.5 tabular-nums">
                         <Layers aria-hidden="true" className="size-3.5 text-primary" />
-                        <span>Phạm vi xử lý (Tổng {parsedDoc.blocks.length} đoạn/dòng)</span>
+                        <span>Phạm vi xử lý (tổng {parsedDoc.blocks.length} đoạn/dòng)</span>
                       </span>
                       <div className="grid grid-cols-2 gap-2">
                         <Input
@@ -1043,9 +1050,9 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       {isExtracting ? (
                         <Button
                           type="button"
-                          variant="outlined"
+                          variant="destructive"
                           onClick={() => abortControllerRef.current?.abort()}
-                          className="w-full rounded-xl font-bold text-destructive border-destructive/40 gap-2"
+                          className="w-full gap-2"
                         >
                           <Square aria-hidden="true" className="size-4" />
                           Dừng trích xuất
@@ -1055,7 +1062,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           type="button"
                           variant="filled"
                           onClick={handleStartExtraction}
-                          className="w-full font-bold shadow-md gap-2"
+                          className="w-full gap-2"
                         >
                           <Sparkles aria-hidden="true" className="size-4" />
                           Trích xuất bằng AI
@@ -1070,10 +1077,10 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
           {/* Live Streaming Progress Bar */}
           {isExtracting && (
-            <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
+            <div className="p-4 rounded-xl bg-surface-container-low/50 border border-border/70 space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
                 <span className="text-foreground">
-                  Đang xử lý: {activeChunkLabel || "Khởi tạo..."} ({completedChunks}/{totalChunks}{" "}
+                  Đang xử lý: {activeChunkLabel || "Khởi tạo…"} ({completedChunks}/{totalChunks}{" "}
                   phần)
                 </span>
                 <span className="text-primary">{progressPercent}%</span>
@@ -1089,30 +1096,30 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
           {/* Partial Failure Recovery Banner */}
           {failedChunks.length > 0 && (
-            <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 space-y-2.5">
-              <p className="text-xs font-extrabold text-destructive flex items-center gap-1.5">
+            <div className="p-4 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive space-y-2.5">
+              <p className="text-xs font-semibold text-destructive flex items-center gap-1.5">
                 <XCircle aria-hidden="true" className="size-4" />
                 <span>
                   Có {failedChunks.length} phần xử lý thất bại (các phần khác vẫn được giữ nguyên):
                 </span>
               </p>
-              <div className="space-y-2">
+              <div className="divide-y divide-border/60 rounded-lg border border-border/70 bg-card overflow-hidden">
                 {failedChunks.map((fc) => (
                   <div
                     key={fc.chunkIndex}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-background/80 border border-destructive/20"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5"
                   >
                     <div className="text-xs">
-                      <span className="font-bold text-foreground">{fc.label}</span>
+                      <span className="font-semibold text-foreground">{fc.label}</span>
                       <span className="text-muted-foreground ml-2">{fc.error}</span>
                     </div>
                     <Button
                       type="button"
                       variant="outlined"
-                      size="sm"
+                      size="xs"
                       disabled={retryingChunkIdx === fc.chunkIndex}
                       onClick={() => void handleRetryFailedChunk(fc)}
-                      className="rounded-lg text-xs font-bold gap-1 shrink-0"
+                      className="gap-1 shrink-0"
                     >
                       <RotateCcw aria-hidden="true" className="size-3.5" />
                       Thử lại phần này
@@ -1122,178 +1129,178 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               </div>
             </div>
           )}
-        </Surface>
+        </section>
 
         {/* Step 2: Compact Master-Detail Review Table / Card Toggle */}
         {annotatedDrafts.length > 0 && (
-          <Surface variant="low" shape="2xl" className="p-5 sm:p-6 space-y-4">
-            {/* Top Triage Header */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {(
-                  [
-                    { key: "ALL", label: `Tất cả (${stats.total})` },
-                    { key: "VALID", label: `Hợp lệ (${stats.valid + stats.warning})` },
-                    { key: "WARNING", label: `Cảnh báo (${stats.warning})` },
-                    { key: "ERROR", label: `Lỗi cần sửa (${stats.error})` },
-                  ] as Array<{ key: FilterTab; label: string }>
-                ).map((tab) => (
-                  <Button
-                    key={tab.key}
-                    type="button"
-                    size="sm"
-                    variant={filterTab === tab.key ? "filled" : "outlined"}
-                    onClick={() => setFilterTab(tab.key)}
-                    className="rounded-xl text-xs font-bold"
-                  >
-                    {tab.label}
-                  </Button>
-                ))}
-              </div>
+          <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
+            <div className="p-5 space-y-3.5">
+              {/* Top Triage Header */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
+                  {(
+                    [
+                      { key: "ALL", label: `Tất cả (${stats.total})` },
+                      { key: "VALID", label: `Hợp lệ (${stats.valid + stats.warning})` },
+                      { key: "WARNING", label: `Cảnh báo (${stats.warning})` },
+                      { key: "ERROR", label: `Lỗi cần sửa (${stats.error})` },
+                    ] as Array<{ key: FilterTab; label: string }>
+                  ).map((tab) => (
+                    <Chip
+                      key={tab.key}
+                      variant="filter"
+                      selected={filterTab === tab.key}
+                      onClick={() => setFilterTab(tab.key)}
+                      className="shrink-0"
+                    >
+                      {tab.label}
+                    </Chip>
+                  ))}
+                </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                {stats.error > 0 && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="filled"
-                    onClick={handleOpenFirstError}
-                    className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive-hover gap-1.5"
-                  >
-                    <Wrench aria-hidden="true" className="size-3.5" />
-                    Sửa ngay {stats.error} câu lỗi
-                  </Button>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {stats.error > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleOpenFirstError}
+                      className="gap-1.5"
+                    >
+                      <Wrench aria-hidden="true" className="size-3.5" />
+                      Sửa ngay {stats.error} câu lỗi
+                    </Button>
+                  )}
 
-                <div className="inline-flex items-center rounded-xl border border-border bg-card p-0.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={viewMode === "TABLE" ? "filled" : "text"}
-                    onClick={() => setViewMode("TABLE")}
-                    className="rounded-lg h-8 px-2.5 text-xs font-bold gap-1"
-                  >
-                    <List aria-hidden="true" className="size-3.5" />
-                    Bảng gọn
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={viewMode === "CARDS" ? "filled" : "text"}
-                    onClick={() => setViewMode("CARDS")}
-                    className="rounded-lg h-8 px-2.5 text-xs font-bold gap-1"
-                  >
-                    <LayoutGrid aria-hidden="true" className="size-3.5" />
-                    Thẻ nhanh
-                  </Button>
+                  <div className="inline-flex items-center rounded-xl border border-border/70 bg-surface-container-low p-0.5 gap-0.5">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={viewMode === "TABLE" ? "tonal" : "text"}
+                      onClick={() => setViewMode("TABLE")}
+                      className="gap-1"
+                    >
+                      <List aria-hidden="true" className="size-3.5" />
+                      Bảng gọn
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={viewMode === "CARDS" ? "tonal" : "text"}
+                      onClick={() => setViewMode("CARDS")}
+                      className="gap-1"
+                    >
+                      <LayoutGrid aria-hidden="true" className="size-3.5" />
+                      Thẻ nhanh
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Search + Contextual Bulk Actions Bar */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm nhanh theo câu hỏi, đáp án, chủ đề..."
-                  className="pl-10"
-                />
+              {/* Search + Contextual Bulk Actions Bar */}
+              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <div className="flex-1 max-w-md">
+                  <Input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm nhanh theo câu hỏi, đáp án, chủ đề…"
+                    aria-label="Tìm nhanh câu hỏi đã trích xuất"
+                    startAdornment={
+                      <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+                    }
+                  />
+                </div>
+
+                {stats.selectedTotal > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container-low border border-border/70">
+                    <span className="text-xs font-semibold text-foreground tabular-nums">
+                      Đang chọn {stats.selectedTotal} câu:
+                    </span>
+                    <div className="w-36">
+                      <Select.Root
+                        value=""
+                        onValueChange={(v) => {
+                          if (v) handleBulkDifficultyChange(v as QuestionDifficultyValue);
+                        }}
+                      >
+                        <Select.Trigger className="h-8 text-xs">
+                          <Select.Value placeholder="Đổi độ khó" />
+                        </Select.Trigger>
+                        <Select.Content>
+                          <Select.Item value="EASY">Đặt: Dễ</Select.Item>
+                          <Select.Item value="MEDIUM">Đặt: Trung bình</Select.Item>
+                          <Select.Item value="HARD">Đặt: Khó</Select.Item>
+                        </Select.Content>
+                      </Select.Root>
+                    </div>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outlined"
+                      onClick={() => setShowBulkTopicBar((v) => !v)}
+                      className="gap-1"
+                    >
+                      <Tag aria-hidden="true" className="size-3.5" />
+                      Gắn chủ đề
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="text"
+                      onClick={handleBulkDeleteSelected}
+                      className="gap-1 text-destructive"
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                      Xóa
+                    </Button>
+                  </div>
+                )}
               </div>
 
-              {stats.selectedTotal > 0 && (
-                <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/5 border border-primary/20">
-                  <span className="text-xs font-bold text-primary">
-                    Đang chọn {stats.selectedTotal} câu:
-                  </span>
-                  <div className="w-32">
-                    <Select.Root
-                      value=""
-                      onValueChange={(v) => {
-                        if (v) handleBulkDifficultyChange(v as QuestionDifficultyValue);
-                      }}
-                    >
-                      <Select.Trigger className="py-1 text-xs h-8">
-                        <Select.Value placeholder="Đổi độ khó" />
-                      </Select.Trigger>
-                      <Select.Content>
-                        <Select.Item value="EASY">Đặt: Dễ (EASY)</Select.Item>
-                        <Select.Item value="MEDIUM">Đặt: Trung bình</Select.Item>
-                        <Select.Item value="HARD">Đặt: Khó (HARD)</Select.Item>
-                      </Select.Content>
-                    </Select.Root>
-                  </div>
+              {showBulkTopicBar && stats.selectedTotal > 0 && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-surface-container-low border border-border/70 max-w-md">
+                  <Input
+                    value={bulkTopicInput}
+                    onChange={(e) => setBulkTopicInput(e.target.value)}
+                    placeholder="Nhập tên chủ đề muốn áp dụng hàng loạt…"
+                    className="flex-1"
+                  />
                   <Button
                     type="button"
                     size="sm"
                     variant="outlined"
-                    onClick={() => setShowBulkTopicBar((v) => !v)}
-                    className="h-8 rounded-lg text-xs font-bold gap-1"
+                    onClick={handleBulkApplyTopic}
+                    disabled={!bulkTopicInput.trim()}
                   >
-                    <Tag aria-hidden="true" className="size-3.5" />
-                    Gắn chủ đề
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="text"
-                    onClick={handleBulkDeleteSelected}
-                    className="h-8 text-xs font-bold text-destructive gap-1"
-                  >
-                    <Trash2 aria-hidden="true" className="size-3.5" />
-                    Xóa
+                    Áp dụng
                   </Button>
                 </div>
               )}
             </div>
 
-            {showBulkTopicBar && stats.selectedTotal > 0 && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-card border border-border max-w-md">
-                <Input
-                  value={bulkTopicInput}
-                  onChange={(e) => setBulkTopicInput(e.target.value)}
-                  placeholder="Nhập tên chủ đề muốn áp dụng hàng loạt..."
-                  className="flex-1 text-xs"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="filled"
-                  onClick={handleBulkApplyTopic}
-                  disabled={!bulkTopicInput.trim()}
-                  className="text-xs font-bold"
-                >
-                  Áp dụng
-                </Button>
-              </div>
-            )}
-
             {/* VIEW 1: COMPACT SCANNABLE TABLE (DEFAULT) */}
             {viewMode === "TABLE" ? (
-              <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/40 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-                      <th className="py-3 px-3.5 w-10">
+              <div className="border-t border-border/70 overflow-x-auto">
+                <Table>
+                  <Table.Header className="bg-surface-container-low/80">
+                    <Table.Row className="text-xs border-b border-border/70">
+                      <Table.Head className="w-10">
                         <Checkbox
                           checked={allFilteredSelected}
                           onCheckedChange={(c) => handleToggleSelectAllFiltered(Boolean(c))}
                           aria-label="Chọn tất cả dòng đang hiển thị"
                         />
-                      </th>
-                      <th className="py-3 px-2 w-12">#</th>
-                      <th className="py-3 px-3 w-32">Trạng thái</th>
-                      <th className="py-3 px-3">Nội dung câu hỏi &amp; Đáp án đúng</th>
-                      <th className="py-3 px-3 w-36">Loại / Độ khó</th>
-                      <th className="py-3 px-3 w-40">Chủ đề</th>
-                      <th className="py-3 px-3 w-24 text-right">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border text-xs">
+                      </Table.Head>
+                      <Table.Head className="w-12">#</Table.Head>
+                      <Table.Head className="w-32">Trạng thái</Table.Head>
+                      <Table.Head>Nội dung câu hỏi &amp; đáp án đúng</Table.Head>
+                      <Table.Head className="w-36">Loại / độ khó</Table.Head>
+                      <Table.Head className="w-40">Chủ đề</Table.Head>
+                      <Table.Head className="w-24 text-right">Thao tác</Table.Head>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
                     {filteredDrafts.map((draft, idx) => {
                       const hasErr = draft.validationErrors.length > 0;
                       const hasWarn =
@@ -1304,17 +1311,16 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       const correctOpts = draft.options.filter((o) => o.isCorrect);
 
                       return (
-                        <tr
+                        <Table.Row
                           key={draft.tempId}
                           onClick={() => setEditingTempId(draft.tempId)}
-                          className={`cursor-pointer transition-colors hover:bg-muted/40 ${
-                            hasErr ? "bg-destructive/5" : hasWarn ? "bg-warning/5" : ""
-                          }`}
+                          className={cn(
+                            "cursor-pointer text-xs transition-colors hover:bg-muted/40",
+                            hasErr && "bg-destructive/5",
+                            hasWarn && "bg-warning/5",
+                          )}
                         >
-                          <td
-                            className="py-3.5 px-3.5 align-top"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <Table.Cell className="align-top" onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={draft.selected}
                               onCheckedChange={(c) =>
@@ -1326,24 +1332,24 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                               }
                               aria-label={`Chọn câu ${idx + 1}`}
                             />
-                          </td>
-                          <td className="py-3.5 px-2 align-top font-extrabold text-muted-foreground tabular-nums">
+                          </Table.Cell>
+                          <Table.Cell className="align-top font-semibold text-muted-foreground tabular-nums">
                             {idx + 1}
-                          </td>
-                          <td className="py-3.5 px-3 align-top">
+                          </Table.Cell>
+                          <Table.Cell className="align-top">
                             {hasErr ? (
-                              <Badge variant="destructive" size="sm" className="gap-1">
-                                <XCircle aria-hidden="true" className="size-3" />
+                              <Badge variant="destructive" size="sm">
+                                <XCircle aria-hidden="true" className="size-3 mr-1" />
                                 Lỗi ({draft.validationErrors.length})
                               </Badge>
                             ) : hasWarn ? (
-                              <Badge variant="warning" size="sm" className="gap-1">
-                                <AlertTriangle aria-hidden="true" className="size-3" />
+                              <Badge variant="warning" size="sm">
+                                <AlertTriangle aria-hidden="true" className="size-3 mr-1" />
                                 Cảnh báo
                               </Badge>
                             ) : (
-                              <Badge variant="success" size="sm" className="gap-1">
-                                <CheckCircle2 aria-hidden="true" className="size-3" />
+                              <Badge variant="success" size="sm">
+                                <CheckCircle2 aria-hidden="true" className="size-3 mr-1" />
                                 Hợp lệ
                               </Badge>
                             )}
@@ -1352,13 +1358,13 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 {draft.sourceRef}
                               </div>
                             )}
-                          </td>
-                          <td className="py-3.5 px-3 align-top space-y-1.5 max-w-xl">
-                            <p className="font-bold text-foreground line-clamp-2">
+                          </Table.Cell>
+                          <Table.Cell className="align-top space-y-1.5 max-w-xl">
+                            <p className="font-semibold text-foreground line-clamp-2">
                               {draft.text || "(Chưa có nội dung)"}
                             </p>
                             {hasErr ? (
-                              <p className="text-xs font-semibold text-destructive">
+                              <p className="text-xs font-medium text-destructive">
                                 {draft.validationErrors[0]}
                               </p>
                             ) : (
@@ -1366,25 +1372,26 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 {correctOpts.map((opt, oIdx) => (
                                   <span
                                     key={oIdx}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-xs font-bold"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-xs font-medium"
                                   >
-                                    <Check aria-hidden="true" className="size-3" />
+                                    <Check aria-hidden="true" className="size-3 shrink-0" />
                                     <span className="max-w-55 truncate">{opt.optionText}</span>
                                   </span>
                                 ))}
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-xs text-muted-foreground tabular-nums">
                                   ({draft.options.length} lựa chọn)
                                 </span>
                               </div>
                             )}
                             {draft.duplicateWarning && (
-                              <p className="text-xs font-medium text-warning-text">
-                                ⚠ {draft.duplicateWarning}
+                              <p className="text-xs font-medium text-warning-text flex items-center gap-1.5">
+                                <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+                                <span>{draft.duplicateWarning}</span>
                               </p>
                             )}
-                          </td>
-                          <td className="py-3.5 px-3 align-top space-y-1">
-                            <div className="font-semibold text-foreground">
+                          </Table.Cell>
+                          <Table.Cell className="align-top space-y-1">
+                            <div className="font-medium text-foreground">
                               {getQuestionTypeLabel(draft.questionType)}
                             </div>
                             <Badge
@@ -1399,14 +1406,14 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                             >
                               {getDifficultyLabel(draft.difficulty)}
                             </Badge>
-                          </td>
-                          <td className="py-3.5 px-3 align-top">
+                          </Table.Cell>
+                          <Table.Cell className="align-top">
                             <span className="text-muted-foreground line-clamp-2">
                               {draft.topic || "Tổng quan"}
                             </span>
-                          </td>
-                          <td
-                            className="py-3.5 px-3 align-top text-right"
+                          </Table.Cell>
+                          <Table.Cell
+                            className="align-top text-right"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="inline-flex items-center gap-1">
@@ -1416,7 +1423,6 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 size="xs"
                                 aria-label="Sửa câu hỏi"
                                 onClick={() => setEditingTempId(draft.tempId)}
-                                className="text-muted-foreground hover:text-primary"
                               >
                                 <Pencil aria-hidden="true" className="size-3.5" />
                               </IconButton>
@@ -1428,35 +1434,36 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                                 onClick={() =>
                                   setDrafts((prev) => prev.filter((d) => d.tempId !== draft.tempId))
                                 }
-                                className="text-muted-foreground hover:text-destructive"
+                                className="text-destructive"
                               >
                                 <Trash2 aria-hidden="true" className="size-3.5" />
                               </IconButton>
                             </div>
-                          </td>
-                        </tr>
+                          </Table.Cell>
+                        </Table.Row>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </Table.Body>
+                </Table>
               </div>
             ) : (
-              /* VIEW 2: QUIZIZZ-STYLE VISUAL SCAN CARDS */
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              /* VIEW 2: VISUAL SCAN CARDS */
+              <div className="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {filteredDrafts.map((draft, idx) => {
                   const hasErr = draft.validationErrors.length > 0;
                   return (
-                    <button
+                    <ButtonPrimitive
                       type="button"
                       key={draft.tempId}
                       onClick={() => setEditingTempId(draft.tempId)}
-                      className={`w-full text-left p-4 rounded-2xl border bg-card cursor-pointer space-y-3 hover:border-primary/50 transition-colors ${
-                        hasErr ? "border-destructive/50" : "border-border"
-                      }`}
+                      className={cn(
+                        "w-full text-left p-4 rounded-xl border bg-surface-container-low/40 cursor-pointer space-y-2.5 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        hasErr ? "border-destructive/50" : "border-border/70 hover:border-border",
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-extrabold text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                             #{idx + 1}
                           </span>
                           <Badge variant={hasErr ? "destructive" : "success"} size="sm">
@@ -1466,42 +1473,46 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                             {getDifficultyLabel(draft.difficulty)}
                           </Badge>
                         </div>
-                        <span className="text-xs font-bold text-primary">Nhấn để sửa</span>
+                        <span className="text-xs font-medium text-primary">Chỉnh sửa</span>
                       </div>
-                      <p className="text-sm font-bold text-foreground line-clamp-2">{draft.text}</p>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <p className="text-sm font-semibold text-foreground line-clamp-2">
+                        {draft.text}
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5 w-full">
                         {draft.options.map((opt, oIdx) => (
                           <div
                             key={oIdx}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs border truncate ${
+                            className={cn(
+                              "px-2.5 py-1.5 rounded-lg text-xs border truncate",
                               opt.isCorrect
-                                ? "bg-success/10 border-success/30 text-success font-bold"
-                                : "bg-muted/40 border-border text-muted-foreground"
-                            }`}
+                                ? "bg-success/10 border-success/30 text-success font-medium"
+                                : "bg-card border-border/70 text-muted-foreground",
+                            )}
                           >
                             {String.fromCharCode(65 + oIdx)}. {opt.optionText}
                           </div>
                         ))}
                       </div>
-                    </button>
+                    </ButtonPrimitive>
                   );
                 })}
               </div>
             )}
-          </Surface>
+          </section>
         )}
 
-        {/* Non-Overlapping Sticky Bottom Bar (stays cleanly inside <main>) */}
+        {/* Non-Overlapping Sticky Bottom Bar */}
         {annotatedDrafts.length > 0 && (
-          <div className="sticky bottom-4 z-20 rounded-2xl bg-card/95 backdrop-blur border border-border shadow-xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2 flex-wrap">
+          <div className="sticky bottom-4 z-20 rounded-2xl bg-card/95 backdrop-blur border border-border shadow-md px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm font-medium text-foreground flex items-center gap-2 flex-wrap tabular-nums">
               <span>
-                Đã chọn <strong className="text-primary">{stats.selectedValid}</strong> câu hỏi hợp
-                lệ
+                Đã chọn{" "}
+                <strong className="text-primary font-semibold">{stats.selectedValid}</strong> câu
+                hỏi hợp lệ
               </span>
               {selectedBank && (
                 <span className="text-xs text-muted-foreground">
-                  → <strong>{selectedBank.title}</strong>
+                  → <strong className="text-foreground font-medium">{selectedBank.title}</strong>
                 </span>
               )}
               {stats.selectedInvalid > 0 && (
@@ -1518,7 +1529,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 size="sm"
                 onClick={handleExportJson}
                 disabled={stats.selectedValid === 0}
-                className="font-bold gap-1.5"
+                className="gap-1.5"
               >
                 <Download aria-hidden="true" className="size-4" />
                 Xuất JSON
@@ -1530,7 +1541,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 size="sm"
                 onClick={() => void handleExportExcel()}
                 disabled={stats.selectedValid === 0 || exportExcelMutation.isPending}
-                className="rounded-xl font-bold gap-1.5"
+                className="gap-1.5"
               >
                 <FileSpreadsheet aria-hidden="true" className="size-4" />
                 Xuất Excel (.xlsx)
@@ -1542,10 +1553,10 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 size="sm"
                 onClick={() => setSaveDialogOpen(true)}
                 disabled={stats.selectedValid === 0 || bulkAddMutation.isPending}
-                className="rounded-xl font-bold shadow-md gap-1.5"
+                className="gap-1.5"
               >
                 <Save aria-hidden="true" className="size-4" />
-                {`Lưu ${stats.selectedValid} câu vào Ngân hàng`}
+                {`Lưu ${stats.selectedValid} câu vào bộ câu hỏi`}
               </Button>
             </div>
           </div>
