@@ -40,10 +40,36 @@ export function ForumSearchAndFilterBar({
       className={
         compact
           ? "flex flex-col gap-2.5"
-          : "flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          : "flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
       }
     >
-      <div className={compact ? "w-full" : "flex-1 max-w-md"}>
+      <fieldset
+        className={
+          compact
+            ? "flex items-center gap-1.5 flex-wrap border-0 p-0 m-0"
+            : "flex flex-nowrap items-center gap-1.5 shrink-0 border-0 p-0 m-0"
+        }
+      >
+        <legend className="sr-only">Lọc theo trạng thái giải quyết</legend>
+        {RESOLUTION_FILTER_OPTIONS.map((option) => (
+          <Chip
+            key={option.value}
+            variant="filter"
+            selected={resolutionFilter === option.value}
+            onClick={() => onResolutionChange(option.value)}
+            className={compact ? "h-7 px-2.5 text-xs sm:text-xs shrink-0" : "shrink-0"}
+          >
+            {option.label}
+          </Chip>
+        ))}
+        {isSearching && (
+          <span className="text-xs text-muted-foreground ml-1" aria-live="polite">
+            Đang lọc…
+          </span>
+        )}
+      </fieldset>
+
+      <div className={compact ? "w-full" : "w-full lg:flex-1 lg:min-w-44 lg:max-w-64"}>
         <Input
           type="search"
           name="forumSearch"
@@ -72,26 +98,6 @@ export function ForumSearchAndFilterBar({
           }
         />
       </div>
-
-      <fieldset className="flex items-center gap-1.5 flex-wrap border-0 p-0 m-0">
-        <legend className="sr-only">Lọc theo trạng thái giải quyết</legend>
-        {RESOLUTION_FILTER_OPTIONS.map((option) => (
-          <Chip
-            key={option.value}
-            variant="filter"
-            selected={resolutionFilter === option.value}
-            onClick={() => onResolutionChange(option.value)}
-            className={compact ? "h-7 px-2.5 text-xs sm:text-xs" : undefined}
-          >
-            {option.label}
-          </Chip>
-        ))}
-        {isSearching && (
-          <span className="text-xs text-muted-foreground ml-1" aria-live="polite">
-            Đang lọc…
-          </span>
-        )}
-      </fieldset>
     </div>
   );
 }
