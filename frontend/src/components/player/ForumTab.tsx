@@ -16,6 +16,7 @@ import {
   applyOptimisticVoteToThread,
   applyReplyToThreadSnapshot,
   applyVoteCountToThread,
+  formatForumDateTime,
   formatForumRoleName,
   isThreadSolved,
   pinReplyInThreadSnapshot,
@@ -24,10 +25,13 @@ import {
 import { ThreadDetailModal } from "@/components/forum/ThreadDetailModal";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCourseDetailQuery } from "@/lib/queries/useCatalogQueries";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { usePageAction } from "@/lib/ai_page_actions";
 
@@ -439,35 +443,38 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
       {/* Create New Quick Question Form */}
       <form
         onSubmit={handleCreateThread}
-        className="w-full bg-surface-container-low/50 border border-outline-variant/60 rounded-2xl p-4 space-y-3"
+        className="w-full bg-card border border-border/80 rounded-2xl p-4 space-y-3"
       >
-        <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-2">
+        <h4 className="text-xs font-semibold text-foreground flex items-center gap-2">
           <MessageSquarePlus className="size-3.5 text-primary" aria-hidden="true" />
-          <span>{"Thảo luận bài học"}</span>
+          <span>Thảo luận bài học</span>
         </h4>
         <Input
           type="text"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Đặt câu hỏi thảo luận cho bài học này…"
-          className="bg-surface-container-lowest"
+          aria-label="Tiêu đề câu hỏi thảo luận"
         />
         {newTitle.trim() && (
-          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-            <Textarea
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
-              placeholder="Chi tiết câu hỏi (nếu có)…"
-              rows={2}
-              className="bg-surface-container-lowest flex-1 min-h-15"
-            />
+          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+            <div className="flex-1">
+              <Textarea
+                value={newContent}
+                onChange={(e) => setNewContent(e.target.value)}
+                placeholder="Chi tiết câu hỏi (nếu có)…"
+                aria-label="Chi tiết câu hỏi"
+                rows={2}
+              />
+            </div>
             <Button
               type="submit"
+              variant="filled"
               disabled={submitting || !newTitle.trim()}
               size="sm"
-              className="font-bold shadow-xs"
+              className="shrink-0"
             >
-              Đăng Thảo Luận
+              {submitting ? "Đang đăng…" : "Đăng thảo luận"}
             </Button>
           </div>
         )}
@@ -485,30 +492,39 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
 
       {/* Threads List */}
       {threads.length === 0 ? (
-        <div className="w-full border border-dashed border-outline-variant/70 bg-surface-container-low/30 p-6 rounded-2xl text-center text-xs text-on-surface-variant flex flex-col items-center justify-center gap-2">
-          <MessageSquare className="size-6 text-on-surface-variant/50" aria-hidden="true" />
-          {Boolean(debouncedSearchQuery) ||
-          resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ? (
-            <>
-              <span>{"Không tìm thấy thảo luận phù hợp."}</span>
-              <Button
-                type="button"
-                variant="outlined"
-                size="sm"
-                onClick={() => {
-                  setSearchQuery("");
-                  setDebouncedSearchQuery("");
-                  setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
-                }}
-              >
-                Xóa bộ lọc
-              </Button>
-            </>
-          ) : (
-            <span>
-              {"Chưa có câu hỏi thảo luận nào cho bài học này. Hãy gửi thắc mắc đầu tiên của bạn!"}
-            </span>
-          )}
+        <div className="w-full bg-card border border-border/80 rounded-2xl p-6">
+          <EmptyState
+            icon={<MessageSquare className="size-6 text-muted-foreground" aria-hidden="true" />}
+            title={
+              Boolean(debouncedSearchQuery) ||
+              resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED
+                ? "Không tìm thấy thảo luận phù hợp"
+                : "Chưa có câu hỏi thảo luận nào"
+            }
+            description={
+              Boolean(debouncedSearchQuery) ||
+              resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED
+                ? "Thử thay đổi từ khóa hoặc chọn lại trạng thái giải đáp."
+                : "Hãy gửi thắc mắc đầu tiên của bạn cho bài học này."
+            }
+            action={
+              Boolean(debouncedSearchQuery) ||
+              resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ? (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDebouncedSearchQuery("");
+                    setResolutionFilter(ThreadResolutionFilter.UNSPECIFIED);
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       ) : (
         <div className="w-full space-y-3">
@@ -518,62 +534,74 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
             const isEditingThisThread = editingThreadId === thread.id;
             const isTarget = targetThreadId === thread.id;
             const threadSolved = isThreadSolved(thread);
+            const formattedCreatedAt = formatForumDateTime(thread.createdAt);
 
             return (
               <div
                 key={thread.id}
                 id={`thread-${thread.id}`}
-                className={`w-full bg-surface-container-lowest border ${
+                className={cn(
+                  "w-full bg-card border rounded-2xl p-4 text-xs space-y-3 transition-colors",
                   isTarget
-                    ? "border-primary ring-2 ring-primary/40 bg-primary-container/20"
-                    : "border-outline-variant/70 hover:border-primary/40 shadow-2xs"
-                } rounded-2xl p-4 text-xs space-y-2.5 transition`}
+                    ? "border-primary ring-2 ring-primary/30 bg-primary-container/15"
+                    : "border-border/80 hover:border-border",
+                )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
                       {isTarget && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/30">
+                        <Badge variant="primary" size="sm">
                           <Pin className="size-3 shrink-0" aria-hidden="true" />
-                          <span>Thảo luận từ thông báo</span>
-                        </span>
+                          <span>Từ thông báo</span>
+                        </Badge>
                       )}
                       {thread.isStaffPinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30">
-                          <Pin aria-hidden="true" className="size-3 text-warning-text" />
-                          Staff Pinned
-                        </span>
+                        <Badge variant="warning" size="sm">
+                          Đã ghim
+                        </Badge>
                       )}
                       {threadSolved && <ForumSolvedBadge />}
-                      <span className="font-bold text-on-surface">{thread.authorName}</span>
-                      <span className="text-xs text-on-surface-variant">
+                      <span className="font-semibold text-foreground">{thread.authorName}</span>
+                      <span className="text-xs text-muted-foreground">
                         ({formatForumRoleName(thread.authorRole)})
                       </span>
+                      {formattedCreatedAt && (
+                        <>
+                          <span className="text-muted-foreground/40" aria-hidden="true">
+                            •
+                          </span>
+                          <time
+                            dateTime={thread.createdAt}
+                            className="text-xs text-muted-foreground tabular-nums"
+                          >
+                            {formattedCreatedAt}
+                          </time>
+                        </>
+                      )}
                       {thread.isEdited && (
                         <span className="text-xs text-warning-text font-medium italic">
-                          {"(Đã chỉnh sửa)"}
+                          (Đã chỉnh sửa)
                         </span>
                       )}
                       {isThreadAuthor && (
                         <Button
                           type="button"
-                          variant="text"
-                          size="sm"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => startEditThread(thread)}
-                          className="text-xs font-bold text-on-surface-variant hover:text-primary h-auto p-0.5"
                         >
-                          {"Sửa"}
+                          Sửa
                         </Button>
                       )}
                       {canDeleteThread && (
                         <Button
                           type="button"
-                          variant="text"
-                          size="sm"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => handleDeleteThread(thread.id)}
-                          className="text-xs font-bold text-on-surface-variant hover:text-destructive h-auto p-0.5"
                         >
-                          {"Xóa"}
+                          Xóa
                         </Button>
                       )}
                     </div>
@@ -584,7 +612,6 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                           value={editThreadTitle}
                           onChange={(e) => setEditThreadTitle(e.target.value)}
                           aria-label="Tiêu đề câu hỏi"
-                          className="font-bold text-xs"
                         />
                         <Textarea
                           value={editThreadContent}
@@ -596,63 +623,58 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                         <div className="flex justify-end gap-1.5">
                           <Button
                             variant="outlined"
-                            size="sm"
+                            size="xs"
                             type="button"
                             onClick={() => setEditingThreadId(null)}
                           >
-                            {"Hủy"}
+                            Hủy
                           </Button>
                           <Button
-                            size="sm"
+                            variant="filled"
+                            size="xs"
                             type="button"
                             onClick={() => handleUpdateThread(thread.id)}
                             disabled={submittingEditThread || !editThreadTitle.trim()}
                           >
-                            {"Lưu thay đổi"}
+                            Lưu thay đổi
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <Button
+                      <ButtonPrimitive
                         type="button"
-                        variant="text"
                         onClick={() => {
                           setModalThreadSnapshot(thread);
                           setSelectedModalThreadId(thread.id);
                         }}
-                        className="text-left w-full justify-start h-auto p-0 group/title hover:bg-transparent shadow-none"
-                        title="Bấm để mở rộng bài viết"
+                        className="text-left w-full cursor-pointer group/title rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        title="Bấm để xem chi tiết bài thảo luận"
                       >
-                        <h4 className="font-bold text-on-surface text-sm group-hover/title:text-primary transition-colors text-left">
+                        <h4 className="font-semibold text-foreground text-sm group-hover/title:text-primary transition-colors text-left">
                           {thread.title}
                         </h4>
-                      </Button>
+                      </ButtonPrimitive>
                     )}
                   </div>
 
                   <Button
                     type="button"
-                    variant="outlined"
-                    onClick={() => handleVote(thread.id, true)}
-                    className={`rounded-full text-xs font-bold ${
-                      thread.isUpvotedByMe
-                        ? "bg-primary-container border-primary/30 text-on-primary-container"
-                        : "bg-surface-container-lowest border-outline-variant text-on-surface hover:bg-surface-container-high"
-                    }`}
-                    title={thread.isUpvotedByMe ? "Đã Upvote (Bấm để Hủy)" : "Upvote"}
-                    aria-label={thread.isUpvotedByMe ? "Hủy Upvote" : "Upvote"}
+                    variant={thread.isUpvotedByMe ? "tonal" : "outlined"}
+                    size="xs"
+                    onClick={() => handleVote(thread.id, !thread.isUpvotedByMe)}
+                    title={thread.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+                    aria-label={thread.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+                    aria-pressed={thread.isUpvotedByMe}
+                    className="shrink-0"
                   >
-                    <ChevronUp
-                      aria-hidden="true"
-                      className={`w-4 h-4 ${thread.isUpvotedByMe ? "text-primary font-extrabold" : ""}`}
-                    />
-                    <span>{thread.upvoteCount}</span>
+                    <ChevronUp aria-hidden="true" className="size-3.5" />
+                    <span className="font-semibold tabular-nums">{thread.upvoteCount}</span>
                   </Button>
                 </div>
 
                 {/* Replies */}
                 {thread.replies.length > 0 && (
-                  <div className="pl-3 border-l-2 border-outline-variant space-y-2 pt-1">
+                  <div className="pl-3 border-l-2 border-border space-y-2 pt-1">
                     {[...thread.replies]
                       .sort((a, b) => {
                         if (Boolean(a.isStaffAnswer) !== Boolean(b.isStaffAnswer)) {
@@ -682,21 +704,24 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
 
                 {/* Inline Reply Input */}
                 <div className="flex gap-2 items-center pt-1">
-                  <Input
-                    value={replyInputs[thread.id] || ""}
-                    onChange={(e) =>
-                      setReplyInputs((prev) => ({ ...prev, [thread.id]: e.target.value }))
-                    }
-                    placeholder="Trả lời…"
-                    aria-label="Nhập nội dung trả lời"
-                    spellCheck={false}
-                    className="flex-1 rounded-full text-xs"
-                  />
+                  <div className="flex-1">
+                    <Input
+                      value={replyInputs[thread.id] || ""}
+                      onChange={(e) =>
+                        setReplyInputs((prev) => ({ ...prev, [thread.id]: e.target.value }))
+                      }
+                      placeholder="Trả lời…"
+                      aria-label="Nhập nội dung trả lời"
+                      spellCheck={false}
+                    />
+                  </div>
                   <Button
                     type="button"
+                    variant="tonal"
+                    size="sm"
                     onClick={() => handlePostReply(thread.id)}
                     disabled={!(replyInputs[thread.id] || "").trim()}
-                    className="rounded-full text-xs font-bold px-3.5"
+                    className="shrink-0"
                   >
                     Gửi
                   </Button>
@@ -762,13 +787,8 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
             <Button variant="text" onClick={() => setDeletingThreadId(null)}>
               Hủy
             </Button>
-            <Button
-              variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
-              onClick={executeDeleteThread}
-              disabled={isDeletingThread}
-            >
-              Xóa bài viết
+            <Button variant="destructive" onClick={executeDeleteThread} disabled={isDeletingThread}>
+              {isDeletingThread ? "Đang xóa…" : "Xóa bài viết"}
             </Button>
           </Dialog.Footer>
         </Dialog.Content>
@@ -795,13 +815,8 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
             <Button variant="text" onClick={() => setDeletingReplyId(null)}>
               Hủy
             </Button>
-            <Button
-              variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
-              onClick={executeDeleteReply}
-              disabled={isDeletingReply}
-            >
-              Xóa phản hồi
+            <Button variant="destructive" onClick={executeDeleteReply} disabled={isDeletingReply}>
+              {isDeletingReply ? "Đang xóa…" : "Xóa phản hồi"}
             </Button>
           </Dialog.Footer>
         </Dialog.Content>

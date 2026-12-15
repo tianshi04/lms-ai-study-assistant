@@ -6,6 +6,20 @@ import {
   type ForumThread,
 } from "@/gen/forum/v1/forum_pb";
 
+/** Format an ISO timestamp uniformly as HH:mm DD/MM/YYYY in Vietnamese locale (no seconds). */
+export function formatForumDateTime(iso?: string): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Return whether a thread has at least one official staff answer or is already marked solved. */
 export function isThreadSolved(thread: ForumThread): boolean {
   return thread.isSolved || thread.replies.some((reply) => reply.isStaffAnswer);
