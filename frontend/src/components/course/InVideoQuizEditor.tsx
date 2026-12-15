@@ -207,23 +207,18 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
   };
 
   return (
-    <div className="space-y-4 p-4 rounded-2xl bg-card border border-border">
-      <div className="flex items-center justify-between border-b border-border pb-2">
-        <div className="flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-primary animate-pulse" />
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Cấu hình Câu hỏi Kiểm thử Trực tiếp trên Video (In-Video Quizzes)
-          </h4>
-        </div>
-        <span className="text-xs font-mono text-primary font-semibold">
+    <div className="space-y-4 p-4 rounded-xl bg-surface-container-low/50 border border-border/70">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
+        <h4 className="text-xs font-bold text-foreground">Câu hỏi tương tác trên Video</h4>
+        <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
           {quizzes.length} mốc đã chèn
         </span>
       </div>
 
       {/* Single Video Preview Player */}
       {videoUrl ? (
-        <div className="space-y-2">
-          <div className="aspect-video w-full rounded-xl overflow-hidden bg-black relative shadow-md">
+        <div className="space-y-2.5">
+          <div className="aspect-video w-full rounded-lg overflow-hidden bg-black relative">
             <UniversalVideoPlayer
               ref={videoRef}
               videoUrl={videoUrl}
@@ -234,41 +229,30 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
             />
           </div>
           <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={captureCurrentTime}
-              className="bg-primary/10 text-primary border-primary/20 text-xs font-bold hover:bg-primary/20"
-            >
-              <Clock className="size-4" aria-hidden="true" />
-              <span>Lấy mốc thời gian hiện tại từ Video</span>
+            <Button type="button" variant="outlined" size="xs" onClick={captureCurrentTime}>
+              <Clock className="size-3.5" aria-hidden="true" />
+              <span>Lấy mốc thời gian hiện tại</span>
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-2xl bg-muted/40 text-muted-foreground text-xs shadow-2xs">
-          <Video className="size-10 mb-2 text-muted-foreground" aria-hidden="true" />
+        <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-lg bg-card/60 text-muted-foreground text-xs">
+          <Video className="size-8 mb-2 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold text-foreground">Chưa có video được chọn</span>
-          <span className="text-xs text-muted-foreground mt-1 font-medium text-center">
-            Vui lòng nhập đường dẫn URL hoặc upload video ở trên để bắt đầu cấu hình In-Video Quiz.
+          <span className="text-xs text-muted-foreground mt-1 text-center">
+            Nhập đường dẫn URL hoặc tải video ở cột trái để cấu hình câu hỏi tương tác.
           </span>
         </div>
       )}
 
-      {/* Question Form */}
-      <div className="bg-card p-4 rounded-xl border border-border space-y-3">
+      {/* Question Form (flat section separated by hairline, zero nested card-in-card) */}
+      <div className="pt-3 border-t border-border/60 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-foreground">
+          <span className="text-xs font-semibold text-foreground">
             {editingIndex !== null ? "Sửa câu hỏi chèn mốc" : "Thêm câu hỏi dừng màn hình mới"}
           </span>
           {editingIndex !== null && (
-            <Button
-              type="button"
-              variant="text"
-              size="sm"
-              onClick={resetForm}
-              className="text-xs font-semibold text-muted-foreground hover:text-foreground h-auto p-0"
-            >
+            <Button type="button" variant="text" size="xs" onClick={resetForm}>
               Hủy sửa
             </Button>
           )}
@@ -278,7 +262,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-1">
             <label
               htmlFor="timestampInput"
-              className="block text-xs font-bold text-muted-foreground mb-1"
+              className="block text-xs font-medium text-muted-foreground mb-1"
             >
               Mốc thời gian (mm:ss)
             </label>
@@ -306,7 +290,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               }}
               placeholder="00:00"
               aria-label="Mốc thời gian theo định dạng phút:giây"
-              className="font-mono font-bold"
+              className="font-semibold tabular-nums"
               required
             />
           </div>
@@ -314,7 +298,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           <div className="col-span-2">
             <label
               htmlFor="quizQuestion"
-              className="block text-xs font-bold text-muted-foreground mb-1"
+              className="block text-xs font-medium text-muted-foreground mb-1"
             >
               Nội dung câu hỏi
             </label>
@@ -329,62 +313,52 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           </div>
         </div>
 
-        {/* Dynamic Options List */}
+        {/* Dynamic Options List (direct rows, no box-around-input nesting) */}
         <div className="space-y-2 pt-1">
-          <div className="flex items-center justify-between">
-            <span className="block text-xs font-bold text-muted-foreground">
-              Phương án trả lời (Tích chọn nút tròn để chỉ định Đáp án Đúng):
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Phương án trả lời (chọn đáp án đúng)
             </span>
-            <Button
-              type="button"
-              variant="text"
-              size="sm"
-              onClick={handleAddOption}
-              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer h-auto py-0.5 px-1.5"
-            >
+            <Button type="button" variant="text" size="xs" onClick={handleAddOption}>
               <Plus className="size-3.5" aria-hidden="true" />
-              <span>+ Thêm phương án</span>
+              <span>Thêm phương án</span>
             </Button>
           </div>
 
           <div className="space-y-2">
             {optionsList.map((optText, idx) => {
               const letter = String.fromCharCode(65 + idx);
+              const isCorrect = correctOptionIndex === idx;
               return (
-                <div
-                  key={idx}
-                  className="flex items-center gap-2 bg-muted/50 p-2 rounded-lg border border-border"
-                >
+                <div key={idx} className="flex items-center gap-2">
                   <Button
                     type="button"
-                    variant={correctOptionIndex === idx ? "filled" : "outlined"}
-                    size="sm"
+                    variant={isCorrect ? "tonal" : "outlined"}
+                    size="xs"
                     onClick={() => setCorrectOptionIndex(idx)}
                     aria-label={`Chọn phương án ${letter} làm đáp án đúng`}
-                    className={`h-7 px-2 text-xs font-bold shrink-0 ${
-                      correctOptionIndex === idx ? "bg-primary text-primary-foreground" : ""
-                    }`}
-                    title={
-                      correctOptionIndex === idx ? "Đáp án đúng" : "Bấm để chọn làm đáp án đúng"
-                    }
+                    aria-pressed={isCorrect}
+                    className="shrink-0 min-w-16"
+                    title={isCorrect ? "Đáp án đúng" : "Bấm để chọn làm đáp án đúng"}
                   >
-                    {letter} {correctOptionIndex === idx ? "(Đúng)" : ""}
+                    {letter} {isCorrect ? "(Đúng)" : ""}
                   </Button>
-                  <Input
-                    value={optText}
-                    onChange={(e) => handleOptionChange(idx, e.target.value)}
-                    placeholder={`Nhập phương án ${letter}…`}
-                    aria-label={`Nội dung phương án ${letter}`}
-                    spellCheck={false}
-                    className="bg-transparent text-xs py-1"
-                  />
+                  <div className="flex-1 min-w-0">
+                    <Input
+                      value={optText}
+                      onChange={(e) => handleOptionChange(idx, e.target.value)}
+                      placeholder={`Nhập phương án ${letter}…`}
+                      aria-label={`Nội dung phương án ${letter}`}
+                      spellCheck={false}
+                    />
+                  </div>
                   {optionsList.length > 2 && (
                     <IconButton
                       type="button"
                       variant="standard"
                       size="xs"
                       onClick={() => handleRemoveOption(idx)}
-                      className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors cursor-pointer size-7"
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
                       title="Xóa phương án này"
                       aria-label="Xóa phương án này"
                     >
@@ -400,9 +374,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         <div>
           <label
             htmlFor="quizExplanation"
-            className="block text-xs font-bold text-muted-foreground mb-1"
+            className="block text-xs font-medium text-muted-foreground mb-1"
           >
-            Lời giải thích chi tiết (Hiển thị sau khi học viên nộp bài)
+            Lời giải thích (hiển thị sau khi học viên nộp bài)
           </label>
           <Input
             id="quizExplanation"
@@ -415,11 +389,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         </div>
 
         <div className="flex justify-end pt-1">
-          <Button
-            type="button"
-            onClick={handleAddOrUpdateQuiz}
-            className="px-4 py-2 font-bold text-xs shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
+          <Button type="button" variant="tonal" size="sm" onClick={handleAddOrUpdateQuiz}>
             <Plus className="size-4" aria-hidden="true" />
             <span>{editingIndex !== null ? "Lưu cập nhật mốc" : "Chèn mốc câu hỏi vào Video"}</span>
           </Button>
@@ -428,42 +398,39 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
 
       {/* List of Inserted Markers */}
       {quizzes.length > 0 && (
-        <div className="space-y-2 pt-2">
-          <span className="text-xs font-bold text-foreground">
-            Danh sách các mốc dừng đã chèn ({quizzes.length}):
+        <div className="space-y-2 pt-3 border-t border-border/60">
+          <span className="text-xs font-semibold text-foreground">
+            Các mốc dừng đã chèn ({quizzes.length})
           </span>
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+          <div className="rounded-lg border border-border/70 bg-card divide-y divide-border/60 max-h-56 overflow-y-auto overscroll-contain">
             {quizzes.map((q, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between p-3 rounded-xl bg-card border border-border shadow-2xs text-xs"
+                className="flex items-center justify-between gap-2.5 px-3 py-2.5 text-xs"
               >
-                <div className="flex items-center gap-3">
-                  <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-mono font-extrabold text-xs flex items-center gap-1.5 border border-primary/20">
-                    <Clock className="size-3.5" aria-hidden="true" />
-                    <span>
-                      {formatSeconds(q.timestampSeconds)} ({q.timestampSeconds}s)
-                    </span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="px-2 py-0.5 rounded-md bg-muted text-foreground font-semibold text-xs tabular-nums flex items-center gap-1 shrink-0">
+                    <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
+                    <span>{formatSeconds(q.timestampSeconds)}</span>
                   </span>
-                  <div>
-                    <div className="font-bold text-foreground">{q.question}</div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-foreground truncate">{q.question}</div>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
                       <span>{q.options.length} đáp án</span>
-                      <span>•</span>
-                      <span className="text-success font-semibold">
-                        Đáp án đúng: {String.fromCharCode(65 + q.correctOptionIndex)}
+                      <span aria-hidden="true">·</span>
+                      <span className="text-success font-medium">
+                        Đúng: {String.fromCharCode(65 + q.correctOptionIndex)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   <IconButton
                     type="button"
                     variant="standard"
                     size="xs"
                     onClick={() => handleEditQuiz(idx)}
-                    className="size-7 text-muted-foreground hover:text-foreground bg-muted"
                     title="Sửa mốc câu hỏi"
                     aria-label="Sửa mốc câu hỏi"
                   >
@@ -474,7 +441,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                     variant="standard"
                     size="xs"
                     onClick={() => handleDeleteQuiz(idx)}
-                    className="size-7 text-destructive hover:bg-destructive/20 bg-destructive/10"
+                    className="text-destructive"
                     title="Xóa mốc câu hỏi"
                     aria-label="Xóa mốc câu hỏi"
                   >

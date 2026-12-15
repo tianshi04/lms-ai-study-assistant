@@ -349,12 +349,10 @@ export function SubtitleTracksManager({
       />
 
       {/* Minimalist Section Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Languages className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Phụ đề
-          </span>
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Languages className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className="text-xs font-semibold text-foreground">Phụ đề</span>
           {tracks.length > 0 ? (
             <span className="text-xs text-muted-foreground tabular-nums">
               · {tracks.length} ngôn ngữ
@@ -553,7 +551,7 @@ export function SubtitleTracksManager({
       {/* Minimalist Divided Track List */}
       {tracks.length > 0 ? (
         <div className="space-y-1.5">
-          <div className="rounded-xl border border-border bg-card divide-y divide-border/60 overflow-hidden">
+          <div className="rounded-lg border border-border/70 bg-card divide-y divide-border/60 overflow-hidden">
             {tracks.map((track) => {
               const verMeta = getVerificationMeta(track.verificationStatus);
               const statusDotClass =
@@ -590,7 +588,7 @@ export function SubtitleTracksManager({
                         {track.language.toUpperCase()}
                       </span>
                       {track.isDefault ? (
-                        <Badge variant="primary" size="sm">
+                        <Badge variant="secondary" size="sm">
                           Mặc định
                         </Badge>
                       ) : null}

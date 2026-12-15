@@ -174,9 +174,7 @@ export function VideoUploadWidget({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          {label}
-        </label>
+        <label className="block text-xs font-semibold text-foreground">{label}</label>
         <ButtonGroup
           variant="connected"
           size="xs"
@@ -187,39 +185,30 @@ export function VideoUploadWidget({
           }}
         >
           <ButtonGroup.Item type="button" value="upload">
-            Upload Tải lên
+            Tải lên
           </ButtonGroup.Item>
           <ButtonGroup.Item type="button" value="url">
-            Nhập Đường dẫn URL
+            Đường dẫn URL
           </ButtonGroup.Item>
         </ButtonGroup>
       </div>
 
       {value && !isUploading ? (
-        <div className="p-3 rounded-2xl bg-success/10 border border-success/30 flex items-center justify-between gap-3 animate-fade-in shadow-2xs">
-          <div className="flex items-center gap-2.5 overflow-hidden text-xs min-w-0">
-            <div className="size-8 rounded-xl bg-success/20 text-success flex items-center justify-center shrink-0 border border-success/30">
-              <CheckCircle2 className="size-4.5" aria-hidden="true" />
-            </div>
+        <div className="px-3 py-2.5 rounded-lg bg-card border border-border/80 flex items-center justify-between gap-2.5 animate-fade-in">
+          <div className="flex items-center gap-2 overflow-hidden text-xs min-w-0">
+            <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
             <div className="overflow-hidden min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-success text-success-foreground font-bold text-xs uppercase tracking-wider shrink-0">
-                  {isSubtitle ? "Đã chọn Phụ đề" : "Đã chọn Video"}
-                </span>
-                <span className="font-mono text-foreground text-xs min-w-0 truncate font-semibold">
-                  {value.split("/").pop() || value}
-                </span>
+              <div className="text-foreground text-xs truncate font-medium">
+                {value.split("/").pop() || value}
               </div>
-              <p className="text-xs text-muted-foreground font-mono min-w-0 truncate mt-0.5">
-                {value}
-              </p>
+              <p className="text-xs text-muted-foreground truncate">{value}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <Button
               type="button"
               variant="outlined"
-              size="sm"
+              size="xs"
               onClick={() => {
                 if (activeTab === "upload") {
                   fileInputRef.current?.click();
@@ -227,7 +216,6 @@ export function VideoUploadWidget({
                   onChange("");
                 }
               }}
-              className="text-xs font-bold"
             >
               Thay đổi
             </Button>
