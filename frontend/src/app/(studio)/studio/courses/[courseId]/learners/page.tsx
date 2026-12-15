@@ -2,7 +2,6 @@
 
 import { use, useMemo, useState, Suspense } from "react";
 import {
-  Award,
   Users,
   Search,
   ArrowUpDown,
@@ -14,14 +13,17 @@ import {
 } from "lucide-react";
 import { useCourseDetailQuery, useInstructorAnalyticsQuery } from "@/lib/query_hooks";
 import type { EnrolledStudent } from "@/gen/catalog/v1/catalog_pb";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Table } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { cn } from "@/lib/utils";
 
 import { usePageAction } from "@/lib/ai_page_actions";
 
@@ -178,8 +180,8 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
     { key: "ALL", label: "Tất cả", count: counts.total },
     { key: "PAID", label: "Chính thức", count: counts.paid },
     { key: "AUDIT", label: "Học thử", count: counts.audit },
-    { key: "CERTIFIED", label: "Đã nhận chứng chỉ", count: counts.certified },
-    { key: "NOT_CERTIFIED", label: "Chưa nhận chứng chỉ", count: counts.notCertified },
+    { key: "CERTIFIED", label: "Có chứng chỉ", count: counts.certified },
+    { key: "NOT_CERTIFIED", label: "Chưa nhận", count: counts.notCertified },
   ];
 
   usePageAction({
@@ -195,39 +197,59 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
   return (
     <div className="bg-background text-foreground flex flex-col transition-colors">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
-        {/* Header danh sách học viên */}
-        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
+        {/* Header danh sách học viên (synced with Grading Cockpit & Gradebook) */}
+        <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <div className="flex items-center gap-2">
               <Users className="size-5 text-primary shrink-0" aria-hidden="true" />
               <h1 className="text-xl font-black text-foreground tracking-tight">
                 Danh sách Học viên
               </h1>
-              {!isLoading && (
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <Badge variant="muted" size="sm">
-                    {counts.total} học viên
-                  </Badge>
-                  <Badge variant="secondary" size="sm">
-                    {counts.paid} chính thức
-                  </Badge>
-                  {counts.audit > 0 && (
-                    <Badge variant="outlined" size="sm">
-                      {counts.audit} học thử
-                    </Badge>
-                  )}
-                  <Badge variant="success" size="sm">
-                    <Award className="size-3 text-success" aria-hidden="true" />
-                    <span>{counts.certified} đã nhận chứng chỉ</span>
-                  </Badge>
-                </div>
-              )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Theo dõi danh sách học viên ghi danh, tiến độ hoàn thành và trạng thái cấp chứng chỉ
               của khóa học.
             </p>
           </div>
+
+          {!isLoading && (
+            <dl className="flex items-center gap-5 px-1 shrink-0">
+              <div className="min-w-0">
+                <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                  {counts.total}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Tổng học viên</dt>
+              </div>
+              <div className="min-w-0">
+                <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                  {counts.paid}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Chính thức</dt>
+              </div>
+              <div className="min-w-0">
+                <dd
+                  className={cn(
+                    "text-lg font-bold tabular-nums leading-tight",
+                    counts.audit > 0 ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {counts.audit}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Học thử</dt>
+              </div>
+              <div className="min-w-0">
+                <dd
+                  className={cn(
+                    "text-lg font-bold tabular-nums leading-tight",
+                    counts.certified > 0 ? "text-success" : "text-muted-foreground",
+                  )}
+                >
+                  {counts.certified}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Chứng chỉ</dt>
+              </div>
+            </dl>
+          )}
         </div>
 
         {/* Nội dung danh sách */}
@@ -269,224 +291,225 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
             description="Khi có học viên đăng ký khóa học này, thông tin danh sách và tình trạng chứng chỉ sẽ hiển thị tại đây."
           />
         ) : (
-          <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-            {/* Thanh tìm kiếm & lọc */}
-            <div className="p-4 border-b border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="w-full lg:w-72 shrink-0">
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo tên hoặc email..."
-                  aria-label="Tìm kiếm học viên theo tên hoặc email"
-                  startAdornment={
-                    <Search className="size-4 text-muted-foreground" aria-hidden="true" />
-                  }
-                  className="h-9"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {filterOptions.map((opt) => {
-                  const isActive = filter === opt.key;
-                  return (
-                    <Button
+          <div className="space-y-4">
+            {/* Thanh lọc & tìm kiếm (synced with Grading Cockpit & Gradebook) */}
+            <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                  {filterOptions.map((opt) => (
+                    <Chip
                       key={opt.key}
-                      type="button"
-                      variant={isActive ? "tonal" : "text"}
-                      size="sm"
+                      variant="filter"
+                      selected={filter === opt.key}
                       onClick={() => setFilter(opt.key)}
-                      className="h-8"
+                      className="shrink-0"
                     >
                       {opt.label} ({opt.count})
-                    </Button>
-                  );
-                })}
-                {hasActiveFilters && (
-                  <Button
-                    type="button"
-                    variant="text"
-                    size="sm"
-                    onClick={() => {
-                      setFilter("ALL");
-                      setSearchQuery("");
-                    }}
-                    className="h-8 gap-1"
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                    <span>Xóa lọc</span>
-                  </Button>
-                )}
-              </div>
-            </div>
+                    </Chip>
+                  ))}
+                </div>
 
-            {/* Bảng danh sách học viên */}
-            {filteredAndSortedStudents.length === 0 ? (
-              <div className="p-8">
-                <EmptyState
-                  size="sm"
-                  icon={<Search className="size-5" aria-hidden="true" />}
-                  title="Không tìm thấy học viên phù hợp"
-                  description="Thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác."
-                  action={
+                <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+                  <div className="w-full sm:flex-1 sm:min-w-44 sm:max-w-64">
+                    <Input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm theo tên hoặc email…"
+                      aria-label="Tìm kiếm học viên theo tên hoặc email"
+                      startAdornment={
+                        <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+                      }
+                    />
+                  </div>
+                  {hasActiveFilters && (
                     <Button
                       type="button"
-                      variant="outlined"
+                      variant="text"
                       size="sm"
                       onClick={() => {
                         setFilter("ALL");
                         setSearchQuery("");
                       }}
+                      className="gap-1 shrink-0"
                     >
-                      Đặt lại bộ lọc
+                      <X className="size-3.5" aria-hidden="true" />
+                      <span>Xóa lọc</span>
                     </Button>
-                  }
-                />
+                  )}
+                </div>
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.Head>
-                        <span className="text-xs font-semibold">Học viên</span>
-                      </Table.Head>
-                      <Table.Head>
-                        <span className="text-xs font-semibold">Gói học</span>
-                      </Table.Head>
-                      <Table.Head>
-                        <Button
-                          type="button"
-                          variant="text"
-                          size="sm"
-                          onClick={() => handleToggleSort("enrolledAt")}
-                          className="h-7 gap-1"
-                        >
-                          <span>Ngày ghi danh</span>
-                          {renderSortIcon("enrolledAt")}
-                        </Button>
-                      </Table.Head>
-                      <Table.Head className="min-w-44">
-                        <Button
-                          type="button"
-                          variant="text"
-                          size="sm"
-                          onClick={() => handleToggleSort("progress")}
-                          className="h-7 gap-1"
-                        >
-                          <span>Tiến độ khóa học</span>
-                          {renderSortIcon("progress")}
-                        </Button>
-                      </Table.Head>
-                      <Table.Head>
-                        <div className="text-right text-xs font-semibold">Chứng chỉ</div>
-                      </Table.Head>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {filteredAndSortedStudents.map((student) => {
-                      const tier = getTierDisplay(student.enrollmentType);
-                      const totalItems =
-                        student.totalCourseItems > 0 ? student.totalCourseItems : totalCourseItems;
-                      const completedItems =
-                        student.totalCourseItems > 0
-                          ? student.completedItemsCount
-                          : totalItems > 0
-                            ? Math.round((student.progressPercent / 100) * totalItems)
-                            : 0;
-                      const pct = Math.min(100, Math.max(0, Math.round(student.progressPercent)));
-                      const initial = student.userName
-                        ? student.userName.trim().charAt(0).toUpperCase()
-                        : "H";
+            </div>
 
-                      return (
-                        <Table.Row key={student.userId}>
-                          <Table.Cell>
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="size-9 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
-                                {initial}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-foreground truncate">
-                                  {student.userName}
+            {/* Bảng danh sách học viên */}
+            <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+              {filteredAndSortedStudents.length === 0 ? (
+                <div className="p-8">
+                  <EmptyState
+                    size="sm"
+                    icon={<Search className="size-5" aria-hidden="true" />}
+                    title="Không tìm thấy học viên phù hợp"
+                    description="Không có học viên nào khớp với từ khóa tìm kiếm hoặc trạng thái đang chọn."
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <Table.Header>
+                      <Table.Row>
+                        <Table.Head>
+                          <span className="text-xs font-semibold">Học viên</span>
+                        </Table.Head>
+                        <Table.Head>
+                          <span className="text-xs font-semibold">Gói học</span>
+                        </Table.Head>
+                        <Table.Head>
+                          <ButtonPrimitive
+                            type="button"
+                            onClick={() => handleToggleSort("enrolledAt")}
+                            className={cn(
+                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                              sortBy === "enrolledAt"
+                                ? "text-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            <span>Ngày ghi danh</span>
+                            {renderSortIcon("enrolledAt")}
+                          </ButtonPrimitive>
+                        </Table.Head>
+                        <Table.Head className="min-w-44">
+                          <ButtonPrimitive
+                            type="button"
+                            onClick={() => handleToggleSort("progress")}
+                            className={cn(
+                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                              sortBy === "progress"
+                                ? "text-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            <span>Tiến độ khóa học</span>
+                            {renderSortIcon("progress")}
+                          </ButtonPrimitive>
+                        </Table.Head>
+                        <Table.Head>
+                          <div className="text-right text-xs font-semibold">Chứng chỉ</div>
+                        </Table.Head>
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {filteredAndSortedStudents.map((student) => {
+                        const tier = getTierDisplay(student.enrollmentType);
+                        const totalItems =
+                          student.totalCourseItems > 0
+                            ? student.totalCourseItems
+                            : totalCourseItems;
+                        const completedItems =
+                          student.totalCourseItems > 0
+                            ? student.completedItemsCount
+                            : totalItems > 0
+                              ? Math.round((student.progressPercent / 100) * totalItems)
+                              : 0;
+                        const pct = Math.min(100, Math.max(0, Math.round(student.progressPercent)));
+
+                        return (
+                          <Table.Row key={student.userId}>
+                            <Table.Cell>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Avatar name={student.userName} size="sm" className="shrink-0" />
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-foreground truncate">
+                                    {student.userName}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {student.userEmail || "—"}
+                                  </div>
                                 </div>
-                                <div className="text-xs text-muted-foreground font-mono truncate">
-                                  {student.userEmail || "—"}
-                                </div>
                               </div>
-                            </div>
-                          </Table.Cell>
+                            </Table.Cell>
 
-                          <Table.Cell>
-                            <Badge variant={tier.variant} size="sm">
-                              {tier.label}
-                            </Badge>
-                          </Table.Cell>
+                            <Table.Cell>
+                              <Badge variant={tier.variant} size="sm">
+                                {tier.label}
+                              </Badge>
+                            </Table.Cell>
 
-                          <Table.Cell>
-                            <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-                              {formatDateVi(student.enrolledAt)}
-                            </span>
-                          </Table.Cell>
+                            <Table.Cell>
+                              <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                                {formatDateVi(student.enrolledAt)}
+                              </span>
+                            </Table.Cell>
 
-                          <Table.Cell>
-                            <div className="space-y-1.5 max-w-52">
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="font-bold font-mono text-foreground">{pct}%</span>
-                                {totalItems > 0 && (
-                                  <span className="text-muted-foreground font-mono">
-                                    {completedItems}/{totalItems} bài
+                            <Table.Cell>
+                              <div className="space-y-1.5 max-w-52">
+                                <div className="flex items-baseline justify-between gap-2 text-xs">
+                                  <span
+                                    className={cn(
+                                      "font-bold tabular-nums",
+                                      pct >= 100
+                                        ? "text-success"
+                                        : pct > 0
+                                          ? "text-foreground"
+                                          : "text-muted-foreground",
+                                    )}
+                                  >
+                                    {pct}%
                                   </span>
-                                )}
-                              </div>
-                              <Progress.Linear
-                                value={pct}
-                                aria-label={`Tiến độ học tập ${pct}%`}
-                                className="h-1.5"
-                              />
-                            </div>
-                          </Table.Cell>
-
-                          <Table.Cell>
-                            <div className="flex justify-end">
-                              {student.hasCertificate ? (
-                                <div className="inline-flex flex-col items-end gap-0.5">
-                                  <Badge variant="success" size="sm">
-                                    <CheckCircle2
-                                      className="size-3.5 text-success"
-                                      aria-hidden="true"
-                                    />
-                                    <span>Đã nhận chứng chỉ</span>
-                                  </Badge>
-                                  {student.certificateIssuedAt && (
-                                    <span className="text-xs text-muted-foreground font-mono">
-                                      Cấp ngày {formatDateVi(student.certificateIssuedAt)}
+                                  {totalItems > 0 && (
+                                    <span className="text-muted-foreground tabular-nums whitespace-nowrap">
+                                      {completedItems}/{totalItems} bài
                                     </span>
                                   )}
                                 </div>
-                              ) : student.enrollmentType === "AUDIT" ? (
-                                <Badge variant="muted" size="sm">
-                                  Không cấp (Học thử)
-                                </Badge>
-                              ) : (
-                                <Badge variant="outlined" size="sm" className="gap-1">
-                                  <Clock
-                                    className="size-3 text-muted-foreground"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Chưa nhận</span>
-                                </Badge>
-                              )}
-                            </div>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })}
-                  </Table.Body>
-                </Table>
-              </div>
-            )}
-          </section>
+                                <Progress.Linear
+                                  value={pct}
+                                  aria-label={`Tiến độ học tập ${pct}%`}
+                                />
+                              </div>
+                            </Table.Cell>
+
+                            <Table.Cell>
+                              <div className="flex justify-end">
+                                {student.hasCertificate ? (
+                                  <div className="inline-flex flex-col items-end gap-0.5">
+                                    <Badge variant="success" size="sm">
+                                      <CheckCircle2
+                                        className="size-3.5 text-success"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Đã nhận chứng chỉ</span>
+                                    </Badge>
+                                    {student.certificateIssuedAt && (
+                                      <span className="text-xs text-muted-foreground tabular-nums">
+                                        Cấp ngày {formatDateVi(student.certificateIssuedAt)}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : student.enrollmentType === "AUDIT" ? (
+                                  <Badge variant="muted" size="sm">
+                                    Không cấp (Học thử)
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outlined" size="sm" className="gap-1">
+                                    <Clock
+                                      className="size-3 text-muted-foreground"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Chưa nhận</span>
+                                  </Badge>
+                                )}
+                              </div>
+                            </Table.Cell>
+                          </Table.Row>
+                        );
+                      })}
+                    </Table.Body>
+                  </Table>
+                </div>
+              )}
+            </section>
+          </div>
         )}
       </main>
     </div>

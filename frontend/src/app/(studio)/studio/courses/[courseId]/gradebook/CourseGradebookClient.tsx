@@ -26,8 +26,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Progress } from "@/components/ui/Progress";
@@ -476,12 +476,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                   {grade.toFixed(1)}%
                 </span>
                 {totalItems > 0 && (
-                  <span
-                    className={cn(
-                      "text-xs font-medium whitespace-nowrap",
-                      allPassed ? "text-success" : "text-muted-foreground",
-                    )}
-                  >
+                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap tabular-nums">
                     {passedItems}/{totalItems} bài đạt
                   </span>
                 )}
@@ -661,22 +656,22 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     <Tooltip.Provider delay={200}>
       <div className="min-h-screen bg-background text-foreground flex flex-col">
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
-          {/* Compact Header Title & Actions */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card px-5 py-4 rounded-2xl border border-border shadow-sm">
-            <div className="space-y-0.5">
+          {/* Compact Header Title & Side-by-Side Actions */}
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-card px-5 py-4 rounded-2xl border border-border shadow-sm">
+            <div className="space-y-1 min-w-0 max-w-2xl">
               <div className="flex items-center gap-2">
-                <GraduationCap className="size-6 text-primary shrink-0" aria-hidden="true" />
+                <GraduationCap className="size-5 text-primary shrink-0" aria-hidden="true" />
                 <h1 className="text-xl font-black text-foreground tracking-tight">
                   Sổ điểm Khóa học
                 </h1>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {courseTitle} • Theo dõi ma trận điểm số theo ngưỡng đạt từng bài và tiến độ hoàn
                 thành theo thời gian thực.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
               <Menu>
                 <Menu.Trigger
                   render={
@@ -685,7 +680,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                       variant="outlined"
                       size="sm"
                       disabled={isExporting || totalEnrolled === 0}
-                      className="w-full sm:w-auto gap-1.5"
+                      className="flex-1 sm:flex-none gap-1.5 shrink-0"
                     />
                   }
                 >
@@ -731,7 +726,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
                 variant="filled"
                 size="sm"
                 render={<Link href={`/studio/courses/${courseId}/grading`} />}
-                className="w-full sm:w-auto gap-1.5 shrink-0"
+                className="flex-1 sm:flex-none gap-1.5 shrink-0"
               >
                 <UserCheck className="size-4" aria-hidden="true" />
                 <span>Bàn làm việc Chấm bài</span>
@@ -739,117 +734,120 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
             </div>
           </div>
 
-          {/* Compact Full-Course KPI Strip (no verbose subtitles) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-card px-4 py-3.5 rounded-2xl border border-border shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-semibold">Tổng học viên ghi danh</span>
-                <Users className="size-4 text-primary" aria-hidden="true" />
-              </div>
-              {isLoading ? (
-                <Skeleton className="h-7 w-16" />
-              ) : (
-                <div className="text-2xl font-black text-foreground tabular-nums">
-                  {totalEnrolled}
-                </div>
-              )}
-            </div>
-
-            <div className="bg-card px-4 py-3.5 rounded-2xl border border-border shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-semibold">Tỷ lệ tốt nghiệp</span>
-                <Award className="size-4 text-success" aria-hidden="true" />
-              </div>
-              {isLoading ? (
-                <Skeleton className="h-7 w-20" />
-              ) : (
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-success tabular-nums">
-                    {completionRate.toFixed(1)}%
+          {/* Unified Compact KPI Strip (single calm surface with subtle dividers) */}
+          <dl className="bg-card rounded-2xl border border-border shadow-sm grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+            <div className="px-5 py-3.5 space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Users className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span>Tổng học viên ghi danh</span>
+              </dt>
+              <dd>
+                {isLoading ? (
+                  <Skeleton className="h-7 w-16" />
+                ) : (
+                  <span className="text-2xl font-bold text-foreground tabular-nums">
+                    {totalEnrolled}
                   </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    ({completedCount}/{totalEnrolled})
+                )}
+              </dd>
+            </div>
+
+            <div className="px-5 py-3.5 space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Award className="size-3.5 text-success shrink-0" aria-hidden="true" />
+                <span>Tỷ lệ tốt nghiệp</span>
+              </dt>
+              <dd>
+                {isLoading ? (
+                  <Skeleton className="h-7 w-20" />
+                ) : (
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      className={cn(
+                        "text-2xl font-bold tabular-nums",
+                        completedCount > 0 ? "text-success" : "text-muted-foreground",
+                      )}
+                    >
+                      {completionRate.toFixed(1)}%
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      ({completedCount}/{totalEnrolled})
+                    </span>
+                  </div>
+                )}
+              </dd>
+            </div>
+
+            <div className="px-5 py-3.5 space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <TrendingUp className="size-3.5 text-warning-text shrink-0" aria-hidden="true" />
+                <span>Điểm trung bình toàn lớp</span>
+              </dt>
+              <dd>
+                {isLoading ? (
+                  <Skeleton className="h-7 w-20" />
+                ) : (
+                  <span className="text-2xl font-bold text-foreground tabular-nums">
+                    {classAverageGrade.toFixed(1)}%
                   </span>
-                </div>
-              )}
+                )}
+              </dd>
             </div>
+          </dl>
 
-            <div className="bg-card px-4 py-3.5 rounded-2xl border border-border shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-semibold">Điểm trung bình toàn lớp</span>
-                <TrendingUp className="size-4 text-warning-text" aria-hidden="true" />
+          {/* Unified Toolbar: Single-Row Status Filter Chips + Flexible Search (synced with Grading Cockpit) */}
+          <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+              <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                {(
+                  [
+                    { id: "ALL", label: "Tất cả" },
+                    { id: "COMPLETED", label: "Đã tốt nghiệp" },
+                    { id: "IN_PROGRESS", label: "Đang học" },
+                    { id: "ACTIVE", label: "Chưa bắt đầu" },
+                  ] as const
+                ).map((chip) => (
+                  <Chip
+                    key={chip.id}
+                    variant="filter"
+                    selected={statusFilter === chip.id}
+                    onClick={() => {
+                      setStatusFilter(chip.id);
+                      setPageIndex(0);
+                    }}
+                    className="shrink-0"
+                  >
+                    {chip.label}
+                  </Chip>
+                ))}
               </div>
-              {isLoading ? (
-                <Skeleton className="h-7 w-20" />
-              ) : (
-                <div className="text-2xl font-black text-foreground tabular-nums">
-                  {classAverageGrade.toFixed(1)}%
+
+              <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+                <div className="w-full sm:flex-1 sm:min-w-44 sm:max-w-64">
+                  <Input
+                    type="text"
+                    placeholder="Tìm theo tên hoặc email sinh viên…"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setPageIndex(0);
+                    }}
+                    startAdornment={<Search className="size-4" aria-hidden="true" />}
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* Search & Filter Toolbar */}
-          <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="flex items-center gap-2.5 w-full sm:w-auto flex-1">
-              <div className="w-full sm:w-80">
-                <Input
-                  type="text"
-                  placeholder="Tìm theo tên hoặc email sinh viên…"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setPageIndex(0);
-                  }}
-                  startAdornment={<Search className="size-4" aria-hidden="true" />}
-                />
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="text"
+                    size="sm"
+                    onClick={handleResetFilters}
+                    className="gap-1 shrink-0"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                    <span>Xóa lọc</span>
+                  </Button>
+                )}
               </div>
-              {hasActiveFilters && (
-                <Button
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="gap-1 shrink-0"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                  <span>Xóa lọc</span>
-                </Button>
-              )}
-              {hasActiveFilters && !isLoading && (
-                <span className="hidden md:inline text-xs text-muted-foreground whitespace-nowrap tabular-nums">
-                  {totalFilteredStudents} / {totalEnrolled} học viên
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">Trạng thái:</span>
-              <Select
-                value={statusFilter}
-                onValueChange={(val) => {
-                  setStatusFilter(val || "ALL");
-                  setPageIndex(0);
-                }}
-              >
-                <Select.Trigger className="w-full sm:w-48">
-                  <Select.Value placeholder="Tất cả trạng thái">
-                    {statusFilter === "COMPLETED"
-                      ? "Đã tốt nghiệp"
-                      : statusFilter === "IN_PROGRESS"
-                        ? "Đang học"
-                        : statusFilter === "ACTIVE"
-                          ? "Chưa bắt đầu"
-                          : "Tất cả trạng thái"}
-                  </Select.Value>
-                </Select.Trigger>
-                <Select.Content>
-                  <Select.Item value="ALL">Tất cả trạng thái</Select.Item>
-                  <Select.Item value="COMPLETED">Đã tốt nghiệp</Select.Item>
-                  <Select.Item value="IN_PROGRESS">Đang học</Select.Item>
-                  <Select.Item value="ACTIVE">Chưa bắt đầu</Select.Item>
-                </Select.Content>
-              </Select>
             </div>
           </div>
 
@@ -897,15 +895,8 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
               }
               description={
                 hasActiveFilters
-                  ? "Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc trạng thái để xem toàn bộ lớp."
+                  ? "Không có học viên nào khớp với từ khóa tìm kiếm hoặc trạng thái đang chọn."
                   : "Khi có học viên ghi danh và làm bài tập tính điểm, bảng điểm sẽ tự động cập nhật tại đây."
-              }
-              action={
-                hasActiveFilters ? (
-                  <Button type="button" variant="outlined" size="sm" onClick={handleResetFilters}>
-                    Đặt lại bộ lọc
-                  </Button>
-                ) : undefined
               }
             />
           ) : (
