@@ -7,6 +7,7 @@ import { AssessmentService } from "@/gen/assessment/v1/assessment_pb";
 import { EssayGradingMode } from "@/gen/catalog/v1/catalog_pb";
 import { useMyPeerSubmissionStatusQuery } from "@/lib/query_hooks";
 import { useToast } from "@/components/ui/Toast";
+import { AlertDialog } from "@/components/ui/AlertDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -27,18 +28,20 @@ import {
   Award,
   MessageSquare,
   CheckCircle2,
+  ChevronDown,
   Flag,
   Loader2,
 } from "lucide-react";
 import { mapConnectError } from "@/lib/connect_error_mapper";
 import { renderMarkdown } from "@/components/ai/AIChatMarkdownRenderer";
-import { getSafeExternalUrl } from "@/lib/utils";
+import { cn, getSafeExternalUrl } from "@/lib/utils";
 
 const MAX_PEER_SUBMISSION_ATTEMPTS = 3;
 const DEFAULT_REQUIRED_PEER_REVIEWS = 3;
 const MIN_PEER_SUBMISSION_TEXT_LENGTH = 10;
-const MIN_PEER_REVIEW_FEEDBACK_LENGTH = 10;
+const MIN_PEER_REVIEW_FEEDBACK_LENGTH = 20;
 const MAX_APPEAL_WINDOW_DAYS = 7;
+const DEFAULT_PASSING_THRESHOLD = 80;
 
 interface AppealStatusInfo {
   label: string;
@@ -81,12 +84,12 @@ interface PeerItem {
   reviewId: string;
   submissionUrl: string;
   textContent: string;
+  feedback: string;
   rubricCriteria: {
     criteriaId: string;
     title: string;
     maxScore: number;
     scoreGiven: number;
-    feedback: string;
     description?: string;
   }[];
 }
@@ -166,6 +169,23 @@ export function PeerAssignmentWorkspace({
   } | null>(null);
   const [reportReason, setReportReason] = useState("");
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [showPeerFeedbacksOverride, setShowPeerFeedbacksOverride] = useState(false);
+  const [isResubmitConfirmOpen, setIsResubmitConfirmOpen] = useState(false);
+
+  const normalizedGradeSource = (statusData?.gradeSource || "").toUpperCase();
+  const isStaffGraded = normalizedGradeSource === "INSTRUCTOR" || normalizedGradeSource === "TA";
+  const passingThreshold =
+    statusData?.passingThresholdPercent && statusData.passingThresholdPercent > 0
+      ? statusData.passingThresholdPercent
+      : DEFAULT_PASSING_THRESHOLD;
+  const isPassed = Boolean(
+    statusData?.isGraded && !scoreLockedByDuty && statusData.finalScore >= passingThreshold,
+  );
+  const isPendingStaffReview =
+    !statusData?.isGraded && (statusData?.status || "").toUpperCase() === "PENDING_STAFF_REVIEW";
+  const hasPendingAppeal = (statusData?.appealStatus || "").toUpperCase() === "PENDING";
+  const isResubmitLocked = maxAttemptsReached || isPendingStaffReview || hasPendingAppeal;
+  const staffGradedCriteria = statusData?.staffGradedCriteria ?? [];
 
   const handleSubmitPeerReport = async () => {
     if (!reportingReview) return;
@@ -244,12 +264,12 @@ export function PeerAssignmentWorkspace({
             reviewId: item.reviewId,
             submissionUrl: item.submissionUrl,
             textContent: item.textContent,
+            feedback: "",
             rubricCriteria: item.rubricCriteria.map((c) => ({
               criteriaId: c.criteriaId,
               title: c.title,
               maxScore: c.maxScore || 10,
               scoreGiven: c.scoreGiven || 0,
-              feedback: c.feedback || "",
               description: c.description || "",
             })),
           })),
@@ -271,30 +291,37 @@ export function PeerAssignmentWorkspace({
     await queryClient.invalidateQueries({ queryKey: ["courseProgress"] });
   }, [itemId, queryClient]);
 
-  const handleSubmitAssignment = async () => {
+  const validateSubmissionInputs = (): { trimmedUrl: string; trimmedText: string } | null => {
     const trimmedUrl = displayedSubmissionUrl.trim();
     const trimmedText = displayedTextContent.trim();
     if (!trimmedUrl && !trimmedText) {
       toast.error("Vui lòng cung cấp liên kết bài làm hoặc nội dung bài tự luận.");
-      return;
+      return null;
     }
     if (trimmedUrl && !getSafeExternalUrl(trimmedUrl)) {
       toast.error("Liên kết nộp bài phải là URL đầy đủ bắt đầu bằng http:// hoặc https://.");
-      return;
+      return null;
     }
     if (!trimmedUrl && trimmedText.length < MIN_PEER_SUBMISSION_TEXT_LENGTH) {
       toast.error(
         `Nội dung bài tự luận phải có ít nhất ${MIN_PEER_SUBMISSION_TEXT_LENGTH} ký tự khi không đính kèm liên kết.`,
       );
-      return;
+      return null;
     }
+    return { trimmedUrl, trimmedText };
+  };
+
+  const executeSubmitAssignment = async () => {
+    const validated = validateSubmissionInputs();
+    if (!validated) return;
+    setIsResubmitConfirmOpen(false);
     setIsSubmitting(true);
     try {
       const client = getRpcClient(AssessmentService);
       const res = await client.submitPeerAssignment({
         itemId,
-        submissionUrl: trimmedUrl,
-        textContent: trimmedText,
+        submissionUrl: validated.trimmedUrl,
+        textContent: validated.trimmedText,
       });
 
       setDraftSubmissionUrl(null);
@@ -312,6 +339,15 @@ export function PeerAssignmentWorkspace({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmitAssignment = () => {
+    if (!validateSubmissionInputs()) return;
+    if (hasSubmitted) {
+      setIsResubmitConfirmOpen(true);
+      return;
+    }
+    void executeSubmitAssignment();
   };
 
   const handleTabClick = (tab: "submit" | "grade" | "appeal") => {
@@ -345,31 +381,19 @@ export function PeerAssignmentWorkspace({
     );
   };
 
-  const handleFeedbackChange = (itemIdx: number, critIdx: number, feedback: string) => {
+  const handleFeedbackChange = (itemIdx: number, feedback: string) => {
     setPeerItems((prev) =>
-      prev.map((peer, pIdx) =>
-        pIdx !== itemIdx
-          ? peer
-          : {
-              ...peer,
-              rubricCriteria: peer.rubricCriteria.map((c, cIdx) =>
-                cIdx !== critIdx ? c : { ...c, feedback },
-              ),
-            },
-      ),
+      prev.map((peer, pIdx) => (pIdx !== itemIdx ? peer : { ...peer, feedback })),
     );
   };
 
   const handleSubmitPeerGrade = async (itemIdx: number) => {
     const item = peerItems[itemIdx];
     if (!item) return;
-    const combinedFeedback = item.rubricCriteria
-      .map((c) => (c.feedback || "").trim())
-      .filter(Boolean)
-      .join(" ");
-    if (combinedFeedback.length < MIN_PEER_REVIEW_FEEDBACK_LENGTH) {
+    const overallFeedback = item.feedback.trim();
+    if (overallFeedback.length < MIN_PEER_REVIEW_FEEDBACK_LENGTH) {
       toast.error(
-        `Vui lòng nhập nhận xét chi tiết cho bạn học (tối thiểu ${MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự).`,
+        `Vui lòng nhập nhận xét tổng hợp cho bạn học (tối thiểu ${MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự).`,
       );
       return;
     }
@@ -378,12 +402,13 @@ export function PeerAssignmentWorkspace({
       const client = getRpcClient(AssessmentService);
       const res = await client.submitPeerReviewGrade({
         reviewId: item.reviewId,
+        feedback: overallFeedback,
         gradedCriteria: item.rubricCriteria.map((c) => ({
           criteriaId: c.criteriaId,
           title: c.title,
           maxScore: c.maxScore,
           scoreGiven: c.scoreGiven,
-          feedback: (c.feedback || "").trim(),
+          feedback: "",
           description: c.description || "",
         })),
       });
@@ -451,13 +476,13 @@ export function PeerAssignmentWorkspace({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="primary" size="pill" className="gap-1.5">
+            <Badge variant="secondary" size="sm">
               {isInstructorOnly ? (
                 <Award className="size-3.5" aria-hidden="true" />
               ) : (
                 <Users className="size-3.5" aria-hidden="true" />
               )}
-              <span>BÀI TẬP TỰ LUẬN</span>
+              <span>Bài tập tự luận</span>
             </Badge>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-foreground" title={resolvedTitle}>
@@ -497,11 +522,11 @@ export function PeerAssignmentWorkspace({
             aria-controls="peer-tabpanel-submit"
             type="button"
             variant={activeTab === "submit" ? "tonal" : "text"}
+            shape="square"
             size="xs"
             onClick={() => handleTabClick("submit")}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
           >
-            <span>1. Bài nộp &amp; Kết quả</span>
+            <span>1. Bài nộp &amp; kết quả</span>
             {hasSubmitted && <Check aria-hidden="true" className="size-3.5 text-success" />}
           </Button>
 
@@ -514,17 +539,19 @@ export function PeerAssignmentWorkspace({
               aria-controls="peer-tabpanel-grade"
               type="button"
               variant={activeTab === "grade" ? "tonal" : "text"}
+              shape="square"
               size="xs"
               disabled={!hasSubmitted}
               onClick={() => handleTabClick("grade")}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
             >
               <span>2. Chấm bài bạn học</span>
               {!hasSubmitted ? (
                 <Lock aria-hidden="true" className="size-3 text-muted-foreground" />
               ) : (
-                <span className="px-1.5 py-0.2 rounded-full text-xs bg-primary/15 text-primary font-bold">
-                  {completedReviews}/{targetReviews}
+                <span className="px-1.5 rounded-full text-xs bg-primary-container text-on-primary-container font-semibold tabular-nums">
+                  {targetReviews === 0 && dutyStatus === "WAITING_POOL"
+                    ? "Đang chờ bài"
+                    : `${completedReviews}/${targetReviews}`}
                 </span>
               )}
             </Button>
@@ -538,10 +565,10 @@ export function PeerAssignmentWorkspace({
             aria-controls="peer-tabpanel-appeal"
             type="button"
             variant={activeTab === "appeal" ? "tonal" : "text"}
+            shape="square"
             size="xs"
             disabled={!hasSubmitted}
             onClick={() => handleTabClick("appeal")}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
           >
             <span>{isInstructorOnly ? "2. Phúc khảo điểm" : "3. Khiếu nại điểm"}</span>
             {!hasSubmitted && <Lock aria-hidden="true" className="size-3 text-muted-foreground" />}
@@ -559,131 +586,300 @@ export function PeerAssignmentWorkspace({
         >
           {/* Grading Result / Status Panel */}
           {hasSubmitted && statusData && (
-            <div className="p-5 rounded-2xl border border-border bg-card shadow-2xs space-y-4">
+            <section className="p-5 rounded-2xl border border-border/80 bg-card space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
-                  <span className="text-sm font-bold text-foreground">
-                    Trạng thái Bài nộp (Lần #{attemptNumber})
-                  </span>
-                  <Badge variant={statusData.isGraded ? "success" : "muted"} size="sm">
-                    {statusData.isGraded ? "Đã có điểm" : "Đang chờ chấm"}
-                  </Badge>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {statusData.isGraded && !scoreLockedByDuty ? (
+                      <CheckCircle2
+                        className={cn(
+                          "size-4 shrink-0",
+                          isPassed ? "text-success" : "text-warning-text",
+                        )}
+                        aria-hidden="true"
+                      />
+                    ) : isPendingStaffReview ? (
+                      <Clock className="size-4 shrink-0 text-warning-text" aria-hidden="true" />
+                    ) : (
+                      <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    )}
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Trạng thái bài nộp (Lần #{attemptNumber})
+                    </h3>
+                    {statusData.isGraded && !scoreLockedByDuty ? (
+                      <Badge variant={isPassed ? "success" : "warning"} size="sm">
+                        {isPassed ? "Đạt" : "Chưa đạt"}
+                      </Badge>
+                    ) : isPendingStaffReview ? (
+                      <Badge variant="warning" size="sm">
+                        Chờ giảng viên thẩm định
+                      </Badge>
+                    ) : (
+                      <Badge variant={statusData.isGraded ? "success" : "muted"} size="sm">
+                        {statusData.isGraded ? "Đã có điểm" : "Đang chờ chấm"}
+                      </Badge>
+                    )}
+                  </div>
+                  {statusData.isGraded && !scoreLockedByDuty && (
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                      <span className="tabular-nums">Đạt từ {passingThreshold} / 100 điểm</span>
+                      {statusData.publishedAt && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <time dateTime={statusData.publishedAt} className="tabular-nums">
+                            Công bố{" "}
+                            {new Date(statusData.publishedAt).toLocaleDateString("vi-VN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })}
+                          </time>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {statusData.isGraded && !scoreLockedByDuty ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5 shrink-0">
                     <Badge variant="outlined" size="sm">
                       {renderGradeSourceLabel(statusData.gradeSource)}
                     </Badge>
-                    <span className="text-lg font-extrabold font-mono text-primary">
-                      {statusData.finalScore.toFixed(1)} / 100
+                    <span
+                      className={cn(
+                        "text-lg font-bold font-mono tabular-nums",
+                        isPassed ? "text-success" : "text-warning-text",
+                      )}
+                    >
+                      {statusData.finalScore.toFixed(1)}
+                      <span className="text-xs font-normal text-muted-foreground"> / 100</span>
                     </span>
                   </div>
                 ) : !scoreLockedByDuty && statusData.bestPublishedScore > 0 ? (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>Điểm cao nhất đã ghi nhận:</span>
-                    <span className="font-mono font-bold text-primary">
+                    <span className="font-mono font-bold tabular-nums text-primary">
                       {statusData.bestPublishedScore.toFixed(1)} / 100
                     </span>
                   </div>
                 ) : null}
               </div>
 
-              {/* Staff Feedback (hidden until peer review duty completes) */}
-              {!scoreLockedByDuty && statusData.staffFeedback && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border space-y-1">
-                  <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
-                    <span>Nhận xét từ Giảng viên / Trợ giảng:</span>
+              {/* Staff Grading Breakdown & Feedback (primary focus when graded by instructor/TA) */}
+              {!scoreLockedByDuty &&
+                (statusData.staffFeedback || staffGradedCriteria.length > 0) && (
+                  <div className="rounded-xl border border-border/70 bg-surface-container-lowest p-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="font-semibold text-foreground flex items-center gap-1.5">
+                        <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>Đánh giá từ giảng viên / trợ giảng</span>
+                      </div>
+                      {isStaffGraded && (
+                        <span className="font-mono font-bold tabular-nums text-foreground text-sm">
+                          {statusData.finalScore.toFixed(1)}
+                          <span className="text-xs font-normal text-muted-foreground"> / 100</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {statusData.staffFeedback && (
+                      <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed border-s-2 border-s-primary ps-3">
+                        {statusData.staffFeedback}
+                      </p>
+                    )}
+
+                    {staffGradedCriteria.length > 0 && (
+                      <div className="divide-y divide-border/50 border-t border-border/50 pt-1">
+                        {staffGradedCriteria.map((c) => (
+                          <div
+                            key={c.criteriaId}
+                            className="py-1.5 flex items-baseline justify-between gap-4 text-xs"
+                          >
+                            <span className="text-muted-foreground">{c.title}</span>
+                            <span className="font-mono font-medium tabular-nums text-foreground shrink-0">
+                              {c.scoreGiven} / {c.maxScore}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
-                    {statusData.staffFeedback}
-                  </p>
+                )}
+
+              {/* Next Action guidance when graded & below passing threshold */}
+              {statusData.isGraded && !scoreLockedByDuty && !isPassed && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground">
+                  <span>
+                    {!maxAttemptsReached
+                      ? `Bài làm chưa đạt ngưỡng ${passingThreshold}/100 điểm. Bạn còn ${maxAttempts - attemptNumber} lượt nộp lại ở phần Bài làm của bạn bên dưới.`
+                      : `Bài làm chưa đạt ngưỡng ${passingThreshold}/100 điểm và đã hết lượt nộp lại.`}
+                  </span>
+                  {statusData.canAppeal && !statusData.appealStatus && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outlined"
+                      onClick={() => handleTabClick("appeal")}
+                      className="shrink-0"
+                    >
+                      Gửi khiếu nại điểm
+                    </Button>
+                  )}
                 </div>
               )}
 
-              {/* Anonymous Peer Feedbacks (hidden until peer review duty completes) */}
+              {/* Anonymous Peer Feedbacks (expanded when Peer is official; collapsed by default when Staff overrode) */}
               {!scoreLockedByDuty &&
                 !isInstructorOnly &&
                 statusData.peerFeedbacks &&
                 statusData.peerFeedbacks.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Phản hồi ẩn danh từ bạn học ({statusData.peerFeedbacks.length})
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {statusData.peerFeedbacks.map((fb, idx) => (
-                        <div
-                          key={`${fb.feedbackLabel}-${idx}`}
-                          className="p-3.5 rounded-xl bg-surface-container-low border border-border/80 space-y-2.5 text-xs"
+                    {isStaffGraded ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="xs"
+                          aria-expanded={showPeerFeedbacksOverride}
+                          onClick={() => setShowPeerFeedbacksOverride((prev) => !prev)}
                         >
-                          <div className="flex items-center justify-between font-bold">
-                            <div>
-                              <span className="text-foreground">{fb.feedbackLabel}</span>
-                              {fb.submittedAt && (
-                                <span className="block text-xs font-normal text-muted-foreground mt-0.5">
-                                  {new Date(fb.submittedAt).toLocaleDateString("vi-VN", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                    day: "2-digit",
-                                    month: "2-digit",
-                                    year: "numeric",
-                                  })}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 border border-primary/20 text-xs">
-                                {fb.totalScore.toFixed(1)} / 100 điểm
-                              </span>
-                              {fb.reviewId && (
-                                <Button
-                                  type="button"
-                                  variant="text"
-                                  size="sm"
-                                  onClick={() => {
-                                    setReportingReview({
-                                      reviewId: fb.reviewId,
-                                      feedbackLabel: fb.feedbackLabel,
-                                    });
-                                    setReportReason("");
-                                  }}
-                                  className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive gap-1"
-                                  title="Báo cáo lượt chấm chéo bất thường / không khách quan (BR_PEER_005)"
-                                >
-                                  <Flag className="size-3.5" aria-hidden="true" />
-                                  <span>Báo cáo</span>
-                                </Button>
-                              )}
-                            </div>
-                          </div>
-                          {fb.gradedCriteria && fb.gradedCriteria.length > 0 && (
-                            <div className="space-y-1.5 pt-1.5 border-t border-border/60">
-                              {fb.gradedCriteria.map((c) => (
-                                <div
-                                  key={c.criteriaId}
-                                  className="space-y-1 p-2 rounded-lg bg-surface-container-lowest/60 border border-border/50"
-                                >
-                                  <div className="flex items-center justify-between text-xs">
-                                    <span className="text-foreground font-medium">{c.title}</span>
-                                    <span className="font-mono font-bold text-primary px-1.5 py-0.2 rounded bg-primary/10 border border-primary/20 text-xs shrink-0">
-                                      {c.scoreGiven} / {c.maxScore}
-                                    </span>
-                                  </div>
-                                  {c.feedback && (
-                                    <p className="text-xs italic text-muted-foreground leading-relaxed pl-2 border-l-2 border-primary/40 mt-0.5">
-                                      &ldquo;{c.feedback}&rdquo;
-                                    </p>
+                          <ChevronDown
+                            className={cn(
+                              "size-3.5 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-default)]",
+                              showPeerFeedbacksOverride && "rotate-180",
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {showPeerFeedbacksOverride
+                              ? `Ẩn phản hồi tham khảo từ bạn học (${statusData.peerFeedbacks.length})`
+                              : `Xem ${statusData.peerFeedbacks.length} phản hồi tham khảo từ bạn học`}
+                          </span>
+                        </Button>
+                      </div>
+                    ) : (
+                      <h4 className="text-xs font-semibold text-muted-foreground">
+                        Phản hồi ẩn danh từ bạn học ({statusData.peerFeedbacks.length})
+                      </h4>
+                    )}
+
+                    <div
+                      className="ai-smooth-collapse"
+                      data-open={!isStaffGraded || showPeerFeedbacksOverride ? "true" : "false"}
+                    >
+                      <div className="ai-smooth-collapse-inner">
+                        <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-surface-container-lowest">
+                          {statusData.peerFeedbacks.map((fb, idx) => (
+                            <div
+                              key={`${fb.feedbackLabel}-${idx}`}
+                              className="p-4 space-y-3 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-3 flex-wrap">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-semibold text-foreground">
+                                    {fb.feedbackLabel}
+                                  </span>
+                                  {fb.submittedAt && (
+                                    <time
+                                      dateTime={fb.submittedAt}
+                                      className="text-xs text-muted-foreground tabular-nums"
+                                    >
+                                      {new Date(fb.submittedAt).toLocaleDateString("vi-VN", {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                      })}
+                                    </time>
                                   )}
                                 </div>
-                              ))}
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-mono font-bold tabular-nums text-foreground text-sm">
+                                    {fb.totalScore.toFixed(1)}
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                      {" "}
+                                      / 100
+                                    </span>
+                                  </span>
+                                  {fb.reviewId && !isStaffGraded && (
+                                    <Button
+                                      type="button"
+                                      variant="text"
+                                      size="xs"
+                                      onClick={() => {
+                                        setReportingReview({
+                                          reviewId: fb.reviewId,
+                                          feedbackLabel: fb.feedbackLabel,
+                                        });
+                                        setReportReason("");
+                                      }}
+                                      title="Báo cáo lượt chấm chéo không khách quan"
+                                    >
+                                      <Flag className="size-3.5" aria-hidden="true" />
+                                      <span>Báo cáo</span>
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {fb.feedback && (
+                                <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap border-s-2 border-border ps-3">
+                                  {fb.feedback}
+                                </p>
+                              )}
+
+                              {fb.gradedCriteria && fb.gradedCriteria.length > 0 && (
+                                <div className="divide-y divide-border/50 border-t border-border/50 pt-1">
+                                  {fb.gradedCriteria.map((c) => (
+                                    <div key={c.criteriaId} className="py-1.5 space-y-1">
+                                      <div className="flex items-baseline justify-between gap-4 text-xs">
+                                        <span className="text-muted-foreground">{c.title}</span>
+                                        <span className="font-mono font-medium tabular-nums text-foreground shrink-0">
+                                          {c.scoreGiven} / {c.maxScore}
+                                        </span>
+                                      </div>
+                                      {c.feedback && (
+                                        <p className="text-xs italic text-muted-foreground leading-relaxed border-s-2 border-border ps-2.5">
+                                          &ldquo;{c.feedback}&rdquo;
+                                        </p>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                          )}
+                          ))}
                         </div>
-                      ))}
+                      </div>
                     </div>
                   </div>
+                )}
+
+              {/* Pending Staff Review notice (outlier or reported peer review) */}
+              {isPendingStaffReview && (
+                <div className="px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground leading-relaxed">
+                  Bài làm của bạn đang được chuyển tới giảng viên / trợ giảng thẩm định lại (do điểm
+                  chấm chéo có độ chênh lệch cao hoặc có yêu cầu rà soát). Điểm chính thức sẽ hiển
+                  thị ngay khi hoàn tất.
+                </div>
+              )}
+
+              {/* Waiting for more peer reviews after learner completed their own duty */}
+              {!isInstructorOnly &&
+                !statusData.isGraded &&
+                !isPendingStaffReview &&
+                !scoreLockedByDuty && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-2">
+                    <Clock className="size-4 text-primary shrink-0" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      Bài làm của bạn hiện đã nhận {statusData.peerFeedbacks?.length ?? 0}/
+                      {targetReviews} lượt chấm chéo. Điểm chính thức sẽ tự động công bố khi đủ{" "}
+                      {targetReviews} lượt chấm hoặc khi giảng viên chấm trực tiếp.
+                    </span>
+                  </p>
                 )}
 
               {/* Dual-Release / Peer Duty Guidance */}
@@ -691,24 +887,25 @@ export function PeerAssignmentWorkspace({
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
                   <Clock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>
-                    Bài làm của bạn đã được gửi tới Giảng viên / Trợ giảng. Điểm số và nhận xét sẽ
+                    Bài làm của bạn đã được gửi tới giảng viên / trợ giảng. Điểm số và nhận xét sẽ
                     hiển thị tại đây ngay sau khi chấm xong.
                   </span>
                 </p>
               )}
 
-              {!isInstructorOnly && dutyStatus === "WAITING_POOL" && statusData.isGraded && (
+              {!isInstructorOnly && dutyStatus === "WAITING_POOL" && (
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
                   <Clock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>
-                    Bài của bạn đã có điểm. Điểm chi tiết sẽ hiển thị sau khi hoàn tất chấm bài bạn
-                    học hoặc hết thời gian chờ.
+                    {statusData.isGraded
+                      ? "Bài của bạn đã có điểm. Điểm chi tiết sẽ hiển thị sau khi hoàn tất chấm bài bạn học hoặc hết thời gian chờ."
+                      : "Hiện chưa có thêm bài làm mới của bạn học khác để bạn chấm. Khi có bài mới hoặc hết thời gian chờ, hệ thống sẽ tự động cập nhật."}
                   </span>
                 </p>
               )}
 
               {!isInstructorOnly && dutyStatus === "PENDING" && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-muted-foreground">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground">
                   <span>
                     {statusData.isGraded
                       ? `Bài của bạn đã có điểm. Hãy hoàn thành chấm thêm ${Math.max(1, targetReviews - completedReviews)} bài của bạn học ở mục 2. Chấm bài bạn học để xem điểm.`
@@ -725,110 +922,127 @@ export function PeerAssignmentWorkspace({
                   </Button>
                 </div>
               )}
-            </div>
+            </section>
           )}
 
           {/* Assignment Instructions / Prompt */}
           {resolvedInstructions && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-border space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
-                <span>Yêu cầu &amp; Đề bài bài tập</span>
-              </h4>
+            <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-2.5">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <BookOpen className="size-4 text-primary shrink-0" aria-hidden="true" />
+                <span>Yêu cầu và đề bài</span>
+              </h3>
               <div className="text-xs text-foreground prose prose-sm dark:prose-invert max-w-none leading-relaxed">
                 {renderMarkdown(resolvedInstructions)}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Reference Rubric Preview */}
           {referenceRubrics.length > 0 && (
-            <div className="p-4 rounded-2xl bg-surface-container-lowest border border-border space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <HelpCircle className="size-3.5 text-primary" aria-hidden="true" />
-                <span>Tiêu chí đánh giá tham khảo</span>
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <HelpCircle className="size-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>Tiêu chí đánh giá tham khảo</span>
+                </h3>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {referenceRubrics.length} tiêu chí
+                </span>
+              </div>
+              <div className="divide-y divide-border/60">
                 {referenceRubrics.map((r, rIdx) => (
                   <div
                     key={r.criteriaId || rIdx}
-                    className="p-3 rounded-xl bg-card border border-border/80 space-y-1"
+                    className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
                   >
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <span className="text-foreground">{r.title}</span>
-                      <span className="text-primary font-mono">{r.maxScore}đ</span>
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs font-semibold text-foreground">{r.title}</p>
+                      {r.description && (
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {r.description}
+                        </p>
+                      )}
                     </div>
-                    {r.description && (
-                      <p className="text-xs text-muted-foreground leading-snug">{r.description}</p>
-                    )}
+                    <span className="text-xs font-mono font-semibold tabular-nums text-muted-foreground shrink-0">
+                      {r.maxScore} điểm
+                    </span>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-          <div className="space-y-4">
+          {/* Submission Form */}
+          <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">Bài làm của bạn</h3>
+
             <Input
-              label="Đường dẫn Liên kết Bài làm / Sản phẩm (URL)"
+              label="Đường dẫn liên kết bài làm / sản phẩm (URL)"
               type="url"
               inputMode="url"
               value={displayedSubmissionUrl}
               onChange={(e) => setDraftSubmissionUrl(e.target.value)}
-              disabled={maxAttemptsReached}
-              className="font-mono text-xs"
+              disabled={isResubmitLocked}
               placeholder="https://figma.com/file/... hoặc https://github.com/username/project"
             />
 
             <Textarea
-              label="Bản tóm tắt Dự án / Nội dung bài tự luận"
+              label="Bản tóm tắt dự án / nội dung bài tự luận"
               value={displayedTextContent}
               onChange={(e) => setDraftTextContent(e.target.value)}
-              disabled={maxAttemptsReached}
+              disabled={isResubmitLocked}
               rows={5}
               placeholder="Mô tả tóm tắt giải pháp, lập luận chính và các kết quả đạt được…"
             />
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <Button
-                type="button"
-                onClick={handleSubmitAssignment}
-                disabled={isSubmitting || maxAttemptsReached}
-                size="sm"
-                className="gap-2 px-5"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    <span>Đang nộp…</span>
-                  </>
-                ) : (
-                  <>
-                    <Send aria-hidden="true" className="size-3.5" />
-                    <span>
-                      {hasSubmitted
-                        ? `Nộp lại Bài tập Tự luận (Lần ${attemptNumber + 1}/${maxAttempts})`
-                        : "Nộp Bài tập Tự luận"}
-                    </span>
-                  </>
-                )}
-              </Button>
-              {maxAttemptsReached ? (
-                <span className="text-xs text-muted-foreground font-medium">
-                  {maxAttempts <= 1
-                    ? "Bạn đã hoàn thành lượt nộp duy nhất cho bài học này (bài tập không cho phép nộp lại)."
-                    : `Bạn đã sử dụng tối đa ${attemptNumber}/${maxAttempts} lượt nộp bài (${maxAttempts - 1} lượt nộp lại) cho học phần này.`}
+            {isResubmitLocked ? (
+              <div className="flex items-center gap-2 rounded-xl bg-surface-container-low px-3.5 py-2.5 text-xs text-muted-foreground">
+                <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">
+                  {hasPendingAppeal
+                    ? "Bài tập đang có đơn khiếu nại chờ xử lý. Bạn không thể nộp lại trong thời gian này."
+                    : isPendingStaffReview
+                      ? "Bài tập đang chờ giảng viên / trợ giảng thẩm định. Vui lòng đợi kết quả trước khi nộp lại."
+                      : maxAttempts <= 1
+                        ? "Bạn đã hoàn thành lượt nộp duy nhất cho bài tập này."
+                        : `Bạn đã sử dụng hết ${attemptNumber}/${maxAttempts} lượt nộp bài (bao gồm ${maxAttempts - 1} lượt nộp lại).`}
                 </span>
-              ) : (
-                <span className="text-xs text-muted-foreground">
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 flex-wrap pt-1">
+                <Button
+                  type="button"
+                  onClick={handleSubmitAssignment}
+                  disabled={isSubmitting}
+                  size="sm"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      <span>Đang nộp…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send aria-hidden="true" className="size-3.5" />
+                      <span>
+                        {hasSubmitted
+                          ? `Nộp lại bài tập (Lần ${attemptNumber + 1}/${maxAttempts})`
+                          : "Nộp bài tập"}
+                      </span>
+                    </>
+                  )}
+                </Button>
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {maxAttempts <= 1
-                    ? "Bài tập không cho phép nộp lại (chỉ nộp 1 lần)."
+                    ? "Bài tập chỉ cho phép nộp 1 lần."
                     : hasSubmitted
                       ? `Còn lại ${maxAttempts - attemptNumber} lượt nộp lại.`
                       : `Cho phép nộp lại tối đa ${maxAttempts - 1} lần.`}
                 </span>
-              )}
-            </div>
-          </div>
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -842,21 +1056,21 @@ export function PeerAssignmentWorkspace({
         >
           <div className="space-y-4">
             {isLoadingReviews ? (
-              <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-3">
+              <div className="p-8 rounded-2xl border border-border/80 bg-card text-center space-y-3">
                 <Loader2 className="size-6 animate-spin text-primary mx-auto" aria-hidden="true" />
-                <p className="text-xs text-muted-foreground font-semibold">
+                <p className="text-xs text-muted-foreground font-medium">
                   Đang tải bài làm của bạn học để bạn chấm…
                 </p>
               </div>
             ) : peerItems.length === 0 && dutyStatus === "COMPLETED" ? (
-              <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-2">
+              <div className="p-8 rounded-2xl border border-border/80 bg-card text-center space-y-2">
                 <CheckCircle2 className="size-8 text-success mx-auto" aria-hidden="true" />
-                <h4 className="font-bold text-sm text-foreground">
+                <h4 className="font-semibold text-sm text-foreground">
                   Đã hoàn tất chấm bài bạn học ({completedReviews}/{targetReviews} bài)
                 </h4>
               </div>
             ) : peerItems.length === 0 && dutyStatus === "WAIVED_EMPTY_POOL" ? (
-              <div className="p-8 rounded-2xl border border-border bg-card text-center space-y-2">
+              <div className="p-8 rounded-2xl border border-border/80 bg-card text-center space-y-2">
                 <CheckCircle2 className="size-8 text-success mx-auto" aria-hidden="true" />
                 <p className="text-xs font-medium text-muted-foreground max-w-md mx-auto">
                   {statusData?.reviewDutyWaivedReason ||
@@ -866,7 +1080,7 @@ export function PeerAssignmentWorkspace({
             ) : peerItems.length === 0 ? (
               <div className="p-8 rounded-2xl border border-dashed border-border bg-card text-center space-y-3">
                 <Users className="size-8 text-muted-foreground mx-auto" aria-hidden="true" />
-                <h4 className="font-bold text-sm text-foreground">
+                <h4 className="font-semibold text-sm text-foreground">
                   Hiện chưa có bài làm mới để chấm
                 </h4>
                 <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
@@ -878,28 +1092,27 @@ export function PeerAssignmentWorkspace({
                   variant="outlined"
                   size="xs"
                   onClick={() => void fetchReviews()}
-                  className="mt-2"
                 >
                   Tải lại danh sách
                 </Button>
               </div>
             ) : (
               peerItems.map((peer, pIdx) => (
-                <div
+                <section
                   key={peer.reviewId}
-                  className="p-5 rounded-2xl border border-border/80 bg-surface-container-low/30 space-y-4"
+                  className="p-5 rounded-2xl border border-border/80 bg-card space-y-5"
                 >
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-                      <span className="size-2 rounded-full bg-primary" />
-                      Bài nộp của Bạn học #{pIdx + 1} (Ẩn danh)
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-primary shrink-0" />
+                      <span>Bài nộp của Bạn học #{pIdx + 1} (Ẩn danh)</span>
                     </h4>
                     {getSafeExternalUrl(peer.submissionUrl) ? (
                       <a
                         href={getSafeExternalUrl(peer.submissionUrl)!}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                        className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
                       >
                         <ExternalLink aria-hidden="true" className="size-3.5" />
                         <span>Mở liên kết bài làm</span>
@@ -913,63 +1126,78 @@ export function PeerAssignmentWorkspace({
 
                   {peer.textContent && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                         <FileText className="size-3.5" aria-hidden="true" />
-                        <span>Nội dung bài tự luận / Tóm tắt giải pháp:</span>
+                        <span>Nội dung bài tự luận</span>
                       </div>
-                      <p className="text-xs text-foreground bg-surface-container-lowest p-3.5 rounded-xl border border-border whitespace-pre-wrap leading-relaxed">
+                      <p className="text-xs text-foreground bg-surface-container-low p-3.5 rounded-xl whitespace-pre-wrap leading-relaxed">
                         {peer.textContent}
                       </p>
                     </div>
                   )}
 
                   {/* Rubric Criteria Controls */}
-                  <div className="space-y-3 pt-1">
-                    <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Chấm điểm theo từng tiêu chí:
+                  <div className="space-y-2.5">
+                    <h5 className="text-xs font-semibold text-muted-foreground">
+                      Chấm điểm theo từng tiêu chí
                     </h5>
-                    {peer.rubricCriteria.map((crit, cIdx) => (
-                      <div
-                        key={crit.criteriaId}
-                        className="p-3.5 rounded-xl bg-surface-container-lowest border border-border space-y-2.5"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-foreground">{crit.title}</span>
-                          <span className="font-mono font-bold text-primary">
-                            {crit.scoreGiven} / {crit.maxScore} điểm
-                          </span>
+                    <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-surface-container-lowest">
+                      {peer.rubricCriteria.map((crit, cIdx) => (
+                        <div key={crit.criteriaId} className="p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-4 text-xs">
+                            <span className="font-semibold text-foreground">{crit.title}</span>
+                            <span className="font-mono font-semibold tabular-nums text-primary shrink-0">
+                              {crit.scoreGiven} / {crit.maxScore} điểm
+                            </span>
+                          </div>
+
+                          {crit.description && (
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                              {crit.description}
+                            </p>
+                          )}
+
+                          <Slider
+                            min={0}
+                            max={crit.maxScore}
+                            step={0.5}
+                            value={[crit.scoreGiven]}
+                            onValueChange={(val) => {
+                              const num = Array.isArray(val) ? (val[0] ?? 0) : Number(val);
+                              handleScoreChange(pIdx, cIdx, num);
+                            }}
+                            aria-label={`Điểm cho tiêu chí ${crit.title}`}
+                          />
                         </div>
-
-                        {crit.description && (
-                          <p className="text-xs text-muted-foreground italic leading-relaxed">
-                            {crit.description}
-                          </p>
-                        )}
-
-                        <Slider
-                          min={0}
-                          max={crit.maxScore}
-                          step={0.5}
-                          value={[crit.scoreGiven]}
-                          onValueChange={(val) => {
-                            const num = Array.isArray(val) ? (val[0] ?? 0) : Number(val);
-                            handleScoreChange(pIdx, cIdx, num);
-                          }}
-                          aria-label={`Điểm cho tiêu chí ${crit.title}`}
-                        />
-
-                        <Input
-                          placeholder="Góp ý cụ thể về tiêu chí này..."
-                          value={crit.feedback || ""}
-                          onChange={(e) => handleFeedbackChange(pIdx, cIdx, e.target.value)}
-                          className="text-xs"
-                          aria-label={`Nhận xét tiêu chí ${crit.title}`}
-                        />
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex justify-end pt-2">
+                  {/* Unified Overall Feedback Box (mirrors instructor grading modal) */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <label
+                        htmlFor={`peer-feedback-${peer.reviewId}`}
+                        className="text-xs font-semibold text-foreground flex items-center gap-1.5"
+                      >
+                        <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>Nhận xét tổng hợp cho bài làm</span>
+                      </label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {peer.feedback.trim().length} / {MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự tối
+                        thiểu
+                      </span>
+                    </div>
+                    <Textarea
+                      id={`peer-feedback-${peer.reviewId}`}
+                      rows={3}
+                      placeholder="Nêu ưu điểm nổi bật và gợi ý cụ thể giúp bạn học cải thiện bài làm…"
+                      value={peer.feedback}
+                      onChange={(e) => handleFeedbackChange(pIdx, e.target.value)}
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-1">
                     <Button
                       type="button"
                       onClick={() => handleSubmitPeerGrade(pIdx)}
@@ -978,10 +1206,10 @@ export function PeerAssignmentWorkspace({
                     >
                       {isSubmittingGrade[pIdx]
                         ? "Đang gửi điểm…"
-                        : `Nộp điểm cho Bài làm #${pIdx + 1}`}
+                        : `Nộp điểm cho bài làm #${pIdx + 1}`}
                     </Button>
                   </div>
-                </div>
+                </section>
               ))
             )}
           </div>
@@ -1000,15 +1228,15 @@ export function PeerAssignmentWorkspace({
             (() => {
               const appealInfo = getAppealStatusInfo(statusData.appealStatus);
               return (
-                <div className="p-4 sm:p-5 rounded-2xl bg-surface-container-low border border-border space-y-3">
-                  <div className="flex items-center gap-2">
+                <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-3">
+                  <div className="flex items-center gap-2 flex-wrap">
                     {appealInfo.isResolved ? (
                       <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
                     ) : (
                       <Clock className="size-4 text-warning-text shrink-0" aria-hidden="true" />
                     )}
-                    <span className="text-xs font-semibold text-foreground">
-                      Trạng thái đơn phúc khảo:
+                    <span className="text-sm font-semibold text-foreground">
+                      Trạng thái đơn phúc khảo
                     </span>
                     <Badge variant={appealInfo.variant} size="sm">
                       {appealInfo.label}
@@ -1018,37 +1246,41 @@ export function PeerAssignmentWorkspace({
                     {appealInfo.description}
                   </p>
                   {appealInfo.isResolved && statusData.staffFeedback && (
-                    <div className="p-3.5 rounded-xl bg-card border border-border/80 space-y-1">
-                      <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <div className="px-4 py-3 rounded-e-xl bg-surface-container-low border-s-2 border-s-primary space-y-1">
+                      <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                         <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
-                        <span>Nhận xét từ Giảng viên / Trợ giảng:</span>
+                        <span>Nhận xét từ giảng viên / trợ giảng</span>
                       </div>
                       <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
                         {statusData.staffFeedback}
                       </p>
                     </div>
                   )}
-                </div>
+                </section>
               );
             })()
           ) : scoreLockedByDuty ? (
-            <p className="text-xs text-muted-foreground">
-              Vui lòng hoàn thành chấm bài bạn học ở mục 2 để xem điểm trước khi gửi yêu cầu phúc
-              khảo.
-            </p>
+            <section className="p-5 rounded-2xl bg-card border border-border/80">
+              <p className="text-xs text-muted-foreground">
+                Vui lòng hoàn thành chấm bài bạn học ở mục 2 để xem điểm trước khi gửi yêu cầu phúc
+                khảo.
+              </p>
+            </section>
           ) : statusData?.isGraded && !statusData.canAppeal ? (
-            <p className="text-xs text-muted-foreground">
-              Đã quá thời hạn {MAX_APPEAL_WINDOW_DAYS} ngày gửi đơn phúc khảo kể từ khi điểm được
-              công bố.
-            </p>
+            <section className="p-5 rounded-2xl bg-card border border-border/80">
+              <p className="text-xs text-muted-foreground">
+                Đã quá thời hạn {MAX_APPEAL_WINDOW_DAYS} ngày gửi đơn phúc khảo kể từ khi điểm được
+                công bố.
+              </p>
+            </section>
           ) : statusData?.isGraded ? (
-            <div className="space-y-4">
+            <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-4">
               <Textarea
-                label="Lý do & Căn cứ Phúc khảo / Khiếu nại"
+                label="Lý do và căn cứ phúc khảo / khiếu nại"
                 value={appealReason}
                 onChange={(e) => setAppealReason(e.target.value)}
                 rows={4}
-                placeholder="Giải thích rõ các điểm số chưa hợp lý để Giảng viên/Trợ giảng xem xét…"
+                placeholder="Giải thích rõ các điểm số chưa hợp lý để giảng viên / trợ giảng xem xét…"
               />
 
               <Button
@@ -1057,18 +1289,54 @@ export function PeerAssignmentWorkspace({
                 disabled={!appealReason.trim() || isSubmittingAppeal || !statusData.canAppeal}
                 size="sm"
               >
-                {isSubmittingAppeal ? "Đang gửi phúc khảo…" : "Gửi Yêu cầu Phúc khảo"}
+                {isSubmittingAppeal ? "Đang gửi phúc khảo…" : "Gửi yêu cầu phúc khảo"}
               </Button>
-            </div>
+            </section>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              Bạn chỉ có thể gửi đơn phúc khảo sau khi bài nộp đã có điểm chính thức.
-            </p>
+            <section className="p-5 rounded-2xl bg-card border border-border/80">
+              <p className="text-xs text-muted-foreground">
+                Bạn chỉ có thể gửi đơn phúc khảo sau khi bài nộp đã có điểm chính thức.
+              </p>
+            </section>
           )}
         </div>
       )}
 
-      {/* Report Peer Review Dialog (BR_PEER_005) */}
+      {/* Confirm Resubmission Dialog */}
+      <AlertDialog open={isResubmitConfirmOpen} onOpenChange={setIsResubmitConfirmOpen}>
+        <AlertDialog.Content>
+          <AlertDialog.Header>
+            <AlertDialog.Title>
+              Xác nhận nộp lại bài tập (Lần {attemptNumber + 1}/{maxAttempts})?
+            </AlertDialog.Title>
+            <AlertDialog.Description>
+              Lượt nộp mới sẽ bắt đầu lại quy trình chấm điểm và dùng 1 lượt nộp lại (sau lần này
+              bạn còn {Math.max(0, maxAttempts - attemptNumber - 1)} lượt nộp lại). Điểm cao nhất đã
+              công bố trước đó vẫn được bảo lưu.
+            </AlertDialog.Description>
+          </AlertDialog.Header>
+          <AlertDialog.Footer>
+            <Button
+              type="button"
+              variant="text"
+              onClick={() => setIsResubmitConfirmOpen(false)}
+              disabled={isSubmitting}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="filled"
+              onClick={() => void executeSubmitAssignment()}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Đang nộp…" : "Xác nhận nộp lại"}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Content>
+      </AlertDialog>
+
+      {/* Report Peer Review Dialog */}
       <Dialog
         open={Boolean(reportingReview)}
         onOpenChange={(open) => {
@@ -1086,7 +1354,7 @@ export function PeerAssignmentWorkspace({
             </Dialog.Title>
             <Dialog.Description>
               Nếu bạn phát hiện nhận xét spam, thiếu khách quan hoặc cố tình chấm điểm sai lệch, hãy
-              gửi báo cáo để Trợ giảng/Giảng viên rà soát lại (BR_PEER_005).
+              gửi báo cáo để trợ giảng / giảng viên rà soát lại.
             </Dialog.Description>
           </Dialog.Header>
           <div className="py-2">
@@ -1095,7 +1363,7 @@ export function PeerAssignmentWorkspace({
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
               rows={4}
-              placeholder="Mô tả cụ thể dấu hiệu chấm sai hoặc không khách quan (tối thiểu 10 ký tự)…"
+              placeholder={`Mô tả cụ thể dấu hiệu chấm sai hoặc không khách quan (tối thiểu ${MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự)…`}
             />
           </div>
           <Dialog.Footer>
@@ -1111,7 +1379,7 @@ export function PeerAssignmentWorkspace({
             </Button>
             <Button
               type="button"
-              variant="filled"
+              variant="destructive"
               onClick={handleSubmitPeerReport}
               disabled={
                 isSubmittingReport || reportReason.trim().length < MIN_PEER_REVIEW_FEEDBACK_LENGTH
