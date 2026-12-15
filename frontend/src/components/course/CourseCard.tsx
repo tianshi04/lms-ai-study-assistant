@@ -56,7 +56,7 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
     <Card
       variant="outlined"
       interactive
-      className="group relative hover:z-10 hover:border-primary/40 rounded-2xl p-6 flex flex-col justify-between focus-within:ring-2 focus-within:ring-primary/50 focus-within:ring-offset-2 focus-within:ring-offset-background"
+      className="group relative hover:z-10 hover:border-primary/40 rounded-2xl p-6 flex flex-col justify-between has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background"
     >
       <div>
         {/* Partner Header */}
