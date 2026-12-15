@@ -26,6 +26,9 @@ from src.modules.catalog.infrastructure.subtitle.redis_job_store import (
     _deserialize_job,
     _serialize_job,
 )
+from src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter import (
+    YouTubeTranscriptAdapter,
+)
 from src.shared.infrastructure.s3_storage import S3StorageService
 
 
@@ -174,3 +177,178 @@ async def test_groq_translator_adapter_preserves_timestamps() -> None:
     assert translated[1].start_seconds == pytest.approx(3.0)
     assert translated[1].end_seconds == pytest.approx(6.5)
     assert translated[1].text == "Today we learn about Docker."
+
+
+def _make_fake_yt_track(
+    language_code: str,
+    *,
+    is_generated: bool,
+    text: str,
+) -> MagicMock:
+    snippet = MagicMock()
+    snippet.start = 0.0
+    snippet.duration = 2.5
+    snippet.text = text
+
+    track = MagicMock()
+    track.language_code = language_code
+    track.is_generated = is_generated
+    track.is_translatable = True
+    track.fetch.return_value = [snippet]
+    return track
+
+
+@pytest.mark.asyncio
+async def test_youtube_auto_detect_prefers_original_spoken_language_over_vi_translation() -> (
+    None
+):
+    tracks = [
+        _make_fake_yt_track("ar", is_generated=False, text="مرحبا"),
+        _make_fake_yt_track(
+            "en", is_generated=False, text="Hello, welcome to Economics."
+        ),
+        _make_fake_yt_track(
+            "vi", is_generated=False, text="Xin chào đến với Kinh tế học."
+        ),
+        _make_fake_yt_track("en", is_generated=True, text="hello welcome to economics"),
+    ]
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="g9aDizJpd_s", target_language=None
+        )
+
+    assert lang == "en"
+    assert warnings == []
+    assert len(segments) == 1
+    assert segments[0].text == "Hello, welcome to Economics."
+
+
+@pytest.mark.asyncio
+async def test_youtube_auto_detect_matches_regional_manual_track_to_generated_language() -> (
+    None
+):
+    tracks = [
+        _make_fake_yt_track("vi", is_generated=False, text="Bản dịch tiếng Việt"),
+        _make_fake_yt_track("en-US", is_generated=False, text="Original US English"),
+        _make_fake_yt_track("en", is_generated=True, text="original us english"),
+    ]
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="abc12345678", target_language=None
+        )
+
+    assert lang == "en"
+    assert warnings == []
+    assert segments[0].text == "Original US English"
+
+
+@pytest.mark.asyncio
+async def test_youtube_auto_detect_falls_back_to_generated_when_only_translated_manual_exists() -> (
+    None
+):
+    tracks = [
+        _make_fake_yt_track("vi", is_generated=False, text="Bản dịch tiếng Việt"),
+        _make_fake_yt_track("en", is_generated=True, text="original english speech"),
+    ]
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="abc12345678", target_language=None
+        )
+
+    assert lang == "en"
+    assert len(warnings) == 1
+    assert segments[0].text == "original english speech"
+
+
+@pytest.mark.asyncio
+async def test_youtube_auto_detect_uses_single_manual_track_when_no_generated_exists() -> (
+    None
+):
+    tracks = [
+        _make_fake_yt_track("fr", is_generated=False, text="Bonjour à tous"),
+    ]
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="abc12345678", target_language=None
+        )
+
+    assert lang == "fr"
+    assert warnings == []
+    assert segments[0].text == "Bonjour à tous"
+
+
+@pytest.mark.asyncio
+async def test_youtube_auto_detect_ignores_empty_or_none_language_codes() -> None:
+    manual_none = _make_fake_yt_track("", is_generated=False, text="Invalid manual")
+    manual_none.language_code = None
+    gen_none = _make_fake_yt_track("", is_generated=True, text="Fallback generated")
+    gen_none.language_code = None
+    tracks = [manual_none, gen_none]
+
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="abc12345678", target_language=None
+        )
+
+    assert lang == "vi"
+    assert len(warnings) == 1
+    assert segments[0].text == "Fallback generated"
+
+
+@pytest.mark.asyncio
+async def test_youtube_explicit_target_lang_matches_regional_manual_track() -> None:
+    tracks = [
+        _make_fake_yt_track("vi", is_generated=False, text="Bản dịch tiếng Việt"),
+        _make_fake_yt_track("en-US", is_generated=False, text="Regional US English"),
+        _make_fake_yt_track("en", is_generated=True, text="auto generated english"),
+    ]
+    mock_api = MagicMock()
+    mock_api.list.return_value = tracks
+
+    adapter = YouTubeTranscriptAdapter()
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.youtube_transcript_adapter.YouTubeTranscriptApi",
+        return_value=mock_api,
+    ):
+        segments, lang, warnings = await adapter.fetch_transcript(
+            video_id="abc12345678", target_language="en"
+        )
+
+    assert lang == "en"
+    assert warnings == []
+    assert segments[0].text == "Regional US English"
