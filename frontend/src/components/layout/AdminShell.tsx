@@ -26,18 +26,31 @@ import { useAdminCatalogStatsQuery } from "@/lib/queries/useCatalogQueries";
 import { useAdminCertificateStatsQuery } from "@/lib/queries/useCertificateQueries";
 import { useAdminIdentityStatsQuery } from "@/lib/queries/useIdentityQueries";
 
+const emptySubscribe = () => () => {};
+
+function useIsHydrated(): boolean {
+  return React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 function AdminSidebarBody() {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
   const { isAuthenticated, isSuperAdmin } = useAuth();
-  const enabled = isAuthenticated && isSuperAdmin;
+  const isHydrated = useIsHydrated();
+  const enabled = isHydrated && isAuthenticated && isSuperAdmin;
 
   const { data: identityStats } = useAdminIdentityStatsQuery({ enabled });
   const { data: catalogStats } = useAdminCatalogStatsQuery({ enabled });
   const { data: certStats } = useAdminCertificateStatsQuery({ enabled });
   const { data: assessmentAlerts } = useAdminAssessmentAlertsQuery({ enabled });
 
-  const totalAlerts = (assessmentAlerts?.totalCount ?? 0) + (catalogStats?.lowReviewTotal ?? 0);
+  const totalAlerts = isHydrated
+    ? (assessmentAlerts?.totalCount ?? 0) + (catalogStats?.lowReviewTotal ?? 0)
+    : 0;
 
   const isActive = (href: string, exact = false) => {
     if (!pathname) return false;
@@ -103,7 +116,10 @@ function AdminSidebarBody() {
             icon={Clock}
             active={isActive("/admin/reviews/courses")}
             badgeCount={
-              (catalogStats?.pendingReviewCourses ?? 0) + (catalogStats?.pendingItemRevisions ?? 0)
+              isHydrated
+                ? (catalogStats?.pendingReviewCourses ?? 0) +
+                  (catalogStats?.pendingItemRevisions ?? 0)
+                : 0
             }
             badgeVariant="warning"
           />
@@ -112,7 +128,7 @@ function AdminSidebarBody() {
             label="Duyệt Giảng viên"
             icon={CheckCircle2}
             active={isActive("/admin/reviews/instructors")}
-            badgeCount={identityStats?.pendingInstructorApplications}
+            badgeCount={isHydrated ? identityStats?.pendingInstructorApplications : undefined}
             badgeVariant="warning"
           />
           <Sidebar.Item
@@ -120,7 +136,7 @@ function AdminSidebarBody() {
             label="Duyệt Học bổng"
             icon={CircleDollarSign}
             active={isActive("/admin/reviews/financial-aid")}
-            badgeCount={certStats?.pendingFinancialAids}
+            badgeCount={isHydrated ? certStats?.pendingFinancialAids : undefined}
             badgeVariant="warning"
           />
           <Sidebar.Item
