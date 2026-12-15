@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { User, BookOpen, ArrowRight } from "lucide-react";
+import { User, BookOpen } from "lucide-react";
 import type { Course } from "@/gen/catalog/v1/catalog_pb";
 
 import { Card } from "@/components/ui/Card";
@@ -90,30 +90,19 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
       </div>
 
       <div>
-        {/* Instructors & Modules Count + Restrained Action Indicator */}
+        {/* Instructors & Modules Count */}
         <div className="pt-4 border-t border-outline-variant/80 flex items-center justify-between gap-3 text-xs text-on-surface-variant font-medium">
-          <div className="flex items-center gap-3 min-w-0">
-            {instructorsText && (
-              <span className="flex items-center gap-1.5 min-w-0 max-w-35">
-                <User className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
-                <span className="truncate">{instructorsText}</span>
-              </span>
-            )}
-            <span className="flex items-center gap-1.5 shrink-0">
-              <BookOpen className="size-3.5 text-on-surface-variant" aria-hidden="true" />
-              {(course.weekModules ?? []).length} {"Tuần học"}
+          {instructorsText ? (
+            <span className="flex items-center gap-1.5 min-w-0 flex-1">
+              <User className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              <span className="truncate">{instructorsText}</span>
             </span>
-          </div>
-
-          <span
-            aria-hidden="true"
-            className="inline-flex items-center gap-1 px-2.5 py-1 -mr-1.5 rounded-full text-primary font-semibold transition-colors duration-[var(--duration-fast)] group-hover:bg-primary/10 shrink-0 pointer-events-none"
-          >
-            {"Chi tiết"}
-            <ArrowRight
-              className="size-3.5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+          ) : (
+            <span />
+          )}
+          <span className="flex items-center gap-1.5 shrink-0 tabular-nums">
+            <BookOpen className="size-3.5 text-on-surface-variant" aria-hidden="true" />
+            {(course.weekModules ?? []).length} {"Tuần học"}
           </span>
         </div>
       </div>

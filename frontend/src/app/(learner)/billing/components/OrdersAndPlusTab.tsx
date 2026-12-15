@@ -27,7 +27,7 @@ import { PaymentOrderStatus, PaymentTargetType, PlanType } from "@/gen/payment/v
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { Surface } from "@/components/ui/Surface";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { useIsMounted } from "@/hooks/useIsMounted";
@@ -199,69 +199,23 @@ function MyPurchasesContent() {
   };
 
   return (
-    <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-20 flex-1">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-foreground mb-2">
-            {"Mua hàng của tôi"}
-          </h1>
-          <p className="text-muted-foreground text-base">
-            {
-              "Quản lý tất cả đơn hàng, hóa đơn khóa học và lịch sử đối soát giao dịch VNPay của bạn."
-            }
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outlined"
-          onClick={handleRefresh}
-          disabled={isFetching}
-          className="shrink-0 self-start md:self-auto"
-        >
-          <RefreshCw
-            className={`w-4 h-4 text-primary ${isFetching ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          <span className="inline-grid text-center">
-            <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-              Tải lại &amp; Đối soát VNPay
-            </span>
-            <span className="col-start-1 row-start-1">
-              {isFetching ? "Đang đối soát…" : "Tải lại & Đối soát VNPay"}
-            </span>
-          </span>
-        </Button>
-      </div>
-
+    <div className="space-y-5">
       {/* VNPay Inline Cancellation & Action Notice Banner (NO TOAST) */}
       {actionNotice && (
         <div
-          className={`mb-8 p-5 rounded-2xl border shadow-xs transition flex items-start justify-between gap-4 ${
-            actionNotice.type === "cancelled"
-              ? "bg-destructive/5 border-destructive/20 text-foreground"
-              : actionNotice.type === "success"
-                ? "bg-success/10 border-success/30 text-foreground"
-                : "bg-destructive/10 border-destructive/30 text-foreground"
+          className={`p-4 rounded-xl border border-border flex items-start justify-between gap-4 bg-surface-container-low border-s-2 ${
+            actionNotice.type === "success" ? "border-s-success" : "border-s-destructive"
           }`}
         >
-          <div className="flex items-start gap-3.5">
-            <div
-              className={`p-2.5 rounded-xl shrink-0 ${
-                actionNotice.type === "cancelled" || actionNotice.type === "error"
-                  ? "bg-destructive/15 text-destructive border border-destructive/20"
-                  : "bg-success/15 text-success border border-success/20"
-              }`}
-            >
-              {actionNotice.type === "success" ? (
-                <CheckCircle2 className="size-5" aria-hidden="true" />
-              ) : (
-                <XCircle className="size-5" aria-hidden="true" />
-              )}
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-foreground">{actionNotice.title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+          <div className="flex items-start gap-3">
+            {actionNotice.type === "success" ? (
+              <CheckCircle2 className="size-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <XCircle className="size-4 text-destructive shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-semibold text-foreground">{actionNotice.title}</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {actionNotice.message}
               </p>
             </div>
@@ -279,56 +233,53 @@ function MyPurchasesContent() {
         </div>
       )}
 
-      {/* LMS AI Plus Hero Banner Container */}
-      <Surface
-        variant="lowest"
-        shape="2xl"
-        className="mb-8 p-6 relative overflow-hidden bg-card border-border shadow-2xs"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2 max-w-2xl">
+      {/* LMS AI Plus Subscription Card */}
+      <section className="bg-card rounded-2xl p-5 border border-border shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
-                <Sparkles className="size-5" aria-hidden="true" />
+              <div className="size-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
+                <Sparkles className="size-4" aria-hidden="true" />
               </div>
-              <h2 className="text-xl md:text-2xl font-bold text-foreground">{"LMS AI Plus"}</h2>
+              <h2 className="text-lg font-bold text-foreground">{"LMS AI Plus"}</h2>
               {isPlusActive ? (
-                <Badge variant="success" size="pill">
+                <Badge variant="success" size="sm">
                   {"Đang hoạt động"}
                 </Badge>
               ) : (
-                <Badge variant="warning" size="pill">
+                <Badge variant="warning" size="sm">
                   {"Chưa kích hoạt"}
                 </Badge>
               )}
             </div>
 
             {isPlusActive ? (
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {"Tài khoản của bạn đang có quyền học không giới hạn tất cả các khóa học. Còn "}
-                <strong className="text-primary font-extrabold text-base">
-                  {daysRemaining} ngày
-                </strong>
-                {" sử dụng (Hết hạn vào "}
-                <span className="text-foreground font-semibold">{formattedExpDate}</span>
+                <strong className="text-primary font-bold">{daysRemaining} ngày</strong>
+                {" sử dụng (hết hạn "}
+                <span className="text-foreground font-semibold tabular-nums">
+                  {formattedExpDate}
+                </span>
                 {")."}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {
-                  "Đăng ký gói LMS AI Plus để truy cập không giới hạn hơn 500+ khóa học chất lượng cao và nhận chứng chỉ hoàn tất."
+                  "Truy cập không giới hạn hơn 500+ khóa học chất lượng cao và nhận chứng chỉ hoàn tất."
                 }
               </p>
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             <Button
               type="button"
               variant="outlined"
+              size="sm"
               onClick={() => handleSubscribePlus(PlanType.MONTHLY)}
               disabled={createVNPayMutation.isPending}
-              className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
+              className="gap-1.5 shrink-0"
             >
               <CreditCard className="size-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Tháng (+30d)" : "Đăng ký Gói Tháng (790k)"}</span>
@@ -337,284 +288,293 @@ function MyPurchasesContent() {
             <Button
               type="button"
               variant="filled"
+              size="sm"
               onClick={() => handleSubscribePlus(PlanType.YEARLY)}
               disabled={createVNPayMutation.isPending}
-              className="gap-2 px-5 py-2.5 font-semibold text-sm h-auto"
+              className="gap-1.5 shrink-0"
             >
               <Sparkles className="size-4" aria-hidden="true" />
               <span>{isPlusActive ? "Gia hạn Gói Năm (+365d)" : "Nâng cấp Gói Năm (5.9Tr)"}</span>
             </Button>
           </div>
         </div>
-      </Surface>
+      </section>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <Surface
-          variant="lowest"
-          shape="xl"
-          className="p-5 bg-card border-border flex items-center gap-4"
-        >
-          <div className="size-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
-            <Receipt className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{"Tổng số đơn hàng"}</p>
-            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">{totalOrders}</p>
-          </div>
-        </Surface>
-
-        <Surface
-          variant="lowest"
-          shape="xl"
-          className="p-5 bg-card border-border flex items-center gap-4"
-        >
-          <div className="size-10 rounded-lg bg-surface-container text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{"Khóa học đã hoàn tất"}</p>
-            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">
-              {completedCount}{" "}
-              <span className="text-xs font-normal text-muted-foreground">{"giao dịch"}</span>
-            </p>
-          </div>
-        </Surface>
-
-        <Surface
-          variant="lowest"
-          shape="xl"
-          className="p-5 bg-card border-border flex items-center gap-4"
-        >
-          <div className="size-10 rounded-lg bg-surface-container text-muted-foreground flex items-center justify-center shrink-0">
-            <CreditCard className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{"Tổng tiền đã chi"}</p>
-            <p className="text-2xl font-bold text-foreground tabular-nums mt-0.5">
-              {formatVnd(totalSpent)}
-            </p>
-          </div>
-        </Surface>
-      </div>
-
-      {/* Filter Chips */}
-      <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-border mb-6">
-        {[
-          { label: `Tất cả đơn hàng (${totalOrders})`, value: "ALL" },
-          { label: `Đã mở khóa (${completedCount})`, value: "COMPLETED" },
-          {
-            label: `Đang chờ thanh toán (${
-              orders.filter((o: any) => o.status === PaymentOrderStatus.PENDING).length
-            })`,
-            value: "PENDING",
-          },
-          {
-            label: `Đã hết hạn / Hủy (${
-              orders.filter(
-                (o: any) =>
-                  o.status === PaymentOrderStatus.EXPIRED ||
-                  o.status === PaymentOrderStatus.FAILED ||
-                  o.status === PaymentOrderStatus.CANCELLED,
-              ).length
-            })`,
-            value: "EXPIRED",
-          },
-        ].map((tab) => (
-          <Chip
-            key={tab.value}
-            variant="filter"
-            selected={activeTab === tab.value}
-            onClick={() => setActiveTab(tab.value as FilterTab)}
-          >
-            {tab.label}
-          </Chip>
-        ))}
-      </div>
-
-      {/* Orders List */}
-      {!isMounted || isLoading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="bg-card border border-border rounded-2xl p-6 animate-pulse h-32"
-            />
-          ))}
+      {/* Unified Summary KPI Strip (single card with hairline dividers) */}
+      <dl className="bg-card rounded-2xl border border-border shadow-sm grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Receipt className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <span>Tổng số đơn hàng</span>
+          </dt>
+          <dd className="text-2xl font-bold text-foreground tabular-nums">{totalOrders}</dd>
         </div>
-      ) : filteredOrders.length === 0 ? (
-        <Surface variant="low" shape="2xl" className="p-12 text-center max-w-xl mx-auto my-8">
-          <div className="size-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-5">
-            <ShoppingBag className="size-8" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">{"Chưa có đơn hàng nào"}</h2>
-          <p className="text-sm text-muted-foreground mb-8 max-w-md mx-auto leading-relaxed">
-            {activeTab === "ALL"
-              ? "Bạn chưa thực hiện giao dịch mua khóa học hoặc đăng ký gói dịch vụ nào."
-              : "Không tìm thấy đơn hàng phù hợp với bộ lọc hiện tại."}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button variant="outlined" render={<Link href="/my-learning" />}>
-              <span>{"Việc học của tôi"}</span>
-            </Button>
-            <Button variant="filled" render={<Link href="/courses" />}>
-              <span>{"Khám phá khóa học"}</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </Surface>
-      ) : (
-        <div className="space-y-4">
-          {filteredOrders.map((order: any) => {
-            const isCompleted = order.status === PaymentOrderStatus.COMPLETED;
-            const isPending = order.status === PaymentOrderStatus.PENDING;
-            const isFailed = order.status === PaymentOrderStatus.FAILED;
-            const isExpired = order.status === PaymentOrderStatus.EXPIRED;
-            const isCancelled = order.status === PaymentOrderStatus.CANCELLED;
 
-            return (
-              <Surface
-                key={order.id}
-                variant="low"
-                shape="2xl"
-                className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <CheckCircle2 className="size-3.5 text-success shrink-0" aria-hidden="true" />
+            <span>Giao dịch hoàn tất</span>
+          </dt>
+          <dd className="flex items-baseline gap-1.5">
+            <span
+              className={`text-2xl font-bold tabular-nums ${
+                completedCount > 0 ? "text-success" : "text-foreground"
+              }`}
+            >
+              {completedCount}
+            </span>
+            <span className="text-xs text-muted-foreground">giao dịch</span>
+          </dd>
+        </div>
+
+        <div className="px-5 py-3.5 space-y-1">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <CreditCard className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <span>Tổng tiền đã chi</span>
+          </dt>
+          <dd className="text-2xl font-bold text-foreground tabular-nums">
+            {formatVnd(totalSpent)}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Unified Orders Section: Filter Chips + VNPay Reconcile + Orders List / EmptyState */}
+      <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-border/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+            {[
+              { label: `Tất cả (${totalOrders})`, value: "ALL" },
+              { label: `Đã mở khóa (${completedCount})`, value: "COMPLETED" },
+              {
+                label: `Đang chờ (${
+                  orders.filter((o: any) => o.status === PaymentOrderStatus.PENDING).length
+                })`,
+                value: "PENDING",
+              },
+              {
+                label: `Hết hạn / Hủy (${
+                  orders.filter(
+                    (o: any) =>
+                      o.status === PaymentOrderStatus.EXPIRED ||
+                      o.status === PaymentOrderStatus.FAILED ||
+                      o.status === PaymentOrderStatus.CANCELLED,
+                  ).length
+                })`,
+                value: "EXPIRED",
+              },
+            ].map((tab) => (
+              <Chip
+                key={tab.value}
+                variant="filter"
+                selected={activeTab === tab.value}
+                onClick={() => setActiveTab(tab.value as FilterTab)}
+                className="shrink-0"
               >
-                <div className="space-y-2 flex-1">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-muted text-foreground border border-border">
-                      {order.vnpTxnRef || order.id.substring(0, 8)}
-                    </span>
+                {tab.label}
+              </Chip>
+            ))}
+          </div>
 
-                    {/* Status Badge */}
-                    {isCompleted && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/15 border border-success/30 text-success text-xs font-bold">
-                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                        <span>{"Đã mở khóa (Paid Mode)"}</span>
+          <Button
+            type="button"
+            variant="outlined"
+            size="xs"
+            onClick={handleRefresh}
+            disabled={isFetching}
+            className="shrink-0 self-start lg:self-auto"
+          >
+            <RefreshCw
+              className={`size-3.5 text-muted-foreground ${isFetching ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{isFetching ? "Đang đối soát…" : "Tải lại & Đối soát VNPay"}</span>
+          </Button>
+        </div>
+
+        {/* Orders List */}
+        {!isMounted || isLoading ? (
+          <div className="p-5 space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-muted/50 rounded-xl p-5 animate-pulse h-24" />
+            ))}
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="p-8">
+            <EmptyState
+              icon={<ShoppingBag className="size-6 text-muted-foreground" aria-hidden="true" />}
+              title="Chưa có đơn hàng nào"
+              description={
+                activeTab === "ALL"
+                  ? "Bạn chưa thực hiện giao dịch mua khóa học hoặc đăng ký gói dịch vụ nào."
+                  : "Không tìm thấy đơn hàng phù hợp với trạng thái đang chọn."
+              }
+              action={
+                activeTab === "ALL" ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant="outlined" size="sm" render={<Link href="/my-learning" />}>
+                      <span>Việc học của tôi</span>
+                    </Button>
+                    <Button variant="tonal" size="sm" render={<Link href="/courses" />}>
+                      <span>Khám phá khóa học</span>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <div className="divide-y divide-border/60">
+            {filteredOrders.map((order: any) => {
+              const isCompleted = order.status === PaymentOrderStatus.COMPLETED;
+              const isPending = order.status === PaymentOrderStatus.PENDING;
+              const isFailed = order.status === PaymentOrderStatus.FAILED;
+              const isExpired = order.status === PaymentOrderStatus.EXPIRED;
+              const isCancelled = order.status === PaymentOrderStatus.CANCELLED;
+
+              return (
+                <div
+                  key={order.id}
+                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-5"
+                >
+                  <div className="space-y-2 flex-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-muted text-foreground border border-border">
+                        {order.vnpTxnRef || order.id.substring(0, 8)}
                       </span>
+
+                      {/* Status Badge */}
+                      {isCompleted && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/15 border border-success/30 text-success text-xs font-bold">
+                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                          <span>{"Đã mở khóa (Paid Mode)"}</span>
+                        </span>
+                      )}
+
+                      {isPending && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning-text text-xs font-bold">
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          <span>{"Đang chờ thanh toán (VNPay)"}</span>
+                        </span>
+                      )}
+
+                      {isExpired && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-muted-foreground border border-border text-xs font-bold">
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          <span>{"Đã hết hạn (15 phút)"}</span>
+                        </span>
+                      )}
+
+                      {isCancelled && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
+                          <XCircle className="size-3.5" aria-hidden="true" />
+                          <span>{"Đã hủy giao dịch (VNPay)"}</span>
+                        </span>
+                      )}
+
+                      {isFailed && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/15 border border-destructive/30 text-destructive text-xs font-bold">
+                          <XCircle className="size-3.5" aria-hidden="true" />
+                          <span>{"Thanh toán thất bại"}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="text-lg font-bold text-foreground line-clamp-1">
+                      {order.targetTitle || "Sản phẩm LMS"}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="size-3.5" aria-hidden="true" />
+                        <span>{formatDate(order.createdAt)}</span>
+                      </span>
+
+                      <span className="flex items-center gap-1.5">
+                        <CreditCard className="size-3.5" aria-hidden="true" />
+                        <span>{"VNPay Gateway Sandbox"}</span>
+                      </span>
+
+                      {order.targetType === PaymentTargetType.SYSTEM_SUBSCRIPTION && (
+                        <span className="flex items-center gap-1 text-primary font-semibold">
+                          <Sparkles className="size-3.5" aria-hidden="true" />
+                          <span>{"Gói Thuê Bao hệ thống"}</span>
+                        </span>
+                      )}
+
+                      {order.targetType === PaymentTargetType.SPECIALIZATION && (
+                        <span className="flex items-center gap-1 text-warning-text font-semibold">
+                          <Sparkles className="size-3.5" aria-hidden="true" />
+                          <span>{"Gói Combo Chuyên ngành"}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-start sm:items-center md:items-end lg:items-center gap-4 shrink-0 border-t md:border-t-0 pt-4 md:pt-0 border-border">
+                    <div className="text-left md:text-right">
+                      <p className="text-xs text-muted-foreground font-semibold">{"Số tiền"}</p>
+                      <p className="text-xl font-bold text-primary">{formatVnd(order.amount)}</p>
+                    </div>
+
+                    {isCompleted && (
+                      <Link
+                        href={
+                          order.targetType === PaymentTargetType.COURSE && order.targetId
+                            ? `/courses/${order.targetId}`
+                            : order.targetType === PaymentTargetType.SPECIALIZATION &&
+                                order.targetId
+                              ? `/specializations/${order.targetId}`
+                              : "/my-learning"
+                        }
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
+                      >
+                        <BookOpen className="size-4" aria-hidden="true" />
+                        <span>
+                          {order.targetType === PaymentTargetType.SPECIALIZATION
+                            ? "Vào Chuyên ngành"
+                            : "Vào học ngay"}
+                        </span>
+                      </Link>
                     )}
 
                     {isPending && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 border border-warning/30 text-warning-text text-xs font-bold">
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        <span>{"Đang chờ thanh toán (VNPay)"}</span>
-                      </span>
-                    )}
-
-                    {isExpired && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-muted-foreground border border-border text-xs font-bold">
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        <span>{"Đã hết hạn (15 phút)"}</span>
-                      </span>
-                    )}
-
-                    {isCancelled && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
-                        <XCircle className="size-3.5" aria-hidden="true" />
-                        <span>{"Đã hủy giao dịch (VNPay)"}</span>
-                      </span>
-                    )}
-
-                    {isFailed && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/15 border border-destructive/30 text-destructive text-xs font-bold">
-                        <XCircle className="size-3.5" aria-hidden="true" />
-                        <span>{"Thanh toán thất bại"}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-lg font-bold text-foreground line-clamp-1">
-                    {order.targetTitle || "Sản phẩm LMS"}
-                  </h3>
-
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <Calendar className="size-3.5" aria-hidden="true" />
-                      <span>{formatDate(order.createdAt)}</span>
-                    </span>
-
-                    <span className="flex items-center gap-1.5">
-                      <CreditCard className="size-3.5" aria-hidden="true" />
-                      <span>{"VNPay Gateway Sandbox"}</span>
-                    </span>
-
-                    {order.targetType === PaymentTargetType.SYSTEM_SUBSCRIPTION && (
-                      <span className="flex items-center gap-1 text-primary font-semibold">
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        <span>{"Gói Thuê Bao hệ thống"}</span>
-                      </span>
-                    )}
-
-                    {order.targetType === PaymentTargetType.SPECIALIZATION && (
-                      <span className="flex items-center gap-1 text-warning-text font-semibold">
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        <span>{"Gói Combo Chuyên ngành"}</span>
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          onClick={() => handleCancelOrder(order)}
+                          disabled={
+                            cancelVNPayMutation.isPending ||
+                            createVNPayMutation.isPending ||
+                            cancelVNPayMutation.isPending
+                          }
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold text-destructive hover:bg-destructive/10 hover:border-destructive/30"
+                        >
+                          <span>{"Hủy đơn"}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => handleContinuePayment(order)}
+                          disabled={
+                            createVNPayMutation.isPending ||
+                            cancelVNPayMutation.isPending ||
+                            createVNPayMutation.isPending
+                          }
+                          className="px-5 py-2.5 rounded-xl bg-warning hover:bg-warning/90 text-warning-foreground text-sm font-semibold"
+                        >
+                          <CreditCard className="size-4" aria-hidden="true" />
+                          <span>{"Tiếp tục thanh toán"}</span>
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
-
-                <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-start sm:items-center md:items-end lg:items-center gap-4 shrink-0 border-t md:border-t-0 pt-4 md:pt-0 border-border">
-                  <div className="text-left md:text-right">
-                    <p className="text-xs text-muted-foreground font-semibold">{"Số tiền"}</p>
-                    <p className="text-xl font-bold text-primary">{formatVnd(order.amount)}</p>
-                  </div>
-
-                  {isCompleted && (
-                    <Link
-                      href={
-                        order.targetType === PaymentTargetType.COURSE && order.targetId
-                          ? `/courses/${order.targetId}`
-                          : order.targetType === PaymentTargetType.SPECIALIZATION && order.targetId
-                            ? `/specializations/${order.targetId}`
-                            : "/my-learning"
-                      }
-                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      <BookOpen className="size-4" aria-hidden="true" />
-                      <span>
-                        {order.targetType === PaymentTargetType.SPECIALIZATION
-                          ? "Vào Chuyên ngành"
-                          : "Vào học ngay"}
-                      </span>
-                    </Link>
-                  )}
-
-                  {isPending && (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outlined"
-                        onClick={() => handleCancelOrder(order)}
-                        disabled={
-                          cancelVNPayMutation.isPending ||
-                          createVNPayMutation.isPending ||
-                          cancelVNPayMutation.isPending
-                        }
-                        className="px-4 py-2.5 rounded-xl text-xs font-semibold text-destructive hover:bg-destructive/10 hover:border-destructive/30"
-                      >
-                        <span>{"Hủy đơn"}</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        onClick={() => handleContinuePayment(order)}
-                        disabled={
-                          createVNPayMutation.isPending ||
-                          cancelVNPayMutation.isPending ||
-                          createVNPayMutation.isPending
-                        }
-                        className="px-5 py-2.5 rounded-xl bg-warning hover:bg-warning/90 text-warning-foreground text-sm font-semibold"
-                      >
-                        <CreditCard className="size-4" aria-hidden="true" />
-                        <span>{"Tiếp tục thanh toán"}</span>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </Surface>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Confirmation Modal for Order Cancellation */}
       <Dialog.Root
@@ -668,7 +628,7 @@ function MyPurchasesContent() {
           </Dialog.Footer>
         </Dialog.Content>
       </Dialog.Root>
-    </main>
+    </div>
   );
 }
 
@@ -676,9 +636,7 @@ export default function MyPurchasesPage() {
   return (
     <Suspense
       fallback={
-        <main className="w-full max-w-7xl mx-auto px-6 pt-12 pb-20 flex-1">
-          <div className="bg-card border border-border rounded-3xl p-12 text-center max-w-2xl mx-auto animate-pulse h-64" />
-        </main>
+        <div className="bg-card border border-border rounded-2xl p-12 animate-pulse h-64" />
       }
     >
       <MyPurchasesContent />
