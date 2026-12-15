@@ -535,3 +535,75 @@ async def test_list_course_item_revisions_returns_all_statuses(repo, mock_sessio
         LearningItemRevisionStatus.CANCELLED,
     ]
     assert result[2].rejection_reason == "Thiếu ví dụ minh họa"
+
+
+@pytest.mark.asyncio
+async def test_create_week_module_heals_gaps_and_assigns_next_number(
+    repo, mock_session
+):
+    w1 = MagicMock(id="w1", week_number=1)
+    w3 = MagicMock(id="w3", week_number=3)
+    res_existing = MagicMock()
+    res_existing.scalars.return_value.all.return_value = [w1, w3]
+
+    repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
+    mock_session.execute.return_value = res_existing
+
+    created = await repo.create_week_module("my-course-slug", "Tuần mới", "Tóm tắt")
+
+    assert w1.week_number == 1
+    assert w3.week_number == 2
+    assert created.week_number == 3
+    mock_session.add.assert_called_once()
+    mock_session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_delete_week_module_not_found_returns_false(repo, mock_session):
+    res_find = MagicMock()
+    res_find.scalar_one_or_none.return_value = None
+
+    repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
+    mock_session.execute.return_value = res_find
+
+    ok = await repo.delete_week_module("missing", "my-slug")
+
+    assert ok is False
+    mock_session.delete.assert_not_called()
+    mock_session.commit.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_delete_week_module_sole_week(repo, mock_session):
+    deleted_wm = MagicMock(id="w1", course_id="c1", week_number=1)
+    res_find = MagicMock()
+    res_find.scalar_one_or_none.return_value = deleted_wm
+    res_remaining = MagicMock()
+    res_remaining.scalars.return_value.all.return_value = []
+
+    repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
+    mock_session.execute.side_effect = [res_find, res_remaining]
+
+    ok = await repo.delete_week_module("w1", "my-slug")
+
+    assert ok is True
+    mock_session.delete.assert_awaited_once_with(deleted_wm)
+    mock_session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_update_week_module_resolves_slug(repo, mock_session):
+    wm = MagicMock(id="w1", course_id="c1", week_number=1, title="Old", summary="Old")
+    res_find = MagicMock()
+    res_find.scalar_one_or_none.return_value = wm
+
+    repo.get_course_id_by_slug_or_id = AsyncMock(return_value="c1")
+    mock_session.execute.return_value = res_find
+
+    updated = await repo.update_week_module("w1", "my-slug", "New", "New summary")
+
+    repo.get_course_id_by_slug_or_id.assert_awaited_once_with("my-slug")
+    assert updated is not None
+    assert updated.title == "New"
+    assert updated.summary == "New summary"
+    mock_session.commit.assert_awaited_once()

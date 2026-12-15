@@ -149,10 +149,16 @@ class ScormUseCase:
                     "lessons": [],
                 }
                 for lesson in wm.lessons:
+                    items_minutes = sum(
+                        item.estimated_minutes or 0 for item in lesson.items
+                    )
+                    effective_lesson_minutes = (
+                        items_minutes if items_minutes > 0 else lesson.estimated_minutes
+                    )
                     lesson_dict = {
                         "id": lesson.id,
                         "title": lesson.title,
-                        "estimatedMinutes": lesson.estimated_minutes,
+                        "estimatedMinutes": effective_lesson_minutes,
                         "items": [],
                     }
                     for item in lesson.items:
