@@ -46,8 +46,10 @@ interface QuickActionProps {
   iconClassName: string;
   title: string;
   description: string;
-  /** Count shown as a badge; `undefined` hides the badge while stats are loading. */
+  /** Count shown as a badge; `undefined` hides the badge unless `isLoadingCount` is true. */
   count?: number;
+  /** Shows a loading skeleton pill only while an async count query is pending. */
+  isLoadingCount?: boolean;
   /** Highlights the badge when the count represents work waiting for the admin. */
   isPendingQueue?: boolean;
 }
@@ -59,6 +61,7 @@ function QuickAction({
   title,
   description,
   count,
+  isLoadingCount = false,
   isPendingQueue = false,
 }: QuickActionProps) {
   const hasPending = isPendingQueue && (count ?? 0) > 0;
@@ -90,12 +93,12 @@ function QuickAction({
         >
           {formatNumber(count)}
         </span>
-      ) : (
+      ) : isLoadingCount ? (
         <span
           aria-hidden="true"
           className="min-w-7 h-5 rounded-full bg-muted/60 animate-pulse shrink-0"
         />
-      )}
+      ) : null}
     </Link>
   );
 }
@@ -131,7 +134,10 @@ export function AdminDashboard({ userName }: { userName: string }) {
   };
 
   const pendingInstructorApplications = identityQuery.data?.pendingInstructorApplications ?? 0;
-  const pendingReviewCourses = catalogQuery.data?.pendingReviewCourses ?? 0;
+  const pendingCourseReviewsCount = catalogQuery.data
+    ? (catalogQuery.data.pendingReviewCourses ?? 0) + (catalogQuery.data.pendingItemRevisions ?? 0)
+    : undefined;
+  const pendingReviewCourses = pendingCourseReviewsCount ?? 0;
   const pendingFinancialAids = certificateQuery.data?.pendingFinancialAids ?? 0;
   const qualityAlertTotal =
     (assessmentQuery.data?.totalCount ?? 0) + (catalogQuery.data?.lowReviewTotal ?? 0);
@@ -251,6 +257,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Duyệt Đơn Giảng Viên"
             description="Xét duyệt đơn đăng ký tác giả/giảng viên"
             count={identityQuery.data?.pendingInstructorApplications}
+            isLoadingCount={identityQuery.isPending}
             isPendingQueue
           />
           <QuickAction
@@ -258,8 +265,9 @@ export function AdminDashboard({ userName }: { userName: string }) {
             icon={Clock}
             iconClassName="bg-warning/10 text-warning-text"
             title="Duyệt Khóa Học"
-            description="Kiểm duyệt chất lượng trước khi xuất bản"
-            count={catalogQuery.data?.pendingReviewCourses}
+            description="Kiểm duyệt khóa học & bản sửa học liệu chờ duyệt"
+            count={pendingCourseReviewsCount}
+            isLoadingCount={catalogQuery.isPending}
             isPendingQueue
           />
           <QuickAction
@@ -269,6 +277,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Duyệt Hỗ Trợ Tài Chính"
             description="Xét duyệt đơn xin học bổng của học viên"
             count={certificateQuery.data?.pendingFinancialAids}
+            isLoadingCount={certificateQuery.isPending}
             isPendingQueue
           />
           <QuickAction
@@ -278,6 +287,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Quản Lý Khóa Học"
             description="Bảng chất lượng, tỷ lệ hoàn thành & CSAT"
             count={catalogQuery.data?.publishedCourses}
+            isLoadingCount={catalogQuery.isPending}
           />
           <QuickAction
             href="/admin/taxonomy"
@@ -286,6 +296,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Quản Lý Danh Mục"
             description="Cấu hình cây chủ đề và môn học"
             count={catalogQuery.data?.categoryCount}
+            isLoadingCount={catalogQuery.isPending}
           />
           <QuickAction
             href="/admin/partners"
@@ -294,6 +305,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Quản Trị Đối Tác"
             description="Trường đại học và doanh nghiệp"
             count={partnersQuery.data?.length}
+            isLoadingCount={isAuthenticated && isSuperAdmin && partnersQuery.isPending}
           />
           <QuickAction
             href="/admin/announcements"
@@ -302,6 +314,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             title="Thông Báo Hệ Thống"
             description="Gửi thông báo tới toàn bộ người dùng"
             count={announcementsQuery.data?.total}
+            isLoadingCount={announcementsQuery.isPending}
           />
           <QuickAction
             href="/admin/emails"
