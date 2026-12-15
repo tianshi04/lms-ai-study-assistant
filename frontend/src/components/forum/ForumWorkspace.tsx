@@ -40,6 +40,7 @@ import {
   applyOptimisticVoteToThread,
   applyReplyToThreadSnapshot,
   applyVoteCountToThread,
+  formatForumDateTime,
   formatForumRoleName,
   isThreadSolved,
   pinReplyInThreadSnapshot,
@@ -1017,7 +1018,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                         )}
                         {thread.isStaffPinned && (
                           <Badge variant="warning" size="sm">
-                            GHIM
+                            Đã ghim
                           </Badge>
                         )}
                         {threadSolved && <ForumSolvedBadge />}
@@ -1055,12 +1056,19 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                           </strong>{" "}
                           ({formatForumRoleName(thread.authorRole)})
                         </span>
-                        <span className="text-muted-foreground/40">•</span>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(thread.createdAt).toLocaleString(
-                            locale === "vi" ? "vi-VN" : "en-US",
-                          )}
-                        </span>
+                        {thread.createdAt && (
+                          <>
+                            <span className="text-muted-foreground/40" aria-hidden="true">
+                              •
+                            </span>
+                            <time
+                              dateTime={thread.createdAt}
+                              className="text-xs text-muted-foreground tabular-nums"
+                            >
+                              {formatForumDateTime(thread.createdAt)}
+                            </time>
+                          </>
+                        )}
                         {thread.isEdited && (
                           <span className="text-xs text-warning-text font-medium italic">
                             {"(Đã chỉnh sửa)"}
@@ -1145,7 +1153,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                             : "text-muted-foreground group-hover:text-primary",
                         )}
                       />
-                      <span className="text-xs font-extrabold mt-1 tracking-tight">
+                      <span className="text-xs font-extrabold mt-1 tracking-tight tabular-nums">
                         {thread.upvoteCount}
                       </span>
                     </ButtonPrimitive>
@@ -1216,16 +1224,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                                         dateTime={reply.createdAt}
                                         className="text-xs text-muted-foreground tabular-nums"
                                       >
-                                        {new Date(reply.createdAt).toLocaleString(
-                                          locale === "vi" ? "vi-VN" : "en-US",
-                                          {
-                                            day: "2-digit",
-                                            month: "2-digit",
-                                            year: "numeric",
-                                            hour: "2-digit",
-                                            minute: "2-digit",
-                                          },
-                                        )}
+                                        {formatForumDateTime(reply.createdAt)}
                                       </time>
                                     </>
                                   )}

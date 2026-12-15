@@ -2,15 +2,20 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ThumbsUp, MessageSquare, Pin, ExternalLink, Megaphone } from "lucide-react";
+import { ChevronUp, MessageSquare, Pin, ExternalLink, Megaphone } from "lucide-react";
 import type { ForumThread, ForumReply } from "@/gen/forum/v1/forum_pb";
+import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { ForumSolvedBadge } from "@/components/forum/ForumSolvedBadge";
-import { formatForumRoleName, isThreadSolved } from "@/components/forum/forumHelpers";
+import {
+  formatForumDateTime,
+  formatForumRoleName,
+  isThreadSolved,
+} from "@/components/forum/forumHelpers";
 import { ForumReplyItem } from "./ForumReplyItem";
 import { getRpcClient } from "@/lib/connect_client";
 import { ForumService } from "@/gen/forum/v1/forum_pb";
@@ -90,6 +95,7 @@ export function ThreadDetailModal({
 
   const isThreadAuthor = Boolean(currentUserId && thread.authorUserId === currentUserId);
   const canDeleteThread = Boolean(onDeleteThread && (isThreadAuthor || isStaffOrAdmin));
+  const formattedCreatedAt = formatForumDateTime(thread.createdAt);
 
   const handleSendReply = async () => {
     if (!replyContent.trim() || submittingReply) return;
@@ -121,22 +127,19 @@ export function ThreadDetailModal({
           <Dialog.Icon
             icon={<MessageSquare className="size-6 text-primary" aria-hidden="true" />}
           />
-          <Dialog.Title>{"Chi tiết bài thảo luận"}</Dialog.Title>
-          <Dialog.Description>{"Xem thông tin câu hỏi và toàn bộ thảo luận"}</Dialog.Description>
+          <Dialog.Title>Chi tiết bài thảo luận</Dialog.Title>
+          <Dialog.Description>Xem nội dung câu hỏi và toàn bộ phản hồi</Dialog.Description>
         </Dialog.Header>
 
         <div className="flex-1 overflow-y-auto pr-1 space-y-5 max-h-[60vh] pt-2">
           {/* Header Badges & Deep Link Navigation */}
-          <div className="space-y-3 pb-4 border-b border-border">
+          <div className="space-y-3 pb-4 border-b border-border/70">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {isNotificationTarget && (
-                  <Badge
-                    variant="primary"
-                    className="gap-1.5 px-3 py-1 shadow-xs font-bold text-xs"
-                  >
-                    <Pin className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>Bài viết từ thông báo</span>
+                  <Badge variant="primary" size="sm">
+                    <Pin className="size-3 shrink-0" aria-hidden="true" />
+                    <span>Từ thông báo</span>
                   </Badge>
                 )}
                 {Boolean(
@@ -144,21 +147,14 @@ export function ThreadDetailModal({
                   thread.title.trim().toLowerCase().startsWith("[thong bao]") ||
                   thread.title.trim().toLowerCase().startsWith("[announcement]"),
                 ) && (
-                  <Badge
-                    variant="primary"
-                    className="gap-1.5 px-3 py-1 shadow-xs font-bold text-xs"
-                  >
-                    <Megaphone className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>Thông báo từ Giảng viên</span>
+                  <Badge variant="primary" size="sm">
+                    <Megaphone className="size-3 shrink-0" aria-hidden="true" />
+                    <span>Thông báo giảng viên</span>
                   </Badge>
                 )}
                 {thread.isStaffPinned && (
-                  <Badge
-                    variant="warning"
-                    className="gap-1.5 px-3 py-1 shadow-xs text-xs font-bold"
-                  >
-                    <Pin aria-hidden="true" className="size-3.5 text-warning-text shrink-0" />
-                    <span>Giảng viên đã ghim</span>
+                  <Badge variant="warning" size="sm">
+                    Đã ghim
                   </Badge>
                 )}
                 {isThreadSolved(thread) && <ForumSolvedBadge />}
@@ -166,14 +162,19 @@ export function ThreadDetailModal({
 
               {/* 2-Way Deep Link Button to Classroom */}
               {thread.courseId && (
-                <Link
-                  href={`/learn/${thread.courseId}?tab=forum&threadId=${thread.id}`}
-                  onClick={onClose}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-hover hover:underline transition-colors bg-primary/10 px-3 py-1 rounded-lg border border-primary/20"
+                <Button
+                  variant="tonal"
+                  size="xs"
+                  render={
+                    <Link
+                      href={`/learn/${thread.courseId}?tab=forum&threadId=${thread.id}`}
+                      onClick={onClose}
+                    />
+                  }
                 >
                   <span>Mở trong phòng học</span>
                   <ExternalLink className="size-3.5" aria-hidden="true" />
-                </Link>
+                </Button>
               )}
             </div>
 
@@ -181,34 +182,33 @@ export function ThreadDetailModal({
               <div className="flex items-center gap-3">
                 <Avatar name={thread.authorName || "Thành viên LMS"} size="md" />
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-foreground text-sm">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="font-semibold text-foreground text-sm">
                       {thread.authorName || "Thành viên LMS"}
                     </h4>
-                    <Badge variant="outlined" className="text-xs py-0 px-1.5 font-semibold">
+                    <Badge variant="outlined" size="sm">
                       {formatForumRoleName(thread.authorRole)}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {new Date(thread.createdAt).toLocaleString("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
+                  {formattedCreatedAt && (
+                    <time
+                      dateTime={thread.createdAt}
+                      className="block text-xs text-muted-foreground tabular-nums mt-0.5"
+                    >
+                      {formattedCreatedAt}
+                    </time>
+                  )}
                 </div>
               </div>
 
               {/* Main Thread Actions Toolbar */}
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {onTogglePinThread && isStaffOrAdmin && (
                   <Button
-                    variant={thread.isStaffPinned ? "filled" : "outlined"}
-                    size="sm"
+                    type="button"
+                    variant={thread.isStaffPinned ? "tonal" : "outlined"}
+                    size="xs"
                     onClick={() => onTogglePinThread(thread.id, !thread.isStaffPinned)}
-                    className="gap-1.5 font-bold shadow-xs text-xs"
                     title={
                       thread.isStaffPinned
                         ? "Bỏ ghim bài viết này"
@@ -217,11 +217,7 @@ export function ThreadDetailModal({
                   >
                     <Pin
                       aria-hidden="true"
-                      className={`w-3.5 h-3.5 ${
-                        thread.isStaffPinned
-                          ? "fill-current text-primary-foreground"
-                          : "text-primary"
-                      }`}
+                      className={cn("size-3.5", thread.isStaffPinned && "fill-current")}
                     />
                     <span>{thread.isStaffPinned ? "Bỏ ghim bài" : "Ghim bài viết"}</span>
                   </Button>
@@ -229,39 +225,38 @@ export function ThreadDetailModal({
 
                 {canDeleteThread && onDeleteThread && (
                   <Button
-                    variant="text"
-                    size="sm"
+                    type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => onDeleteThread(thread.id)}
-                    className="text-xs text-muted-foreground hover:text-destructive h-auto p-1.5"
                   >
                     Xóa
                   </Button>
                 )}
 
                 <Button
-                  variant={thread.isUpvotedByMe ? "filled" : "outlined"}
-                  size="sm"
+                  type="button"
+                  variant={thread.isUpvotedByMe ? "tonal" : "outlined"}
+                  size="xs"
                   onClick={() => onVote(thread.id, !thread.isUpvotedByMe)}
-                  className="gap-1.5 font-bold shadow-xs text-xs"
-                  title={thread.isUpvotedByMe ? "Đã hữu ích (Bấm để hủy)" : "Đánh dấu hữu ích"}
+                  title={thread.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+                  aria-label={thread.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+                  aria-pressed={thread.isUpvotedByMe}
                 >
-                  <ThumbsUp
-                    aria-hidden="true"
-                    className={`w-4 h-4 ${thread.isUpvotedByMe ? "text-primary-foreground fill-current" : "text-primary"}`}
-                  />
-                  <span>{thread.upvoteCount} Hữu ích</span>
+                  <ChevronUp aria-hidden="true" className="size-3.5" />
+                  <span className="font-semibold tabular-nums">{thread.upvoteCount} Hữu ích</span>
                 </Button>
               </div>
             </div>
           </div>
 
-          {/* Thread Main Content (Post Style) */}
+          {/* Thread Main Content */}
           <div className="space-y-3">
-            <h2 className="text-xl font-extrabold text-foreground tracking-tight leading-snug">
+            <h2 className="text-lg font-bold text-foreground tracking-tight leading-snug">
               {thread.title}
             </h2>
             {thread.content && (
-              <div className="text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed p-4 bg-muted/30 rounded-2xl border border-border/60">
+              <div className="text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed p-4 bg-muted/40 rounded-xl border border-border/70">
                 {thread.content}
               </div>
             )}
@@ -269,24 +264,22 @@ export function ThreadDetailModal({
 
           {/* Action bar info */}
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60">
-            <div className="flex items-center gap-1.5 font-semibold">
+            <div className="flex items-center gap-1.5 font-medium">
               <MessageSquare aria-hidden="true" className="size-4 text-primary" />
-              <span>{thread.replies.length} Phản hồi</span>
+              <span className="tabular-nums">{thread.replies.length} phản hồi</span>
             </div>
-            {isThreadAuthor && (
-              <span className="text-xs text-primary font-medium">Tác giả bài viết</span>
-            )}
+            {isThreadAuthor && <span className="text-xs text-primary font-medium">Tác giả</span>}
           </div>
 
           {/* Thread Replies List */}
-          <div className="space-y-3 pt-2">
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
+          <div className="space-y-3 pt-1">
+            <h3 className="text-xs font-semibold text-foreground tabular-nums">
               Tất cả phản hồi ({thread.replies.length})
             </h3>
 
             {sortedReplies.length === 0 ? (
-              <div className="text-center py-8 text-xs text-muted-foreground bg-muted/20 rounded-xl border border-dashed border-border">
-                Chưa có phản hồi nào. Hãy là người đầu tiên trao đổi ý kiến!
+              <div className="text-center py-8 text-xs text-muted-foreground bg-muted/30 rounded-xl border border-dashed border-border">
+                Chưa có phản hồi nào. Hãy là người đầu tiên trao đổi ý kiến.
               </div>
             ) : (
               <div className="space-y-3">
@@ -313,16 +306,16 @@ export function ThreadDetailModal({
           </div>
         </div>
 
-        {/* Bottom Comment Box: Modern, Aligned Layout */}
-        <div className="pt-4 border-t border-border mt-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+        {/* Bottom Comment Box */}
+        <div className="pt-4 border-t border-border/70 mt-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3">
             <div className="flex-1">
               <Textarea
                 value={replyContent}
                 onChange={(e) => setReplyContent(e.target.value)}
                 placeholder="Viết câu trả lời hoặc thảo luận của bạn…"
+                aria-label="Nội dung phản hồi"
                 rows={2}
-                className="w-full bg-card text-xs sm:text-sm rounded-xl p-3 leading-relaxed border-border resize-none"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                     e.preventDefault();
@@ -330,7 +323,7 @@ export function ThreadDetailModal({
                   }
                 }}
               />
-              <p className="text-xs text-muted-foreground mt-1 px-1">
+              <p className="text-xs text-muted-foreground mt-1.5 px-0.5">
                 Nhấn{" "}
                 <kbd className="px-1.5 py-0.5 rounded bg-muted text-xs font-mono border border-border">
                   Ctrl + Enter
@@ -339,10 +332,12 @@ export function ThreadDetailModal({
               </p>
             </div>
             <Button
+              type="button"
               variant="filled"
+              size="sm"
               onClick={handleSendReply}
               disabled={!replyContent.trim() || submittingReply}
-              className="shrink-0 font-bold text-xs sm:text-sm px-5 py-2.5 shadow-md shadow-primary/20 h-auto sm:self-start"
+              className="shrink-0"
             >
               {submittingReply ? "Đang gửi…" : "Đăng phản hồi"}
             </Button>

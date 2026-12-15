@@ -1,7 +1,9 @@
 "use client";
 
-import { CheckCircle2, ThumbsUp, Pin } from "lucide-react";
+import { CheckCircle2, ChevronUp, Pin } from "lucide-react";
 import type { ForumReply } from "@/gen/forum/v1/forum_pb";
+import { cn } from "@/lib/utils";
+import { formatForumDateTime } from "@/components/forum/forumHelpers";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { Badge } from "@/components/ui/Badge";
@@ -54,116 +56,95 @@ export function ForumReplyItem({
   const isReplyAuthor = Boolean(currentUserId && reply.authorUserId === currentUserId);
   const canDeleteReply = isReplyAuthor || isStaffOrAdmin;
   const roleInfo = formatRole(reply.authorRole);
-
-  const formattedDate = reply.createdAt
-    ? new Date(reply.createdAt).toLocaleString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const formattedDate = formatForumDateTime(reply.createdAt);
 
   return (
     <div
-      className={`p-3.5 sm:p-4 rounded-2xl border transition ${
+      className={cn(
+        "p-3.5 sm:p-4 rounded-xl border transition-colors",
         reply.isStaffAnswer
-          ? "bg-warning/5 border-warning/30 shadow-xs"
-          : "bg-card border-border/70 hover:border-border shadow-xs"
-      }`}
+          ? "bg-surface-container border-border border-s-2 border-s-warning"
+          : "bg-card border-border/80",
+      )}
     >
       {/* Top Header: Author Info on Left, Actions Toolbar on Right */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 flex-wrap sm:flex-nowrap">
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={reply.authorName || "Thành viên"} size="sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-xs sm:text-sm text-foreground truncate">
+              <span className="font-semibold text-xs sm:text-sm text-foreground truncate">
                 {reply.authorName || "Thành viên LMS"}
               </span>
-              <Badge variant={roleInfo.variant} className="text-xs py-0 px-1.5 font-semibold">
+              <Badge variant={roleInfo.variant} size="sm">
                 {roleInfo.label}
               </Badge>
               {reply.isStaffAnswer && (
-                <Badge
-                  variant="warning"
-                  size="pill"
-                  className="gap-0.5 text-warning-text font-bold text-xs py-0 px-1.5"
-                >
+                <Badge variant="warning" size="sm">
                   <CheckCircle2 aria-hidden="true" className="size-3 text-warning-text" />
                   <span>Phản hồi chính thức</span>
                 </Badge>
               )}
               {reply.isEdited && (
-                <span className="text-xs text-warning-text font-medium italic">
-                  {"(Đã chỉnh sửa)"}
-                </span>
+                <span className="text-xs text-warning-text font-medium italic">(Đã chỉnh sửa)</span>
               )}
             </div>
             {formattedDate && (
-              <p className="text-xs text-muted-foreground mt-0.5">{formattedDate}</p>
+              <time
+                dateTime={reply.createdAt}
+                className="block text-xs text-muted-foreground tabular-nums mt-0.5"
+              >
+                {formattedDate}
+              </time>
             )}
           </div>
         </div>
 
-        {/* Action Controls Toolbar: Clean, No Overlapping */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Action Controls Toolbar */}
+        <div className="flex items-center gap-1 shrink-0">
           {onPinStaffAnswer && isStaffOrAdmin && (
             <Button
-              variant={reply.isStaffAnswer ? "filled" : "outlined"}
-              size="sm"
+              type="button"
+              variant={reply.isStaffAnswer ? "tonal" : "outlined"}
+              size="xs"
               onClick={() => onPinStaffAnswer(reply.id)}
-              className="text-xs h-7 px-2.5 gap-1 font-semibold rounded-lg"
               title={
                 reply.isStaffAnswer
                   ? "Bỏ ghim câu trả lời"
-                  : "Ghim làm câu trả lời chính thức của Giảng viên"
+                  : "Ghim làm câu trả lời chính thức của giảng viên"
               }
             >
               <Pin
                 aria-hidden="true"
-                className={`w-3.5 h-3.5 ${reply.isStaffAnswer ? "fill-current" : ""}`}
+                className={cn("size-3.5", reply.isStaffAnswer && "fill-current")}
               />
               <span>{reply.isStaffAnswer ? "Bỏ ghim" : "Ghim"}</span>
             </Button>
           )}
 
           {isReplyAuthor && (
-            <Button
-              variant="text"
-              size="sm"
-              onClick={() => onStartEdit(reply)}
-              className="text-xs text-muted-foreground hover:text-primary h-7 px-2"
-            >
-              {"Sửa"}
+            <Button type="button" variant="ghost" size="xs" onClick={() => onStartEdit(reply)}>
+              Sửa
             </Button>
           )}
 
           {canDeleteReply && (
-            <Button
-              variant="text"
-              size="sm"
-              onClick={() => onDelete(reply.id)}
-              className="text-xs text-muted-foreground hover:text-destructive h-7 px-2"
-            >
-              {"Xóa"}
+            <Button type="button" variant="ghost" size="xs" onClick={() => onDelete(reply.id)}>
+              Xóa
             </Button>
           )}
 
           <Button
-            variant={reply.isUpvotedByMe ? "filled" : "outlined"}
-            size="sm"
+            type="button"
+            variant={reply.isUpvotedByMe ? "tonal" : "outlined"}
+            size="xs"
             onClick={() => onVote(reply.id, !reply.isUpvotedByMe)}
-            title={reply.isUpvotedByMe ? "Đã Upvote (Bấm để Hủy)" : "Hữu ích"}
-            aria-label="Upvote"
-            className="h-7 px-2.5 gap-1.5 text-xs font-bold rounded-lg shadow-xs"
+            title={reply.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+            aria-label={reply.isUpvotedByMe ? "Bỏ đánh dấu hữu ích" : "Đánh dấu hữu ích"}
+            aria-pressed={reply.isUpvotedByMe}
           >
-            <ThumbsUp
-              aria-hidden="true"
-              className={`w-3 h-3 ${reply.isUpvotedByMe ? "text-primary-foreground fill-current" : "text-primary"}`}
-            />
-            <span>{reply.upvoteCount}</span>
+            <ChevronUp aria-hidden="true" className="size-3.5" />
+            <span className="font-semibold tabular-nums">{reply.upvoteCount}</span>
           </Button>
         </div>
       </div>
@@ -175,26 +156,21 @@ export function ForumReplyItem({
             value={editReplyContent}
             onChange={(e) => onContentChange(e.target.value)}
             rows={3}
-            className="p-2.5 text-xs bg-background rounded-xl"
-            placeholder="Nhập nội dung chỉnh sửa..."
+            placeholder="Nhập nội dung chỉnh sửa…"
+            aria-label="Nội dung phản hồi"
           />
           <div className="flex justify-end gap-2">
-            <Button
-              variant="outlined"
-              size="sm"
-              onClick={onCancelEdit}
-              className="px-3 text-xs h-7"
-            >
-              {"Hủy"}
+            <Button type="button" variant="outlined" size="xs" onClick={onCancelEdit}>
+              Hủy
             </Button>
             <Button
+              type="button"
               variant="filled"
-              size="sm"
+              size="xs"
               onClick={() => onSaveEdit(reply.id)}
               disabled={submittingEditReply || !editReplyContent.trim()}
-              className="px-3 text-xs font-semibold h-7 rounded-lg"
             >
-              {"Lưu thay đổi"}
+              Lưu thay đổi
             </Button>
           </div>
         </div>
