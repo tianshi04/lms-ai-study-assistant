@@ -2,25 +2,19 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Award,
-  Check,
-  Eye,
-  FileDown,
-  Layers,
-} from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Award, Eye, FileDown, Layers } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
-import { usePageAction } from "@/lib/ai_page_actions";
-
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Tabs } from "@/components/ui/Tabs";
 import { Progress } from "@/components/ui/Progress";
+import { PartnerLogo } from "@/components/course/PartnerLogo";
+import { useDownloadCertificatePdf } from "@/lib/hooks/useDownloadCertificatePdf";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   useMyEnrolledCoursesQuery,
@@ -44,66 +38,25 @@ const TAB_TO_PARAM: Record<Tab, string> = {
   CERTIFICATES: "certificates",
 };
 
-function CertificatePartnerIcon({
-  logoUrl,
-  partnerName,
-}: {
-  logoUrl?: string;
-  partnerName: string;
-}) {
-  const [imgError, setImgError] = useState(false);
-
-  if (logoUrl && !imgError) {
-    return (
-      <Image
-        src={logoUrl}
-        alt={partnerName}
-        width={28}
-        height={28}
-        unoptimized
-        onError={() => setImgError(true)}
-        className="size-7 object-contain rounded dark:brightness-200 dark:contrast-200"
-      />
-    );
-  }
-
-  return (
-    <div className="size-7 rounded bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
-      {partnerName.slice(0, 2).toUpperCase()}
-    </div>
-  );
-}
-
 function TabSkeletonGrid() {
   return (
     <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <div
           key={n}
-          className="bg-card border border-border rounded-2xl p-6 animate-pulse shadow-sm flex flex-col justify-between h-64"
+          className="bg-card border border-border/80 rounded-2xl p-6 animate-pulse flex flex-col justify-between h-60"
         >
           <div>
-            <div className="flex justify-between items-center mb-4">
-              <div className="h-3 bg-muted rounded w-1/4" />
-              <div className="h-4 bg-muted rounded w-1/5" />
-            </div>
+            <div className="h-5 bg-muted rounded w-1/3 mb-4" />
             <div className="h-6 bg-muted rounded w-3/4 mb-3" />
             <div className="h-4 bg-muted rounded w-1/2 mb-6" />
           </div>
           <div>
             <div className="h-2 bg-muted rounded mb-4" />
-            <div className="h-10 bg-muted rounded-xl" />
+            <div className="h-9 bg-muted rounded-xl" />
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function TabErrorMessage({ message }: { message: string }) {
-  return (
-    <div className="bg-destructive/10 border border-destructive/20 text-destructive p-6 rounded-2xl text-center">
-      <p className="font-semibold">{message}</p>
     </div>
   );
 }
@@ -203,17 +156,27 @@ export function MyLearningClient({
 
   const { downloadingCertId, downloadPdf } = useDownloadCertificatePdf();
 
-  const { courseCertByCourseId, filteredCertificates, activeSpecializations } = useMemo(() => {
+  const {
+    courseCertByCourseId,
+    filteredCertificates,
+    courseCertCount,
+    specCertCount,
+    activeSpecializations,
+  } = useMemo(() => {
     const courseMap = new Map<string, VerifiedCertificate>();
     const specMap = new Map<string, VerifiedCertificate>();
+    let cCount = 0;
+    let sCount = 0;
     for (const cert of certificates) {
       if (
         cert.certificateType === CertificateType.SPECIALIZATION ||
         Boolean(cert.specializationId)
       ) {
+        sCount += 1;
         if (cert.specializationId) specMap.set(cert.specializationId, cert);
-      } else if (cert.courseId) {
-        courseMap.set(cert.courseId, cert);
+      } else {
+        cCount += 1;
+        if (cert.courseId) courseMap.set(cert.courseId, cert);
       }
     }
     const filtered = certificates.filter((cert) => {
@@ -244,6 +207,8 @@ export function MyLearningClient({
     return {
       courseCertByCourseId: courseMap,
       filteredCertificates: filtered,
+      courseCertCount: cCount,
+      specCertCount: sCount,
       activeSpecializations: trackedSpecs,
     };
   }, [certificates, certFilter, courses, publicSpecializations]);
@@ -272,22 +237,22 @@ export function MyLearningClient({
     : "/courses";
 
   return (
-    <>
+    <div className="space-y-6">
       {!loadingCourses && continueCourse && (
-        <section
-          aria-label="Tiếp tục học tập"
-          className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-5"
-        >
-          <div className="lg:col-span-2 rounded-3xl p-6 sm:p-7 bg-surface-container-low border border-outline-variant flex flex-col justify-between gap-6">
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold text-primary uppercase tracking-wider">
-                Tiếp tục bài học gần nhất
-              </p>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-on-surface line-clamp-2">
+        <section aria-label="Tiếp tục học tập" className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 rounded-2xl p-5 sm:p-6 bg-card border border-border/80 flex flex-col justify-between gap-5">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-primary">
+                  Tiếp tục bài học gần nhất
+                </span>
+                <span className="text-xs text-muted-foreground">{continueCourse.partnerName}</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground line-clamp-2 leading-snug">
                 {continueCourse.courseTitle}
               </h2>
-              <p className="text-sm text-on-surface-variant">{continueCourse.partnerName}</p>
             </div>
+
             <div className="space-y-4">
               <Progress.Linear
                 value={continueCourse.progressPercent}
@@ -295,104 +260,115 @@ export function MyLearningClient({
                 label="Tiến độ hiện tại"
                 thickness="thick"
               />
-              <Button variant="filled" render={<Link href={continueHref} />} className="gap-2">
-                <span>Tiếp tục bài học</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Button>
+              <div>
+                <Button variant="filled" size="sm" render={<Link href={continueHref} />}>
+                  <span>Tiếp tục bài học</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
-            <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="size-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Layers className="size-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-on-surface-variant">Đang theo học</p>
-                <p className="text-2xl font-black text-on-surface">{inProgressCourses.length}</p>
-              </div>
+          {/* Unified Learning KPI Summary Card */}
+          <dl className="rounded-2xl bg-card border border-border/80 grid grid-cols-2 lg:grid-cols-1 divide-x lg:divide-x-0 lg:divide-y divide-border/70">
+            <div className="px-5 py-4 flex flex-col justify-center space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Layers className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span>Đang theo học</span>
+              </dt>
+              <dd className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold text-foreground tabular-nums">
+                  {inProgressCourses.length}
+                </span>
+                <span className="text-xs text-muted-foreground">khóa học</span>
+              </dd>
             </div>
-            <div className="rounded-2xl p-5 bg-surface-container-low border border-outline-variant flex items-center gap-4">
-              <div className="size-11 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
-                <Award className="size-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-on-surface-variant">Chứng chỉ đạt được</p>
-                <p className="text-2xl font-black text-on-surface">{certificates.length}</p>
-              </div>
+
+            <div className="px-5 py-4 flex flex-col justify-center space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Award className="size-3.5 text-warning-text shrink-0" aria-hidden="true" />
+                <span>Chứng chỉ đạt được</span>
+              </dt>
+              <dd className="flex items-baseline gap-1.5">
+                <span
+                  className={cn(
+                    "text-2xl font-bold tabular-nums",
+                    certificates.length > 0 ? "text-success" : "text-foreground",
+                  )}
+                >
+                  {certificates.length}
+                </span>
+                <span className="text-xs text-muted-foreground">chứng chỉ</span>
+              </dd>
             </div>
-          </div>
+          </dl>
         </section>
       )}
 
       {/* Tabs */}
       <Tabs.Root value={activeTab} onValueChange={(val) => handleTabChange(val as string)}>
-        <Tabs.List className="mb-8 flex-wrap max-w-full">
+        <Tabs.List className="mb-6 flex-wrap max-w-full">
           <Tabs.Tab value="IN_PROGRESS">
-            <span>{"Đang tiến hành"}</span>
+            <span>Đang tiến hành</span>
           </Tabs.Tab>
           <Tabs.Tab value="COMPLETED">
-            <span>{"Đã hoàn thành"}</span>
+            <span>Đã hoàn thành</span>
           </Tabs.Tab>
           <Tabs.Tab value="CERTIFICATES">
-            <span>{"Chứng chỉ"}</span>
+            <span>Chứng chỉ</span>
           </Tabs.Tab>
         </Tabs.List>
 
         {/* Tab Panel: IN_PROGRESS */}
-        <Tabs.Panel value="IN_PROGRESS">
+        <Tabs.Panel value="IN_PROGRESS" className="space-y-8">
           {loadingCourses ? (
             <TabSkeletonGrid />
           ) : coursesError ? (
-            <TabErrorMessage message={coursesError.message} />
+            <ErrorState
+              title="Không thể tải danh sách khóa học"
+              description={coursesError.message}
+            />
           ) : inProgressCourses.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground">
-              <BookOpen
-                className="size-16 mx-auto text-muted-foreground/50 mb-4"
-                aria-hidden="true"
-              />
-              <h3 className="text-lg font-bold text-foreground mb-2">
-                {"Không có khóa học nào đang tiến hành"}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                {
-                  "Bạn chưa ghi danh khóa học nào hoặc đã hoàn thành tất cả. Khám phá các khóa học mới ngay!"
+            <div className="bg-card border border-border/80 rounded-2xl p-8">
+              <EmptyState
+                icon={<BookOpen className="size-6 text-muted-foreground" aria-hidden="true" />}
+                title="Chưa có khóa học nào đang tiến hành"
+                description="Bạn chưa ghi danh khóa học nào hoặc đã hoàn thành tất cả. Khám phá thêm khóa học mới ngay."
+                action={
+                  <Button variant="tonal" size="sm" render={<Link href="/courses" />}>
+                    <span>Khám phá danh mục</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Button>
                 }
-              </p>
-              <Button variant="filled" render={<Link href="/courses" />}>
-                {"Khám phá danh mục"}
-              </Button>
+              />
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
               {inProgressCourses.map((course) => (
-                <div
+                <article
                   key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
+                  className="group bg-card text-card-foreground border border-border/80 rounded-2xl hover:border-primary/40 transition-colors flex flex-col justify-between h-full"
                 >
-                  <div className="p-6 flex-1 rounded-t-2xl">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        {course.partnerName}
-                      </span>
+                  <div className="p-5 flex-1 space-y-3">
+                    <div className="h-7 flex items-center">
+                      <PartnerLogo partnerName={course.partnerName} />
                     </div>
                     <Link
                       href={`/courses/${course.courseId}`}
-                      className="block group-hover:text-primary transition-colors"
+                      className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <h3 className="text-lg font-bold text-foreground min-w-0 line-clamp-2 mb-3">
+                      <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors min-w-0 line-clamp-2 leading-snug">
                         {course.courseTitle}
                       </h3>
                     </Link>
 
-                    <div className="mb-2">
-                      <Progress.Linear value={course.progressPercent} showLabel label="Tiến độ" />
-                    </div>
+                    <Progress.Linear value={course.progressPercent} showLabel label="Tiến độ" />
                   </div>
 
-                  <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
+                  <div className="px-5 py-3.5 border-t border-border/70">
                     <Button
                       variant="filled"
+                      size="sm"
                       render={
                         <Link
                           href={
@@ -407,75 +383,87 @@ export function MyLearningClient({
                       {course.status === "NOT_STARTED" ? "Bắt đầu học" : "Tiếp tục học"}
                     </Button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
 
           {/* Active / Completed Specializations Tracker */}
           {activeSpecializations.length > 0 && (
-            <div className="px-6 pb-8 pt-2 space-y-4">
-              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Award className="size-5 text-warning-text" aria-hidden="true" />
-                <span>{"Chuyên ngành của tôi"}</span>
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Award className="size-4 text-warning-text" aria-hidden="true" />
+                <h3 className="text-base font-bold text-foreground">Chuyên ngành của tôi</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {activeSpecializations.map(
                   ({ spec, totalCourses, certifiedCount, earnedSpecCert }) => {
                     const pct =
                       totalCourses > 0 ? Math.round((certifiedCount / totalCourses) * 100) : 0;
                     return (
-                      <div
+                      <article
                         key={spec.id}
-                        className="bg-card border border-border rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-sm"
+                        className="group relative bg-card border border-border/80 hover:border-primary/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors focus-within:ring-2 focus-within:ring-ring"
                       >
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <Badge variant="warning">{"Chuyên ngành"}</Badge>
-                            {earnedSpecCert ? (
-                              <Badge variant="success">{"Đã đạt chứng chỉ"}</Badge>
-                            ) : (
-                              <span className="text-xs font-bold text-primary">{`${certifiedCount}/${totalCourses} môn`}</span>
-                            )}
+                            <div className="h-7 flex items-center min-w-0 flex-1">
+                              <PartnerLogo
+                                logoUrl={spec.partnerLogoUrl}
+                                partnerName={spec.partnerName || "LMS AI Platform"}
+                              />
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Badge variant="secondary" size="sm">
+                                Chuyên ngành
+                              </Badge>
+                              {earnedSpecCert ? (
+                                <Badge variant="success" size="sm">
+                                  Đã đạt chứng chỉ
+                                </Badge>
+                              ) : (
+                                <Badge variant="outlined" size="sm">
+                                  <span className="tabular-nums">{`${certifiedCount}/${totalCourses} môn`}</span>
+                                </Badge>
+                              )}
+                            </div>
                           </div>
-                          <h4 className="text-base font-bold text-foreground line-clamp-2">
-                            {spec.title}
-                          </h4>
-                          <Progress.Linear value={pct} />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="tonal"
-                            size="sm"
-                            render={<Link href={`/specializations/${spec.id}`} />}
-                            className="flex-1 text-xs font-bold"
+
+                          <Link
+                            href={`/specializations/${spec.id}`}
+                            className="block focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
                           >
-                            <span>{"Xem lộ trình"}</span>
-                            <ArrowRight className="size-3.5" aria-hidden="true" />
-                          </Button>
-                          {earnedSpecCert && (
+                            <h4 className="text-base font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                              {spec.title}
+                            </h4>
+                          </Link>
+
+                          <Progress.Linear value={pct} showLabel label="Hoàn thành lộ trình" />
+                        </div>
+
+                        {earnedSpecCert && (
+                          <div className="pt-3 border-t border-border/70 flex justify-end relative z-10">
                             <Button
-                              variant="filled"
-                              size="sm"
+                              variant="tonal"
+                              size="xs"
                               render={
                                 <Link
                                   href={`/verify/${earnedSpecCert.certificateId}`}
                                   prefetch={false}
                                 />
                               }
-                              className="flex-1 text-xs font-bold"
                             >
                               <Eye className="size-3.5" aria-hidden="true" />
-                              <span>{"Xem chứng chỉ"}</span>
+                              <span>Xem chứng chỉ</span>
                             </Button>
-                          )}
-                        </div>
-                      </div>
+                          </div>
+                        )}
+                      </article>
                     );
                   },
                 )}
               </div>
-            </div>
+            </section>
           )}
         </Tabs.Panel>
 
@@ -484,77 +472,72 @@ export function MyLearningClient({
           {loadingCourses ? (
             <TabSkeletonGrid />
           ) : coursesError ? (
-            <TabErrorMessage message={coursesError.message} />
+            <ErrorState
+              title="Không thể tải danh sách khóa học"
+              description={coursesError.message}
+            />
           ) : completedCourses.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground">
-              <CheckCircle2
-                className="size-16 mx-auto text-muted-foreground/50 mb-4"
-                aria-hidden="true"
+            <div className="bg-card border border-border/80 rounded-2xl p-8">
+              <EmptyState
+                icon={<CheckCircle2 className="size-6 text-muted-foreground" aria-hidden="true" />}
+                title="Chưa có khóa học nào hoàn thành"
+                description="Hoàn thành các bài học và bài kiểm tra để mở khóa chứng chỉ cho khóa học của bạn."
               />
-              <h3 className="text-lg font-bold text-foreground mb-2">
-                {"Chưa có khóa học nào hoàn thành"}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                {"Hãy tiếp tục hoàn thành các bài học và kiểm tra để nhận chứng chỉ!"}
-              </p>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8 p-6">
-              {completedCourses.map((course) => (
-                <div
-                  key={course.courseId}
-                  className="group relative bg-card text-card-foreground border border-border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/40 transition-colors duration-[200ms] ease-m3-emphasized flex flex-col h-full"
-                >
-                  <div className="p-6 flex-1 rounded-t-2xl">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        {course.partnerName}
-                      </span>
-                    </div>
-                    <Link
-                      href={`/courses/${course.courseId}`}
-                      className="block group-hover:text-primary transition-colors"
-                    >
-                      <h3 className="text-lg font-bold text-foreground min-w-0 line-clamp-2 mb-3">
-                        {course.courseTitle}
-                      </h3>
-                    </Link>
+            <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
+              {completedCourses.map((course) => {
+                const cert = courseCertByCourseId.get(course.courseId);
+                return (
+                  <article
+                    key={course.courseId}
+                    className="group bg-card text-card-foreground border border-border/80 rounded-2xl hover:border-primary/40 transition-colors flex flex-col justify-between h-full"
+                  >
+                    <div className="p-5 flex-1 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="h-7 flex items-center min-w-0 flex-1">
+                          <PartnerLogo partnerName={course.partnerName} />
+                        </div>
+                        <Badge variant="success" size="sm">
+                          Hoàn thành
+                        </Badge>
+                      </div>
+                      <Link
+                        href={`/courses/${course.courseId}`}
+                        className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors min-w-0 line-clamp-2 leading-snug">
+                          {course.courseTitle}
+                        </h3>
+                      </Link>
 
-                    <div className="mb-2">
                       <Progress.Linear value={course.progressPercent} showLabel label="Tiến độ" />
                     </div>
-                  </div>
 
-                  <div className="p-4 border-t border-border bg-muted/40 rounded-b-2xl">
-                    <div className="flex items-center gap-2">
-                      {courseCertByCourseId.has(course.courseId) && (
+                    <div className="px-5 py-3.5 border-t border-border/70 flex items-center gap-2">
+                      {cert && (
                         <Button
                           variant="filled"
                           size="sm"
-                          render={
-                            <Link
-                              href={`/verify/${courseCertByCourseId.get(course.courseId)?.certificateId}`}
-                              prefetch={false}
-                            />
-                          }
-                          className="flex-1 bg-success text-success-foreground hover:bg-success-hover text-xs font-bold"
+                          render={<Link href={`/verify/${cert.certificateId}`} prefetch={false} />}
+                          className="flex-1"
                         >
                           <Award className="size-4" aria-hidden="true" />
-                          <span>{"Xem chứng chỉ"}</span>
+                          <span>Xem chứng chỉ</span>
                         </Button>
                       )}
                       <Button
-                        variant="filled"
+                        variant={cert ? "outlined" : "filled"}
                         size="sm"
                         render={<Link href={`/learn/${course.courseId}`} />}
-                        className="flex-1 text-xs font-semibold"
+                        className="flex-1"
                       >
-                        {"Đánh giá khóa học"}
+                        Đánh giá khóa học
                       </Button>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </Tabs.Panel>
@@ -564,149 +547,159 @@ export function MyLearningClient({
           {loadingCertificates ? (
             <TabSkeletonGrid />
           ) : certsError ? (
-            <TabErrorMessage message={certsError.message} />
+            <ErrorState
+              title="Không thể tải danh sách chứng chỉ"
+              description={certsError.message}
+            />
           ) : certificates.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground">
-              <Award className="size-16 mx-auto text-muted-foreground/50 mb-4" aria-hidden="true" />
-              <h3 className="text-lg font-bold text-foreground mb-2">{"Chưa có chứng chỉ nào"}</h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                {"Bạn chưa đạt được chứng chỉ nào. Hãy hoàn thành khóa học để nhận chứng chỉ."}
-              </p>
-              <Button variant="filled" render={<Link href="/courses" />}>
-                {"Khám phá khóa học"}
-              </Button>
+            <div className="bg-card border border-border/80 rounded-2xl p-8">
+              <EmptyState
+                icon={<Award className="size-6 text-muted-foreground" aria-hidden="true" />}
+                title="Chưa có chứng chỉ nào"
+                description="Bạn chưa đạt được chứng chỉ nào. Hoàn thành khóa học để nhận chứng chỉ xác thực."
+                action={
+                  <Button variant="tonal" size="sm" render={<Link href="/courses" />}>
+                    <span>Khám phá khóa học</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
             </div>
           ) : (
-            <div className="space-y-6 p-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={certFilter === "ALL" ? "filled" : "outlined"}
+            <div className="space-y-5">
+              {/* Filter Chips Bar */}
+              <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5">
+                <Chip
+                  variant="filter"
+                  selected={certFilter === "ALL"}
                   onClick={() => setCertFilter("ALL")}
+                  className="shrink-0"
                 >
                   {`Tất cả (${certificates.length})`}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={certFilter === "COURSE" ? "filled" : "outlined"}
+                </Chip>
+                <Chip
+                  variant="filter"
+                  selected={certFilter === "COURSE"}
                   onClick={() => setCertFilter("COURSE")}
+                  className="shrink-0"
                 >
-                  {"Chứng chỉ khóa học"}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={certFilter === "SPECIALIZATION" ? "filled" : "outlined"}
+                  {`Chứng chỉ khóa học (${courseCertCount})`}
+                </Chip>
+                <Chip
+                  variant="filter"
+                  selected={certFilter === "SPECIALIZATION"}
                   onClick={() => setCertFilter("SPECIALIZATION")}
+                  className="shrink-0"
                 >
-                  {"Chứng chỉ chuyên ngành"}
-                </Button>
+                  {`Chứng chỉ chuyên ngành (${specCertCount})`}
+                </Chip>
               </div>
 
-              <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-8">
-                {filteredCertificates.map((cert) => {
-                  const isSpec =
-                    cert.certificateType === CertificateType.SPECIALIZATION ||
-                    Boolean(cert.specializationId);
-                  return (
-                    <div
-                      key={cert.certificateId}
-                      className={`group relative bg-card text-card-foreground border rounded-3xl shadow-sm hover:shadow-md transition-colors duration-[200ms] ease-m3-emphasized flex flex-col justify-between ${
-                        isSpec
-                          ? "border-warning/50 hover:border-warning"
-                          : "border-border hover:border-primary/40"
-                      }`}
-                    >
-                      <div className="p-6 rounded-t-3xl">
-                        {/* Header Badge & Partner */}
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <CertificatePartnerIcon
-                              logoUrl={cert.partnerLogoUrl}
-                              partnerName={cert.partnerName}
-                            />
-                            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-0 truncate">
-                              {cert.partnerName}
+              {filteredCertificates.length === 0 ? (
+                <div className="bg-card border border-border/80 rounded-2xl p-8">
+                  <EmptyState
+                    icon={<Award className="size-6 text-muted-foreground" aria-hidden="true" />}
+                    title="Không có chứng chỉ phù hợp bộ lọc"
+                    description="Thử chọn loại chứng chỉ khác để xem toàn bộ chứng chỉ bạn đã đạt được."
+                  />
+                </div>
+              ) : (
+                <div className="w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6">
+                  {filteredCertificates.map((cert) => {
+                    const isSpec =
+                      cert.certificateType === CertificateType.SPECIALIZATION ||
+                      Boolean(cert.specializationId);
+                    return (
+                      <article
+                        key={cert.certificateId}
+                        className="group bg-card text-card-foreground border border-border/80 hover:border-primary/40 rounded-2xl transition-colors flex flex-col justify-between"
+                      >
+                        <div className="p-5 space-y-3.5">
+                          {/* Header Partner & Verified Status */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="h-7 flex items-center min-w-0 flex-1">
+                              <PartnerLogo
+                                logoUrl={cert.partnerLogoUrl}
+                                partnerName={cert.partnerName}
+                              />
+                            </div>
+                            <Badge variant="success" size="sm">
+                              Đã xác minh
+                            </Badge>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Badge variant={isSpec ? "warning" : "secondary"} size="sm">
+                              {isSpec ? "Chuyên ngành" : "Khóa học"}
+                            </Badge>
+
+                            <h3 className="text-base font-bold text-foreground leading-snug min-w-0 line-clamp-2 group-hover:text-primary transition-colors">
+                              {cert.courseTitle}
+                            </h3>
+
+                            {isSpec && (cert.completedCourseTitles?.length ?? 0) > 0 && (
+                              <p className="text-xs text-muted-foreground tabular-nums">
+                                {`Hoàn thành ${cert.completedCourseTitles.length} khóa học thành phần`}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Certificate Details */}
+                          <dl className="space-y-1.5 text-xs bg-muted/40 p-3 rounded-xl border border-border/70">
+                            <div className="flex justify-between items-center gap-2">
+                              <dt className="text-muted-foreground">Cấp ngày</dt>
+                              <dd className="font-semibold text-foreground tabular-nums">
+                                {cert.issueDate}
+                              </dd>
+                            </div>
+                            <div className="flex justify-between items-center gap-2">
+                              <dt className="text-muted-foreground shrink-0">Mã chứng chỉ</dt>
+                              <dd className="font-mono font-semibold text-primary truncate max-w-40">
+                                {cert.certificateId}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+
+                        {/* Footer Actions */}
+                        <div className="px-5 py-3.5 border-t border-border/70 flex items-center gap-2">
+                          <Button
+                            variant="filled"
+                            size="sm"
+                            render={
+                              <Link
+                                href={cert.verificationUrl || `/verify/${cert.certificateId}`}
+                                prefetch={false}
+                              />
+                            }
+                            className="flex-1"
+                          >
+                            <Eye className="size-4" aria-hidden="true" />
+                            <span>Xem chứng chỉ</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => downloadPdf(cert.certificateId)}
+                            disabled={downloadingCertId === cert.certificateId}
+                            className="shrink-0"
+                          >
+                            <FileDown className="size-4" aria-hidden="true" />
+                            <span>
+                              {downloadingCertId === cert.certificateId ? "Đang tải…" : "Tải PDF"}
                             </span>
-                          </div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20 shrink-0">
-                            <Check className="size-3.5" aria-hidden="true" />
-                            {"Đã xác minh"}
-                          </span>
+                          </Button>
                         </div>
-
-                        <div className="mb-3">
-                          <Badge variant={isSpec ? "warning" : "primary"} className="text-xs">
-                            {isSpec ? "Chuyên ngành" : "Khóa học"}
-                          </Badge>
-                        </div>
-
-                        {/* Course / Specialization Title */}
-                        <h3 className="text-lg font-bold text-foreground leading-snug min-w-0 line-clamp-2 mb-2 group-hover:text-primary transition-colors">
-                          {cert.courseTitle}
-                        </h3>
-
-                        {isSpec && (cert.completedCourseTitles?.length ?? 0) > 0 && (
-                          <p className="text-xs text-muted-foreground mb-3">
-                            {`Hoàn thành ${cert.completedCourseTitles.length} khóa học thành phần`}
-                          </p>
-                        )}
-
-                        {/* Details */}
-                        <div className="space-y-2 text-xs text-muted-foreground bg-muted p-3.5 rounded-2xl border border-border">
-                          <div className="flex justify-between items-center">
-                            <span className="font-medium">{"Cấp ngày"}:</span>
-                            <span className="font-semibold text-foreground">{cert.issueDate}</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="font-medium">{"Mã chứng chỉ"}:</span>
-                            <span className="font-mono text-xs font-bold text-primary min-w-0 truncate max-w-37.5">
-                              {cert.certificateId}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Footer Actions */}
-                      <div className="p-4 border-t border-border bg-muted/50 flex items-center gap-2 rounded-b-3xl">
-                        <Button
-                          variant="filled"
-                          size="sm"
-                          render={
-                            <Link
-                              href={cert.verificationUrl || `/verify/${cert.certificateId}`}
-                              prefetch={false}
-                            />
-                          }
-                          className="flex-1 text-xs font-bold"
-                        >
-                          <Eye className="size-4" aria-hidden="true" />
-                          <span>{"Xem chứng chỉ"}</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outlined"
-                          size="sm"
-                          onClick={() => downloadPdf(cert.certificateId)}
-                          disabled={downloadingCertId === cert.certificateId}
-                          className="text-xs font-bold shrink-0"
-                        >
-                          <FileDown className="size-4" aria-hidden="true" />
-                          <span>
-                            {downloadingCertId === cert.certificateId ? "Đang tải…" : "Tải PDF"}
-                          </span>
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </Tabs.Panel>
       </Tabs.Root>
-    </>
+    </div>
   );
 }

@@ -4,9 +4,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const emptyStateVariants = cva(
-  "w-full flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest/60",
+  "w-full flex flex-col items-center justify-center text-center",
   {
     variants: {
+      variant: {
+        standalone:
+          "rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest/60",
+        embedded: "rounded-none border-0 bg-transparent",
+      },
       size: {
         sm: "px-4 py-8 gap-2.5",
         md: "px-6 py-12 gap-3",
@@ -14,6 +19,7 @@ export const emptyStateVariants = cva(
       },
     },
     defaultVariants: {
+      variant: "standalone",
       size: "md",
     },
   },
@@ -32,6 +38,7 @@ export function EmptyState({
   title = "Chưa có dữ liệu",
   description,
   action,
+  variant,
   size,
   className,
   ref,
@@ -41,7 +48,7 @@ export function EmptyState({
     <section
       ref={ref}
       aria-live="polite"
-      className={cn(emptyStateVariants({ size, className }))}
+      className={cn(emptyStateVariants({ variant, size, className }))}
       {...props}
     >
       <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">

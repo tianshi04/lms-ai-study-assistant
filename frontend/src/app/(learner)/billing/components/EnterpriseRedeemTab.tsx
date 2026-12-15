@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Check, KeyRound, X } from "lucide-react";
+import { Building2, CheckCircle2, KeyRound, X, XCircle } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSaveEnterpriseKeyMutation } from "@/lib/query_hooks";
-import { Surface } from "@/components/ui/Surface";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 
 export function EnterpriseRedeemTab() {
   const { userId } = useAuth();
@@ -27,7 +28,7 @@ export function EnterpriseRedeemTab() {
       if (res.success) {
         setMessage({
           type: "success",
-          text: res.message || "Kích hoạt Suất học Doanh nghiệp thành công!",
+          text: res.message || "Kích hoạt suất học doanh nghiệp thành công.",
         });
         setEnterpriseKey("");
       } else {
@@ -45,70 +46,75 @@ export function EnterpriseRedeemTab() {
   };
 
   return (
-    <Surface
-      variant="low"
-      shape="2xl"
-      className="p-6 sm:p-8 max-w-2xl space-y-6"
+    <section
+      className="bg-card rounded-2xl border border-border/80 p-5 sm:p-6 max-w-2xl space-y-5"
       data-ai-private="true"
     >
-      <div className="flex items-start gap-4">
-        <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <Building2 className="size-6" aria-hidden="true" />
+      <div className="flex items-start gap-3.5">
+        <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0 mt-0.5">
+          <Building2 className="size-4" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-lg font-extrabold text-foreground">
-            Kích hoạt Mã Suất học Doanh nghiệp (Enterprise License Key)
+          <h2 className="text-base font-bold text-foreground">
+            Kích hoạt mã suất học doanh nghiệp
           </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Nếu trường đại học hoặc doanh nghiệp của bạn cấp mã tài trợ học tập, hãy nhập mã tại đây
-            để mở khóa quyền học đầy đủ và nhận chứng chỉ miễn phí.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Nếu trường đại học hoặc doanh nghiệp của bạn cấp mã tài trợ học tập, nhập mã tại đây để
+            mở khóa quyền học đầy đủ và nhận chứng chỉ miễn phí.
           </p>
         </div>
       </div>
 
       {message && (
         <div
-          role="status"
-          className={`p-4 rounded-2xl text-sm font-semibold flex items-center gap-2.5 border ${
-            message.type === "success"
-              ? "bg-success/10 text-success border-success/30"
-              : "bg-destructive/10 text-destructive border-destructive/30"
-          }`}
-        >
-          {message.type === "success" ? (
-            <Check className="size-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <X className="size-4 shrink-0" aria-hidden="true" />
+          role={message.type === "error" ? "alert" : "status"}
+          className={cn(
+            "p-3.5 rounded-xl border border-border bg-surface-container-low border-s-2 flex items-start justify-between gap-3",
+            message.type === "success" ? "border-s-success" : "border-s-destructive",
           )}
-          <span>{message.text}</span>
+        >
+          <div className="flex items-start gap-2.5">
+            {message.type === "success" ? (
+              <CheckCircle2 className="size-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <XCircle className="size-4 text-destructive shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <p className="text-xs font-medium text-foreground leading-relaxed">{message.text}</p>
+          </div>
+          <IconButton
+            type="button"
+            variant="standard"
+            size="xs"
+            onClick={() => setMessage(null)}
+            aria-label="Đóng thông báo"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </IconButton>
         </div>
       )}
 
       <form onSubmit={handleSaveKey} className="space-y-4">
         <Input
           id="enterpriseKey"
-          label="Mã Suất học Doanh nghiệp (Enterprise Key)"
+          label="Mã suất học doanh nghiệp"
           type="text"
           value={enterpriseKey}
           onChange={(e) => setEnterpriseKey(e.target.value)}
           placeholder="Ví dụ: HCMUT-ENTERPRISE-2026"
-          className="font-mono"
           required
         />
         <div className="flex justify-end">
           <Button
             type="submit"
             variant="filled"
+            size="sm"
             disabled={saveKeyMutation.isPending || !enterpriseKey.trim()}
-            className="gap-2"
           >
             <KeyRound className="size-4" aria-hidden="true" />
-            <span>
-              {saveKeyMutation.isPending ? "Đang kích hoạt…" : "Lưu & Kích hoạt Suất học"}
-            </span>
+            <span>{saveKeyMutation.isPending ? "Đang kích hoạt…" : "Kích hoạt suất học"}</span>
           </Button>
         </div>
       </form>
-    </Surface>
+    </section>
   );
 }
