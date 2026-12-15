@@ -2,6 +2,8 @@
 
 import React from "react";
 import { Star, ChevronRight, Users, BookOpen } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { ButtonPrimitive } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import type { EnrichedCourseComparisonItem } from "../types";
 
@@ -67,16 +69,15 @@ export function InstructorCourseComparisonTab({
   return (
     <div className="space-y-4">
       {/* Header điều khiển: Sắp xếp */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-outline-variant/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/70">
         <div>
-          <p className="text-xs font-bold text-foreground">Đối Sánh Hiệu Suất Từng Khóa Học</p>
-          <p className="text-xs text-muted-foreground">
-            Dữ liệu thực tế từ hệ thống theo dõi học tập của từng lớp (Click môn để xem chi tiết):
+          <p className="text-xs font-semibold text-foreground">Đối sánh hiệu suất từng khóa học</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Chọn một khóa học để xem phân tích chi tiết theo lớp.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Bộ sắp xếp */}
           <Select
             value={compareSortBy}
             onValueChange={(val) => {
@@ -85,7 +86,7 @@ export function InstructorCourseComparisonTab({
           >
             <Select.Trigger
               aria-label="Sắp xếp danh sách khóa học"
-              className="h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
+              className="w-auto h-8 px-2.5 py-0 text-xs font-medium gap-1.5"
             >
               <Select.Value>
                 {compareSortBy === "rate"
@@ -110,40 +111,40 @@ export function InstructorCourseComparisonTab({
         </div>
       </div>
 
-      {/* Lưới thẻ vòng tròn tỷ lệ (Radial Ring Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      {/* Lưới thẻ vòng tròn tỷ lệ (Phẳng, không đổ bóng lồng) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {sortedCourses.map((course) => {
           const radius = 32;
           const circumference = 2 * Math.PI * radius;
           const strokeDashoffset = circumference - (course.compRate / 100) * circumference;
 
           return (
-            <button
+            <ButtonPrimitive
               type="button"
               key={course.id}
               onClick={() => onSelectCourse(course.id)}
-              className="w-full text-left group p-4 rounded-2xl border border-outline-variant/60 bg-surface hover:border-primary/50 hover:shadow-sm transition cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-full text-left group p-4 rounded-xl border border-border/70 bg-surface-container-low/40 hover:bg-muted/40 hover:border-border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-muted text-muted-foreground shrink-0">
+              <div className="space-y-2 w-full">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="muted" size="sm">
                     {formatSubjectName(course.subject)}
-                  </span>
-                  <span className="text-foreground font-bold text-xs flex items-center gap-1 font-mono tabular-nums">
+                  </Badge>
+                  <span className="text-foreground font-semibold text-xs flex items-center gap-1 tabular-nums shrink-0">
                     <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                     {course.rating.toFixed(1)}
                   </span>
                 </div>
 
-                <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 min-h-8">
+                <h4 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 min-h-8 leading-relaxed">
                   {course.title}
                 </h4>
               </div>
 
               {/* Vòng tròn SVG Radial Donut */}
-              <div className="my-3 flex items-center justify-center">
-                <div className="relative size-28 flex items-center justify-center">
-                  <svg className="size-full -rotate-90" viewBox="0 0 80 80">
+              <div className="my-3 flex items-center justify-center w-full">
+                <div className="relative size-26 flex items-center justify-center">
+                  <svg className="size-full -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
                     <circle
                       cx="40"
                       cy="40"
@@ -151,7 +152,7 @@ export function InstructorCourseComparisonTab({
                       stroke="currentColor"
                       strokeWidth="6"
                       fill="transparent"
-                      className="text-muted/40"
+                      className="text-muted/60"
                     />
                     <circle
                       cx="40"
@@ -173,34 +174,32 @@ export function InstructorCourseComparisonTab({
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-base font-black font-mono text-foreground leading-none">
+                    <span className="text-base font-bold tabular-nums text-foreground leading-none">
                       {course.compRate}%
                     </span>
-                    <span className="text-xs text-muted-foreground tracking-tight mt-0.5">
-                      Hoàn thành
-                    </span>
+                    <span className="text-xs text-muted-foreground mt-0.5">Hoàn thành</span>
                   </div>
                 </div>
               </div>
 
               {/* Thông số dưới chân thẻ */}
-              <div className="pt-2.5 border-t border-outline-variant/40 space-y-2 w-full">
-                <div className="grid grid-cols-2 text-xs font-mono text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Users className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    <span>{course.totalStudents} học viên</span>
+              <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums w-full">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{course.totalStudents}</span>
                   </span>
-                  <span className="flex items-center justify-end gap-1 text-right">
-                    <BookOpen className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    <span>{course.weekCount} tuần học</span>
+                  <span className="inline-flex items-center gap-1">
+                    <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{course.weekCount} tuần</span>
                   </span>
                 </div>
-                <div className="text-xs font-bold text-primary flex items-center justify-between group-hover:underline">
-                  <span>Mở chi tiết lớp</span>
-                  <ChevronRight className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
+                <ChevronRight
+                  className="size-3.5 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition shrink-0"
+                  aria-hidden="true"
+                />
               </div>
-            </button>
+            </ButtonPrimitive>
           );
         })}
       </div>

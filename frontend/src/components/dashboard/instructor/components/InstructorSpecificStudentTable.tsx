@@ -4,11 +4,14 @@ import React, { useState, useMemo } from "react";
 import { Table } from "@/components/ui/Table";
 import { Input } from "@/components/ui/Input";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { cn } from "@/lib/utils";
 import {
   Zap,
-  CheckCircle2,
   Clock,
-  AlertTriangle,
   Search,
   Filter,
   X,
@@ -23,19 +26,6 @@ import type { CalculatedWeek, StudentWithPacing } from "../types";
 import type { StudentDetailRecord } from "../../InstructorStudentDetailModal";
 import { formatLastActiveLabel, isInactiveOver7Days } from "../../student-dossier/dossier_helpers";
 import { PACING_CRITERIA_EXPLANATION } from "../utils/pacing";
-
-function getTierBadge(tier?: string) {
-  if (tier === "AUDIT") {
-    return {
-      label: "Học thử",
-      className: "bg-muted text-muted-foreground border-outline-variant/60",
-    };
-  }
-  return {
-    label: "Chính thức",
-    className: "bg-surface-container text-foreground/80 border-outline-variant/70",
-  };
-}
 
 export interface InstructorSpecificStudentTableProps {
   filteredStudents: StudentWithPacing[];
@@ -105,7 +95,6 @@ export function InstructorSpecificStudentTable({
   const handleToggleSort = (column: "progress" | "lastAccessed") => {
     if (sortBy !== column) {
       setSortBy(column);
-      // Mặc định: ưu tiên học viên tiến độ thấp nhất hoặc lâu chưa vào học nhất lên đầu
       setSortDir("asc");
     } else if (sortDir === "asc") {
       setSortDir("desc");
@@ -186,22 +175,22 @@ export function InstructorSpecificStudentTable({
     if (isSearchFiltered) {
       return `Tìm kiếm "${studentSearchQuery}"`;
     }
-    if (activeCohort === "AUDIT") return "Học viên Học thử";
-    if (activeCohort === "PAID_IN_PROGRESS") return "Học viên Chính thức — Đang học";
-    if (activeCohort === "PAID_COMPLETED") return "Học viên Chính thức — Đã tốt nghiệp";
+    if (activeCohort === "AUDIT") return "Học viên học thử";
+    if (activeCohort === "PAID_IN_PROGRESS") return "Chính thức · Đang học";
+    if (activeCohort === "PAID_COMPLETED") return "Chính thức · Đã tốt nghiệp";
     if (isTierFiltered) {
-      if (studentTierFilter === "PAID") return "Học viên Chính thức";
-      if (studentTierFilter === "AUDIT") return "Học viên Học thử";
+      if (studentTierFilter === "PAID") return "Học viên chính thức";
+      if (studentTierFilter === "AUDIT") return "Học viên học thử";
     }
     if (isPacingFiltered) {
-      if (studentPacingFilter === "AHEAD") return "Học viên Vượt tiến độ";
-      if (studentPacingFilter === "ON_TRACK") return "Học viên Đúng tiến độ";
-      if (studentPacingFilter === "BEHIND") return "Học viên Cần hỗ trợ";
+      if (studentPacingFilter === "AHEAD") return "Học viên vượt tiến độ";
+      if (studentPacingFilter === "ON_TRACK") return "Học viên đúng tiến độ";
+      if (studentPacingFilter === "BEHIND") return "Học viên cần hỗ trợ";
     }
     if (isStatusFiltered) {
-      if (studentStatusFilter === "IN_PROGRESS") return "Học viên Đang học";
-      if (studentStatusFilter === "COMPLETED") return "Học viên Đã tốt nghiệp";
-      if (studentStatusFilter === "OVERDUE") return "Học viên Quá hạn";
+      if (studentStatusFilter === "IN_PROGRESS") return "Học viên đang học";
+      if (studentStatusFilter === "COMPLETED") return "Học viên đã tốt nghiệp";
+      if (studentStatusFilter === "OVERDUE") return "Học viên quá hạn";
     }
     if (isDayFiltered && selectedDayFilter) {
       return selectedDayFilter.date && selectedDayFilter.date !== selectedDayFilter.day
@@ -231,17 +220,30 @@ export function InstructorSpecificStudentTable({
     selectedWeekFilter,
   ]);
 
+  const aheadPct =
+    coursePacingCounts.all > 0
+      ? Math.round((coursePacingCounts.ahead / coursePacingCounts.all) * 100)
+      : 0;
+  const onTrackPct =
+    coursePacingCounts.all > 0
+      ? Math.round((coursePacingCounts.onTrack / coursePacingCounts.all) * 100)
+      : 0;
+  const behindPct =
+    coursePacingCounts.all > 0
+      ? Math.round((coursePacingCounts.behind / coursePacingCounts.all) * 100)
+      : 0;
+
   return (
-    <div className="p-5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-4">
-      {/* Header Danh Sách Học Viên */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
+      {/* Header & Cohort Filter Strip */}
+      <div className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center flex-wrap gap-2">
-            <h2 className="text-sm font-bold text-foreground">
-              Danh Sách Học Viên &amp; Nhịp Độ Học Tập
+            <h2 className="text-sm font-semibold text-foreground">
+              Danh sách học viên &amp; nhịp độ học tập
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-xs font-mono tabular-nums font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">
-              {filteredStudents.length}/{rawStudentsWithPacing.length} học viên
+            <span className="text-xs text-muted-foreground tabular-nums">
+              · {filteredStudents.length}/{rawStudentsWithPacing.length} học viên
             </span>
             <Tooltip
               side="bottom"
@@ -260,260 +262,216 @@ export function InstructorSpecificStudentTable({
                 </div>
               }
             >
-              <button
+              <ButtonPrimitive
                 type="button"
                 aria-label="Xem tiêu chí phân loại nhịp độ học tập"
-                className="inline-flex items-center justify-center size-5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center size-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Info className="size-3.5" aria-hidden="true" />
-              </button>
+              </ButtonPrimitive>
             </Tooltip>
           </div>
-        </div>
 
-        {coursePacingCounts.behind > 0 && (
-          <button
-            type="button"
-            onClick={onNudgeAllBehind}
-            className="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
-          >
-            <Zap className="size-3.5" aria-hidden="true" />
-            <span>Nhắc nhở {coursePacingCounts.behind} học viên cần hỗ trợ</span>
-          </button>
-        )}
-      </div>
-
-      {/* 3 Thẻ Phân Loại Nhịp Độ Học Tập (Interactive Cohort Ribbon) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button
-          type="button"
-          onClick={() =>
-            onChangeStudentPacingFilter(studentPacingFilter === "AHEAD" ? "ALL" : "AHEAD")
-          }
-          className={`p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
-            studentPacingFilter === "AHEAD"
-              ? "bg-success/10 border-success ring-2 ring-success/25 shadow-xs"
-              : "bg-surface border-outline-variant/60 hover:border-success/50"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
-                coursePacingCounts.ahead > 0 ? "text-success" : "text-muted-foreground"
-              }`}
-            >
-              <CheckCircle2 className="size-3" aria-hidden="true" /> Vượt tiến độ
-            </span>
-            <span
-              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
-                coursePacingCounts.ahead > 0
-                  ? "bg-success/15 text-success"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {coursePacingCounts.ahead} học viên
-            </span>
-          </div>
-          <div className="text-sm font-black text-foreground font-mono tabular-nums mt-1">
-            {coursePacingCounts.all > 0
-              ? `${Math.round((coursePacingCounts.ahead / coursePacingCounts.all) * 100)}%`
-              : "0%"}{" "}
-            <span className="text-xs font-normal text-muted-foreground font-sans">
-              hoàn thành bài nhanh
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            onChangeStudentPacingFilter(studentPacingFilter === "ON_TRACK" ? "ALL" : "ON_TRACK")
-          }
-          className={`p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
-            studentPacingFilter === "ON_TRACK"
-              ? "bg-primary/10 border-primary ring-2 ring-primary/25 shadow-xs"
-              : "bg-surface border-outline-variant/60 hover:border-primary/50"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
-                coursePacingCounts.onTrack > 0 ? "text-primary" : "text-muted-foreground"
-              }`}
-            >
-              <Clock className="size-3" aria-hidden="true" /> Đúng tiến độ
-            </span>
-            <span
-              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
-                coursePacingCounts.onTrack > 0
-                  ? "bg-primary/15 text-primary"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {coursePacingCounts.onTrack} học viên
-            </span>
-          </div>
-          <div className="text-sm font-black text-foreground font-mono tabular-nums mt-1">
-            {coursePacingCounts.all > 0
-              ? `${Math.round((coursePacingCounts.onTrack / coursePacingCounts.all) * 100)}%`
-              : "0%"}{" "}
-            <span className="text-xs font-normal text-muted-foreground font-sans">
-              bám sát tuần học
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            onChangeStudentPacingFilter(studentPacingFilter === "BEHIND" ? "ALL" : "BEHIND")
-          }
-          className={`p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
-            studentPacingFilter === "BEHIND"
-              ? "bg-warning/10 border-warning ring-2 ring-warning/25 shadow-xs"
-              : coursePacingCounts.behind > 0
-                ? "bg-surface border-outline-variant/60 hover:border-warning/60"
-                : "bg-surface border-outline-variant/60 hover:border-outline-variant"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
-                coursePacingCounts.behind > 0 ? "text-foreground" : "text-muted-foreground"
-              }`}
-            >
-              <AlertTriangle
-                className={`w-3 h-3 ${
-                  coursePacingCounts.behind > 0 ? "text-warning-text" : "text-muted-foreground"
-                }`}
-                aria-hidden="true"
-              />{" "}
-              Cần hỗ trợ
-            </span>
-            <span
-              className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
-                coursePacingCounts.behind > 0
-                  ? "bg-warning/15 text-foreground border border-warning/30"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {coursePacingCounts.behind} học viên
-            </span>
-          </div>
-          <div className="text-sm font-black text-foreground font-mono tabular-nums mt-1">
-            {coursePacingCounts.all > 0
-              ? `${Math.round((coursePacingCounts.behind / coursePacingCounts.all) * 100)}%`
-              : "0%"}{" "}
-            <span className="text-xs font-normal text-muted-foreground font-sans">
-              {coursePacingCounts.behind > 0
-                ? "vắng mặt, chậm lộ trình hoặc nợ bài"
-                : "chưa ghi nhận"}
-            </span>
-          </div>
-        </button>
-      </div>
-
-      {/* Thanh tìm kiếm & Lọc trạng thái */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="relative flex-1 min-w-50 max-w-sm">
-          <Search
-            className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            aria-hidden="true"
-          />
-          <Input
-            type="text"
-            placeholder="Tìm tên..."
-            value={studentSearchQuery}
-            onChange={(e) => onChangeStudentSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-surface"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-xl bg-muted/60 text-xs font-semibold">
-            <button
+          {coursePacingCounts.behind > 0 && (
+            <Button
               type="button"
+              variant="outlined"
+              size="sm"
+              onClick={onNudgeAllBehind}
+              className="gap-1.5 shrink-0 h-8 self-start sm:self-auto"
+            >
+              <Zap className="size-3.5" aria-hidden="true" />
+              <span>Nhắc nhở {coursePacingCounts.behind} học viên cần hỗ trợ</span>
+            </Button>
+          )}
+        </div>
+
+        {/* 3 Phân nhóm nhịp độ phẳng chia hairline (đồng bộ với InstructorPacingCohortsCard) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70 overflow-hidden bg-surface-container-low/40">
+          <ButtonPrimitive
+            type="button"
+            aria-pressed={studentPacingFilter === "AHEAD"}
+            onClick={() =>
+              onChangeStudentPacingFilter(studentPacingFilter === "AHEAD" ? "ALL" : "AHEAD")
+            }
+            className={cn(
+              "p-3.5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              studentPacingFilter === "AHEAD" ? "bg-success/8" : "hover:bg-muted/50",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
+                Vượt tiến độ
+              </span>
+              <span className="text-xs font-medium text-success tabular-nums">{aheadPct}%</span>
+            </div>
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-lg font-bold text-foreground">{coursePacingCounts.ahead}</span>
+              <span className="text-xs text-muted-foreground">học viên · hoàn thành nhanh</span>
+            </div>
+          </ButtonPrimitive>
+
+          <ButtonPrimitive
+            type="button"
+            aria-pressed={studentPacingFilter === "ON_TRACK"}
+            onClick={() =>
+              onChangeStudentPacingFilter(studentPacingFilter === "ON_TRACK" ? "ALL" : "ON_TRACK")
+            }
+            className={cn(
+              "p-3.5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              studentPacingFilter === "ON_TRACK" ? "bg-primary/8" : "hover:bg-muted/50",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                Đúng tiến độ
+              </span>
+              <span className="text-xs font-medium text-primary tabular-nums">{onTrackPct}%</span>
+            </div>
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-lg font-bold text-foreground">
+                {coursePacingCounts.onTrack}
+              </span>
+              <span className="text-xs text-muted-foreground">học viên · bám sát tuần học</span>
+            </div>
+          </ButtonPrimitive>
+
+          <ButtonPrimitive
+            type="button"
+            aria-pressed={studentPacingFilter === "BEHIND"}
+            onClick={() =>
+              onChangeStudentPacingFilter(studentPacingFilter === "BEHIND" ? "ALL" : "BEHIND")
+            }
+            className={cn(
+              "p-3.5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              studentPacingFilter === "BEHIND" ? "bg-warning/10" : "hover:bg-muted/50",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span
+                  className={cn(
+                    "size-2 rounded-full shrink-0",
+                    coursePacingCounts.behind > 0 ? "bg-warning" : "bg-muted-foreground/40",
+                  )}
+                  aria-hidden="true"
+                />
+                Cần hỗ trợ
+              </span>
+              <span
+                className={cn(
+                  "text-xs font-medium tabular-nums",
+                  coursePacingCounts.behind > 0 ? "text-warning-text" : "text-muted-foreground",
+                )}
+              >
+                {behindPct}%
+              </span>
+            </div>
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-lg font-bold text-foreground">{coursePacingCounts.behind}</span>
+              <span className="text-xs text-muted-foreground truncate">
+                {coursePacingCounts.behind > 0
+                  ? "học viên · chậm hoặc nợ bài"
+                  : "học viên · chưa ghi nhận"}
+              </span>
+            </div>
+          </ButtonPrimitive>
+        </div>
+
+        {/* Thanh Filter Chips (Trái) + Tìm kiếm (Phải) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
+            <Chip
+              variant="filter"
+              selected={activeCohort === "ALL"}
               onClick={() => {
                 onChangeStudentTierFilter?.("ALL");
                 onChangeStudentStatusFilter("ALL");
               }}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                activeCohort === "ALL"
-                  ? "bg-surface text-foreground font-bold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="shrink-0"
             >
               Tất cả ({cohortCounts.all})
-            </button>
-            <button
-              type="button"
+            </Chip>
+            <Chip
+              variant="filter"
+              selected={activeCohort === "PAID_IN_PROGRESS"}
               onClick={() => {
                 onChangeStudentTierFilter?.("PAID");
                 onChangeStudentStatusFilter("IN_PROGRESS");
               }}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
-                activeCohort === "PAID_IN_PROGRESS"
-                  ? "bg-surface text-foreground font-bold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="shrink-0"
             >
-              Chính thức — Đang học ({cohortCounts.paidInProgress})
-            </button>
-            <button
-              type="button"
+              Chính thức · Đang học ({cohortCounts.paidInProgress})
+            </Chip>
+            <Chip
+              variant="filter"
+              selected={activeCohort === "PAID_COMPLETED"}
               onClick={() => {
                 onChangeStudentTierFilter?.("PAID");
                 onChangeStudentStatusFilter("COMPLETED");
               }}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
-                activeCohort === "PAID_COMPLETED"
-                  ? "bg-surface text-foreground font-bold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="shrink-0"
             >
-              Chính thức — Đã tốt nghiệp ({cohortCounts.paidCompleted})
-            </button>
-            <button
-              type="button"
+              Đã tốt nghiệp ({cohortCounts.paidCompleted})
+            </Chip>
+            <Chip
+              variant="filter"
+              selected={activeCohort === "AUDIT"}
               onClick={() => {
                 onChangeStudentTierFilter?.("AUDIT");
                 onChangeStudentStatusFilter("ALL");
               }}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                activeCohort === "AUDIT"
-                  ? "bg-surface text-foreground font-bold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="shrink-0"
             >
               Học thử ({cohortCounts.audit})
-            </button>
+            </Chip>
+          </div>
+
+          <div className="w-full lg:flex-1 lg:min-w-44 lg:max-w-64">
+            <Input
+              type="search"
+              placeholder="Tìm tên hoặc email…"
+              aria-label="Tìm học viên theo tên hoặc email"
+              value={studentSearchQuery}
+              onChange={(e) => onChangeStudentSearchQuery(e.target.value)}
+              startAdornment={
+                <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+              }
+            />
           </div>
         </div>
       </div>
 
-      {/* Tag trạng thái lọc đang hoạt động */}
+      {/* Dải trạng thái bộ lọc đang kích hoạt */}
       {hasActiveFilter && (
-        <div className="px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary flex items-center justify-between transition-opacity duration-150 animate-fade-in">
-          <span className="flex items-center gap-1.5 font-semibold">
-            <Filter className="size-3.5" aria-hidden="true" />
-            Đang lọc theo: <strong>{activeFilterLabel}</strong>
+        <div className="px-5 py-2 border-t border-border/70 bg-surface-container-low/60 text-xs flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-muted-foreground min-w-0 truncate">
+            <Filter className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            <span>
+              Đang lọc:{" "}
+              <strong className="text-foreground font-semibold">{activeFilterLabel}</strong>
+            </span>
           </span>
-          <button
+          <Button
             type="button"
+            variant="text"
+            size="xs"
             onClick={onClearFilters}
-            className="text-xs underline hover:opacity-80 flex items-center gap-1 cursor-pointer font-bold"
+            className="gap-1 shrink-0"
           >
             <X className="size-3.5" aria-hidden="true" />
-            Hủy lọc
-          </button>
+            <span>Xóa lọc</span>
+          </Button>
         </div>
       )}
 
-      {/* Bảng Danh Sách Học Viên với chiều cao tối thiểu ổn định chống co giật */}
-      <div className="rounded-2xl border border-outline-variant/60 overflow-x-auto bg-surface min-h-90 max-h-96 overflow-y-auto">
+      {/* Bảng danh sách học viên phẳng liền khối */}
+      <div className="border-t border-border/70 overflow-x-auto min-h-85 max-h-96 overflow-y-auto overscroll-contain">
         <Table className="table-fixed min-w-180 w-full">
-          <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-            <Table.Row className="text-xs text-muted-foreground border-b border-outline-variant/60">
+          <Table.Header className="sticky top-0 z-10 bg-surface-container-low/95 backdrop-blur-xs">
+            <Table.Row className="text-xs text-muted-foreground border-b border-border/70">
               <Table.Head className="w-[28%] min-w-47.5">Học viên &amp; Gói</Table.Head>
               <Table.Head
                 className="w-[20%] min-w-32.5"
@@ -521,10 +479,10 @@ export function InstructorSpecificStudentTable({
                   sortBy === "progress" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
                 }
               >
-                <button
+                <ButtonPrimitive
                   type="button"
                   onClick={() => handleToggleSort("progress")}
-                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer font-semibold"
+                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>Tiến độ khóa học</span>
                   {sortBy === "progress" ? (
@@ -536,9 +494,9 @@ export function InstructorSpecificStudentTable({
                   ) : (
                     <ArrowUpDown className="size-3 opacity-50" aria-hidden="true" />
                   )}
-                </button>
+                </ButtonPrimitive>
               </Table.Head>
-              <Table.Head className="w-[22%] min-w-35">Nhịp độ &amp; Điểm trung bình</Table.Head>
+              <Table.Head className="w-[22%] min-w-35">Nhịp độ &amp; Điểm TB</Table.Head>
               <Table.Head
                 className="w-[30%] min-w-50"
                 aria-sort={
@@ -549,10 +507,10 @@ export function InstructorSpecificStudentTable({
                     : "none"
                 }
               >
-                <button
+                <ButtonPrimitive
                   type="button"
                   onClick={() => handleToggleSort("lastAccessed")}
-                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer font-semibold"
+                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>Bài học &amp; Lần học gần nhất</span>
                   {sortBy === "lastAccessed" ? (
@@ -564,21 +522,26 @@ export function InstructorSpecificStudentTable({
                   ) : (
                     <ArrowUpDown className="size-3 opacity-50" aria-hidden="true" />
                   )}
-                </button>
+                </ButtonPrimitive>
               </Table.Head>
             </Table.Row>
           </Table.Header>
           <Table.Body>
             {sortedStudents.length === 0 ? (
               <Table.Row>
-                <Table.Cell colSpan={4} className="text-center py-24 text-xs text-muted-foreground">
-                  Không tìm thấy học viên nào phù hợp với bộ lọc hiện tại.
+                <Table.Cell colSpan={4} className="py-10">
+                  <EmptyState
+                    size="sm"
+                    icon={<Search className="size-5 text-muted-foreground" aria-hidden="true" />}
+                    title="Không tìm thấy học viên phù hợp"
+                    description="Không có học viên nào khớp với bộ lọc hoặc từ khóa hiện tại."
+                  />
                 </Table.Cell>
               </Table.Row>
             ) : (
               sortedStudents.map((st) => {
                 const isDone = st.progressPercent >= 100;
-                const tierInfo = getTierBadge(st.enrollmentType);
+                const isAudit = st.enrollmentType === "AUDIT";
                 const lastActiveLabel = formatLastActiveLabel(st.lastAccessedAt, currentTimeMs);
                 const isInactive = isInactiveOver7Days(st.lastAccessedAt, currentTimeMs);
 
@@ -637,27 +600,25 @@ export function InstructorSpecificStudentTable({
                     className="text-xs hover:bg-primary/5 cursor-pointer transition-colors"
                   >
                     <Table.Cell className="w-[28%] min-w-45">
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="space-y-1 min-w-0">
                         <div
-                          className="font-bold text-foreground hover:text-primary transition-colors text-xs leading-tight"
+                          className="font-semibold text-foreground text-xs leading-tight truncate"
                           title={st.userName}
                         >
                           {st.userName}
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`px-1.5 py-0.2 rounded-md text-xs font-bold border uppercase tracking-wider ${tierInfo.className}`}
-                          >
-                            {tierInfo.label}
-                          </span>
-                        </div>
+                        <Badge variant={isAudit ? "muted" : "secondary"} size="sm">
+                          {isAudit ? "Học thử" : "Chính thức"}
+                        </Badge>
                       </div>
                     </Table.Cell>
 
                     <Table.Cell className="w-[20%] min-w-32.5">
-                      <div className="space-y-1 max-w-35">
-                        <div className="flex items-center justify-between text-xs font-mono">
-                          <span className="font-bold text-foreground">{st.progressPercent}%</span>
+                      <div className="space-y-1.5 max-w-35">
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <span className="font-semibold text-foreground">
+                            {st.progressPercent}%
+                          </span>
                           <span className="text-muted-foreground">
                             {(studentDetailRecord.totalCourseItems ?? 0) > 0
                               ? `${studentDetailRecord.completedItemsCount ?? 0}/${studentDetailRecord.totalCourseItems} bài`
@@ -668,15 +629,14 @@ export function InstructorSpecificStudentTable({
                           {st.progressPercent > 0 && (
                             <div
                               style={{ width: `${Math.min(100, st.progressPercent)}%` }}
-                              className={`h-full rounded-full min-w-0 ${
-                                isDone
+                              className={cn(
+                                "h-full rounded-full min-w-0",
+                                isDone || st.pace === "AHEAD"
                                   ? "bg-success"
-                                  : st.pace === "AHEAD"
-                                    ? "bg-success"
-                                    : st.pace === "ON_TRACK"
-                                      ? "bg-primary"
-                                      : "bg-warning"
-                              }`}
+                                  : st.pace === "ON_TRACK"
+                                    ? "bg-primary"
+                                    : "bg-warning",
+                              )}
                             />
                           )}
                         </div>
@@ -686,26 +646,22 @@ export function InstructorSpecificStudentTable({
                     <Table.Cell className="w-[22%] min-w-35">
                       <div className="space-y-1">
                         {isDone ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
-                            <CheckCircle2 className="size-3" aria-hidden="true" /> Đã tốt nghiệp
-                          </span>
+                          <Badge variant="success" size="sm">
+                            Đã tốt nghiệp
+                          </Badge>
                         ) : st.pace === "AHEAD" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success/15 text-success border border-success/30">
-                            <CheckCircle2 className="size-3" aria-hidden="true" /> Vượt tiến độ
-                          </span>
+                          <Badge variant="success" size="sm">
+                            Vượt tiến độ
+                          </Badge>
                         ) : st.pace === "ON_TRACK" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/25">
-                            <Clock className="size-3" aria-hidden="true" /> Đúng tiến độ
-                          </span>
+                          <Badge variant="secondary" size="sm">
+                            Đúng tiến độ
+                          </Badge>
                         ) : (
                           <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-foreground border border-warning/35">
-                              <AlertTriangle
-                                className="size-3 text-warning-text"
-                                aria-hidden="true"
-                              />{" "}
+                            <Badge variant="warning" size="sm">
                               Cần hỗ trợ
-                            </span>
+                            </Badge>
                             {st.paceDesc && (
                               <div className="text-xs text-muted-foreground leading-snug">
                                 {st.paceDesc}
@@ -715,8 +671,8 @@ export function InstructorSpecificStudentTable({
                         )}
 
                         {st.quizAttemptsCount && st.quizAttemptsCount > 0 ? (
-                          <div className="text-xs font-mono tabular-nums text-muted-foreground">
-                            Điểm trung bình:{" "}
+                          <div className="text-xs tabular-nums text-muted-foreground">
+                            Điểm TB:{" "}
                             <strong className="text-foreground font-semibold">
                               {st.averageQuizScore.toFixed(1)}/10
                             </strong>
@@ -725,35 +681,29 @@ export function InstructorSpecificStudentTable({
 
                         {st.isInCooldown && (
                           <div
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-warning/15 text-foreground border border-warning/35"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-warning-text"
                             title="Đã vượt số lượt làm bài kiểm tra, đang trong thời gian chờ mở lại"
                           >
-                            <Lock
-                              className="size-2.5 text-warning-text shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>Tạm khóa bài kiểm tra</span>
+                            <Lock className="size-3 shrink-0" aria-hidden="true" />
+                            <span>Tạm khóa kiểm tra</span>
                           </div>
                         )}
 
                         {st.peerReviewDutyStatus === "PENDING" &&
                           (st.isPeerReviewOverdue ? (
                             <div
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-warning/15 text-foreground border border-warning/35"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-warning-text"
                               title="Đã quá hạn thời gian chấm chéo theo quy định của giảng viên"
                             >
-                              <ShieldAlert
-                                className="size-2.5 text-warning-text shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>Nợ chấm chéo (Quá hạn)</span>
+                              <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
+                              <span>Quá hạn chấm chéo</span>
                             </div>
                           ) : (
                             <div
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-muted text-muted-foreground border border-outline-variant/60"
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground"
                               title="Đang trong hạn thời gian chấm chéo bài tập cùng lớp"
                             >
-                              <Clock className="size-2.5 shrink-0" aria-hidden="true" />
+                              <Clock className="size-3 shrink-0" aria-hidden="true" />
                               <span>Đang trong hạn chấm</span>
                             </div>
                           ))}
@@ -763,18 +713,15 @@ export function InstructorSpecificStudentTable({
                     <Table.Cell className="w-[30%] min-w-50">
                       <div className="space-y-1">
                         <div
-                          className="text-xs font-semibold text-foreground line-clamp-2 leading-relaxed"
+                          className="text-xs font-medium text-foreground line-clamp-2 leading-relaxed"
                           title={st.lastAccessedItemTitle || currentWeekTitle}
                         >
                           {st.lastAccessedItemTitle || currentWeekTitle}
                         </div>
 
-                        <div className="text-xs font-mono tabular-nums flex items-center gap-1.5 whitespace-nowrap">
-                          <Clock
-                            className="size-3 text-muted-foreground shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="text-foreground font-medium">{lastActiveLabel}</span>
+                        <div className="text-xs tabular-nums text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                          <Clock className="size-3 shrink-0" aria-hidden="true" />
+                          <span>{lastActiveLabel}</span>
                         </div>
                       </div>
                     </Table.Cell>
@@ -785,6 +732,6 @@ export function InstructorSpecificStudentTable({
           </Table.Body>
         </Table>
       </div>
-    </div>
+    </section>
   );
 }
