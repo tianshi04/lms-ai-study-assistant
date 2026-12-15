@@ -6,6 +6,7 @@ import { Clock, Video, Plus, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
+import { TimecodeField, formatTimecode } from "@/components/ui/TimecodeField";
 import {
   UniversalVideoPlayer,
   type UniversalVideoRef,
@@ -25,57 +26,52 @@ interface InVideoQuizEditorProps {
   onChange: (quizzes: InVideoQuizItem[]) => void;
 }
 
-const formatSeconds = (sec: number): string => {
-  const safe = Math.max(0, Math.floor(sec));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-};
-
-const parseTimestampToSeconds = (raw: string): number | null => {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-
-  if (trimmed.includes(":")) {
-    const parts = trimmed.split(":");
-    if (parts.length !== 2 && parts.length !== 3) return null;
-    if (parts.some((p) => !/^\d+$/.test(p))) return null;
-
-    if (parts.length === 2) {
-      const minutes = Number(parts[0]);
-      const seconds = Number(parts[1]);
-      if (seconds >= 60) return null;
-      return minutes * 60 + seconds;
-    }
-
-    const hours = Number(parts[0]);
-    const minutes = Number(parts[1]);
-    const seconds = Number(parts[2]);
-    if (minutes >= 60 || seconds >= 60) return null;
-    return hours * 3600 + minutes * 60 + seconds;
-  }
-
-  if (/^\d+$/.test(trimmed)) {
-    return Number(trimmed);
-  }
-  return null;
-};
-
 export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEditorProps) {
   const videoRef = useRef<UniversalVideoRef | HTMLVideoElement | any>(null);
   const toast = useToast();
 
   const [timestampSeconds, setTimestampSeconds] = useState<number>(0);
-  const [timestampInput, setTimestampInput] = useState<string>("00:00");
+  const [videoDurationState, setVideoDurationState] = useState<{ url: string; duration: number }>({
+    url: videoUrl,
+    duration: 0,
+  });
   const [question, setQuestion] = useState<string>("");
   const [optionsList, setOptionsList] = useState<string[]>(["", ""]);
   const [correctOptionIndex, setCorrectOptionIndex] = useState<number>(0);
   const [explanation, setExplanation] = useState<string>("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const latestTimeRef = useRef<number>(0);
+  const latestTimeRef = useRef<{ url: string; time: number }>({ url: videoUrl, time: 0 });
+  const videoDuration = videoDurationState.url === videoUrl ? videoDurationState.duration : 0;
+
+  const syncVideoDuration = () => {
+    if (!videoRef.current) return;
+    let duration = 0;
+    if (typeof videoRef.current.getDuration === "function") {
+      const d = videoRef.current.getDuration();
+      if (typeof d === "number" && Number.isFinite(d) && d > 0) {
+        duration = Math.floor(d);
+      }
+    }
+    if (
+      duration <= 0 &&
+      typeof videoRef.current.duration === "number" &&
+      Number.isFinite(videoRef.current.duration) &&
+      videoRef.current.duration > 0
+    ) {
+      duration = Math.floor(videoRef.current.duration);
+    }
+    if (
+      duration > 0 &&
+      (videoDurationState.url !== videoUrl || videoDurationState.duration !== duration)
+    ) {
+      setVideoDurationState({ url: videoUrl, duration });
+      setTimestampSeconds((prev) => Math.min(prev, duration));
+    }
+  };
 
   const captureCurrentTime = () => {
+    syncVideoDuration();
     let currentSec = -1;
     if (videoRef.current) {
       if (typeof videoRef.current.getCurrentTime === "function") {
@@ -91,13 +87,16 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
         if (typeof t === "number" && !isNaN(t) && t > 0) currentSec = Math.floor(t);
       }
     }
-    if (currentSec <= 0 && latestTimeRef.current > 0) {
-      currentSec = latestTimeRef.current;
+    if (
+      currentSec <= 0 &&
+      latestTimeRef.current.url === videoUrl &&
+      latestTimeRef.current.time > 0
+    ) {
+      currentSec = latestTimeRef.current.time;
     }
     if (currentSec < 0) currentSec = 0;
     setTimestampSeconds(currentSec);
-    setTimestampInput(formatSeconds(currentSec));
-    toast.info(`Đã chọn mốc thời gian ${formatSeconds(currentSec)} từ Video.`);
+    toast.info(`Đã chọn mốc thời gian ${formatTimecode(currentSec)} từ Video.`);
   };
 
   const handleAddOption = () => {
@@ -115,7 +114,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     }
     const updated = optionsList.filter((_, i) => i !== idx);
     setOptionsList(updated);
-    if (correctOptionIndex >= updated.length) {
+    if (idx < correctOptionIndex) {
+      setCorrectOptionIndex((prev) => prev - 1);
+    } else if (idx === correctOptionIndex || correctOptionIndex >= updated.length) {
       setCorrectOptionIndex(0);
     }
   };
@@ -129,11 +130,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
   const handleAddOrUpdateQuiz = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const parsedSeconds = parseTimestampToSeconds(timestampInput);
-    if (parsedSeconds === null || parsedSeconds < 0) {
-      toast.error(
-        "Mốc thời gian không hợp lệ. Vui lòng nhập theo định dạng phút:giây (VD: 01:30).",
-      );
+    const safeTimestamp = Math.max(0, Math.floor(timestampSeconds));
+    if (videoDuration > 0 && safeTimestamp > videoDuration) {
+      toast.error(`Mốc thời gian vượt quá thời lượng video (${formatTimecode(videoDuration)}).`);
       return;
     }
 
@@ -142,16 +141,20 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
       return;
     }
 
-    const trimmedOptions = optionsList.map((o) => o.trim()).filter((o) => o.length > 0);
-    if (trimmedOptions.length < 2) {
+    const indexedOptions = optionsList
+      .map((o, origIdx) => ({ text: o.trim(), origIdx }))
+      .filter((o) => o.text.length > 0);
+    if (indexedOptions.length < 2) {
       toast.error("Vui lòng nhập tối thiểu 2 đáp án hợp lệ.");
       return;
     }
 
-    const finalCorrectIndex = correctOptionIndex < trimmedOptions.length ? correctOptionIndex : 0;
+    const mappedCorrectIdx = indexedOptions.findIndex((o) => o.origIdx === correctOptionIndex);
+    const finalCorrectIndex = mappedCorrectIdx >= 0 ? mappedCorrectIdx : 0;
+    const trimmedOptions = indexedOptions.map((o) => o.text);
 
     const newQuiz: InVideoQuizItem = {
-      timestampSeconds: parsedSeconds,
+      timestampSeconds: safeTimestamp,
       question: question.trim(),
       options: trimmedOptions,
       correctOptionIndex: finalCorrectIndex,
@@ -164,7 +167,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
       toast.success("Đã cập nhật câu hỏi dừng video!");
     } else {
       updatedList.push(newQuiz);
-      toast.success(`Đã chèn câu hỏi dừng tại mốc ${formatSeconds(parsedSeconds)}!`);
+      toast.success(`Đã chèn câu hỏi dừng tại mốc ${formatTimecode(safeTimestamp)}!`);
     }
 
     // Sort quizzes by timestampSeconds
@@ -187,8 +190,9 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     const q = quizzes[index];
     if (!q) return;
 
-    setTimestampSeconds(q.timestampSeconds);
-    setTimestampInput(formatSeconds(q.timestampSeconds));
+    const clampedTimestamp =
+      videoDuration > 0 ? Math.min(q.timestampSeconds, videoDuration) : q.timestampSeconds;
+    setTimestampSeconds(clampedTimestamp);
     setQuestion(q.question);
     setOptionsList(q.options.length >= 2 ? [...q.options] : ["", ""]);
     setCorrectOptionIndex(q.correctOptionIndex);
@@ -196,13 +200,22 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
     setEditingIndex(index);
 
     if (videoRef.current) {
-      videoRef.current.currentTime = q.timestampSeconds;
+      if (typeof videoRef.current.seekTo === "function") {
+        videoRef.current.seekTo(q.timestampSeconds);
+      } else {
+        videoRef.current.currentTime = q.timestampSeconds;
+      }
     }
   };
 
   const handleDeleteQuiz = (index: number) => {
     const updated = quizzes.filter((_, i) => i !== index);
     onChange(updated);
+    if (editingIndex === index) {
+      resetForm();
+    } else if (editingIndex !== null && index < editingIndex) {
+      setEditingIndex(editingIndex - 1);
+    }
     toast.success("Đã xóa câu hỏi dừng video.");
   };
 
@@ -223,7 +236,8 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
               ref={videoRef}
               videoUrl={videoUrl}
               onTimeUpdate={(time) => {
-                latestTimeRef.current = Math.floor(time);
+                latestTimeRef.current = { url: videoUrl, time: Math.floor(time) };
+                syncVideoDuration();
               }}
               title="Xem trước video bài giảng"
             />
@@ -258,44 +272,22 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="col-span-1">
-            <label
-              htmlFor="timestampInput"
-              className="block text-xs font-medium text-muted-foreground mb-1"
-            >
-              Mốc thời gian (mm:ss)
-            </label>
-            <Input
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-1">
+            <TimecodeField
               id="timestampInput"
-              type="text"
-              inputMode="numeric"
-              value={timestampInput}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^\d:]/g, "");
-                setTimestampInput(raw);
-                const parsed = parseTimestampToSeconds(raw);
-                if (parsed !== null) {
-                  setTimestampSeconds(parsed);
-                }
-              }}
-              onBlur={() => {
-                const parsed = parseTimestampToSeconds(timestampInput);
-                if (parsed !== null) {
-                  setTimestampSeconds(parsed);
-                  setTimestampInput(formatSeconds(parsed));
-                } else {
-                  setTimestampInput(formatSeconds(timestampSeconds));
-                }
-              }}
-              placeholder="00:00"
-              aria-label="Mốc thời gian theo định dạng phút:giây"
-              className="font-semibold tabular-nums"
-              required
+              label={
+                videoDuration >= 3600 || (videoDuration <= 0 && timestampSeconds >= 3600)
+                  ? "Mốc thời gian (hh:mm:ss)"
+                  : "Mốc thời gian (mm:ss)"
+              }
+              value={timestampSeconds}
+              onChange={setTimestampSeconds}
+              maxSeconds={videoDuration > 0 ? videoDuration : undefined}
             />
           </div>
 
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label
               htmlFor="quizQuestion"
               className="block text-xs font-medium text-muted-foreground mb-1"
@@ -338,10 +330,10 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                     onClick={() => setCorrectOptionIndex(idx)}
                     aria-label={`Chọn phương án ${letter} làm đáp án đúng`}
                     aria-pressed={isCorrect}
-                    className="shrink-0 min-w-16"
+                    className="shrink-0 w-10"
                     title={isCorrect ? "Đáp án đúng" : "Bấm để chọn làm đáp án đúng"}
                   >
-                    {letter} {isCorrect ? "(Đúng)" : ""}
+                    {letter}
                   </Button>
                   <div className="flex-1 min-w-0">
                     <Input
@@ -411,7 +403,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="px-2 py-0.5 rounded-md bg-muted text-foreground font-semibold text-xs tabular-nums flex items-center gap-1 shrink-0">
                     <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
-                    <span>{formatSeconds(q.timestampSeconds)}</span>
+                    <span>{formatTimecode(q.timestampSeconds)}</span>
                   </span>
                   <div className="min-w-0">
                     <div className="font-semibold text-foreground truncate">{q.question}</div>
