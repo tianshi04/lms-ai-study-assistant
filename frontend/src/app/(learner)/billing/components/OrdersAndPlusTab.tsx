@@ -341,7 +341,7 @@ function MyPurchasesContent() {
       {/* Unified Orders Section: Filter Chips + VNPay Reconcile + Orders List / EmptyState */}
       <section className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-border/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 shrink-0">
             {[
               { label: `Tất cả (${totalOrders})`, value: "ALL" },
               { label: `Đã mở khóa (${completedCount})`, value: "COMPLETED" },

@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -408,17 +408,17 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
           </div>
 
           <dl className="flex items-center gap-5 px-1 shrink-0">
-            <div className="min-w-0">
+            <div className="min-w-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground">Thông báo</dt>
               <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                 {announcements.length}
               </dd>
-              <dt className="text-xs text-muted-foreground">Thông báo</dt>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground">Nhắc nhở</dt>
               <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                 {reminders.length}
               </dd>
-              <dt className="text-xs text-muted-foreground">Nhắc nhở</dt>
             </div>
           </dl>
         </div>
@@ -901,6 +901,18 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                       onChange={(e) => setHistorySearch(e.target.value)}
                       placeholder="Tìm theo tên/email người nhận, tiêu đề…"
                       startAdornment={<Search className="size-4" aria-hidden="true" />}
+                      endAdornment={
+                        historySearch ? (
+                          <ButtonPrimitive
+                            type="button"
+                            onClick={() => setHistorySearch("")}
+                            aria-label="Xóa từ khóa tìm kiếm"
+                            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <X className="size-3.5" aria-hidden="true" />
+                          </ButtonPrimitive>
+                        ) : undefined
+                      }
                     />
                   </div>
                 )}

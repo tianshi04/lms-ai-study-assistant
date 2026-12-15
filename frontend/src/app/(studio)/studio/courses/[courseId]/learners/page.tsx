@@ -214,19 +214,20 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
 
           {!isLoading && (
             <dl className="flex items-center gap-5 px-1 shrink-0">
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Tổng học viên</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {counts.total}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Tổng học viên</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Chính thức</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {counts.paid}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Chính thức</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Học thử</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -235,9 +236,9 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
                 >
                   {counts.audit}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Học thử</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Chứng chỉ</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -246,7 +247,6 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
                 >
                   {counts.certified}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Chứng chỉ</dt>
               </div>
             </dl>
           )}
@@ -295,7 +295,7 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
             {/* Thanh lọc & tìm kiếm (synced with Grading Cockpit & Gradebook) */}
             <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
                   {filterOptions.map((opt) => (
                     <Chip
                       key={opt.key}
@@ -368,7 +368,7 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
                             type="button"
                             onClick={() => handleToggleSort("enrolledAt")}
                             className={cn(
-                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               sortBy === "enrolledAt"
                                 ? "text-foreground"
                                 : "text-muted-foreground hover:text-foreground",
@@ -383,7 +383,7 @@ function CourseLearnersRosterContent({ params }: { params: Promise<{ courseId: s
                             type="button"
                             onClick={() => handleToggleSort("progress")}
                             className={cn(
-                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                              "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               sortBy === "progress"
                                 ? "text-foreground"
                                 : "text-muted-foreground hover:text-foreground",

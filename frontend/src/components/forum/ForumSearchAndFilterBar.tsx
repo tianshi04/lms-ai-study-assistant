@@ -47,7 +47,7 @@ export function ForumSearchAndFilterBar({
         className={
           compact
             ? "flex items-center gap-1.5 flex-wrap border-0 p-0 m-0"
-            : "flex flex-nowrap items-center gap-1.5 shrink-0 border-0 p-0 m-0"
+            : "flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0 border-0 p-0 m-0"
         }
       >
         <legend className="sr-only">Lọc theo trạng thái giải quyết</legend>

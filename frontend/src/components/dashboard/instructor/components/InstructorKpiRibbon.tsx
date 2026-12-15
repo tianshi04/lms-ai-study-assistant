@@ -40,7 +40,7 @@ export function InstructorKpiRibbon({
         <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
           {loading ? "…" : totalStudents}
         </dd>
-        <p className="text-xs text-muted-foreground truncate">
+        <dd className="text-xs text-muted-foreground truncate">
           {loading
             ? "Đang tải…"
             : paidStudentsCount !== undefined
@@ -48,7 +48,7 @@ export function InstructorKpiRibbon({
               : viewMode === "all"
                 ? "Tất cả các khóa phụ trách"
                 : "Học viên trong lớp này"}
-        </p>
+        </dd>
       </div>
 
       {/* 2. Tiến Độ & Thời Lượng Học Thực Tế */}
@@ -59,7 +59,7 @@ export function InstructorKpiRibbon({
         <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
           {loading ? "…" : `${Math.round(avgCompletionRate)}%`}
         </dd>
-        <p className="text-xs text-muted-foreground truncate">
+        <dd className="text-xs text-muted-foreground truncate">
           {loading
             ? "Đang tải…"
             : paidLearningHours !== undefined && auditLearningHours !== undefined
@@ -67,7 +67,7 @@ export function InstructorKpiRibbon({
               : avgCompletionRate >= 60
                 ? "Tiến độ học tập ổn định"
                 : "Cần theo dõi & đôn đốc"}
-        </p>
+        </dd>
       </div>
 
       {/* 3. Đánh Giá Chất Lượng */}
@@ -83,9 +83,9 @@ export function InstructorKpiRibbon({
             </>
           )}
         </dd>
-        <p className="text-xs text-muted-foreground truncate">
+        <dd className="text-xs text-muted-foreground truncate">
           {loading ? "Đang tải…" : `${reviewCount} đánh giá từ học viên`}
-        </p>
+        </dd>
       </div>
 
       {/* 4. Chứng Chỉ Đã Cấp */}
@@ -94,9 +94,9 @@ export function InstructorKpiRibbon({
         <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
           {loading ? "…" : totalCertificates}
         </dd>
-        <p className="text-xs text-muted-foreground truncate">
+        <dd className="text-xs text-muted-foreground truncate">
           {viewMode === "all" ? "Chứng chỉ số đã xác thực" : "Học viên đã tốt nghiệp"}
-        </p>
+        </dd>
       </div>
     </dl>
   );

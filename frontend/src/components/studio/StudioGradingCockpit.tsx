@@ -755,13 +755,14 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full lg:w-auto shrink-0">
             {/* Group 1: Read-only overview stats (semantic <dl>, borderless typographic pairs) */}
             <dl className="flex items-center gap-4 px-1">
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Tổng bài</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {counts.total}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Tổng bài</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Đã chấm</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -770,9 +771,9 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 >
                   {counts.graded}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Đã chấm</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Quá hạn</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -781,7 +782,6 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 >
                   {counts.overdue}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Quá hạn</dt>
               </div>
             </dl>
 
@@ -858,7 +858,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
         <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             {/* Status Filter Chips (Base UI primitive) */}
-            <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
               {filterChips.map((chip) => (
                 <Chip
                   key={String(chip.id)}

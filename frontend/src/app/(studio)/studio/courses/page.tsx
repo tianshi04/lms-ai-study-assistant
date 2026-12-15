@@ -118,7 +118,7 @@ export default function InstructorCoursesPage() {
     for (const c of courses) {
       if (c.status === CourseStatus.DRAFT || c.status === CourseStatus.REJECTED) draft += 1;
       else if (c.status === CourseStatus.PENDING_REVIEW) pending += 1;
-      else published += 1;
+      else if (c.status === CourseStatus.PUBLISHED) published += 1;
     }
     return { total: courses.length, published, draft, pending };
   }, [courses]);
@@ -239,13 +239,14 @@ export default function InstructorCoursesPage() {
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 shrink-0">
           {!loading && (
             <dl className="flex items-center gap-4 px-1">
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Tổng khóa</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {statusCounts.total}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Tổng khóa</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Đã xuất bản</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -254,9 +255,9 @@ export default function InstructorCoursesPage() {
                 >
                   {statusCounts.published}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Đã xuất bản</dt>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col-reverse">
+                <dt className="text-xs text-muted-foreground">Bản nháp</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -265,7 +266,6 @@ export default function InstructorCoursesPage() {
                 >
                   {statusCounts.draft}
                 </dd>
-                <dt className="text-xs text-muted-foreground">Bản nháp</dt>
               </div>
             </dl>
           )}
@@ -299,7 +299,7 @@ export default function InstructorCoursesPage() {
       {!loading && courses.length > 0 && (
         <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 shrink-0">
               <Chip
                 variant="filter"
                 selected={statusFilter === "ALL"}

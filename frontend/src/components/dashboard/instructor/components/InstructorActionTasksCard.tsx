@@ -131,7 +131,7 @@ export function InstructorActionTasksCard({
               ? `/studio/courses/${courseId}/grading`
               : topGradingTask?.actionUrl || primaryActionUrl || "/studio/grading"
           }
-          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group"
+          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           title={
             isOverview && topGradingTask?.courseTitle
               ? `Vào chấm bài môn ${topGradingTask.courseTitle}`
@@ -185,7 +185,7 @@ export function InstructorActionTasksCard({
           href={
             courseId ? `/studio/courses/${courseId}/qna` : topQaTask?.actionUrl || "/studio/qna"
           }
-          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group"
+          className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           title={
             courseId
               ? `Vào diễn đàn thảo luận môn ${courseTitle}`
@@ -242,7 +242,7 @@ export function InstructorActionTasksCard({
             type="button"
             onClick={onFilterBehind}
             disabled={!onFilterBehind}
-            className="w-full px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group text-left cursor-pointer disabled:cursor-default"
+            className="w-full px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/40 transition-colors group text-left cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <div className="flex items-start gap-2.5 min-w-0">
               <AlertTriangle
