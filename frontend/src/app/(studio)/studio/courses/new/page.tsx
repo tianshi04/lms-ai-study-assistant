@@ -1,47 +1,83 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
-import Image from "next/image";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
-import { PartnerService, type Partner } from "@/gen/partner/v1/partner_pb";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
-import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
-import { Building2, Check, Globe, Rocket } from "lucide-react";
+import {
+  invalidateCourseCatalogCaches,
+  useMyOrganizationsQuery,
+  usePartnersQuery,
+} from "@/lib/query_hooks";
+import { ArrowLeft, Building2, Check, Globe, Rocket } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Surface } from "@/components/ui/Surface";
 import { Switch } from "@/components/ui/Switch";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import { PartnerLogo } from "@/components/course/PartnerLogo";
 import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
-const emptySubscribe = () => () => {};
+const ALLOWED_COURSE_CREATOR_ROLES = new Set(["OWNER", "INSTRUCTOR"]);
 
 export default function NewCoursePage() {
   const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const _isMounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
+  const { isAuthenticated, isSuperAdmin } = useAuth();
 
   // User details
-  const [userName, setUserName] = useState("Giảng viên Cá nhân");
+  const [userName, setUserName] = useState("Giảng viên cá nhân");
   const [userTitle, setUserTitle] = useState("");
-  const [userAvatar, setUserAvatar] = useState(
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=instructor",
-  );
-  const [partners, setPartners] = useState<Partner[]>([]);
-  const [loadingOrgs, setLoadingOrgs] = useState(true);
+  const [userAvatar, setUserAvatar] = useState<string | undefined>(undefined);
+
+  // Chỉ lấy các tổ chức mà giảng viên đang là thành viên có quyền tạo khóa học (OWNER / INSTRUCTOR);
+  // Super Admin được quyền chọn toàn bộ đối tác trên hệ thống.
+  const { data: myOrgs = [], isLoading: loadingMyOrgs } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isSuperAdmin,
+  });
+  const { data: allPartners = [], isLoading: loadingAllPartners } = usePartnersQuery({
+    enabled: isAuthenticated && isSuperAdmin,
+    staleTime: 60_000,
+  });
+  const loadingOrgs = isSuperAdmin ? loadingAllPartners : loadingMyOrgs;
+
+  const eligibleOrganizations = useMemo(() => {
+    if (isSuperAdmin) {
+      return allPartners
+        .filter((p) => p.id !== "partner_community")
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          logoUrl: p.logoUrl || "",
+        }));
+    }
+    return myOrgs
+      .filter((o) => {
+        if (o.id === "partner_community") return false;
+        const role = (o.roleInOrg || "").toUpperCase();
+        const status = (o.status || "ACTIVE").toUpperCase();
+        return (
+          ALLOWED_COURSE_CREATOR_ROLES.has(role) && status !== "SUSPENDED" && status !== "REVOKED"
+        );
+      })
+      .map((o) => ({
+        id: o.id,
+        name: o.name,
+        slug: o.slug,
+        logoUrl: o.avatarUrl || "",
+      }));
+  }, [isSuperAdmin, allPartners, myOrgs]);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -75,17 +111,8 @@ export default function NewCoursePage() {
           if (userRes.user.title) setUserTitle(userRes.user.title);
           if (userRes.user.avatarUrl) setUserAvatar(userRes.user.avatarUrl);
         }
-
-        // Fetch partners
-        const partnerClient = getRpcClient(PartnerService);
-        const partnersRes = await partnerClient.listPartners({});
-        if (!ignore) {
-          setPartners(partnersRes.partners || []);
-          setLoadingOrgs(false);
-        }
       } catch (err) {
-        console.warn("Using default organization setup:", err);
-        if (!ignore) setLoadingOrgs(false);
+        console.warn("Using default instructor profile:", err);
       }
     }
     loadUserData();
@@ -109,7 +136,7 @@ export default function NewCoursePage() {
     setSlug(generatedSlug);
   };
 
-  const selectedPartner = partners.find((p) => p.id === selectedOrgId);
+  const selectedPartner = eligibleOrganizations.find((p) => p.id === selectedOrgId);
   const partnerDisplayName = selectedPartner ? selectedPartner.name : "LMS AI Platform";
 
   usePageAction({
@@ -149,7 +176,7 @@ export default function NewCoursePage() {
       e.preventDefault();
     }
     if (!title.trim()) {
-      toast.error("Vui lòng nhập Tiêu đề khóa học.");
+      toast.error("Vui lòng nhập tên khóa học.");
       return;
     }
     const computedSlug =
@@ -164,7 +191,7 @@ export default function NewCoursePage() {
         .replace(/\s+/g, "-");
 
     if (!computedSlug) {
-      toast.error("Vui lòng nhập Slug khóa học.");
+      toast.error("Vui lòng nhập đường dẫn khóa học.");
       return;
     }
 
@@ -200,102 +227,75 @@ export default function NewCoursePage() {
   };
 
   return (
-    <main className="min-h-screen bg-background py-10 px-4 sm:px-6 lg:px-8 transition-colors">
-      <div className="max-w-4xl mx-auto space-y-8">
+    <main className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8 transition-colors">
+      <div className="max-w-4xl mx-auto space-y-5">
         {/* Header Breadcrumbs & Title */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-              <Link href="/studio/courses" className="hover:underline">
-                Giao diện Giảng viên
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Link
+                href="/studio/courses"
+                className="hover:text-foreground transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Khóa học giảng dạy
               </Link>
-              <span>/</span>
-              <span className="font-semibold text-foreground">Soạn khóa học mới</span>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-foreground">Tạo khóa học mới</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight text-balance">
-              Khởi Tạo Khóa Học Mới
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight text-balance">
+              Khởi tạo khóa học mới
             </h1>
           </div>
 
-          <Link
-            href="/studio/courses"
-            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+          <Button
+            variant="outlined"
+            size="sm"
+            render={<Link href="/studio/courses" />}
+            className="self-start sm:self-auto gap-1.5"
           >
-            ← Quay lại Danh sách
-          </Link>
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            <span>Quay lại danh sách</span>
+          </Button>
         </div>
 
         {/* Live Preview Card */}
-        <Surface
-          variant="low"
-          shape="3xl"
-          padding="lg"
-          className="relative overflow-hidden space-y-4"
-        >
-          <div className="absolute top-0 right-0 size-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-              Xem trước thẻ khóa học
-            </span>
-            <span className="text-xs text-muted-foreground font-mono">Bản nháp</span>
-          </div>
-
-          <div className="space-y-2">
-            {/* Offered by Partner Badge */}
-            <div className="flex items-center gap-2 text-xs text-primary font-semibold">
-              <Building2 className="size-4 text-primary" aria-hidden="true" />
-              <span>
-                Cung cấp bởi{" "}
-                <strong className="text-foreground underline decoration-primary decoration-2">
-                  {partnerDisplayName}
-                </strong>
-              </span>
+        <section className="rounded-2xl bg-card border border-border/80 p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <PartnerLogo partnerName={partnerDisplayName} logoUrl={selectedPartner?.logoUrl} />
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs text-muted-foreground">Xem trước</span>
+              <Badge variant="muted" size="sm">
+                Bản nháp
+              </Badge>
             </div>
-
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {title.trim() || "Tiêu đề Khóa học của bạn sẽ hiển thị ở đây…"}
-            </h2>
           </div>
 
-          {/* Taught by Instructor */}
-          <div className="pt-4 border-t border-border flex items-center gap-3">
-            <Image
-              src={userAvatar}
-              alt={userName}
-              width={40}
-              height={40}
-              unoptimized
-              className="size-10 rounded-full border border-border bg-muted object-cover"
-            />
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Giảng dạy bởi</p>
-              <p className="text-sm font-bold text-foreground">
-                {userName}
-                {userTitle ? (
-                  <span className="text-xs font-normal text-muted-foreground"> ({userTitle})</span>
-                ) : null}
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+            {title.trim() || "Tên khóa học của bạn sẽ hiển thị tại đây…"}
+          </h2>
+
+          <div className="pt-3 border-t border-border/70 flex items-center gap-2.5">
+            <Avatar name={userName} src={userAvatar} size="sm" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">
+                Giảng dạy bởi <strong className="font-semibold text-foreground">{userName}</strong>
+                {userTitle ? ` · ${userTitle}` : ""}
               </p>
             </div>
           </div>
-        </Surface>
+        </section>
 
         {/* Main Form */}
-        <Surface
-          variant="container"
-          shape="3xl"
-          padding="lg"
-          render={<form onSubmit={handleSubmit} noValidate />}
-          className="space-y-6"
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="rounded-2xl bg-card border border-border/80 p-5 sm:p-6 space-y-5"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Organization / Partner Scoping Selection */}
-            {/* Organization / Partner Scoping Selection */}
-            <div className="md:col-span-2 space-y-2">
-              <label
-                htmlFor="orgSelect"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
-              >
-                Partner / Tổ Chức Đại Diện Bảo Chứng <span className="text-destructive">*</span>
+            <div className="md:col-span-2 space-y-1.5">
+              <label htmlFor="orgSelect" className="block text-xs font-semibold text-foreground">
+                Tổ chức / đối tác bảo chứng <span className="text-destructive">*</span>
               </label>
               {loadingOrgs ? (
                 <div className="h-10 bg-muted rounded-xl animate-pulse" />
@@ -308,18 +308,18 @@ export default function NewCoursePage() {
                 >
                   <Select.Trigger
                     id="orgSelect"
-                    aria-label="Partner / Tổ Chức Đại Diện Bảo Chứng"
+                    aria-label="Tổ chức hoặc đối tác bảo chứng"
                     className="w-full"
                   >
-                    <Select.Value placeholder="Chọn Partner / Tổ chức">
+                    <Select.Value placeholder="Chọn tổ chức hoặc đối tác">
                       {selectedOrgId === "partner_community" ? (
                         <span className="inline-flex items-center gap-2">
                           <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                          <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
+                          <span>LMS AI Platform (mặc định cho giảng viên tự do)</span>
                         </span>
                       ) : (
                         (() => {
-                          const p = partners.find((p) => p.id === selectedOrgId);
+                          const p = eligibleOrganizations.find((item) => item.id === selectedOrgId);
                           return p ? (
                             <span className="inline-flex items-center gap-2">
                               <Building2
@@ -339,39 +339,33 @@ export default function NewCoursePage() {
                     <Select.Item value="partner_community">
                       <span className="inline-flex items-center gap-2">
                         <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        <span>LMS AI Platform (Mặc định dành cho Giảng viên cá nhân tự do)</span>
+                        <span>LMS AI Platform (mặc định cho giảng viên tự do)</span>
                       </span>
                     </Select.Item>
-                    {partners
-                      .filter((p) => p.id !== "partner_community")
-                      .map((p) => (
-                        <Select.Item key={p.id} value={p.id}>
-                          <span className="inline-flex items-center gap-2">
-                            <Building2
-                              className="size-3.5 shrink-0 text-primary"
-                              aria-hidden="true"
-                            />
-                            <span>{`${p.name} (${p.slug})`}</span>
-                          </span>
-                        </Select.Item>
-                      ))}
+                    {eligibleOrganizations.map((p) => (
+                      <Select.Item key={p.id} value={p.id}>
+                        <span className="inline-flex items-center gap-2">
+                          <Building2
+                            className="size-3.5 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                          <span>{`${p.name} (${p.slug})`}</span>
+                        </span>
+                      </Select.Item>
+                    ))}
                   </Select.Content>
                 </Select>
               )}
               <p className="text-xs text-muted-foreground">
-                100% khóa học bắt buộc phải gắn liền với 1 Partner Organization đại diện bảo chứng.
-                Nếu bạn là giảng viên tự do, hệ thống tự động gán dưới tên bảo chứng{" "}
-                <strong>LMS AI Platform</strong>.
+                Mọi khóa học cần gắn với một tổ chức bảo chứng. Giảng viên tự do mặc định dùng{" "}
+                <strong className="font-medium text-foreground">LMS AI Platform</strong>.
               </p>
             </div>
 
             {/* Course Title */}
-            <div className="space-y-2 md:col-span-2">
-              <label
-                htmlFor="courseTitle"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
-              >
-                Tên Khóa Học <span className="text-destructive">*</span>
+            <div className="space-y-1.5 md:col-span-2">
+              <label htmlFor="courseTitle" className="block text-xs font-semibold text-foreground">
+                Tên khóa học <span className="text-destructive">*</span>
               </label>
               <Input
                 id="courseTitle"
@@ -380,21 +374,17 @@ export default function NewCoursePage() {
                 required
                 value={title}
                 onChange={handleTitleChange}
-                placeholder="Ví dụ: Lập trình Python Căn Bản Cho Người Mới Bắt Đầu"
-                className="py-3 rounded-xl font-semibold bg-card"
+                placeholder="Ví dụ: Lập trình Python căn bản cho người mới bắt đầu"
               />
             </div>
 
             {/* Course Slug */}
-            <div className="space-y-2 md:col-span-2">
-              <label
-                htmlFor="courseSlug"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
-              >
-                Đường dẫn tĩnh (Slug) <span className="text-destructive">*</span>
+            <div className="space-y-1.5 md:col-span-2">
+              <label htmlFor="courseSlug" className="block text-xs font-semibold text-foreground">
+                Đường dẫn tĩnh <span className="text-destructive">*</span>
               </label>
-              <div className="flex items-center rounded-xl overflow-hidden">
-                <span className="px-4 py-2.5 text-xs text-muted-foreground bg-muted border border-r-0 border-input rounded-l-xl font-mono shrink-0">
+              <div className="flex items-center">
+                <span className="px-3.5 py-2.5 text-xs text-muted-foreground bg-surface-container-low border border-r-0 border-input rounded-l-xl font-mono shrink-0">
                   /courses/
                 </span>
                 <Input
@@ -403,20 +393,20 @@ export default function NewCoursePage() {
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="lap-trinh-python-can-ban"
-                  aria-label="Đường dẫn tĩnh (Slug)"
+                  aria-label="Đường dẫn tĩnh"
                   spellCheck={false}
-                  className="rounded-l-none font-mono text-sm"
+                  className="rounded-l-none"
                 />
               </div>
             </div>
 
             {/* Subject */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label
                 htmlFor="courseSubject"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
+                className="block text-xs font-semibold text-foreground"
               >
-                Lĩnh Vực Chuyên Môn
+                Lĩnh vực chuyên môn
               </label>
               <Select
                 value={subject}
@@ -426,28 +416,25 @@ export default function NewCoursePage() {
               >
                 <Select.Trigger
                   id="courseSubject"
-                  aria-label="Lĩnh Vực Chuyên Môn"
+                  aria-label="Lĩnh vực chuyên môn"
                   className="w-full"
                 >
                   <Select.Value placeholder="Chọn lĩnh vực">{subject}</Select.Value>
                 </Select.Trigger>
                 <Select.Content>
-                  <Select.Item value="Khoa học Máy tính">{"Khoa học Máy tính"}</Select.Item>
-                  <Select.Item value="Trí tuệ Nhân tạo & AI">{"Trí tuệ Nhân tạo & AI"}</Select.Item>
-                  <Select.Item value="Khoa học Dữ liệu">{"Khoa học Dữ liệu"}</Select.Item>
-                  <Select.Item value="Kinh doanh & Quản trị">{"Kinh doanh & Quản trị"}</Select.Item>
-                  <Select.Item value="Thiết kế & Đồ họa">{"Thiết kế & Đồ họa"}</Select.Item>
+                  <Select.Item value="Khoa học Máy tính">Khoa học Máy tính</Select.Item>
+                  <Select.Item value="Trí tuệ Nhân tạo & AI">Trí tuệ Nhân tạo & AI</Select.Item>
+                  <Select.Item value="Khoa học Dữ liệu">Khoa học Dữ liệu</Select.Item>
+                  <Select.Item value="Kinh doanh & Quản trị">Kinh doanh & Quản trị</Select.Item>
+                  <Select.Item value="Thiết kế & Đồ họa">Thiết kế & Đồ họa</Select.Item>
                 </Select.Content>
               </Select>
             </div>
 
             {/* Level */}
-            <div className="space-y-2">
-              <label
-                htmlFor="courseLevel"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
-              >
-                Trình Độ Yêu Cầu
+            <div className="space-y-1.5">
+              <label htmlFor="courseLevel" className="block text-xs font-semibold text-foreground">
+                Trình độ yêu cầu
               </label>
               <Select
                 value={level}
@@ -455,32 +442,24 @@ export default function NewCoursePage() {
                   if (val) setLevel(val as string);
                 }}
               >
-                <Select.Trigger id="courseLevel" aria-label="Trình Độ Yêu Cầu" className="w-full">
-                  <Select.Value placeholder="Chọn trình độ">
-                    {level === "Sơ cấp"
-                      ? "Sơ cấp (Beginner)"
-                      : level === "Trung cấp"
-                        ? "Trung cấp (Intermediate)"
-                        : level === "Nâng cao"
-                          ? "Nâng cao (Advanced)"
-                          : level}
-                  </Select.Value>
+                <Select.Trigger id="courseLevel" aria-label="Trình độ yêu cầu" className="w-full">
+                  <Select.Value placeholder="Chọn trình độ">{level}</Select.Value>
                 </Select.Trigger>
                 <Select.Content>
-                  <Select.Item value="Sơ cấp">{"Sơ cấp (Beginner)"}</Select.Item>
-                  <Select.Item value="Trung cấp">{"Trung cấp (Intermediate)"}</Select.Item>
-                  <Select.Item value="Nâng cao">{"Nâng cao (Advanced)"}</Select.Item>
+                  <Select.Item value="Sơ cấp">Sơ cấp</Select.Item>
+                  <Select.Item value="Trung cấp">Trung cấp</Select.Item>
+                  <Select.Item value="Nâng cao">Nâng cao</Select.Item>
                 </Select.Content>
               </Select>
             </div>
 
             {/* Course Skills & Tag Inputs */}
-            <div className="space-y-2 md:col-span-2">
+            <div className="space-y-1.5 md:col-span-2">
               <label
                 htmlFor="courseTagInput"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
+                className="block text-xs font-semibold text-foreground"
               >
-                Kỹ Năng & Thẻ Khóa Học (Skills & Tags)
+                Kỹ năng &amp; thẻ từ khóa
               </label>
               <div className="flex gap-2">
                 <Input
@@ -489,8 +468,8 @@ export default function NewCoursePage() {
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleAddTag}
-                  placeholder="Nhập kỹ năng/thẻ (ví dụ: Python, React, Data Science) rồi nhấn Enter…"
-                  className="flex-1 font-medium bg-card"
+                  placeholder="Nhập kỹ năng hoặc từ khóa rồi nhấn Enter…"
+                  className="flex-1"
                 />
                 <Button
                   type="button"
@@ -501,49 +480,50 @@ export default function NewCoursePage() {
                   Thêm thẻ
                 </Button>
               </div>
-              <div className="flex flex-wrap gap-2 pt-2">
-                {tags.map((tag) => (
-                  <Chip
-                    key={tag}
-                    variant="input"
-                    onRemove={() => setTags(tags.filter((t) => t !== tag))}
-                  >
-                    {tag}
-                  </Chip>
-                ))}
-              </div>
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1.5">
+                  {tags.map((tag) => (
+                    <Chip
+                      key={tag}
+                      variant="input"
+                      onRemove={() => setTags(tags.filter((t) => t !== tag))}
+                    >
+                      {tag}
+                    </Chip>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Description */}
-            <div className="space-y-2 md:col-span-2">
+            <div className="space-y-1.5 md:col-span-2">
               <label
                 htmlFor="courseDescription"
-                className="block text-xs font-bold text-foreground uppercase tracking-wider"
+                className="block text-xs font-semibold text-foreground"
               >
-                Mô Tả Tổng Quan Khóa Học
+                Mô tả tổng quan khóa học
               </label>
               <Textarea
                 id="courseDescription"
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Tóm tắt những kiến thức trọng tâm, mục tiêu đạt được sau khóa học…"
-                className="p-3 rounded-xl bg-card"
+                placeholder="Tóm tắt kiến thức trọng tâm và mục tiêu đạt được sau khóa học…"
               />
             </div>
 
             {/* Financial Aid Switch */}
-            <div className="md:col-span-2 p-4 rounded-2xl bg-card border border-border">
+            <div className="md:col-span-2 pt-4 border-t border-border/70">
               <Field.Root className="space-y-1">
                 <div className="flex items-center justify-between gap-4">
                   <div className="space-y-0.5 min-w-0 flex-1">
                     <Field.Label
                       htmlFor="financialAidEnabled"
-                      className="mb-0 text-sm font-medium text-on-surface cursor-pointer select-none"
+                      className="mb-0 text-sm font-medium text-foreground cursor-pointer select-none"
                     >
-                      Cho phép Học viên Nộp Đơn Hỗ Trợ Tài Chính (Financial Aid)
+                      Cho phép học viên nộp đơn hỗ trợ tài chính
                     </Field.Label>
-                    <Field.Description className="text-xs text-on-surface-variant leading-normal mt-0.5">
+                    <Field.Description className="text-xs text-muted-foreground leading-normal mt-0.5">
                       Học viên có hoàn cảnh khó khăn có thể viết bài luận xin cấp học bổng theo học
                       khóa học này.
                     </Field.Description>
@@ -560,24 +540,22 @@ export default function NewCoursePage() {
           </div>
 
           {/* Submit Actions */}
-          <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
-            <Link
-              href="/studio/courses"
-              className="px-5 py-2.5 rounded-xl bg-muted text-xs font-bold text-foreground hover:bg-muted/80 transition-colors"
-            >
+          <div className="pt-4 border-t border-border/70 flex items-center justify-end gap-2.5">
+            <Button variant="outlined" size="sm" render={<Link href="/studio/courses" />}>
               Hủy bỏ
-            </Link>
+            </Button>
             <Button
               type="submit"
               variant="filled"
+              size="sm"
               disabled={submitting}
-              className="px-6 py-2.5 text-xs font-bold gap-1.5"
+              className="gap-1.5"
             >
               <Rocket className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Bắt Đầu Tạo Khóa Học</span>
+              <span>{submitting ? "Đang khởi tạo…" : "Tạo khóa học"}</span>
             </Button>
           </div>
-        </Surface>
+        </form>
       </div>
     </main>
   );
