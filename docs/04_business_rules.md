@@ -245,6 +245,7 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
     * Xóa khóa học (`DeleteCourse`), Import gói SCORM (`ImportCourseFromScorm`).
     * Thêm mới, sửa, xóa, sắp xếp lại Tuần học (`WeekModule`) và Bài học (`Lesson`).
     * Thêm mới, xóa, sắp xếp lại Học liệu (`LearningItem`).
+  * **Tự động chuẩn hóa số thứ tự tuần & thời lượng bài học:** Khi khóa học chưa xuất bản (`DRAFT`/`REJECTED`), việc thêm hoặc xóa `WeekModule` tự động đánh lại số thứ tự tuần liền mạch `1..N`. Thời lượng hiển thị của mỗi `Lesson` (và khi xuất SCORM) được tính tự động bằng tổng `estimated_minutes` của các `LearningItem` con (chỉ fallback về `lesson.estimated_minutes` khi bài học chưa có học liệu hoặc tổng bằng 0).
   * **Khóa cứng Loại học liệu & Cấu hình Chấm điểm (Grading Config Hard-Lock):** Trong `UpdateLearningItem` trên khóa học `PUBLISHED`, hệ thống khóa cứng loại học liệu (`type`) và 8 trường cấu hình chấm điểm: `quiz_matrix_id`, `language`, `test_cases_json`, `rubric_criteria_json`, `essay_grading_mode`, `required_peer_reviews`, `cold_start_hours`, `essay_max_attempts`. Mọi nỗ lực thay đổi các trường này đều bị từ chối ở cả Backend và Frontend.
   * **Quy trình Đề xuất & Duyệt Cập nhật Nội dung Học liệu (`LearningItemRevision` — Non-Disruptive Content Update):**
     * Khóa học gốc **giữ nguyên trạng thái `PUBLISHED`** trong suốt quá trình chỉnh sửa để học viên không bị gián đoạn.

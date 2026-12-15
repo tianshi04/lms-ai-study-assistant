@@ -1859,8 +1859,9 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
     async def update_week_module(
         self, module_id: str, course_id: str, title: str, summary: str
     ) -> WeekModule | None:
+        real_id = await self.get_course_id_by_slug_or_id(course_id)
         stmt = select(WeekModuleModel).where(
-            WeekModuleModel.id == module_id, WeekModuleModel.course_id == course_id
+            WeekModuleModel.id == module_id, WeekModuleModel.course_id == real_id
         )
         res = await self.session.execute(stmt)
         wm = res.scalar_one_or_none()
