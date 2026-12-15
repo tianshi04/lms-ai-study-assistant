@@ -510,6 +510,7 @@ class PeerAssignmentSubmission(Entity):
                 "rubric_scores_json": rubric_scores_json or {},
                 "graded_at": datetime.now(UTC).isoformat(),
                 "appeal_resolution_notes": appeal_resolution_notes or "",
+                "attempt_number": self.attempt_number,
             }
             self.staff_evaluations_json.append(eval_entry)
 
@@ -593,6 +594,7 @@ class PeerReview(Entity):
         item_id: str,
         rubric_criteria: list[RubricCriteria],
         total_score: float,
+        feedback: str = "",
         is_outlier: bool = False,
         created_at: str | None = None,
         submission_attempt_number: int = 1,
@@ -603,6 +605,7 @@ class PeerReview(Entity):
         self.item_id = item_id
         self.rubric_criteria = rubric_criteria
         self.total_score = total_score
+        self.feedback = feedback
         self.is_outlier = is_outlier
         self.created_at = created_at
         self.submission_attempt_number = submission_attempt_number

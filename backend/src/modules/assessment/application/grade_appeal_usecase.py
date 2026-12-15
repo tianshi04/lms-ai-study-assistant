@@ -4,8 +4,11 @@ from datetime import UTC, datetime, timedelta
 from uuid6 import uuid7
 
 from src.modules.assessment.domain import (
+    ELIGIBLE_REVIEW_DUTY_STATUSES,
+    ESSAY_GRADING_MODE_PEER_REVIEW,
     MAX_APPEAL_WINDOW_DAYS,
     PEER_SUBMISSION_STATUS_PUBLISHED,
+    REVIEW_DUTY_PENDING,
     GradeAppeal,
 )
 from src.shared.auth import CurrentUser
@@ -63,6 +66,25 @@ class GradeAppealUseCase(BaseAssessmentUseCase):
                     "Chỉ có thể gửi khiếu nại sau khi bài nộp đã được công bố điểm chính thức."
                 )
 
+            # BR_PEER_010: Dual-Release enforcement — learner must complete peer review duty before appealing
+            item_info = await repo.get_learning_item_details(sub.item_id)
+            essay_mode = (
+                str(
+                    item_info.get("essay_grading_mode")
+                    or ESSAY_GRADING_MODE_PEER_REVIEW
+                )
+                if item_info
+                else ESSAY_GRADING_MODE_PEER_REVIEW
+            )
+            if (
+                essay_mode == ESSAY_GRADING_MODE_PEER_REVIEW
+                and (sub.review_duty_status or REVIEW_DUTY_PENDING)
+                not in ELIGIBLE_REVIEW_DUTY_STATUSES
+            ):
+                raise PermissionError(
+                    "Vui lòng hoàn thành chấm bài bạn học trước khi gửi yêu cầu phúc khảo."
+                )
+
             # BR_PEER_007: Check if already appealed for the current attempt (max 1 appeal per attempt)
             existing_appeal = await repo.get_grade_appeal(
                 submission_id, attempt_number=sub.attempt_number
@@ -101,11 +123,15 @@ class GradeAppealUseCase(BaseAssessmentUseCase):
             )
             await repo.save_grade_appeal(appeal)
 
-            # BR_PEER_007: Release any existing locks and cancel in-flight peer review assignments
-            # to transition the submission cleanly into the instructor appeal resolution queue.
-            await repo.release_submission_lock(submission_id)
-            await repo.cancel_pending_peer_review_assignments_for_submission(
-                submission_id
+            # BR_PEER_007: Cancel in-flight peer review assignments when transitioning into
+            # the instructor appeal resolution queue, releasing lock only if a learner assignment was cancelled
+            # (never destroying an active staff grading lock).
+            cancelled_assignments = (
+                await repo.cancel_pending_peer_review_assignments_for_submission(
+                    submission_id
+                )
             )
+            if isinstance(cancelled_assignments, int) and cancelled_assignments > 0:
+                await repo.release_submission_lock(submission_id)
 
         return True, "PENDING"

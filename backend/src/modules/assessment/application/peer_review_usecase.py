@@ -507,6 +507,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         review_id: str,
         reviewer_user_id: str,
         graded_criteria: list[RubricCriteria],
+        feedback: str = "",
         item_id: str | None = None,
         current_user: CurrentUser | None = None,
     ) -> tuple[bool, str]:
@@ -649,17 +650,15 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         title=authoritative_title,
                         max_score=authoritative_max_score,
                         score_given=c.score_given,
-                        feedback=(c.feedback or "").strip(),
+                        feedback="",
                         description=authoritative_desc,
                     )
                 )
 
-            combined_feedback = " ".join(
-                c.feedback for c in final_criteria if c.feedback
-            )
-            if len(combined_feedback) < MIN_PEER_REVIEW_FEEDBACK_LENGTH:
+            cleaned_feedback = (feedback or "").strip()
+            if len(cleaned_feedback) < MIN_PEER_REVIEW_FEEDBACK_LENGTH:
                 raise ValueError(
-                    f"Vui lòng nhập nhận xét chi tiết cho bạn học (tối thiểu {MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự)."
+                    f"Vui lòng nhập nhận xét tổng hợp cho bạn học (tối thiểu {MIN_PEER_REVIEW_FEEDBACK_LENGTH} ký tự)."
                 )
 
             total_given = sum(c.score_given for c in final_criteria)
@@ -706,6 +705,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 item_id=resolved_item_id,
                 rubric_criteria=final_criteria,
                 total_score=score_percent,
+                feedback=cleaned_feedback,
                 is_outlier=False,
                 created_at=now_iso,
                 submission_attempt_number=sub.attempt_number,
@@ -946,6 +946,39 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             if not sub.can_claim_lock(staff_user_id, now):
                 raise PermissionError("Bài nộp đang được nhân sự khác khóa để chấm.")
 
+            item_info = await repo.get_learning_item_details(sub.item_id)
+            db_rubric_criteria = (
+                self._parse_rubric_criteria(item_info.get("rubric_criteria_json"))
+                if item_info
+                else []
+            )
+            if db_rubric_criteria and graded_criteria:
+                db_rubric_map = {c.criteria_id: c for c in db_rubric_criteria}
+                validated_total_given = 0.0
+                validated_max_possible = 0.0
+                for c in graded_criteria:
+                    db_crit = db_rubric_map.get(c.criteria_id)
+                    if not db_crit:
+                        raise ValueError(
+                            f"Tiêu chí '{c.criteria_id}' không tồn tại trong Rubric của bài tập."
+                        )
+                    if c.score_given < 0 or c.score_given > db_crit.max_score:
+                        raise ValueError(
+                            f"Điểm tiêu chí '{db_crit.title}' ({c.score_given}) vượt quá thang điểm tối đa ({db_crit.max_score})."
+                        )
+                    validated_total_given += c.score_given
+                    validated_max_possible += db_crit.max_score
+                if validated_max_possible > 0:
+                    expected_db_score = round(
+                        (validated_total_given / validated_max_possible) * 100.0, 2
+                    )
+                    if total_score <= 0.0:
+                        total_score = expected_db_score
+                    elif abs(total_score - expected_db_score) > 1.0:
+                        raise ValueError(
+                            f"Điểm tổng ({total_score}) không nhất quán với tổng điểm Rubric ({expected_db_score}%)."
+                        )
+
             # BR_GRADE_002: Resolve grader role strictly server-side (never trust client provenance)
             _ = provenance
             grader_role = "TA"
@@ -1028,8 +1061,10 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             await repo.resolve_pending_peer_review_reports_for_submission(
                 submission_id, staff_user_id, appeal_resolution_notes
             )
+            await repo.cancel_pending_peer_review_assignments_for_submission(
+                submission_id
+            )
 
-            item_info = await repo.get_learning_item_details(sub.item_id)
             essay_mode = (
                 str(
                     item_info.get("essay_grading_mode")
@@ -1371,10 +1406,19 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
     ) -> list[dict[str, Any]]:
         """Returns list of peer assignment submissions older than 48 hours (2 days) with fewer than 3 reviews and not yet graded by staff (BR_PEER_004 & BR_PEER_006)."""
         now = datetime.now(UTC)
-        cold_start_threshold = now - timedelta(hours=PEER_REVIEW_COLD_START_HOURS)
 
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
+            item_info = await repo.get_learning_item_details(item_id)
+            cold_hours = int(
+                (item_info or {}).get("cold_start_hours")
+                or PEER_REVIEW_COLD_START_HOURS
+            )
+            req_reviews = int(
+                (item_info or {}).get("required_peer_reviews")
+                or REQUIRED_PEER_REVIEWS_COUNT
+            )
+            cold_start_threshold = now - timedelta(hours=cold_hours)
             submissions = await repo.get_peer_submissions_for_item(item_id)
             regrade_list = []
             for s in submissions:
@@ -1382,16 +1426,15 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                     continue
                 try:
                     sub_dt = datetime.fromisoformat(s.created_at)
+                    if sub_dt.tzinfo is None:
+                        sub_dt = sub_dt.replace(tzinfo=UTC)
                 except (ValueError, TypeError):
                     sub_dt = now
 
                 reviews = await repo.get_peer_reviews_for_submission(
                     s.id, attempt_number=s.attempt_number
                 )
-                if (
-                    len(reviews) < REQUIRED_PEER_REVIEWS_COUNT
-                    and sub_dt <= cold_start_threshold
-                ):
+                if len(reviews) < req_reviews and sub_dt <= cold_start_threshold:
                     regrade_list.append(
                         {
                             "submission_id": s.id,
@@ -1444,6 +1487,10 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             if review.submission_attempt_number != sub.attempt_number:
                 raise ValueError(
                     "Chỉ có thể báo cáo lượt đánh giá thuộc lần nộp hiện tại của bài tập."
+                )
+            if sub.graded_by_staff:
+                raise ValueError(
+                    "Bài nộp này đã được Giảng viên / Trợ giảng thẩm định và chốt điểm chính thức nên không thể báo cáo lượt chấm chéo trước đó."
                 )
 
             existing_report = await repo.get_peer_review_report_by_user_and_review(
@@ -1777,8 +1824,32 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 key=lambda x: str(x.get("graded_at") or ""), reverse=True
             )
 
+            # Scope current_staff_grading strictly to the active attempt so resubmissions
+            # do not leak/pre-fill scores & feedback from an earlier attempt.
+            current_attempt_staff_gradings: list[dict[str, Any]] = []
+            if sub.graded_by_staff:
+                if sub.staff_evaluations_json:
+                    matching_raw = [
+                        ev
+                        for ev in sub.staff_evaluations_json
+                        if int(ev.get("attempt_number", sub.attempt_number))
+                        == sub.attempt_number
+                    ]
+                    matching_timestamps = {
+                        str(ev.get("graded_at") or "") for ev in matching_raw
+                    }
+                    current_attempt_staff_gradings = [
+                        item
+                        for item in staff_gradings_data
+                        if str(item.get("graded_at") or "") in matching_timestamps
+                    ]
+                if not current_attempt_staff_gradings and staff_gradings_data:
+                    current_attempt_staff_gradings = [staff_gradings_data[0]]
+
             current_staff_grading = (
-                staff_gradings_data[0] if staff_gradings_data else None
+                current_attempt_staff_gradings[0]
+                if current_attempt_staff_gradings
+                else None
             )
 
             return {
@@ -1818,16 +1889,26 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         for i in items:
             essay_mode = i.get("essay_grading_mode") or ESSAY_GRADING_MODE_PEER_REVIEW
             cold_hours = int(i.get("cold_start_hours") or PEER_REVIEW_COLD_START_HOURS)
+            req_peers = int(
+                i.get("required_peer_reviews") or REQUIRED_PEER_REVIEWS_COUNT
+            )
             is_overdue = False
-            try:
-                sub_dt = datetime.fromisoformat(i["submitted_at"])
-                if sub_dt.tzinfo is None:
-                    sub_dt = sub_dt.replace(tzinfo=UTC)
-                if (now - sub_dt) > timedelta(hours=cold_hours):
-                    is_overdue = True
-                    overdue_count += 1
-            except (ValueError, TypeError):
-                pass
+            if (
+                essay_mode != ESSAY_GRADING_MODE_INSTRUCTOR_ONLY
+                and i["status"] == "PENDING"
+                and not i["is_appeal"]
+                and not i["is_outlier"]
+                and int(i.get("peer_reviews_count") or 0) < req_peers
+            ):
+                try:
+                    sub_dt = datetime.fromisoformat(i["submitted_at"])
+                    if sub_dt.tzinfo is None:
+                        sub_dt = sub_dt.replace(tzinfo=UTC)
+                    if (now - sub_dt) > timedelta(hours=cold_hours):
+                        is_overdue = True
+                        overdue_count += 1
+                except (ValueError, TypeError):
+                    pass
 
             if i["is_appeal"]:
                 tasks.append(
@@ -1983,6 +2064,11 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                         item_info.get("essay_max_attempts")
                         or MAX_PEER_SUBMISSION_ATTEMPTS
                     ),
+                    "staff_graded_criteria": [],
+                    "passing_threshold_percent": float(
+                        DEFAULT_PASSING_THRESHOLD_PERCENT
+                    ),
+                    "published_at": "",
                 }
 
             now = datetime.now(UTC)
@@ -2081,6 +2167,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                             "review_id": pr.id,
                             "feedback_label": f"Bạn học #{idx}",
                             "total_score": pr.total_score,
+                            "feedback": getattr(pr, "feedback", "") or "",
                             "graded_criteria": p_rubrics,
                             "submitted_at": getattr(pr, "created_at", "") or "",
                         }
@@ -2102,6 +2189,8 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 best_grade_source = ""
                 final_score = 0.0
                 grade_source = ""
+                staff_graded_criteria: list[RubricCriteria] = []
+                visible_published_at = ""
             else:
                 can_appeal = False
                 if (
@@ -2122,10 +2211,64 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                     else:
                         can_appeal = True
 
-                visible_staff_feedback = sub.staff_feedback or ""
-                eff_best_score, eff_best_source, _ = sub.get_effective_published_grade()
+                eff_best_score, eff_best_source, eff_published_at = (
+                    sub.get_effective_published_grade()
+                )
                 best_published_score = float(eff_best_score or 0.0)
                 best_grade_source = normalize_grade_provenance(eff_best_source)
+                visible_published_at = (
+                    str(eff_published_at or sub.published_at or "") if is_graded else ""
+                )
+
+                # Only expose current-attempt staff feedback & rubric breakdown when the
+                # effective published grade is actually backed by current-attempt staff grading
+                # (prevents Highest-Score-Wins mismatch between Attempt #1 and Attempt #2).
+                current_attempt_is_effective_staff = (
+                    sub.graded_by_staff
+                    and best_grade_source in ("INSTRUCTOR", "TA")
+                    and sub.final_score is not None
+                    and abs(best_published_score - float(sub.final_score)) <= 0.01
+                )
+                visible_staff_feedback = (
+                    (sub.staff_feedback or "")
+                    if current_attempt_is_effective_staff
+                    else ""
+                )
+
+                raw_staff_scores: dict[str, Any] = {}
+                if current_attempt_is_effective_staff:
+                    if (
+                        isinstance(sub.rubric_scores_json, dict)
+                        and sub.rubric_scores_json
+                    ):
+                        raw_staff_scores = sub.rubric_scores_json
+                    elif sub.staff_evaluations_json:
+                        latest_eval = sub.staff_evaluations_json[-1]
+                        if isinstance(latest_eval, dict) and isinstance(
+                            latest_eval.get("rubric_scores_json"), dict
+                        ):
+                            raw_staff_scores = latest_eval["rubric_scores_json"]
+
+                staff_graded_criteria = []
+                if raw_staff_scores and rubric_criteria:
+                    for crit in rubric_criteria:
+                        raw_val = raw_staff_scores.get(crit.criteria_id)
+                        if raw_val is None:
+                            continue
+                        try:
+                            score_val = float(raw_val)
+                        except (TypeError, ValueError):
+                            score_val = 0.0
+                        staff_graded_criteria.append(
+                            RubricCriteria(
+                                criteria_id=crit.criteria_id,
+                                title=crit.title,
+                                max_score=crit.max_score,
+                                score_given=score_val,
+                                feedback="",
+                                description=crit.description,
+                            )
+                        )
 
                 if is_graded:
                     final_score = best_published_score
@@ -2168,4 +2311,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             "max_attempts": int(
                 item_info.get("essay_max_attempts") or MAX_PEER_SUBMISSION_ATTEMPTS
             ),
+            "staff_graded_criteria": staff_graded_criteria,
+            "passing_threshold_percent": float(DEFAULT_PASSING_THRESHOLD_PERCENT),
+            "published_at": visible_published_at,
         }
