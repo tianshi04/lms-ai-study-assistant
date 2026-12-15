@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Award, BookOpen } from "lucide-react";
+import { BookOpen, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { PartnerLogo } from "./PartnerLogo";
@@ -21,7 +21,7 @@ export function SpecializationCard({ specialization }: SpecializationCardProps) 
     <Card
       variant="outlined"
       interactive
-      className="group relative hover:z-10 hover:border-primary/40 rounded-2xl p-6 flex flex-col justify-between h-full focus-within:ring-2 focus-within:ring-primary/50 focus-within:ring-offset-2 focus-within:ring-offset-background"
+      className="group relative hover:z-10 hover:border-primary/40 rounded-2xl p-6 flex flex-col justify-between h-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background"
     >
       <div className="space-y-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -32,8 +32,8 @@ export function SpecializationCard({ specialization }: SpecializationCardProps) 
             />
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <Badge variant="secondary" size="sm" className="gap-1">
-              <Award aria-hidden="true" className="size-3" />
+            <Badge variant="tertiary" size="sm" className="gap-1">
+              <Layers aria-hidden="true" className="size-3 shrink-0" />
               <span>Chuyên ngành</span>
             </Badge>
             {hasDiscount && (
@@ -63,8 +63,8 @@ export function SpecializationCard({ specialization }: SpecializationCardProps) 
 
       <div className="pt-4 mt-5 border-t border-outline-variant/80 flex items-baseline justify-between gap-3">
         <div className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant shrink-0">
-          <BookOpen aria-hidden="true" className="size-3.5 text-on-surface-variant" />
-          <span className="tabular-nums">{`${courseCount} khóa học`}</span>
+          <BookOpen aria-hidden="true" className="size-3.5 text-on-surface-variant shrink-0" />
+          <span className="tabular-nums">{`Chuỗi ${courseCount} khóa học`}</span>
         </div>
 
         <div className="flex items-baseline gap-2 min-w-0">

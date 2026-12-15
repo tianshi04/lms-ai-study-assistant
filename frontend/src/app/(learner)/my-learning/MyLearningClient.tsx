@@ -403,7 +403,7 @@ export function MyLearningClient({
                     return (
                       <article
                         key={spec.id}
-                        className="group relative bg-card border border-border/80 hover:border-primary/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors focus-within:ring-2 focus-within:ring-ring"
+                        className="group relative bg-card border border-border/80 hover:border-primary/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">

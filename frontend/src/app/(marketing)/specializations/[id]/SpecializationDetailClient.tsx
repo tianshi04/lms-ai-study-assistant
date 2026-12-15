@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowRight,
   Award,
   BookOpen,
   Check,
@@ -14,8 +13,8 @@ import {
   CreditCard,
   Eye,
   FileDown,
+  Layers,
   ShieldCheck,
-  Sparkles,
   Star,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -230,134 +229,167 @@ export function SpecializationDetailClient({
           <span>{"Khám phá khóa học & chuyên ngành"}</span>
         </Link>
 
-        {/* Hero Banner */}
+        {/* Hero Banner (Distinct tinted Program surface vs Single Course white hero) */}
         <Surface
-          variant="bright"
-          shape="3xl"
-          className="border border-border p-6 sm:p-10 relative overflow-hidden bg-card"
+          variant="low"
+          shape="2xl"
+          className="border border-border p-6 sm:p-8 bg-surface-container-low shadow-xs"
         >
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-warning to-primary" />
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-4 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="warning" className="inline-flex items-center gap-1.5 font-bold">
-                  <Award aria-hidden="true" className="size-3.5" />
-                  <span>{"Chương trình Chuyên ngành"}</span>
+          <div className="space-y-4 max-w-3xl min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+                <Layers aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="tabular-nums">{`Chuyên ngành · Chuỗi ${totalCourses} khóa học`}</span>
+              </span>
+              {earnedSpecCert && (
+                <Badge variant="success" size="sm">
+                  <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span>{"Đã đạt Chứng chỉ Chuyên ngành"}</span>
                 </Badge>
-                {earnedSpecCert && (
-                  <Badge variant="success" className="inline-flex items-center gap-1 font-bold">
-                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                    <span>{"Đã đạt Chứng chỉ Chuyên ngành"}</span>
-                  </Badge>
-                )}
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight leading-tight">
-                {specialization.title}
-              </h1>
-
-              {specialization.description && (
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                  {specialization.description}
-                </p>
               )}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-muted-foreground font-medium">
-                <div className="flex items-center gap-2">
-                  {specialization.partnerLogoUrl && !logoError && (
-                    <Image
-                      src={specialization.partnerLogoUrl}
-                      alt={specialization.partnerName || "Đối tác"}
-                      width={24}
-                      height={24}
-                      unoptimized
-                      onError={() => setLogoError(true)}
-                      className="size-6 rounded object-contain bg-muted p-0.5 border border-border"
-                    />
-                  )}
-                  <span>
-                    {"Cấp chứng chỉ bởi "}
-                    <strong className="text-foreground">{specialization.partnerName}</strong>
-                  </span>
-                </div>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  <BookOpen aria-hidden="true" className="size-3.5 text-primary" />
-                  {`${totalCourses} khóa học thành phần`}
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight leading-tight text-balance">
+              {specialization.title}
+            </h1>
+
+            {specialization.description && (
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                {specialization.description}
+              </p>
+            )}
+
+            {/* Program Snapshot Strip */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border/80 text-xs text-muted-foreground font-medium">
+              <div className="flex items-center gap-2">
+                {specialization.partnerLogoUrl && !logoError && (
+                  <Image
+                    src={specialization.partnerLogoUrl}
+                    alt={specialization.partnerName || "Đối tác"}
+                    width={24}
+                    height={24}
+                    unoptimized
+                    onError={() => setLogoError(true)}
+                    className="size-6 rounded-md object-contain bg-card p-0.5 outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 shrink-0"
+                  />
+                )}
+                <span>
+                  {"Cấp chứng chỉ bởi "}
+                  <strong className="text-foreground">{specialization.partnerName}</strong>
                 </span>
               </div>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 tabular-nums text-foreground font-semibold">
+                <BookOpen aria-hidden="true" className="size-3.5 text-primary shrink-0" />
+                {`${totalCourses} khóa học thành phần`}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 text-foreground font-semibold">
+                <Award aria-hidden="true" className="size-3.5 text-primary shrink-0" />
+                {"1 Chứng chỉ Chuyên ngành"}
+              </span>
+              {(specialization.discountPercent ?? 0) > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-success/10 border border-success/25 text-success font-bold tabular-nums">
+                    {`Ưu đãi trọn gói -${specialization.discountPercent}%`}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </Surface>
       </div>
 
-      {/* Main 2-column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Sequential Learning Roadmap */}
-        <div className="lg:col-span-7 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-              {"Lộ trình học tập chuyên ngành"}
-            </h2>
-            {isAuthenticated && totalCourses > 0 && (
-              <span className="text-xs font-bold text-primary">
-                {`Hoàn thành ${completedCount}/${totalCourses} môn (${completionPercent}%)`}
-              </span>
-            )}
-          </div>
+      {/* Shared Column Subheader so Left Roadmap & Right Checkout align on the exact same top edge */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            {"Lộ trình học tập chuyên ngành"}
+          </h2>
+          {isAuthenticated && totalCourses > 0 && (
+            <span className="text-xs font-semibold text-primary tabular-nums">
+              {`Hoàn thành ${completedCount}/${totalCourses} môn (${completionPercent}%)`}
+            </span>
+          )}
+        </div>
 
-          <div className="relative pl-7 space-y-5 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
-            {courses.map((specCourse, idx) => {
-              const earnedCert = earnedCourseCertMap.get(specCourse.id);
-              return (
-                <div key={specCourse.id} className="relative group">
-                  <div
-                    className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
-                      earnedCert
-                        ? "bg-success border-success text-success-foreground"
-                        : "bg-card border-border text-muted-foreground"
-                    }`}
-                  >
-                    {earnedCert ? <Check aria-hidden="true" className="size-3" /> : idx + 1}
-                  </div>
+        {/* Main 2-column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* Left: Sequential Learning Roadmap */}
+          <div className="lg:col-span-7 min-w-0">
+            <div className="relative ps-8 space-y-4 before:absolute before:start-2.75 before:top-4 before:bottom-4 before:w-0.5 before:bg-border">
+              {courses.map((specCourse, idx) => {
+                const earnedCert = earnedCourseCertMap.get(specCourse.id);
+                return (
+                  <div key={specCourse.id} className="relative group">
+                    <div
+                      className={`absolute -start-8 top-4 size-6 rounded-full border-2 flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
+                        earnedCert
+                          ? "bg-success border-success text-success-foreground"
+                          : "bg-card border-border text-muted-foreground group-hover:border-primary/60 group-hover:text-primary"
+                      }`}
+                    >
+                      {earnedCert ? (
+                        <Check aria-hidden="true" className="size-3 shrink-0" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </div>
 
-                  <Surface
-                    variant="low"
-                    shape="2xl"
-                    className={`p-5 border transition ${
-                      earnedCert
-                        ? "border-success/40 bg-success/5"
-                        : "border-border hover:border-primary/40"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1.5 flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                            {`Môn ${idx + 1} / ${totalCourses}`}
-                          </span>
+                    <Surface
+                      variant="low"
+                      shape="2xl"
+                      className={`relative p-5 border transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${
+                        earnedCert
+                          ? "border-success/35 bg-success/5"
+                          : "border-border hover:border-outline/70 hover:bg-card"
+                      }`}
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular-nums">
+                              {`Môn ${idx + 1} / ${totalCourses}`}
+                            </span>
+                            {earnedCert && (
+                              <Badge variant="success" size="sm">
+                                {"Đã đạt chứng chỉ"}
+                              </Badge>
+                            )}
+                          </div>
                           {earnedCert && (
-                            <Badge variant="success" className="text-xs">
-                              {"Đã đạt chứng chỉ"}
-                            </Badge>
+                            <Link
+                              href={`/verify/${earnedCert.certificateId}`}
+                              className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-success hover:underline shrink-0"
+                            >
+                              <Eye aria-hidden="true" className="size-3 shrink-0" />
+                              <span>{"Xem chứng chỉ"}</span>
+                            </Link>
                           )}
                         </div>
-                        <h3 className="text-base font-bold text-foreground leading-snug">
-                          {specCourse.title}
+                        <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors leading-snug">
+                          <Link
+                            href={`/courses/${specCourse.id}`}
+                            className="after:absolute after:inset-0 focus-visible:outline-none"
+                          >
+                            {specCourse.title}
+                          </Link>
                         </h3>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                           {specCourse.description}
                         </p>
-                        <div className="flex flex-wrap items-center gap-3 pt-1.5 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1.5 text-xs text-muted-foreground tabular-nums">
                           {specCourse.averageRating > 0 && (
-                            <span className="flex items-center gap-1 font-semibold text-foreground">
+                            <span className="inline-flex items-center gap-1 font-semibold text-warning-text">
                               <Star
                                 aria-hidden="true"
-                                className="size-3.5 fill-amber-400 text-amber-400"
+                                className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
                               />
                               {specCourse.averageRating.toFixed(1)}
                             </span>
                           )}
+                          {specCourse.averageRating > 0 && <span aria-hidden="true">·</span>}
                           <span className="font-semibold text-foreground">
                             {specCourse.price > 0
                               ? `${specCourse.price.toLocaleString("vi-VN")} đ`
@@ -365,218 +397,204 @@ export function SpecializationDetailClient({
                           </span>
                         </div>
                       </div>
+                    </Surface>
+                  </div>
+                );
+              })}
 
-                      <div className="flex flex-col items-end gap-2 shrink-0">
-                        <Link
-                          href={`/courses/${specCourse.id}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-muted hover:bg-muted/80 text-xs font-bold text-foreground transition-colors"
-                        >
-                          <span>{"Chi tiết"}</span>
-                          <ArrowRight aria-hidden="true" className="size-3.5" />
-                        </Link>
-                        {earnedCert && (
-                          <Link
-                            href={`/verify/${earnedCert.certificateId}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-success hover:underline"
-                          >
-                            <Eye aria-hidden="true" className="size-3" />
-                            <span>{"Xem chứng chỉ"}</span>
-                          </Link>
-                        )}
+              {/* Capstone / Specialization Certificate Milestone */}
+              <div className="relative">
+                <div
+                  className={`absolute -start-8 top-4 size-6 rounded-full border-2 flex items-center justify-center ${
+                    earnedSpecCert
+                      ? "bg-success border-success text-success-foreground"
+                      : "bg-warning border-warning text-warning-foreground"
+                  }`}
+                >
+                  <Award aria-hidden="true" className="size-3 shrink-0" />
+                </div>
+                <Surface
+                  variant="low"
+                  shape="2xl"
+                  className={`p-5 border space-y-3 ${
+                    earnedSpecCert
+                      ? "border-success/40 bg-success/5"
+                      : "border-dashed border-warning/50 bg-warning/5"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`p-2.5 rounded-xl shrink-0 ${
+                        earnedSpecCert
+                          ? "bg-success/15 text-success"
+                          : "bg-warning/15 text-warning-text"
+                      }`}
+                    >
+                      <Award aria-hidden="true" className="size-5" />
+                    </div>
+                    <div className="space-y-1 flex-1">
+                      <h3 className="text-sm font-bold text-foreground">
+                        {earnedSpecCert
+                          ? "Bạn đã đạt Chứng chỉ Chuyên ngành Chính thức!"
+                          : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        {earnedSpecCert
+                          ? `Mã xác thực: ${earnedSpecCert.certificateId} • Cấp ngày ${earnedSpecCert.issueDate}`
+                          : `Hoàn thành và nhận chứng chỉ của toàn bộ ${totalCourses} khóa học thành phần để nhận Chứng chỉ Chuyên ngành do ${specialization.partnerName} cấp.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isAuthenticated && totalCourses > 0 && !earnedSpecCert && (
+                    <div className="space-y-1.5">
+                      <Progress.Linear value={completionPercent} />
+                      <div className="flex justify-between text-xs text-muted-foreground font-medium">
+                        <span>{`Tiến độ đạt chứng chỉ thành phần: ${completedCount}/${totalCourses} môn`}</span>
+                        <span>{`${completionPercent}%`}</span>
                       </div>
                     </div>
-                  </Surface>
-                </div>
-              );
-            })}
+                  )}
 
-            {/* Capstone / Specialization Certificate Milestone */}
-            <div className="relative">
-              <div
-                className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                  earnedSpecCert
-                    ? "bg-success border-success text-success-foreground"
-                    : "bg-warning border-warning text-warning-foreground"
-                }`}
-              >
-                <Award aria-hidden="true" className="size-3" />
-              </div>
-              <Surface
-                variant="low"
-                shape="2xl"
-                className={`p-5 border space-y-3 ${
-                  earnedSpecCert
-                    ? "border-success/40 bg-success/5"
-                    : "border-dashed border-warning/50 bg-warning/5"
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`p-2.5 rounded-xl shrink-0 ${
-                      earnedSpecCert
-                        ? "bg-success/15 text-success"
-                        : "bg-warning/15 text-warning-text"
-                    }`}
-                  >
-                    <Award aria-hidden="true" className="size-5" />
-                  </div>
-                  <div className="space-y-1 flex-1">
-                    <h3 className="text-sm font-bold text-foreground">
-                      {earnedSpecCert
-                        ? "Bạn đã đạt Chứng chỉ Chuyên ngành Chính thức!"
-                        : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {earnedSpecCert
-                        ? `Mã xác thực: ${earnedSpecCert.certificateId} • Cấp ngày ${earnedSpecCert.issueDate}`
-                        : `Hoàn thành và nhận chứng chỉ của toàn bộ ${totalCourses} khóa học thành phần để nhận Chứng chỉ Chuyên ngành do ${specialization.partnerName} cấp.`}
-                    </p>
-                  </div>
-                </div>
-
-                {isAuthenticated && totalCourses > 0 && !earnedSpecCert && (
-                  <div className="space-y-1.5">
-                    <Progress.Linear value={completionPercent} />
-                    <div className="flex justify-between text-xs text-muted-foreground font-medium">
-                      <span>{`Tiến độ đạt chứng chỉ thành phần: ${completedCount}/${totalCourses} môn`}</span>
-                      <span>{`${completionPercent}%`}</span>
+                  {earnedSpecCert ? (
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <Link
+                        href={`/verify/${earnedSpecCert.certificateId}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
+                      >
+                        <Eye aria-hidden="true" className="size-3.5" />
+                        <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        size="sm"
+                        onClick={() => downloadPdf(earnedSpecCert.certificateId)}
+                        disabled={downloadingCertId === earnedSpecCert.certificateId}
+                      >
+                        <FileDown aria-hidden="true" className="size-3.5 mr-1.5" />
+                        <span>
+                          {downloadingCertId === earnedSpecCert.certificateId
+                            ? "Đang tạo PDF…"
+                            : "Tải PDF"}
+                        </span>
+                      </Button>
                     </div>
-                  </div>
-                )}
-
-                {earnedSpecCert ? (
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    <Link
-                      href={`/verify/${earnedSpecCert.certificateId}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
-                    >
-                      <Eye aria-hidden="true" className="size-3.5" />
-                      <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
-                    </Link>
+                  ) : isEligibleForSpecCert ? (
                     <Button
                       type="button"
-                      variant="outlined"
                       size="sm"
-                      onClick={() => downloadPdf(earnedSpecCert.certificateId)}
-                      disabled={downloadingCertId === earnedSpecCert.certificateId}
+                      onClick={() =>
+                        issueSpecCertMutation.mutate({ specializationId: specialization.id })
+                      }
+                      disabled={issueSpecCertMutation.isPending}
                     >
-                      <FileDown aria-hidden="true" className="size-3.5 mr-1.5" />
+                      <Award aria-hidden="true" className="size-4 mr-1.5" />
                       <span>
-                        {downloadingCertId === earnedSpecCert.certificateId
-                          ? "Đang tạo PDF…"
-                          : "Tải PDF"}
+                        {issueSpecCertMutation.isPending
+                          ? "Đang cấp chứng chỉ…"
+                          : "Nhận Chứng Chỉ Chuyên Ngành"}
                       </span>
                     </Button>
-                  </div>
-                ) : isEligibleForSpecCert ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() =>
-                      issueSpecCertMutation.mutate({ specializationId: specialization.id })
-                    }
-                    disabled={issueSpecCertMutation.isPending}
-                  >
-                    <Award aria-hidden="true" className="size-4 mr-1.5" />
-                    <span>
-                      {issueSpecCertMutation.isPending
-                        ? "Đang cấp chứng chỉ…"
-                        : "Nhận Chứng Chỉ Chuyên Ngành"}
-                    </span>
-                  </Button>
-                ) : null}
-              </Surface>
+                  ) : null}
+                </Surface>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Right: VNPay Specialization Bundle Checkout Card */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
-          <Surface
-            variant="bright"
-            shape="3xl"
-            className="relative overflow-hidden border-2 border-primary/30 p-6 space-y-6 shadow-xl bg-card"
-          >
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-warning to-primary" />
-
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="primary" className="inline-flex items-center gap-1.5 font-bold">
-                <Sparkles aria-hidden="true" className="size-3.5" />
-                <span>{"Gói Trọn Bộ Chuyên Ngành"}</span>
-              </Badge>
-              {(specialization.discountPercent ?? 0) > 0 && (
-                <Badge variant="destructive" className="font-extrabold">
-                  {`TIẾT KIỆM ${specialization.discountPercent}%`}
-                </Badge>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-3xl font-black text-foreground">
-                  {specialization.bundlePrice > 0
-                    ? `${specialization.bundlePrice.toLocaleString("vi-VN")} đ`
-                    : "Miễn phí"}
+          {/* Right: VNPay Specialization Bundle Checkout Card */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0">
+            <Surface
+              variant="bright"
+              shape="2xl"
+              className="border border-border p-6 space-y-5 shadow-sm bg-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+                  <Layers aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span>{"Gói Trọn Bộ Chuyên Ngành"}</span>
                 </span>
-                {(specialization.totalIndividualPrice ?? 0) > (specialization.bundlePrice ?? 0) && (
-                  <span className="text-sm text-muted-foreground line-through">
-                    {`${specialization.totalIndividualPrice.toLocaleString("vi-VN")} đ`}
+                {(specialization.discountPercent ?? 0) > 0 && (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
+                    {`Tiết kiệm ${specialization.discountPercent}%`}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {
-                  "Thanh toán 1 lần qua VNPay — tự động trừ ưu đãi nếu bạn đã mua lẻ một số môn trước đó."
-                }
-              </p>
-            </div>
 
-            <ul className="space-y-2.5 text-xs text-foreground border-y border-border py-4">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 aria-hidden="true" className="size-4 text-success shrink-0 mt-0.5" />
-                <span>{`Mở khóa toàn bộ ${totalCourses} khóa học thành phần ở chế độ Paid Mode.`}</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 aria-hidden="true" className="size-4 text-success shrink-0 mt-0.5" />
-                <span>
-                  {"Bao gồm chứng chỉ xác thực từng môn + Chứng chỉ Chuyên ngành tổng hợp."}
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ShieldCheck aria-hidden="true" className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>{"Hỗ trợ chữ ký số OpenBadges v2, mã QR xác thực và xuất PDF chuẩn."}</span>
-              </li>
-            </ul>
-
-            {ownsAllSpecCourses ? (
-              <div className="rounded-2xl bg-success/10 border border-success/30 p-4 text-center space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
-                  <CheckCircle2 aria-hidden="true" className="size-4" />
-                  <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
+              <div className="space-y-1.5 p-4 rounded-xl bg-surface-container-low border border-border/80">
+                <div className="flex flex-wrap items-baseline gap-2.5 tabular-nums">
+                  <span className="text-2xl md:text-3xl font-extrabold text-foreground tracking-tight">
+                    {specialization.bundlePrice > 0
+                      ? `${specialization.bundlePrice.toLocaleString("vi-VN")} đ`
+                      : "Miễn phí"}
+                  </span>
+                  {(specialization.totalIndividualPrice ?? 0) >
+                    (specialization.bundlePrice ?? 0) && (
+                    <span className="text-sm text-muted-foreground line-through">
+                      {`${specialization.totalIndividualPrice.toLocaleString("vi-VN")} đ`}
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {"Tất cả khóa học thành phần đã được mở khóa ở chế độ Paid Mode."}
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {
+                    "Thanh toán 1 lần qua VNPay — tự động trừ ưu đãi nếu bạn đã mua lẻ một số môn trước đó."
+                  }
                 </p>
               </div>
-            ) : (
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                onClick={handleCheckoutSpecialization}
-                disabled={checkoutLoading}
-              >
-                <CreditCard aria-hidden="true" className="size-4 mr-2" />
-                <span>
-                  {checkoutLoading
-                    ? "Đang chuyển đến VNPay…"
-                    : isAuthenticated
-                      ? "Thanh toán Trọn Gói qua VNPay"
-                      : "Đăng nhập để Đăng ký Trọn Gói"}
-                </span>
-              </Button>
-            )}
-          </Surface>
+
+              <ul className="space-y-2.5 text-xs text-foreground">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="size-4 text-primary shrink-0 mt-0.5"
+                  />
+                  <span>{`Mở khóa toàn bộ ${totalCourses} khóa học thành phần ở chế độ Paid Mode.`}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="size-4 text-primary shrink-0 mt-0.5"
+                  />
+                  <span>
+                    {"Bao gồm chứng chỉ xác thực từng môn + Chứng chỉ Chuyên ngành tổng hợp."}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck aria-hidden="true" className="size-4 text-primary shrink-0 mt-0.5" />
+                  <span>{"Hỗ trợ chữ ký số OpenBadges v2, mã QR xác thực và xuất PDF chuẩn."}</span>
+                </li>
+              </ul>
+
+              {ownsAllSpecCourses ? (
+                <div className="rounded-xl bg-success/10 border border-success/25 p-4 text-center space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
+                    <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                    <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {"Tất cả khóa học thành phần đã được mở khóa ở chế độ Paid Mode."}
+                  </p>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full justify-center"
+                  onClick={handleCheckoutSpecialization}
+                  disabled={checkoutLoading}
+                >
+                  <CreditCard aria-hidden="true" className="size-4 me-2 shrink-0" />
+                  <span>
+                    {checkoutLoading
+                      ? "Đang chuyển đến VNPay…"
+                      : isAuthenticated
+                        ? "Thanh toán Trọn Gói qua VNPay"
+                        : "Đăng nhập để Đăng ký Trọn Gói"}
+                  </span>
+                </Button>
+              )}
+            </Surface>
+          </div>
         </div>
       </div>
     </main>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 import { setActivePageContext } from "@/lib/ai_page_context_store";
 import { usePageAction } from "@/lib/ai_page_actions";
 import {
@@ -49,6 +50,7 @@ import { CourseCard } from "@/components/course/CourseCard";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   Pencil,
+  Layers,
   CheckCircle2,
   Star,
   ArrowRight,
@@ -608,38 +610,39 @@ export function CourseDetailClient({
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <Button
                   variant="filled"
                   size="lg"
                   render={<Link href={`/learn/${course.id}`} />}
-                  className="w-full font-bold text-sm shadow-lg"
+                  className="w-full justify-center"
                 >
                   <span>{"Vào Học Ngay (Audit Mode)"}</span>
-                  <ArrowRight aria-hidden="true" className="size-4" />
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                 </Button>
                 <Button
                   type="button"
                   variant="outlined"
+                  size="lg"
                   onClick={() => setIsPaymentModalOpen(true)}
-                  className="w-full py-3 px-6 rounded-full bg-primary/10 hover:bg-primary/20 border-primary/30 text-primary font-semibold text-sm justify-center gap-2"
+                  className="w-full justify-center"
                 >
-                  <CreditCard aria-hidden="true" className="size-4 text-primary" />
-                  <span>{"Nâng cấp LMS AI Plus"}</span>
+                  <CreditCard aria-hidden="true" className="size-4 shrink-0" />
+                  <span>{"Nâng cấp / Mua khóa học"}</span>
                 </Button>
               </div>
             )}
 
-            {/* Specialization Combo Anchor Callout */}
+            {/* Specialization Combo Anchor Callout (concentric rounded-xl inside p-6 rounded-2xl) */}
             {specialization && (
-              <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/20 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-primary">
-                  <span className="flex items-center gap-1.5">
-                    <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-                    {"Combo Chuyên ngành"}
+              <div className="p-3.5 rounded-xl bg-surface-container-low border border-border space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-semibold">
+                    <Layers className="size-3 shrink-0" aria-hidden="true" />
+                    {"Chuyên ngành"}
                   </span>
                   {(specialization.discountPercent ?? 0) > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
                       {`Tiết kiệm ${specialization.discountPercent}%`}
                     </span>
                   )}
@@ -649,11 +652,11 @@ export function CourseDetailClient({
                 </p>
                 <a
                   href="#specialization-showcase"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline pt-0.5 group cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline pt-0.5 group cursor-pointer"
                 >
                   <span>{"Xem Lộ trình & Mua Combo"}</span>
                   <ArrowRight
-                    className="size-3 group-hover:translate-x-0.5 transition-transform"
+                    className="size-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform"
                     aria-hidden="true"
                   />
                 </a>
@@ -697,12 +700,12 @@ export function CourseDetailClient({
         {/* Section 1: Khóa học Nền tảng Khuyến nghị */}
         {foundationalCourses.length > 0 && (
           <section aria-labelledby="foundational-course-heading" className="mb-12">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide">
-                <BookOpen className="size-3.5" aria-hidden="true" />
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide">
+                <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
                 <span id="foundational-course-heading">{"Khóa học Nền tảng Khuyến nghị"}</span>
               </div>
-              <span className="text-xs text-muted-foreground font-medium">
+              <span className="text-xs text-muted-foreground">
                 {foundationalCourses.length > 1
                   ? `Khuyến nghị học trước ${foundationalCourses.length} môn nền tảng (Không bắt buộc)`
                   : "Khuyến nghị học trước (Không bắt buộc)"}
@@ -710,20 +713,20 @@ export function CourseDetailClient({
             </div>
 
             {foundationalCourses.length === 1 ? (
-              <Surface
-                variant="low"
-                shape="2xl"
-                className="p-6 md:p-8 border border-primary/20 bg-primary/5 space-y-4 hover:border-primary/40 transition-colors"
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="space-y-2 flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground font-medium">
+              <Link href={`/courses/${foundationalCourses[0].id}`} className="block group">
+                <Surface
+                  variant="low"
+                  shape="2xl"
+                  className="p-6 border border-border bg-card group-hover:border-outline/70 transition-colors"
+                >
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
                       <span className="font-semibold text-foreground">
                         {foundationalCourses[0].partnerName}
                       </span>
                       {foundationalCourses[0].subject && (
                         <>
-                          <span>•</span>
+                          <span aria-hidden="true">·</span>
                           <span>
                             {subjectMap.get(foundationalCourses[0].subject) ||
                               foundationalCourses[0].subject}
@@ -732,8 +735,8 @@ export function CourseDetailClient({
                       )}
                       {foundationalCourses[0].level && (
                         <>
-                          <span>•</span>
-                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
+                          <span aria-hidden="true">·</span>
+                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border/80 text-muted-foreground text-xs font-medium">
                             {levelMap.get(foundationalCourses[0].level) ||
                               foundationalCourses[0].level}
                           </span>
@@ -741,24 +744,22 @@ export function CourseDetailClient({
                       )}
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-foreground hover:text-primary transition-colors">
-                      <Link href={`/courses/${foundationalCourses[0].id}`}>
-                        {foundationalCourses[0].title}
-                      </Link>
+                    <h2 className="text-lg md:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
+                      {foundationalCourses[0].title}
                     </h2>
 
                     <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
                       {foundationalCourses[0].description}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground pt-1 tabular-nums">
                       {(foundationalCourses[0].instructorNames ?? []).length > 0 && (
                         <span>{(foundationalCourses[0].instructorNames ?? []).join(", ")}</span>
                       )}
                       {(foundationalCourses[0].weekModules ?? []).length > 0 && (
                         <>
                           {(foundationalCourses[0].instructorNames ?? []).length > 0 && (
-                            <span>•</span>
+                            <span aria-hidden="true">·</span>
                           )}
                           <span>
                             {(foundationalCourses[0].weekModules ?? []).length} {"tuần học"}
@@ -767,10 +768,10 @@ export function CourseDetailClient({
                       )}
                       {foundationalCourses[0].averageRating > 0 && (
                         <>
-                          <span>•</span>
-                          <span className="flex items-center gap-1 text-warning-text font-semibold">
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-warning-text font-semibold">
                             <Star
-                              className="size-3.5 fill-amber-400 text-amber-400"
+                              className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
                               aria-hidden="true"
                             />
                             {foundationalCourses[0].averageRating.toFixed(1)}
@@ -779,66 +780,56 @@ export function CourseDetailClient({
                       )}
                     </div>
                   </div>
-
-                  <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
-                    <Button
-                      variant="filled"
-                      size="lg"
-                      render={<Link href={`/courses/${foundationalCourses[0].id}`} />}
-                      className="w-full sm:w-auto text-sm font-semibold shadow-sm"
-                    >
-                      <span>{"Xem Khóa Nền Tảng"}</span>
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </div>
-              </Surface>
+                </Surface>
+              </Link>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {foundationalCourses.map((fc) => (
-                  <Surface
-                    key={fc.id}
-                    variant="low"
-                    shape="2xl"
-                    className="p-5 border border-primary/20 bg-primary/5 flex flex-col justify-between hover:border-primary/40 transition-colors"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground font-medium">
-                        <span className="font-semibold text-foreground">{fc.partnerName}</span>
-                        {fc.subject && (
-                          <>
-                            <span>•</span>
-                            <span>{subjectMap.get(fc.subject) || fc.subject}</span>
-                          </>
-                        )}
-                        {fc.level && (
-                          <>
-                            <span>•</span>
-                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border text-xs">
+                  <Link key={fc.id} href={`/courses/${fc.id}`} className="block group">
+                    <Surface
+                      variant="low"
+                      shape="2xl"
+                      className="h-full p-5 border border-border bg-card group-hover:border-outline/70 transition-colors flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
+                          <span className="font-semibold text-foreground">{fc.partnerName}</span>
+                          {fc.subject && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">
+                                {subjectMap.get(fc.subject) || fc.subject}
+                              </span>
+                            </>
+                          )}
+                          {fc.level && (
+                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border/80 text-muted-foreground text-xs font-medium shrink-0">
                               {levelMap.get(fc.level) || fc.level}
                             </span>
-                          </>
-                        )}
+                          )}
+                        </div>
+
+                        <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                          {fc.title}
+                        </h3>
+
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                          {fc.description}
+                        </p>
                       </div>
 
-                      <h3 className="text-lg font-bold text-foreground hover:text-primary transition-colors line-clamp-1">
-                        <Link href={`/courses/${fc.id}`}>{fc.title}</Link>
-                      </h3>
-
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {fc.description}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground min-w-0 pt-1 tabular-nums">
                         {(fc.instructorNames ?? []).length > 0 && (
-                          <span>{(fc.instructorNames ?? []).join(", ")}</span>
+                          <span className="truncate">{(fc.instructorNames ?? []).join(", ")}</span>
                         )}
                         {fc.averageRating > 0 && (
                           <>
-                            {(fc.instructorNames ?? []).length > 0 && <span>•</span>}
-                            <span className="flex items-center gap-1 text-warning-text font-semibold">
+                            {(fc.instructorNames ?? []).length > 0 && (
+                              <span aria-hidden="true">·</span>
+                            )}
+                            <span className="inline-flex items-center gap-1 text-warning-text font-semibold shrink-0">
                               <Star
-                                className="size-3 fill-amber-400 text-amber-400"
+                                className="size-3 fill-amber-400 text-amber-400 shrink-0"
                                 aria-hidden="true"
                               />
                               {fc.averageRating.toFixed(1)}
@@ -846,19 +837,8 @@ export function CourseDetailClient({
                           </>
                         )}
                       </div>
-                    </div>
-
-                    <div className="pt-4 mt-2 border-t border-primary/10 flex justify-end">
-                      <Button
-                        variant="filled"
-                        size="xs"
-                        render={<Link href={`/courses/${fc.id}`} />}
-                      >
-                        <span>{"Xem Khóa Nền Tảng"}</span>
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </Surface>
+                    </Surface>
+                  </Link>
                 ))}
               </div>
             )}
@@ -958,10 +938,10 @@ export function CourseDetailClient({
             className="mt-16 border-t border-border pt-12 scroll-mt-24"
           >
             {/* Section Header */}
-            <div className="mb-8">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide mb-3">
-                <Award className="size-3.5 text-primary" aria-hidden="true" />
-                <span>{"Chương trình Chuyên ngành"}</span>
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold tracking-wide mb-3">
+                <Layers className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">{`Chuyên ngành · Chuỗi ${specialization.courses.length} khóa học`}</span>
               </div>
               <h2
                 id="specialization-showcase-heading"
@@ -974,54 +954,56 @@ export function CourseDetailClient({
                   {specialization.description}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted-foreground font-medium">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-muted-foreground font-medium">
                 <span>{"Chứng nhận tốt nghiệp cấp bởi"}</span>
-                <span className="font-bold text-foreground">{specialization.partnerName}</span>
-                <span>•</span>
-                <span>{`${specialization.courses.length} khóa học chuyên sâu`}</span>
-                <span>•</span>
+                <span className="font-semibold text-foreground">{specialization.partnerName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{`${specialization.courses.length} khóa học chuyên sâu`}</span>
+                <span aria-hidden="true">·</span>
                 <Link
                   href={`/specializations/${specialization.id}`}
-                  className="font-bold text-primary hover:underline inline-flex items-center gap-1"
+                  className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
                 >
                   <span>{"Xem trang chuyên ngành"}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
-            {/* Showcase Grid: 65% Roadmap vs 35% Combo Pricing */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column: Learning Roadmap */}
-              <div className="lg:col-span-7 space-y-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    {"Lộ trình học tập tuần tự"}
-                  </h3>
-                  <span className="text-xs text-muted-foreground">
-                    {"Đề xuất học từ Cơ bản đến Nâng cao"}
-                  </span>
-                </div>
+            {/* Shared Column Subheader so Left Roadmap & Right Checkout align on the exact same top edge */}
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {"Lộ trình học tập tuần tự"}
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                {"Đề xuất học từ Cơ bản đến Nâng cao"}
+              </span>
+            </div>
 
-                <div className="relative pl-7 space-y-6 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
+            {/* Showcase Grid: Roadmap (7 cols) vs Bundle Checkout (5 cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              {/* Left Column: Learning Roadmap */}
+              <div className="lg:col-span-7 min-w-0">
+                <div className="relative ps-8 space-y-4 before:absolute before:start-2.75 before:top-4 before:bottom-4 before:w-0.5 before:bg-border">
                   {specialization.courses.map((specCourse, idx) => {
                     const isCurrent = specCourse.id === course.id;
                     const courseOrder = idx + 1;
                     const hasEarnedCourseCert = earnedCourseCertMap.has(specCourse.id);
                     return (
                       <div key={specCourse.id} className="relative group">
-                        {/* Dot indicator on timeline */}
+                        {/* Dot indicator on timeline (centered on before:start-2.75) */}
                         <div
-                          className={`absolute -left-7 top-4 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-colors ${
+                          className={cn(
+                            "absolute -start-8 top-4 size-6 rounded-full border-2 flex items-center justify-center text-xs font-bold tabular-nums transition-colors",
                             hasEarnedCourseCert
                               ? "bg-success border-success text-success-foreground"
                               : isCurrent
-                                ? "bg-primary border-primary text-primary-foreground ring-4 ring-primary/20"
-                                : "bg-card border-border text-muted-foreground group-hover:border-primary group-hover:text-primary"
-                          }`}
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "bg-card border-border text-muted-foreground group-hover:border-primary/60 group-hover:text-primary",
+                          )}
                         >
                           {hasEarnedCourseCert ? (
-                            <Check className="size-3" aria-hidden="true" />
+                            <Check className="size-3 shrink-0" aria-hidden="true" />
                           ) : (
                             courseOrder
                           )}
@@ -1031,72 +1013,77 @@ export function CourseDetailClient({
                         <Surface
                           variant={isCurrent ? "bright" : "low"}
                           shape="2xl"
-                          className={`p-5 border transition ${
+                          className={cn(
+                            "relative p-5 border transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40",
                             isCurrent
-                              ? "border-primary/40 shadow-md ring-1 ring-primary/20"
-                              : "border-border hover:border-border/80 hover:shadow-sm"
-                          }`}
+                              ? "border-primary/40 shadow-sm bg-card"
+                              : "border-border hover:border-outline/70 hover:bg-card",
+                          )}
                         >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-1.5 flex-1 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                  {`Môn ${courseOrder} / ${specialization.courses.length}`}
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular-nums">
+                                {`Môn ${courseOrder} / ${specialization.courses.length}`}
+                              </span>
+                              {isCurrent && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                                  {"Đang xem"}
                                 </span>
-                                {isCurrent && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                                    {"Đang xem"}
-                                  </span>
-                                )}
-                                {hasEarnedCourseCert && (
-                                  <Badge variant="success" className="text-xs">
-                                    {"Đã đạt chứng chỉ"}
-                                  </Badge>
-                                )}
-                                {specCourse.level && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground text-xs font-semibold border border-border">
-                                    {levelMap.get(specCourse.level) || specCourse.level}
-                                  </span>
-                                )}
-                              </div>
-
-                              <h4 className="text-base font-bold text-foreground group-hover:text-primary transition-colors leading-snug">
-                                {specCourse.title}
-                              </h4>
-
-                              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                                {specCourse.description}
-                              </p>
-
-                              <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-muted-foreground">
-                                {specCourse.averageRating > 0 && (
-                                  <span className="flex items-center gap-1 text-warning-text font-semibold">
-                                    <Star
-                                      className="size-3.5 fill-amber-400 text-amber-400"
-                                      aria-hidden="true"
-                                    />
-                                    {specCourse.averageRating.toFixed(1)}
-                                  </span>
-                                )}
-                                <span>{`${specCourse.weekModules?.length || 4} tuần học`}</span>
-                                <span>•</span>
-                                <span className="font-semibold text-foreground">
-                                  {specCourse.price > 0
-                                    ? `${specCourse.price.toLocaleString("vi-VN")} đ`
-                                    : "Miễn phí"}
+                              )}
+                              {hasEarnedCourseCert && (
+                                <Badge variant="success" size="sm">
+                                  {"Đã đạt chứng chỉ"}
+                                </Badge>
+                              )}
+                              {specCourse.level && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-medium border border-border/80">
+                                  {levelMap.get(specCourse.level) || specCourse.level}
                                 </span>
-                              </div>
+                              )}
                             </div>
 
-                            {!isCurrent && (
-                              <Link
-                                href={`/courses/${specCourse.id}`}
-                                className="self-center p-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground transition-colors shrink-0"
-                                aria-label={`Xem chi tiết ${specCourse.title}`}
-                              >
-                                <ArrowRight className="size-4" aria-hidden="true" />
-                              </Link>
-                            )}
+                            <h4
+                              className={cn(
+                                "text-base font-bold leading-snug transition-colors",
+                                isCurrent
+                                  ? "text-primary"
+                                  : "text-foreground group-hover:text-primary",
+                              )}
+                            >
+                              {isCurrent ? (
+                                specCourse.title
+                              ) : (
+                                <Link
+                                  href={`/courses/${specCourse.id}`}
+                                  className="after:absolute after:inset-0 focus-visible:outline-none"
+                                >
+                                  {specCourse.title}
+                                </Link>
+                              )}
+                            </h4>
+
+                            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                              {specCourse.description}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2 text-xs text-muted-foreground tabular-nums">
+                              {specCourse.averageRating > 0 && (
+                                <span className="inline-flex items-center gap-1 text-warning-text font-semibold">
+                                  <Star
+                                    className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  {specCourse.averageRating.toFixed(1)}
+                                </span>
+                              )}
+                              <span>{`${specCourse.weekModules?.length || 4} tuần học`}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-foreground">
+                                {specCourse.price > 0
+                                  ? `${specCourse.price.toLocaleString("vi-VN")} đ`
+                                  : "Miễn phí"}
+                              </span>
+                            </div>
                           </div>
                         </Surface>
                       </div>
@@ -1119,32 +1106,35 @@ export function CourseDetailClient({
                     return (
                       <div className="relative group">
                         <div
-                          className={`absolute -left-7 top-3 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold shadow ${
+                          className={cn(
+                            "absolute -start-8 top-4 size-6 rounded-full border-2 flex items-center justify-center text-xs font-bold",
                             earnedSpecCert
                               ? "bg-success border-success text-success-foreground"
-                              : "bg-warning border-warning text-warning-foreground"
-                          }`}
+                              : "bg-warning border-warning text-warning-foreground",
+                          )}
                         >
-                          <Award className="size-3" aria-hidden="true" />
+                          <Award className="size-3 shrink-0" aria-hidden="true" />
                         </div>
                         <Surface
                           variant="low"
                           shape="2xl"
-                          className={`p-4 border space-y-3 ${
+                          className={cn(
+                            "p-4 border space-y-3",
                             earnedSpecCert
-                              ? "border-success/40 bg-success/5"
-                              : "border-dashed border-warning/40 bg-warning/5"
-                          }`}
+                              ? "border-success/35 bg-success/5"
+                              : "border-dashed border-warning/40 bg-warning/5",
+                          )}
                         >
                           <div className="flex items-center gap-3.5">
                             <div
-                              className={`p-2.5 rounded-xl shrink-0 ${
+                              className={cn(
+                                "p-2.5 rounded-xl shrink-0",
                                 earnedSpecCert
                                   ? "bg-success/15 text-success"
-                                  : "bg-warning/10 text-warning-text"
-                              }`}
+                                  : "bg-warning/10 text-warning-text",
+                              )}
                             >
-                              <Award className="size-5" aria-hidden="true" />
+                              <Award className="size-5 shrink-0" aria-hidden="true" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <h4 className="text-xs font-bold text-foreground">
@@ -1163,7 +1153,7 @@ export function CourseDetailClient({
                           {isAuthenticated && !earnedSpecCert && totalSpecCourses > 0 && (
                             <div className="space-y-1">
                               <Progress.Linear value={pct} />
-                              <div className="flex justify-between text-xs text-muted-foreground">
+                              <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                                 <span>{`Tiến độ chứng chỉ: ${earnedCount}/${totalSpecCourses} môn`}</span>
                                 <span>{`${pct}%`}</span>
                               </div>
@@ -1177,7 +1167,7 @@ export function CourseDetailClient({
                                 prefetch={false}
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
                               >
-                                <Award className="size-3.5" aria-hidden="true" />
+                                <Award className="size-3.5 shrink-0" aria-hidden="true" />
                                 <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
                               </Link>
                               <Button
@@ -1187,7 +1177,7 @@ export function CourseDetailClient({
                                 onClick={() => downloadPdf(earnedSpecCert.certificateId)}
                                 disabled={downloadingCertId === earnedSpecCert.certificateId}
                               >
-                                <FileDown className="size-3.5 mr-1.5" aria-hidden="true" />
+                                <FileDown className="size-3.5 me-1.5 shrink-0" aria-hidden="true" />
                                 <span>
                                   {downloadingCertId === earnedSpecCert.certificateId
                                     ? "Đang tải…"
@@ -1206,7 +1196,7 @@ export function CourseDetailClient({
                               }
                               disabled={issueSpecCertMutation.isPending}
                             >
-                              <Award className="size-3.5 mr-1.5" aria-hidden="true" />
+                              <Award className="size-3.5 me-1.5 shrink-0" aria-hidden="true" />
                               <span>
                                 {issueSpecCertMutation.isPending
                                   ? "Đang cấp chứng chỉ…"
@@ -1222,28 +1212,25 @@ export function CourseDetailClient({
               </div>
 
               {/* Right Column: Specialization Bundle Checkout Card */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24">
+              <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0">
                 <Surface
                   variant="bright"
-                  shape="3xl"
-                  className="relative overflow-hidden border-2 border-primary/30 p-6 space-y-6 shadow-xl bg-card"
+                  shape="2xl"
+                  className="border border-border p-6 space-y-5 shadow-sm bg-card"
                 >
-                  {/* Top Accent Ribbon */}
-                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-accent to-primary" />
-
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        {"Gói Trọn Bộ Chuyên Ngành"}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+                        <Layers className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>{"Gói Trọn Bộ Chuyên Ngành"}</span>
                       </span>
                       {(specialization.discountPercent ?? 0) > 0 && (
-                        <span className="px-2.5 py-1 rounded-full bg-destructive text-destructive-foreground text-xs font-extrabold tracking-wide">
-                          {`TIẾT KIỆM ${specialization.discountPercent}%`}
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
+                          {`Tiết kiệm ${specialization.discountPercent}%`}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-xl font-black text-foreground">
+                    <h3 className="text-lg font-bold text-foreground tracking-tight">
                       {`Mua Trọn Gói ${specialization.courses.length} Khóa Học`}
                     </h3>
                     <p className="text-xs text-muted-foreground leading-relaxed">
@@ -1253,11 +1240,11 @@ export function CourseDetailClient({
                     </p>
                   </div>
 
-                  {/* Pricing Breakdown */}
-                  <div className="p-4 rounded-2xl bg-muted/60 border border-border space-y-2.5">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{`Tổng giá lẻ từng môn (${specialization.courses.length} môn):`}</span>
-                      <span className="line-through font-semibold">
+                  {/* Pricing Breakdown (concentric rounded-xl inside p-6 rounded-2xl) */}
+                  <div className="p-4 rounded-xl bg-surface-container-low border border-border/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{`Tổng giá lẻ (${specialization.courses.length} môn)`}</span>
+                      <span className="line-through font-medium tabular-nums shrink-0">
                         {(specialization.totalIndividualPrice ?? 0) > 0
                           ? `${specialization.totalIndividualPrice.toLocaleString("vi-VN")} đ`
                           : "Miễn phí"}
@@ -1267,32 +1254,30 @@ export function CourseDetailClient({
                     {(specialization.discountPercent ?? 0) > 0 &&
                       (specialization.totalIndividualPrice ?? 0) >
                         (specialization.bundlePrice ?? 0) && (
-                        <div className="flex items-center justify-between text-xs font-bold text-destructive">
-                          <span>{`Ưu đãi Combo Chuyên ngành (-${specialization.discountPercent}%):`}</span>
-                          <span>
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-success">
+                          <span>{`Ưu đãi Combo (-${specialization.discountPercent}%)`}</span>
+                          <span className="tabular-nums shrink-0">
                             {`-${((specialization.totalIndividualPrice ?? 0) - (specialization.bundlePrice ?? 0)).toLocaleString("vi-VN")} đ`}
                           </span>
                         </div>
                       )}
 
-                    <div className="h-px bg-border my-1" />
+                    <div className="h-px bg-border" />
 
-                    <div className="flex items-baseline justify-between">
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span className="font-semibold uppercase tracking-wider">
                           {"Giá thanh toán trọn gói"}
                         </span>
-                        <span className="text-2xl md:text-3xl font-black text-primary tracking-tight">
-                          {(specialization.bundlePrice ?? 0) > 0
-                            ? `${specialization.bundlePrice.toLocaleString("vi-VN")} đ`
-                            : "Miễn phí"}
-                        </span>
+                        {(specialization.bundlePrice ?? 0) > 0 && (
+                          <span className="shrink-0">{"Đã gồm VAT"}</span>
+                        )}
                       </div>
-                      {(specialization.bundlePrice ?? 0) > 0 && (
-                        <span className="text-xs text-muted-foreground font-semibold">
-                          {"(Đã gồm VAT)"}
-                        </span>
-                      )}
+                      <div className="text-2xl md:text-3xl font-extrabold text-foreground tracking-tight tabular-nums">
+                        {(specialization.bundlePrice ?? 0) > 0
+                          ? `${specialization.bundlePrice.toLocaleString("vi-VN")} đ`
+                          : "Miễn phí"}
+                      </div>
                     </div>
                   </div>
 
@@ -1325,7 +1310,7 @@ export function CourseDetailClient({
                     </li>
                   </ul>
 
-                  {/* Primary CTA Button */}
+                  {/* Single Primary CTA */}
                   {(() => {
                     const ownedSet = new Set(
                       (userPurchasesData?.purchases ?? []).map((p) => p.courseId).filter(Boolean),
@@ -1336,9 +1321,9 @@ export function CourseDetailClient({
                       (Boolean(userPurchasesData?.activeSubscription) ||
                         specialization.courses.every((sc) => ownedSet.has(sc.id)));
                     return ownsAll ? (
-                      <div className="rounded-2xl bg-success/10 border border-success/30 p-4 text-center space-y-1.5">
+                      <div className="rounded-xl bg-success/10 border border-success/25 p-4 text-center space-y-1">
                         <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
-                          <CheckCircle2 className="size-4" aria-hidden="true" />
+                          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                           <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -1346,14 +1331,15 @@ export function CourseDetailClient({
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-2 pt-2">
+                      <div className="space-y-2 pt-1">
                         <Button
                           type="button"
                           variant="filled"
+                          size="lg"
                           onClick={() => setIsSpecializationModalOpen(true)}
-                          className="w-full py-4 px-6 rounded-full font-bold text-sm justify-center gap-2 shadow-lg hover:shadow-xl transition cursor-pointer"
+                          className="w-full justify-center"
                         >
-                          <Sparkles className="size-4" aria-hidden="true" />
+                          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
                           <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
                         </Button>
                         <p className="text-xs text-center text-muted-foreground">
