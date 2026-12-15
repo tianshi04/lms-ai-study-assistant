@@ -1,16 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import {
-  BarChart3,
-  TrendingDown,
-  Award,
-  Filter,
-  Flame,
-  Users,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
+import { BarChart3, TrendingDown, Award, Flame } from "lucide-react";
 import type { Course, InstructorAnalytics } from "@/gen/catalog/v1/catalog_pb";
 import { InstructorSplineChart } from "../../InstructorSplineChart";
 import { InstructorDateRangeForm } from "../components/InstructorDateRangeForm";
@@ -155,58 +146,52 @@ export function InstructorOverviewView({
       {/* CỘT TRÁI (8/12 - 67%): BIỂU ĐỒ TOÀN HỆ THỐNG & BẢNG SO SÁNH KHÓA HỌC */}
       <div className="lg:col-span-8 space-y-5">
         {/* Card 1: Khung Biểu Đồ Hoạt Động Toàn Sàn */}
-        <div className="p-5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-4 overflow-hidden">
-          <div className="space-y-3 pb-1">
-            {/* Tabs biểu đồ toàn sàn */}
-            <Tabs.Root
-              value={allChartTab}
-              onValueChange={(val) =>
-                setAllChartTab(val as "trend" | "heatmap" | "compare" | "certs")
-              }
-            >
-              <Tabs.List className="border-b-0 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant/50 w-full sm:w-fit max-w-full">
-                <Tabs.Tab
-                  value="trend"
-                  className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
-                >
-                  <BarChart3 className="size-3.5" aria-hidden="true" />
-                  <span>Hoạt động</span>
-                </Tabs.Tab>
+        <div className="p-5 rounded-2xl bg-card border border-border/80 space-y-4 overflow-hidden">
+          <div className="flex flex-col gap-3">
+            {/* Hàng trên: Tabs biểu đồ (Trái) + Bộ lọc thời gian & nhóm học viên (Phải) */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <Tabs.Root
+                value={allChartTab}
+                onValueChange={(val) =>
+                  setAllChartTab(val as "trend" | "heatmap" | "compare" | "certs")
+                }
+              >
+                <Tabs.List className="border-b-0 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container-low border border-border/70 w-full sm:w-fit max-w-full">
+                  <Tabs.Tab
+                    value="trend"
+                    className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"
+                  >
+                    <BarChart3 className="size-3.5" aria-hidden="true" />
+                    <span>Hoạt động</span>
+                  </Tabs.Tab>
 
-                <Tabs.Tab
-                  value="heatmap"
-                  className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
-                >
-                  <Flame className="size-3.5" aria-hidden="true" />
-                  <span>Khung giờ học</span>
-                </Tabs.Tab>
+                  <Tabs.Tab
+                    value="heatmap"
+                    className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"
+                  >
+                    <Flame className="size-3.5" aria-hidden="true" />
+                    <span>Khung giờ học</span>
+                  </Tabs.Tab>
 
-                <Tabs.Tab
-                  value="compare"
-                  className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
-                >
-                  <TrendingDown className="size-3.5" aria-hidden="true" />
-                  <span>Đối sánh môn học</span>
-                </Tabs.Tab>
+                  <Tabs.Tab
+                    value="compare"
+                    className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"
+                  >
+                    <TrendingDown className="size-3.5" aria-hidden="true" />
+                    <span>Đối sánh môn</span>
+                  </Tabs.Tab>
 
-                <Tabs.Tab
-                  value="certs"
-                  className="pb-1.5 pt-1.5 px-3 rounded-lg text-xs font-semibold mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-surface data-[selected]:text-primary data-[selected]:ring-1 data-[selected]:ring-primary/15 data-[selected]:shadow-xs data-[selected]:font-bold"
-                >
-                  <Award className="size-3.5" aria-hidden="true" />
-                  <span>Chứng chỉ đã cấp</span>
-                </Tabs.Tab>
-              </Tabs.List>
-            </Tabs.Root>
+                  <Tabs.Tab
+                    value="certs"
+                    className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"
+                  >
+                    <Award className="size-3.5" aria-hidden="true" />
+                    <span>Chứng chỉ</span>
+                  </Tabs.Tab>
+                </Tabs.List>
+              </Tabs.Root>
 
-            {/* Thanh điều khiển bộ lọc thời gian & đối tượng học viên (Cố định cho cả Hoạt động và Khung giờ học) */}
-            {allChartTab === "trend" || allChartTab === "heatmap" ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-                  <Filter className="size-3.5 text-primary" aria-hidden="true" />
-                  <span>Bộ lọc hiển thị:</span>
-                </div>
-
+              {allChartTab === "trend" || allChartTab === "heatmap" ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
                     value={chartDateRange}
@@ -216,7 +201,7 @@ export function InstructorOverviewView({
                   >
                     <Select.Trigger
                       aria-label="Chọn khoảng thời gian biểu đồ toàn sàn"
-                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
+                      className="w-auto h-8 px-2.5 py-0 text-xs font-medium gap-1.5"
                     >
                       <Select.Value>
                         {chartDateRange === "today"
@@ -261,17 +246,6 @@ export function InstructorOverviewView({
                     </Select.Content>
                   </Select>
 
-                  {chartDateRange === "custom" && (
-                    <InstructorDateRangeForm
-                      startDate={customStartDate}
-                      endDate={customEndDate}
-                      onChange={(s, e) => {
-                        setCustomStartDate(s);
-                        setCustomEndDate(e);
-                      }}
-                    />
-                  )}
-
                   <Select
                     value={chartLearnerFilter}
                     onValueChange={(val) => {
@@ -292,38 +266,52 @@ export function InstructorOverviewView({
                     <Select.Trigger
                       aria-label="Phân khúc đối tượng học viên vĩ mô"
                       title="Lọc xu hướng phân tích theo nhóm đối tượng học viên trên toàn hệ thống"
-                      className="w-auto h-8 px-2.5 py-0 rounded-lg bg-surface border border-outline-variant text-xs font-semibold text-foreground focus-visible:ring-1 focus-visible:ring-primary shadow-2xs hover:border-primary/50 transition gap-1.5"
+                      className="w-auto h-8 px-2.5 py-0 text-xs font-medium gap-1.5"
                     >
                       <Select.Value>
                         {chartLearnerFilter === "all"
-                          ? "Nhóm: Tất cả học viên"
+                          ? "Tất cả học viên"
                           : chartLearnerFilter === "paid_in_progress"
-                            ? "Nhóm: Chính thức — Đang học"
+                            ? "Chính thức · Đang học"
                             : chartLearnerFilter === "paid_completed"
-                              ? "Nhóm: Chính thức — Đã tốt nghiệp"
+                              ? "Chính thức · Tốt nghiệp"
                               : chartLearnerFilter === "audit"
-                                ? "Nhóm: Học viên học thử"
+                                ? "Học viên học thử"
                                 : chartLearnerFilter}
                       </Select.Value>
                     </Select.Trigger>
                     <Select.Content className="w-57.5">
                       <Select.Item value="all" className="text-xs py-1.5">
-                        Nhóm: Tất cả học viên
+                        Tất cả học viên
                       </Select.Item>
                       <Select.Item value="paid_in_progress" className="text-xs py-1.5">
-                        Nhóm: Chính thức — Đang học
+                        Chính thức · Đang học
                       </Select.Item>
                       <Select.Item value="paid_completed" className="text-xs py-1.5">
-                        Nhóm: Chính thức — Đã tốt nghiệp
+                        Chính thức · Tốt nghiệp
                       </Select.Item>
                       <Select.Item value="audit" className="text-xs py-1.5">
-                        Nhóm: Học viên học thử
+                        Học viên học thử
                       </Select.Item>
                     </Select.Content>
                   </Select>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
+
+            {(allChartTab === "trend" || allChartTab === "heatmap") &&
+              chartDateRange === "custom" && (
+                <div className="flex justify-end">
+                  <InstructorDateRangeForm
+                    startDate={customStartDate}
+                    endDate={customEndDate}
+                    onChange={(s, e) => {
+                      setCustomStartDate(s);
+                      setCustomEndDate(e);
+                    }}
+                  />
+                </div>
+              )}
           </div>
 
           {/* VÙNG NỘI DUNG BIỂU ĐỒ VỚI CHIỀU CAO TỐI THIỂU CHUẨN HÓA (CHỐNG GIẬT LAYOUT SHIFT) */}
@@ -356,68 +344,47 @@ export function InstructorOverviewView({
                   }
                 />
 
-                {/* Hàng 3 thẻ tóm tắt nhanh dữ liệu kỳ hoạt động */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                    <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Users className="size-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
-                        Tổng lượt truy cập
-                      </div>
-                      <div className="text-sm font-bold text-foreground font-mono tabular-nums">
-                        {splineSummary.totalAccess}{" "}
-                        <span className="text-xs font-normal text-muted-foreground font-sans">
-                          lượt
-                        </span>
-                      </div>
-                    </div>
+                {/* Hàng tóm tắt nhanh dữ liệu kỳ hoạt động */}
+                <dl className="grid grid-cols-1 sm:grid-cols-3 pt-3 border-t border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+                  <div className="py-2 sm:py-0 sm:pr-4 flex items-baseline justify-between sm:block">
+                    <dt className="text-xs text-muted-foreground font-medium">
+                      Tổng lượt truy cập
+                    </dt>
+                    <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                      {splineSummary.totalAccess}{" "}
+                      <span className="text-xs font-normal text-muted-foreground">lượt</span>
+                    </dd>
                   </div>
 
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                    <div className="size-8 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="size-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
-                        Tổng bài hoàn thành
-                      </div>
-                      <div className="text-sm font-bold text-foreground font-mono tabular-nums">
-                        {splineSummary.totalCompleted}{" "}
-                        <span className="text-xs font-normal text-muted-foreground font-sans">
-                          bài
-                        </span>
-                      </div>
-                    </div>
+                  <div className="py-2 sm:py-0 sm:px-4 flex items-baseline justify-between sm:block">
+                    <dt className="text-xs text-muted-foreground font-medium">
+                      Tổng bài hoàn thành
+                    </dt>
+                    <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                      {splineSummary.totalCompleted}{" "}
+                      <span className="text-xs font-normal text-muted-foreground">bài</span>
+                    </dd>
                   </div>
 
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-outline-variant/60">
-                    <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Sparkles className="size-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
-                        Ngày cao điểm nhất
-                      </div>
-                      <div
-                        className="text-xs font-bold text-foreground font-mono tabular-nums truncate"
-                        title={splineSummary.peakLabel}
-                      >
-                        {splineSummary.peakCount > 0 ? (
-                          <>
-                            {splineSummary.peakLabel}{" "}
-                            <span className="text-xs font-semibold text-primary font-sans">
-                              ({splineSummary.peakCount} học viên)
-                            </span>
-                          </>
-                        ) : (
-                          "Chưa có dữ liệu"
-                        )}
-                      </div>
-                    </div>
+                  <div className="py-2 sm:py-0 sm:pl-4 flex items-baseline justify-between sm:block min-w-0">
+                    <dt className="text-xs text-muted-foreground font-medium">Ngày cao điểm</dt>
+                    <dd
+                      className="text-sm font-semibold text-foreground tabular-nums truncate sm:mt-0.5"
+                      title={splineSummary.peakLabel}
+                    >
+                      {splineSummary.peakCount > 0 ? (
+                        <>
+                          {splineSummary.peakLabel}{" "}
+                          <span className="text-xs font-normal text-muted-foreground">
+                            ({splineSummary.peakCount} học viên)
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground font-normal">Chưa có dữ liệu</span>
+                      )}
+                    </dd>
                   </div>
-                </div>
+                </dl>
               </div>
             )}
 

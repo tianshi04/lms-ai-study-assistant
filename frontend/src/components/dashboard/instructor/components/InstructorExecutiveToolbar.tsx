@@ -3,7 +3,9 @@
 import React from "react";
 import Link from "next/link";
 import { Plus, Users, Sparkles } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import type { Course } from "@/gen/catalog/v1/catalog_pb";
 
@@ -39,14 +41,12 @@ export function InstructorExecutiveToolbar({
   const greeting = getDynamicGreeting();
 
   return (
-    <div className="p-4 sm:p-5 rounded-3xl bg-surface-container-low border border-outline-variant/60 shadow-xs space-y-3.5">
+    <div className="p-4 sm:p-5 rounded-2xl bg-card border border-border/80 space-y-3.5">
       {/* Hàng 1: Thông tin định danh giảng viên (Trái) + Phím tắt thao tác nghiệp vụ (Phải) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* 1. Thông tin giảng viên & Ngữ cảnh định danh */}
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="size-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
-            {userName ? userName.charAt(0).toUpperCase() : "G"}
-          </div>
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar name={userName || "Giảng viên"} size="md" />
           <div className="min-w-0">
             <span
               suppressHydrationWarning
@@ -54,7 +54,7 @@ export function InstructorExecutiveToolbar({
             >
               {greeting}, Thầy/Cô
             </span>
-            <h1 className="text-lg sm:text-xl font-black text-foreground tracking-tight truncate">
+            <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight truncate">
               {userName || "Giảng viên"}
             </h1>
           </div>
@@ -89,31 +89,26 @@ export function InstructorExecutiveToolbar({
         </div>
       </div>
 
-      {/* Hàng 2: Bộ lọc ngữ cảnh (Segmented Tabs + Dropdown chọn môn kèm số lượng học viên) */}
-      <div className="pt-2.5 border-t border-outline-variant/40 flex items-center gap-2.5 flex-wrap">
-        {/* Segmented Control: Tất cả môn vs Chi tiết từng lớp */}
-        <div className="p-1 rounded-2xl bg-surface-container border border-outline-variant/50 flex items-center gap-1 shrink-0">
-          <Button
-            type="button"
-            variant={viewMode === "all" ? "tonal" : "text"}
-            size="sm"
+      {/* Hàng 2: Bộ lọc ngữ cảnh (Filter Chips + Dropdown chọn môn kèm số lượng học viên) */}
+      <div className="pt-3 border-t border-border/70 flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Chip
+            variant="filter"
+            selected={viewMode === "all"}
             onClick={() => onSelectViewMode("all")}
-            className="h-8"
           >
             Tất cả môn ({courses.length})
-          </Button>
-          <Button
-            type="button"
-            variant={viewMode === "specific" ? "tonal" : "text"}
-            size="sm"
+          </Chip>
+          <Chip
+            variant="filter"
+            selected={viewMode === "specific"}
             onClick={() => onSelectViewMode("specific")}
-            className="h-8"
           >
             Chi tiết từng lớp
-          </Button>
+          </Chip>
         </div>
 
-        {/* Dropdown danh sách khóa học kèm số lượng học viên (Xử lý cả khi có và chưa có khóa học) */}
+        {/* Dropdown danh sách khóa học kèm số lượng học viên */}
         {viewMode === "specific" && (
           <div className="animate-fade-in flex-1 min-w-65 max-w-xl sm:max-w-2xl">
             {hasNoCourses ? (
