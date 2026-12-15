@@ -661,8 +661,8 @@ async def test_staff_grading_score_normalization_and_consistency(test_setup):
         pb.RubricCriteria(
             criteria_id="c2",
             title="Criterion 2",
-            max_score=20.0,
-            score_given=16.0,
+            max_score=10.0,
+            score_given=8.0,
         ),
     ]
 
@@ -883,6 +883,7 @@ async def test_peer_review_custom_non_100_rubric_and_tamper_proofing(test_setup)
         review_id=rev1_id,
         reviewer_user_id="peer_reviewer_1",
         graded_criteria=honest_rubrics,
+        feedback="Hoàn thiện đầy đủ các tính năng yêu cầu và tổ chức mã nguồn sạch.",
     )
     assert ok is True
     reviews = await repo.get_peer_reviews_for_submission("sub_custom_50")
@@ -916,6 +917,7 @@ async def test_peer_review_custom_non_100_rubric_and_tamper_proofing(test_setup)
         review_id=rev2_id,
         reviewer_user_id="peer_reviewer_2",
         graded_criteria=spoofed_rubrics,
+        feedback="Kiến trúc ổn, các luồng nghiệp vụ chạy đúng yêu cầu đề bài.",
     )
     assert ok is True
     reviews_all = await repo.get_peer_reviews_for_submission("sub_custom_50")
@@ -1029,13 +1031,13 @@ async def test_grade_zero_points_workflow(test_setup):
 
     criteria_zero = [
         pb.RubricCriteria(
-            criteria_id="crit_1",
+            criteria_id="c1",
             title="Kiến trúc",
             max_score=10.0,
             score_given=0.0,
         ),
         pb.RubricCriteria(
-            criteria_id="crit_2",
+            criteria_id="c2",
             title="Clean Code",
             max_score=10.0,
             score_given=0.0,
@@ -1114,10 +1116,10 @@ async def test_instructor_master_override_records_latest_final_score(test_setup)
     # 1. Instructor grades down to 80.0 (Master Override overrides peer 91.0)
     criteria_80 = [
         pb.RubricCriteria(
-            criteria_id="crit_1", title="Tiêu chí 1", max_score=10.0, score_given=8.0
+            criteria_id="c1", title="Tiêu chí 1", max_score=10.0, score_given=8.0
         ),
         pb.RubricCriteria(
-            criteria_id="crit_2", title="Tiêu chí 2", max_score=10.0, score_given=8.0
+            criteria_id="c2", title="Tiêu chí 2", max_score=10.0, score_given=8.0
         ),
     ]
     with patch(
@@ -1142,13 +1144,13 @@ async def test_instructor_master_override_records_latest_final_score(test_setup)
         # 2. Instructor re-grades down to 5.5 points (Re-grading overrides previous 80.0)
         criteria_low = [
             pb.RubricCriteria(
-                criteria_id="crit_1",
+                criteria_id="c1",
                 title="Tiêu chí 1",
                 max_score=10.0,
                 score_given=0.0,
             ),
             pb.RubricCriteria(
-                criteria_id="crit_2",
+                criteria_id="c2",
                 title="Tiêu chí 2",
                 max_score=10.0,
                 score_given=1.1,
@@ -1170,3 +1172,120 @@ async def test_instructor_master_override_records_latest_final_score(test_setup)
         assert updated_sub2.grade_source == "INSTRUCTOR"
         assert len(updated_sub2.staff_evaluations_json) == 2
         assert updated_sub2.staff_evaluations_json[-1]["score"] == 5.5
+
+
+@pytest.mark.asyncio
+async def test_staff_grading_rubric_validation_and_attempt_isolation(test_setup):
+    """Verifies DB rubric enforcement on staff grading & no Attempt #1 staff leak into Attempt #2."""
+    repo = test_setup["repo"]
+    use_case = test_setup["use_case"]
+    owner = CurrentUser(id="inst_1", role="INSTRUCTOR", full_name="Instructor 1")
+
+    now_iso = datetime.now(UTC).isoformat()
+    sub = PeerAssignmentSubmission(
+        id="sub_attempt_iso_1",
+        user_id="student_iso",
+        item_id="item_peer_1",
+        submission_url="https://github.com/student/iso",
+        text_content="Attempt 1 content",
+        created_at=now_iso,
+        attempt_number=1,
+        status="SUBMITTED",
+        review_duty_status="COMPLETED",
+    )
+    await repo.save_peer_submission(sub)
+
+    # 1. Forged criteria_id not in DB rubric must be rejected
+    with pytest.raises(ValueError, match="không tồn tại trong Rubric"):
+        await use_case.submit_staff_grading(
+            submission_id=sub.id,
+            staff_user_id=owner.id,
+            graded_criteria=[
+                RubricCriteria(
+                    criteria_id="forged_id",
+                    title="Forged",
+                    max_score=100.0,
+                    score_given=90.0,
+                )
+            ],
+            total_score=90.0,
+            feedback="Attempt forged",
+            current_user=owner,
+        )
+
+    # 2. Score exceeding authoritative DB max_score (10.0) must be rejected even if client inflates max_score
+    with pytest.raises(ValueError, match="vượt quá thang điểm tối đa"):
+        await use_case.submit_staff_grading(
+            submission_id=sub.id,
+            staff_user_id=owner.id,
+            graded_criteria=[
+                RubricCriteria(
+                    criteria_id="c1",
+                    title="Code",
+                    max_score=50.0,
+                    score_given=25.0,
+                )
+            ],
+            total_score=50.0,
+            feedback="Inflated max_score",
+            current_user=owner,
+        )
+
+    # 3. Valid staff grade on Attempt #1
+    ok, _, score, _ = await use_case.submit_staff_grading(
+        submission_id=sub.id,
+        staff_user_id=owner.id,
+        graded_criteria=[
+            RubricCriteria(
+                criteria_id="c1", title="C1", max_score=10.0, score_given=8.0
+            ),
+            RubricCriteria(
+                criteria_id="c2", title="C2", max_score=10.0, score_given=8.0
+            ),
+        ],
+        total_score=80.0,
+        feedback="Attempt 1 feedback",
+        current_user=owner,
+    )
+    assert ok is True
+    assert score == 80.0
+
+    # 4. Learner resubmits (Attempt #2, ungraded) -> get_grading_submission_detail must NOT pre-fill Attempt #1
+    saved = await repo.get_peer_submission(sub.id)
+    assert saved is not None
+    saved.prepare_resubmission(
+        submission_url="https://github.com/student/iso-v2",
+        text_content="Attempt 2 content",
+        now=datetime.now(UTC),
+        essay_mode="PEER_REVIEW",
+    )
+    await repo.save_peer_submission(saved)
+
+    detail = await use_case.get_grading_submission_detail(sub.id, current_user=owner)
+    assert detail["current_staff_grading"] is None
+
+    # 5. Highest Score Wins: Attempt #1 had 90.0 PEER, Attempt #2 has 70.0 STAFF ->
+    # learner status must NOT show 70.0 staff rubric breakdown alongside 90.0 PEER score
+    saved.previous_best_score = 90.0
+    saved.previous_best_grade_source = "PEER_REVIEW"
+    saved.assign_grade(
+        score=70.0,
+        is_staff=True,
+        graded_by_user_id=owner.id,
+        grader_role="INSTRUCTOR",
+        grade_source="INSTRUCTOR",
+        staff_feedback="Attempt 2 lower staff grade",
+        rubric_scores_json={"c1": 7.0, "c2": 7.0},
+    )
+    saved.status = "PUBLISHED"
+    saved.published_at = datetime.now(UTC).isoformat()
+    saved.review_duty_status = "COMPLETED"
+    await repo.save_peer_submission(saved)
+
+    status_data = await use_case.get_my_peer_submission_status(
+        "student_iso", "item_peer_1"
+    )
+    assert status_data["final_score"] == 90.0
+    assert status_data["grade_source"] == "PEER"
+    assert status_data["staff_graded_criteria"] == []
+    assert status_data["staff_feedback"] == ""

@@ -843,7 +843,14 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             return False
 
         now = datetime.now(UTC)
-        new_expires = now + timedelta(minutes=timeout_minutes)
+        candidate_expires = now + timedelta(minutes=timeout_minutes)
+        existing_expires = sub.lock_expires_at
+        if existing_expires is not None:
+            if existing_expires.tzinfo is None:
+                existing_expires = existing_expires.replace(tzinfo=UTC)
+            new_expires = max(existing_expires, candidate_expires)
+        else:
+            new_expires = candidate_expires
 
         sub.locked_at = now.isoformat()
         sub.lock_expires_at = new_expires
@@ -882,17 +889,23 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         staff_user_id: str,
         timeout_minutes: int = GRADING_LOCK_TIMEOUT_MINUTES,
     ) -> bool:
-        """Staff claims exclusive lock on a submission.
+        """Staff claims exclusive atomic lock on a submission.
 
         Staff has preemption authority:
         - If unlocked, expired, or already held by this staff -> Acquire lock.
         - If held by a learner (peer reviewer) -> Preempt and acquire lock immediately.
-        - Only blocked if locked_by_user_id is another active staff member.
+        - Only blocked if locked_by_user_id is another active staff member (Instructor, Admin, or Course TA).
         """
+        from src.modules.catalog.infrastructure.models import CourseCollaboratorModel
         from src.modules.identity.infrastructure.models import UserModel
 
         now = datetime.now(UTC)
-        sub = await self.session.get(PeerAssignmentSubmissionModel, submission_id)
+        lock_stmt = (
+            select(PeerAssignmentSubmissionModel)
+            .where(PeerAssignmentSubmissionModel.id == submission_id)
+            .with_for_update()
+        )
+        sub = (await self.session.execute(lock_stmt)).scalar_one_or_none()
         if not sub or sub.user_id == staff_user_id:
             return False
 
@@ -916,6 +929,20 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                         "USER_ROLE_ADMIN",
                     ):
                         return False
+                    # Also protect locks held by Course TAs / Co-Instructors whose global role may be LEARNER
+                    course_id = await self.get_course_id_by_item_id(sub.item_id)
+                    if course_id:
+                        collab = (
+                            await self.session.execute(
+                                select(CourseCollaboratorModel.id).where(
+                                    CourseCollaboratorModel.course_id == course_id,
+                                    CourseCollaboratorModel.user_id
+                                    == sub.locked_by_user_id,
+                                )
+                            )
+                        ).scalar_one_or_none()
+                        if collab is not None:
+                            return False
 
         lock_expires = now + timedelta(minutes=timeout_minutes)
         sub.locked_by_user_id = staff_user_id
@@ -962,6 +989,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         model = res.scalar_one_or_none()
         if model:
             model.rubric_criteria_json = {"items": rubric_data}
+            model.feedback = review.feedback or ""
             model.total_score = review.total_score
             model.is_outlier = review.is_outlier
         else:
@@ -977,6 +1005,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 item_id=review.item_id,
                 submission_attempt_number=review.submission_attempt_number,
                 rubric_criteria_json={"items": rubric_data},
+                feedback=review.feedback or "",
                 total_score=review.total_score,
                 is_outlier=review.is_outlier,
                 created_at=review.created_at or "",
@@ -1132,6 +1161,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             item_id=model.item_id,
             rubric_criteria=criteria,
             total_score=model.total_score,
+            feedback=getattr(model, "feedback", "") or "",
             is_outlier=model.is_outlier,
             created_at=model.created_at,
             submission_attempt_number=getattr(model, "submission_attempt_number", 1)
@@ -2078,9 +2108,11 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 and reviews_count >= required_peer_reviews
                 and any(r.is_outlier for r in reviews)
             )
+            non_outlier_reviews = [r for r in reviews if not r.is_outlier]
+            score_pool = non_outlier_reviews or reviews
             peer_score = (
-                round(sum(r.total_score for r in reviews) / reviews_count, 2)
-                if reviews_count > 0
+                round(sum(r.total_score for r in score_pool) / len(score_pool), 2)
+                if score_pool
                 else 0.0
             )
 

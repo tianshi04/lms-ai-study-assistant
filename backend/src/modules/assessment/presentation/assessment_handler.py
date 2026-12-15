@@ -170,6 +170,7 @@ class AssessmentHandler(AssessmentService):
                     graded_criteria=pb_rubrics,
                     submitted_at=fb.get("submitted_at", ""),
                     review_id=fb.get("review_id", ""),
+                    feedback=fb.get("feedback", ""),
                 )
             )
 
@@ -183,6 +184,18 @@ class AssessmentHandler(AssessmentService):
                 description=getattr(c, "description", "") or "",
             )
             for c in status_data.get("rubric_criteria", [])
+        ]
+
+        pb_staff_criteria = [
+            pb.RubricCriteria(
+                criteria_id=c.criteria_id,
+                title=c.title,
+                max_score=c.max_score,
+                score_given=c.score_given,
+                feedback=c.feedback,
+                description=getattr(c, "description", "") or "",
+            )
+            for c in status_data.get("staff_graded_criteria", [])
         ]
 
         return pb.GetMyPeerSubmissionStatusResponse(
@@ -214,6 +227,13 @@ class AssessmentHandler(AssessmentService):
             max_attempts=int(
                 status_data.get("max_attempts", MAX_PEER_SUBMISSION_ATTEMPTS)
             ),
+            staff_graded_criteria=pb_staff_criteria,
+            passing_threshold_percent=float(
+                status_data.get(
+                    "passing_threshold_percent", DEFAULT_PASSING_THRESHOLD_PERCENT
+                )
+            ),
+            published_at=status_data.get("published_at", ""),
         )
 
     async def get_peer_reviews_to_grade(
@@ -281,6 +301,7 @@ class AssessmentHandler(AssessmentService):
                 review_id=request.review_id,
                 reviewer_user_id=current_user.id,
                 graded_criteria=domain_rubrics,
+                feedback=request.feedback,
                 current_user=current_user,
             )
         except PermissionError as e:
@@ -1168,10 +1189,20 @@ class AssessmentHandler(AssessmentService):
                 action_name="xem danh sách bài chấm",
             )
 
+            status_map = {
+                pb.GradingQueueStatus.UNSPECIFIED: "ALL",
+                pb.GradingQueueStatus.ALL: "ALL",
+                pb.GradingQueueStatus.PENDING: "PENDING",
+                pb.GradingQueueStatus.CLAIMED: "CLAIMED",
+                pb.GradingQueueStatus.APPEALED: "APPEALED",
+                pb.GradingQueueStatus.GRADED: "GRADED",
+            }
+            resolved_status_filter = status_map.get(request.status, "ALL")
+
             res = await self.use_case.list_grading_queue(
                 course_id=course.id,
                 item_id=request.item_id,
-                status_filter=str(request.status),
+                status_filter=resolved_status_filter,
                 search_query=request.search_query,
                 page_size=request.page_size or 50,
                 page_token=request.page_token,

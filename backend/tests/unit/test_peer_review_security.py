@@ -457,6 +457,7 @@ async def test_split_transaction_rollback_and_post_commit_event_publishing(
             review_id=assign.id,
             reviewer_user_id="rev-tx",
             graded_criteria=_default_rubric(),
+            feedback="Bài làm trình bày rõ ràng, đầy đủ các tiêu chí đánh giá.",
         )
 
     assert commit_count == 0
@@ -470,6 +471,7 @@ async def test_split_transaction_rollback_and_post_commit_event_publishing(
         review_id=assign.id,
         reviewer_user_id="rev-tx",
         graded_criteria=_default_rubric(),
+        feedback="Bài làm trình bày rõ ràng, đầy đủ các tiêu chí đánh giá.",
     )
     assert ok is True
     assert commit_count == 1
@@ -542,6 +544,7 @@ async def test_fourth_plus_peer_review_does_not_alter_score_and_only_notifies() 
             review_id=assign.id,
             reviewer_user_id=uid,
             graded_criteria=_score_rubric(val),
+            feedback="Bài làm đạt yêu cầu, bố cục và minh chứng trình bày ổn.",
         )
         assert ok is True
 
@@ -572,6 +575,7 @@ async def test_fourth_plus_peer_review_does_not_alter_score_and_only_notifies() 
         review_id=assign_4.id,
         reviewer_user_id="rev-4",
         graded_criteria=_score_rubric(10.0),
+        feedback="Bài làm xuất sắc, lập luận chặt chẽ và có tính ứng dụng cao.",
     )
     assert ok4 is True
 
@@ -621,6 +625,7 @@ async def test_midnight_dynamic_quota_and_early_staff_rescue_require_cold_start_
         review_id=q_alice[0]["review_id"],
         reviewer_user_id="alice-2am",
         graded_criteria=_default_rubric(),
+        feedback="Bài làm đạt yêu cầu cơ bản, nên bổ sung thêm ví dụ minh họa.",
     )
     alice_status_2am = await usecase.get_my_peer_submission_status("alice-2am", item_id)
     assert alice_status_2am["review_duty_status"] == "WAITING_POOL"
@@ -751,18 +756,11 @@ async def test_staff_graded_fallback_pool_sorting_and_soft_lock_anti_dos_and_no_
         review_id=q1[-1]["review_id"],
         reviewer_user_id="stu-rev-1",
         graded_criteria=[
-            RubricCriteria(
-                "c1",
-                "Chất lượng nội dung & Giải pháp",
-                10.0,
-                5.0,
-                "Góp ý tham khảo cho bài đã có điểm GV.",
-            ),
-            RubricCriteria(
-                "c2", "Bố cục, Trình bày & Minh chứng", 10.0, 5.0, "Rõ ràng"
-            ),
-            RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 5.0, "Tốt"),
+            RubricCriteria("c1", "Chất lượng nội dung & Giải pháp", 10.0, 5.0),
+            RubricCriteria("c2", "Bố cục, Trình bày & Minh chứng", 10.0, 5.0),
+            RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 5.0),
         ],
+        feedback="Góp ý tham khảo cho bài đã có điểm giảng viên, trình bày rõ ràng.",
     )
     assert ok_staff_fb is True
     staff_sub_after = await repo.get_peer_submission("sub-staff-done")
@@ -925,15 +923,16 @@ async def test_access_guards_course_role_regrade_appeal_published_and_report_iso
     st = await usecase.get_my_peer_submission_status("stu-appeal-flow", item_id)
     assert st["peer_feedbacks"][0]["review_id"] == "rev-real-uuid7"
 
-    # Both submit_grade_appeal AND report_peer_review succeed on the same submission!
+    # submit_grade_appeal succeeds after duty completes, while report_peer_review is blocked
+    # once an Instructor/TA has already finalized the grade (prevents demoting published staff grade).
     ok_app, _ = await usecase.submit_grade_appeal(
         "stu-appeal-flow", sub_id, "Appeal reason"
     )
     assert ok_app is True
-    ok_rep, _ = await usecase.report_peer_review(
-        "stu-appeal-flow", "rev-real-uuid7", "Spam review"
-    )
-    assert ok_rep is True
+    with pytest.raises(ValueError, match="đã được Giảng viên / Trợ giảng thẩm định"):
+        await usecase.report_peer_review(
+            "stu-appeal-flow", "rev-real-uuid7", "Spam review"
+        )
 
     # 3. Course-scoped role in regrade_peer_submission_by_staff:
     # Global INSTRUCTOR who is only TA on this course CANNOT override INSTRUCTOR grade!
@@ -1004,40 +1003,36 @@ async def test_peer_submission_url_text_and_feedback_validation() -> None:
     assert len(queue) == 1
     review_id = queue[0]["review_id"]
 
-    # Empty or trivial feedback rejected without consuming assignment/lock
-    for bad_feedback in ("", "   ", "ok"):
-        with pytest.raises(ValueError, match="nhận xét chi tiết"):
+    # Empty or trivial overall feedback (< 20 chars) rejected without consuming assignment/lock
+    for bad_feedback in ("", "   ", "ok", "Bài làm khá ổn"):
+        with pytest.raises(ValueError, match="nhận xét tổng hợp"):
             await usecase.submit_peer_review_grade(
                 review_id=review_id,
                 reviewer_user_id="rev-val",
                 graded_criteria=[
-                    RubricCriteria(
-                        "c1", "Chất lượng nội dung & Giải pháp", 10.0, 0.0, bad_feedback
-                    ),
-                    RubricCriteria(
-                        "c2", "Bố cục, Trình bày & Minh chứng", 10.0, 0.0, ""
-                    ),
-                    RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 0.0, ""),
+                    RubricCriteria("c1", "Chất lượng nội dung & Giải pháp", 10.0, 0.0),
+                    RubricCriteria("c2", "Bố cục, Trình bày & Minh chứng", 10.0, 0.0),
+                    RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 0.0),
                 ],
+                feedback=bad_feedback,
             )
 
-    # Valid feedback succeeds using the same still-active assignment
+    # Valid overall feedback (>= 20 chars) succeeds using the same still-active assignment
+    expected_feedback = "Giải pháp rõ ràng, cần bổ sung thêm dẫn chứng thực tế."
     ok, _ = await usecase.submit_peer_review_grade(
         review_id=review_id,
         reviewer_user_id="rev-val",
         graded_criteria=[
-            RubricCriteria(
-                "c1",
-                "Chất lượng nội dung & Giải pháp",
-                10.0,
-                8.0,
-                "Giải pháp rõ ràng, cần bổ sung thêm dẫn chứng thực tế.",
-            ),
-            RubricCriteria("c2", "Bố cục, Trình bày & Minh chứng", 10.0, 8.0, ""),
-            RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 8.0, ""),
+            RubricCriteria("c1", "Chất lượng nội dung & Giải pháp", 10.0, 8.0),
+            RubricCriteria("c2", "Bố cục, Trình bày & Minh chứng", 10.0, 8.0),
+            RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 8.0),
         ],
+        feedback=expected_feedback,
     )
     assert ok is True
+    saved_reviews = await repo.get_peer_reviews_for_submission(sub_id)
+    assert len(saved_reviews) == 1
+    assert saved_reviews[0].feedback == expected_feedback
 
 
 @pytest.mark.asyncio
@@ -1083,7 +1078,10 @@ async def test_outlier_reconciles_against_median_for_0_90_90() -> None:
     )
     await repo.claim_submission_lock(author_sub_id, "r1")
     ok1, msg1 = await usecase.submit_peer_review_grade(
-        a1.id, "r1", _rubric_with_score(0.0, "Bài làm chưa đạt yêu cầu nào.")
+        a1.id,
+        "r1",
+        _rubric_with_score(0.0, ""),
+        feedback="Bài làm chưa đạt yêu cầu nào theo bộ tiêu chí đề bài.",
     )
     assert ok1 is True
     assert "Outlier" not in msg1
@@ -1098,7 +1096,10 @@ async def test_outlier_reconciles_against_median_for_0_90_90() -> None:
     )
     await repo.claim_submission_lock(author_sub_id, "r2")
     ok2, msg2 = await usecase.submit_peer_review_grade(
-        a2.id, "r2", _rubric_with_score(9.0, "Bài làm rất tốt và đầy đủ.")
+        a2.id,
+        "r2",
+        _rubric_with_score(9.0, ""),
+        feedback="Bài làm rất tốt, đầy đủ lập luận và dẫn chứng rõ ràng.",
     )
     assert ok2 is True
     assert "Outlier Flagged" in msg2
@@ -1113,7 +1114,10 @@ async def test_outlier_reconciles_against_median_for_0_90_90() -> None:
     )
     await repo.claim_submission_lock(author_sub_id, "r3")
     ok3, msg3 = await usecase.submit_peer_review_grade(
-        a3.id, "r3", _rubric_with_score(9.0, "Lập luận sắc bén, trình bày sạch đẹp.")
+        a3.id,
+        "r3",
+        _rubric_with_score(9.0, ""),
+        feedback="Lập luận sắc bén, trình bày sạch đẹp và thuyết phục.",
     )
     assert ok3 is True
     assert "Outlier Flagged" not in msg3
@@ -1254,6 +1258,7 @@ async def test_grade_appeal_releases_learner_locks_and_staff_preemption(
         submission_url="https://github.com/solution",
         text_content="My report",
         status=PEER_SUBMISSION_STATUS_PUBLISHED,
+        review_duty_status="COMPLETED",
         final_score=0.0,
         published_at=now.isoformat(),
         created_at=now.isoformat(),

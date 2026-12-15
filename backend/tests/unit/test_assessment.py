@@ -974,7 +974,12 @@ async def test_peer_review_and_outlier_detection():
         RubricCriteria("c2", "Docs", 10.0, 10.0, "Trình bày rõ ràng, dễ hiểu."),
         RubricCriteria("c3", "Tests", 10.0, 10.0, "Kiểm thử bao quát tốt."),
     ]
-    ok1, msg1 = await usecase.submit_peer_review_grade(rev1_assignment_id, "rev-1", c1)
+    ok1, msg1 = await usecase.submit_peer_review_grade(
+        rev1_assignment_id,
+        "rev-1",
+        c1,
+        feedback="Giải pháp chính xác, trình bày rõ ràng và kiểm thử bao quát tốt.",
+    )
     assert ok1 is True
     assert "Outlier" not in msg1
 
@@ -991,7 +996,10 @@ async def test_peer_review_and_outlier_detection():
         RubricCriteria("c3", "Tests", 10.0, 3.0, "Chưa thấy đóng góp nổi bật."),
     ]
     ok2, msg2 = await usecase.submit_peer_review_grade(
-        author_item["review_id"], "rev-2", c2
+        author_item["review_id"],
+        "rev-2",
+        c2,
+        feedback="Nội dung còn sơ sài và thiếu minh chứng cụ thể cho giải pháp.",
     )
     assert ok2 is True
     assert "Outlier Flagged" in msg2
@@ -1019,7 +1027,12 @@ async def test_peer_review_and_outlier_detection():
         ),
         RubricCriteria("c3", "Tests", 10.0, 5.0, "Cần bổ sung thêm ví dụ."),
     ]
-    await usecase.submit_peer_review_grade(author_item_3["review_id"], "rev-3", c3)
+    await usecase.submit_peer_review_grade(
+        author_item_3["review_id"],
+        "rev-3",
+        c3,
+        feedback="Nội dung đạt mức trung bình, bố cục tạm ổn nhưng cần bổ sung ví dụ.",
+    )
 
     # Because rev-2 (20%) is an outlier, valid consensus is 2 < 3 -> held in PENDING_STAFF_REVIEW
     held_sub = await repo.get_peer_submission(sub_id)
@@ -1661,7 +1674,17 @@ async def test_peer_grade_appeal_constraints_and_window():
         final_score=75.0,
         published_at=now.isoformat(),
         status="PUBLISHED",
+        review_duty_status="PENDING",
     )
+    await repo.save_peer_submission(sub)
+
+    # Dual-Release: Blocked until learner completes peer review duty
+    with pytest.raises(PermissionError, match="hoàn thành chấm bài bạn học"):
+        await usecase.submit_grade_appeal(
+            "student-appeal", "sub-appeal-1", "Em thấy điểm chưa đúng rubric"
+        )
+
+    sub.review_duty_status = "COMPLETED"
     await repo.save_peer_submission(sub)
 
     # Student appeals successfully
@@ -1705,6 +1728,7 @@ async def test_peer_grade_appeal_constraints_and_window():
         published_at=old_time,
         final_score=60.0,
         status="PUBLISHED",
+        review_duty_status="COMPLETED",
     )
     await repo.save_peer_submission(sub_expired)
     with pytest.raises(ValueError, match="quá thời hạn khiếu nại 7 ngày"):
@@ -2238,6 +2262,7 @@ async def test_unbounded_rubric_score_rejected(monkeypatch: pytest.MonkeyPatch) 
         review_id=assigned_review_id,
         reviewer_user_id="reviewer-peer",
         graded_criteria=valid_rubric,
+        feedback="Bài làm tốt, trình bày rõ ràng và đáp ứng đúng yêu cầu.",
     )
     assert ok is True
 
@@ -2319,6 +2344,7 @@ async def test_uuid7_peer_review_id_not_truncated(
         review_id=assigned_id,
         reviewer_user_id="reviewer-other",
         graded_criteria=rubric,
+        feedback="Mã nguồn sạch sẽ, có cấu trúc tốt và dễ bảo trì.",
     )
     assert ok is True
     reviews_for_uuid7_sub = await repo.get_peer_reviews_for_submission(uuid7_sub_id)
@@ -3015,6 +3041,7 @@ async def test_essay_dynamic_quota_two_student_class():
         review_id=assigned_for_a,
         reviewer_user_id="stu-a",
         graded_criteria=criteria,
+        feedback="Nội dung tốt, trình bày rõ ràng và có tính ứng dụng thực tiễn.",
         item_id=item_id,
     )
     assert ok is True
@@ -3049,6 +3076,7 @@ async def test_essay_dynamic_quota_two_student_class():
         review_id=reviews_for_b[0]["review_id"],
         reviewer_user_id="stu-b",
         graded_criteria=criteria,
+        feedback="Nội dung tốt, trình bày rõ ràng và có tính ứng dụng thực tiễn.",
         item_id=item_id,
     )
     status_b_mid = await usecase.get_my_peer_submission_status("stu-b", item_id)
@@ -3180,16 +3208,11 @@ async def test_essay_empty_pool_waiver_and_anti_laziness():
         review_id=lazy_queue[0]["review_id"],
         reviewer_user_id="lazy-stu",
         graded_criteria=[
-            RubricCriteria(
-                "c1", "Chất lượng nội dung & Giải pháp", 10.0, 8.0, "Nội dung đạt chuẩn"
-            ),
-            RubricCriteria(
-                "c2", "Bố cục, Trình bày & Minh chứng", 10.0, 8.0, "Trình bày rõ ràng"
-            ),
-            RubricCriteria(
-                "c3", "Tính ứng dụng & Đóng góp", 10.0, 8.0, "Có tính thực tiễn"
-            ),
+            RubricCriteria("c1", "Chất lượng nội dung & Giải pháp", 10.0, 8.0),
+            RubricCriteria("c2", "Bố cục, Trình bày & Minh chứng", 10.0, 8.0),
+            RubricCriteria("c3", "Tính ứng dụng & Đóng góp", 10.0, 8.0),
         ],
+        feedback="Nội dung đạt chuẩn, trình bày rõ ràng và có tính thực tiễn tốt.",
         item_id=item_lazy,
     )
     status_lazy_done = await usecase.get_my_peer_submission_status(
@@ -3260,10 +3283,11 @@ async def test_peer_resubmission_guards_and_duty_preservation():
         review_id=queue_peer[0]["review_id"],
         reviewer_user_id="stu-peer-guard",
         graded_criteria=[
-            RubricCriteria("c1", "Content", 10.0, 9.0, "Nội dung rõ ràng"),
-            RubricCriteria("c2", "Structure", 10.0, 9.0, "Bố cục hợp lý"),
-            RubricCriteria("c3", "Impact", 10.0, 9.0, "Có giá trị thực tiễn"),
+            RubricCriteria("c1", "Content", 10.0, 9.0),
+            RubricCriteria("c2", "Structure", 10.0, 9.0),
+            RubricCriteria("c3", "Impact", 10.0, 9.0),
         ],
+        feedback="Nội dung rõ ràng, bố cục hợp lý và có giá trị thực tiễn cao.",
         item_id=item_id,
     )
 
@@ -3274,10 +3298,11 @@ async def test_peer_resubmission_guards_and_duty_preservation():
         review_id=queue_stu[0]["review_id"],
         reviewer_user_id="stu-guard",
         graded_criteria=[
-            RubricCriteria("c1", "Content", 10.0, 8.0, "Lập luận khá tốt"),
-            RubricCriteria("c2", "Structure", 10.0, 8.0, "Trình bày mạch lạc"),
-            RubricCriteria("c3", "Impact", 10.0, 8.0, "Khả năng áp dụng ổn"),
+            RubricCriteria("c1", "Content", 10.0, 8.0),
+            RubricCriteria("c2", "Structure", 10.0, 8.0),
+            RubricCriteria("c3", "Impact", 10.0, 8.0),
         ],
+        feedback="Lập luận khá tốt, trình bày mạch lạc và có khả năng áp dụng ổn.",
         item_id=item_id,
     )
     sub_completed = await repo.get_peer_submission(sub_id)
@@ -3325,10 +3350,11 @@ async def test_peer_resubmission_guards_and_duty_preservation():
         review_id=queue_peer_v2[0]["review_id"],
         reviewer_user_id="stu-peer-guard",
         graded_criteria=[
-            RubricCriteria("c1", "Content", 10.0, 6.0, "Cần bổ sung dẫn chứng"),
-            RubricCriteria("c2", "Structure", 10.0, 6.0, "Bố cục tương đối ổn"),
-            RubricCriteria("c3", "Impact", 10.0, 6.0, "Ý tưởng ở mức khá"),
+            RubricCriteria("c1", "Content", 10.0, 6.0),
+            RubricCriteria("c2", "Structure", 10.0, 6.0),
+            RubricCriteria("c3", "Impact", 10.0, 6.0),
         ],
+        feedback="Bố cục tương đối ổn, ý tưởng ở mức khá nhưng cần bổ sung dẫn chứng.",
         item_id=item_id,
     )
     sub_v2_graded = await repo.get_peer_submission(sub_id)

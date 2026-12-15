@@ -221,6 +221,9 @@ class PeerReviewModel(Base):
     rubric_criteria_json: Mapped[dict[str, Any]] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=False
     )
+    feedback: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
     total_score: Mapped[float] = mapped_column(Float, nullable=False)
     is_outlier: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)

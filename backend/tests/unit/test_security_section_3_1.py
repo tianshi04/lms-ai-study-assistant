@@ -278,9 +278,9 @@ async def test_peer_review_holds_publication_when_outliers_prevent_consensus():
                     title="Quality",
                     max_score=10.0,
                     score_given=2.0,
-                    feedback="Very low score review comment",
                 )
             ],
+            feedback="Very low score review comment with detailed explanation.",
         )
 
     assert ok is True
