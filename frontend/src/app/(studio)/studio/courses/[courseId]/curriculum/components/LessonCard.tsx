@@ -66,6 +66,11 @@ export function LessonCard({
   onEditItem,
   onDeleteItem,
 }: LessonCardProps) {
+  const totalMinutes =
+    lesson.items && lesson.items.length > 0
+      ? lesson.items.reduce((sum, item) => sum + (item.estimatedMinutes || 0), 0)
+      : lesson.estimatedMinutes;
+
   return (
     <div
       data-lesson-id={lesson.id}
@@ -92,8 +97,8 @@ export function LessonCard({
           )}
           <FileText className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           <span className="font-semibold text-sm text-foreground truncate">{lesson.title}</span>
-          <span className="text-xs text-muted-foreground shrink-0">
-            · {lesson.estimatedMinutes} {"phút"}
+          <span className="text-xs text-muted-foreground tabular-nums shrink-0">
+            · {totalMinutes} {"phút"}
           </span>
         </div>
 

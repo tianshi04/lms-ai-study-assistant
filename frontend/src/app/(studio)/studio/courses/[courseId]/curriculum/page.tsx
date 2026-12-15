@@ -33,6 +33,7 @@ import { WeekFormModal } from "./components/modals/WeekFormModal";
 import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
+import { ItemRevisionHistoryModal } from "./components/modals/ItemRevisionHistoryModal";
 import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
@@ -51,31 +52,43 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const builder = useCourseBuilder(courseId);
   const scorm = useScormActions(courseId);
   const isPublished = builder.course?.status === CourseStatus.PUBLISHED;
-  const { data: courseRevisions = [], refetch: refetchRevisions } = useCourseItemRevisionsQuery(
-    courseId,
-    isPublished,
-  );
+  const {
+    data: courseRevisions = [],
+    isLoading: loadingRevisions,
+    isError: errorRevisions,
+    refetch: refetchRevisions,
+  } = useCourseItemRevisionsQuery(courseId, isPublished);
   const cancelRevisionMutation = useCancelItemRevisionMutation();
+  const [cancellingRevisionId, setCancellingRevisionId] = useState<string | null>(null);
   const revisionsByItemId = useMemo(() => {
     const map: Record<string, LearningItemRevision> = {};
     for (const rev of courseRevisions) {
-      map[rev.itemId] = rev;
+      if (rev.status === LearningItemRevisionStatus.PENDING_REVIEW) {
+        map[rev.itemId] = rev;
+      } else if (!map[rev.itemId]) {
+        map[rev.itemId] = rev;
+      }
     }
     return map;
   }, [courseRevisions]);
 
   const handleCancelRevision = async (revisionId: string) => {
+    if (cancellingRevisionId) return;
+    setCancellingRevisionId(revisionId);
     try {
       await cancelRevisionMutation.mutateAsync({ revisionId, courseId });
       toast.info("Đã hủy đề xuất cập nhật học liệu.");
       await refetchRevisions();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Hủy đề xuất thất bại.");
+    } finally {
+      setCancellingRevisionId(null);
     }
   };
 
   // Modals Visibility & Active Form States
   const [showWeekModal, setShowWeekModal] = useState(false);
+  const [showRevisionHistoryModal, setShowRevisionHistoryModal] = useState(false);
   const [showLessonModal, setShowLessonModal] = useState<string | null>(null); // weekModuleId
   const [showItemModal, setShowItemModal] = useState<string | null>(null); // lessonId
 
@@ -269,6 +282,12 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
             submittingLaunch={builder.submittingLaunch}
             saving={builder.saving}
             scormImporting={scorm.scormImporting}
+            revisionCount={courseRevisions.length}
+            pendingRevisionCount={
+              courseRevisions.filter((r) => r.status === LearningItemRevisionStatus.PENDING_REVIEW)
+                .length
+            }
+            onOpenRevisionHistory={() => setShowRevisionHistoryModal(true)}
             onSubmitForLaunch={builder.handleSubmitForLaunch}
             onExportScorm={scorm.handleExportScorm}
             onImportScormFile={scorm.handleImportScormFile}
@@ -306,6 +325,18 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
           onDeleteItem={builder.handleDeleteItem}
         />
       </main>
+
+      {/* Modal: Learning Item Revision History */}
+      <ItemRevisionHistoryModal
+        isOpen={showRevisionHistoryModal}
+        onClose={() => setShowRevisionHistoryModal(false)}
+        revisions={courseRevisions}
+        isLoading={loadingRevisions}
+        isError={errorRevisions}
+        onRetry={() => refetchRevisions()}
+        cancellingRevisionId={cancellingRevisionId}
+        onCancelRevision={handleCancelRevision}
+      />
 
       {/* Modal: Create Week Module */}
       <WeekFormModal
