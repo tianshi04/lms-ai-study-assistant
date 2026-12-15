@@ -69,6 +69,7 @@ export function SubtitleTracksManager({
   const [uploadLanguage, setUploadLanguage] = useState<string>("vi");
   const [translateTargetLang, setTranslateTargetLang] = useState<string>("en");
   const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [isStartingJob, setIsStartingJob] = useState(false);
 
   // Active async job polling state (shared for generation & translation)
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
@@ -110,9 +111,23 @@ export function SubtitleTracksManager({
     let next: SubtitleTrackItem[];
 
     if (existingIdx >= 0) {
-      next = currentTracks.map((t, idx) => (idx === existingIdx ? incoming : t));
+      const existing = currentTracks[existingIdx];
+      const keepDefault =
+        existing.isDefault || incoming.isDefault || !currentTracks.some((t) => t.isDefault);
+      next = currentTracks.map((t, idx) =>
+        idx === existingIdx
+          ? {
+              ...incoming,
+              isDefault: keepDefault,
+              isVisible: keepDefault ? true : incoming.isVisible,
+            }
+          : keepDefault
+            ? { ...t, isDefault: false }
+            : t,
+      );
     } else {
-      const shouldBeDefault = currentTracks.length === 0 || incoming.isDefault;
+      const shouldBeDefault =
+        currentTracks.length === 0 || incoming.isDefault || !currentTracks.some((t) => t.isDefault);
       next = [
         ...currentTracks.map((t) => (shouldBeDefault ? { ...t, isDefault: false } : t)),
         {
@@ -193,6 +208,7 @@ export function SubtitleTracksManager({
   }, [activeJobId]);
 
   const handleStartAutoGenerate = async () => {
+    if (isBusy) return;
     if (!videoUrl.trim()) {
       toast.error("Vui lòng tải video lên hoặc dán liên kết YouTube trước.");
       return;
@@ -201,6 +217,7 @@ export function SubtitleTracksManager({
     setJobWarnings([]);
     setJobProgress(5);
     setJobMessage("Đang khởi tạo tác vụ tạo phụ đề...");
+    setIsStartingJob(true);
     try {
       const client = getRpcClient(CatalogService);
       const res = await client.startSubtitleGeneration({
@@ -208,17 +225,20 @@ export function SubtitleTracksManager({
         videoUrl: videoUrl.trim(),
         language: genLanguage === "auto" ? "" : genLanguage,
         lessonTitle: lessonTitle.trim(),
-        isDefault: tracks.length === 0,
+        isDefault: tracksRef.current.length === 0,
       });
       setActiveJobId(res.jobId);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Không thể bắt đầu tạo phụ đề tự động.";
       toast.error(msg);
       setJobMessage("");
+    } finally {
+      setIsStartingJob(false);
     }
   };
 
   const handleStartTranslate = async () => {
+    if (isBusy) return;
     if (!defaultTrack || !defaultTrack.vttUrl) {
       toast.error("Cần có phụ đề gốc trước khi dịch sang ngôn ngữ khác.");
       return;
@@ -235,6 +255,7 @@ export function SubtitleTracksManager({
     setJobMessage(
       `Đang khởi tạo tác vụ dịch sang ${getSubtitleLanguageLabel(effectiveTranslateTarget)}...`,
     );
+    setIsStartingJob(true);
     try {
       const client = getRpcClient(CatalogService);
       const res = await client.startSubtitleTranslation({
@@ -250,6 +271,8 @@ export function SubtitleTracksManager({
       const msg = err instanceof Error ? err.message : "Không thể bắt đầu dịch phụ đề AI.";
       toast.error(msg);
       setJobMessage("");
+    } finally {
+      setIsStartingJob(false);
     }
   };
 
@@ -271,10 +294,11 @@ export function SubtitleTracksManager({
         folder: "subtitles",
       });
 
-      const isDef =
-        tracks.length === 0 || tracks.some((t) => t.language === uploadLanguage && t.isDefault);
+      const currentTracks = tracksRef.current;
+      const existingTrack = currentTracks.find((t) => t.language === uploadLanguage);
+      const isDef = currentTracks.length === 0 || Boolean(existingTrack?.isDefault);
       upsertTrack({
-        id: `sub-manual-${Date.now()}`,
+        id: existingTrack?.id || `sub-manual-${Date.now()}`,
         language: uploadLanguage,
         label: getSubtitleLanguageLabel(uploadLanguage),
         vttUrl: res.fileUrl,
@@ -283,7 +307,7 @@ export function SubtitleTracksManager({
         isDefault: isDef,
         isVisible: true,
         cueCount: 0,
-        contentVersion: 1,
+        contentVersion: (existingTrack?.contentVersion ?? 0) + 1,
         sourceVersion: 0,
         verifiedBy: "",
         verifiedAt: new Date().toISOString(),
@@ -326,7 +350,7 @@ export function SubtitleTracksManager({
     setAddPopoverOpen(true);
   };
 
-  const isBusy = Boolean(activeJobId) || isUploadingFile;
+  const isBusy = isStartingJob || Boolean(activeJobId) || isUploadingFile;
   const canTranslate =
     Boolean(defaultTrack) &&
     availableTranslateTargets.length > 0 &&
@@ -512,13 +536,13 @@ export function SubtitleTracksManager({
       </div>
 
       {/* Inline Job Progress & Warnings */}
-      {activeJobId || isUploadingFile ? (
+      {isStartingJob || activeJobId || isUploadingFile ? (
         <div className="rounded-xl border border-border bg-card px-3 py-2.5 space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="text-foreground font-medium truncate">
               {isUploadingFile ? "Đang tải tệp phụ đề lên..." : jobMessage}
             </span>
-            {activeJobId ? (
+            {activeJobId || isStartingJob ? (
               <span className="font-mono text-muted-foreground shrink-0 tabular-nums">
                 {jobProgress}%
               </span>
@@ -571,14 +595,14 @@ export function SubtitleTracksManager({
                 <div
                   key={track.language}
                   className={cn(
-                    "group flex items-center justify-between gap-2 px-3 py-2.5 transition-colors duration-[var(--duration-instant)] hover:bg-surface-container-low/80",
+                    "group flex items-center justify-between gap-1 transition-colors duration-[var(--duration-instant)] hover:bg-surface-container-low/80",
                     !track.isVisible && "opacity-60",
                   )}
                 >
                   <ButtonPrimitive
                     type="button"
                     onClick={() => setVerifyingTrack(track)}
-                    className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="flex-1 min-w-0 pl-3 pr-1 py-2.5 text-left cursor-pointer rounded-l-xl focus-visible:outline-none focus-visible:bg-surface-container-low/80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="text-sm font-medium text-foreground truncate">
@@ -621,71 +645,76 @@ export function SubtitleTracksManager({
                     </div>
                   </ButtonPrimitive>
 
-                  <Menu.Root>
-                    <Menu.Trigger
-                      render={
-                        <IconButton
-                          type="button"
-                          variant="standard"
-                          size="xs"
-                          aria-label={`Tùy chọn phụ đề ${track.label}`}
-                        >
-                          <MoreHorizontal className="size-4" aria-hidden="true" />
-                        </IconButton>
-                      }
-                    />
-                    <Menu.Content align="end" sideOffset={6} className="min-w-44">
-                      <Menu.Item onClick={() => setVerifyingTrack(track)}>
-                        <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                        Kiểm duyệt &amp; Sửa
-                      </Menu.Item>
-
-                      {!track.isDefault ? (
-                        <Menu.Item onClick={() => handleSetDefault(track.language)}>
-                          <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                          Đặt làm mặc định
+                  <div className="shrink-0 pr-2 opacity-0 transition-opacity duration-[var(--duration-instant)] group-hover:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 [@media(hover:none)]:opacity-100">
+                    <Menu.Root>
+                      <Menu.Trigger
+                        render={
+                          <IconButton
+                            type="button"
+                            variant="standard"
+                            size="xs"
+                            aria-label={`Tùy chọn phụ đề ${track.label}`}
+                          >
+                            <MoreHorizontal className="size-4" aria-hidden="true" />
+                          </IconButton>
+                        }
+                      />
+                      <Menu.Content align="end" sideOffset={6} className="min-w-44">
+                        <Menu.Item onClick={() => setVerifyingTrack(track)}>
+                          <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                          Kiểm duyệt &amp; Sửa
                         </Menu.Item>
-                      ) : null}
 
-                      {!track.isDefault ? (
-                        <Menu.Item
-                          onClick={() => handleToggleVisible(track.language, !track.isVisible)}
-                        >
-                          {track.isVisible ? (
-                            <>
-                              <EyeOff
-                                className="size-3.5 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                              Ẩn với học viên
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                              Hiện với học viên
-                            </>
-                          )}
+                        {!track.isDefault ? (
+                          <Menu.Item onClick={() => handleSetDefault(track.language)}>
+                            <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                            Đặt làm mặc định
+                          </Menu.Item>
+                        ) : null}
+
+                        {!track.isDefault ? (
+                          <Menu.Item
+                            onClick={() => handleToggleVisible(track.language, !track.isVisible)}
+                          >
+                            {track.isVisible ? (
+                              <>
+                                <EyeOff
+                                  className="size-3.5 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                Ẩn với học viên
+                              </>
+                            ) : (
+                              <>
+                                <Eye
+                                  className="size-3.5 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                Hiện với học viên
+                              </>
+                            )}
+                          </Menu.Item>
+                        ) : null}
+
+                        {track.isDefault && availableTranslateTargets.length > 0 ? (
+                          <Menu.Item onClick={() => openAddPopover("translate")}>
+                            <Languages
+                              className="size-3.5 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            Dịch sang ngôn ngữ khác...
+                          </Menu.Item>
+                        ) : null}
+
+                        <Menu.Separator />
+
+                        <Menu.Item destructive onClick={() => handleRemoveTrack(track.language)}>
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                          Xóa phụ đề
                         </Menu.Item>
-                      ) : null}
-
-                      {track.isDefault && availableTranslateTargets.length > 0 ? (
-                        <Menu.Item onClick={() => openAddPopover("translate")}>
-                          <Languages
-                            className="size-3.5 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          Dịch sang ngôn ngữ khác...
-                        </Menu.Item>
-                      ) : null}
-
-                      <Menu.Separator />
-
-                      <Menu.Item destructive onClick={() => handleRemoveTrack(track.language)}>
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                        Xóa phụ đề
-                      </Menu.Item>
-                    </Menu.Content>
-                  </Menu.Root>
+                      </Menu.Content>
+                    </Menu.Root>
+                  </div>
                 </div>
               );
             })}
