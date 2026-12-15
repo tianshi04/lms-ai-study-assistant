@@ -798,7 +798,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           {/* Unified Toolbar: Single-Row Status Filter Chips + Flexible Search (synced with Grading Cockpit) */}
           <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-              <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+              <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 shrink-0">
                 {(
                   [
                     { id: "ALL", label: "Tất cả" },

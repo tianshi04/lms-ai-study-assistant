@@ -57,7 +57,7 @@ export function InstructorPacingCohortsCard({
             <ButtonPrimitive
               type="button"
               aria-label="Xem tiêu chí phân loại nhịp độ học tập"
-              className="inline-flex items-center justify-center size-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center size-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Info className="size-3.5" aria-hidden="true" />
             </ButtonPrimitive>
@@ -82,7 +82,7 @@ export function InstructorPacingCohortsCard({
           <ButtonPrimitive
             type="button"
             style={{ width: `${aheadPercent}%` }}
-            className="h-full rounded-full bg-success transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            className="h-full rounded-full bg-success transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
             aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
             onClick={() => onOpenModal("AHEAD")}
@@ -92,7 +92,7 @@ export function InstructorPacingCohortsCard({
           <ButtonPrimitive
             type="button"
             style={{ width: `${onTrackPercent}%` }}
-            className="h-full rounded-full bg-primary transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            className="h-full rounded-full bg-primary transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
             aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
             onClick={() => onOpenModal("ON_TRACK")}
@@ -102,7 +102,7 @@ export function InstructorPacingCohortsCard({
           <ButtonPrimitive
             type="button"
             style={{ width: `${behindPercent}%` }}
-            className="h-full rounded-full bg-warning transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0"
+            className="h-full rounded-full bg-warning transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
             aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
             onClick={() => onOpenModal("BEHIND")}
@@ -116,7 +116,7 @@ export function InstructorPacingCohortsCard({
         <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("AHEAD")}
-          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -142,7 +142,7 @@ export function InstructorPacingCohortsCard({
         <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("ON_TRACK")}
-          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -168,7 +168,7 @@ export function InstructorPacingCohortsCard({
         <ButtonPrimitive
           type="button"
           onClick={() => onOpenModal("BEHIND")}
-          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group"
+          className="p-3.5 hover:bg-muted/50 transition-colors cursor-pointer text-left w-full flex flex-col justify-between gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

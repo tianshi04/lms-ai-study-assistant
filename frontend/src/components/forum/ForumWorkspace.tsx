@@ -78,6 +78,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
     ThreadResolutionFilter.UNSPECIFIED,
   );
   const [threads, setThreads] = useState<ForumThread[]>([]);
+  const [kpiThreads, setKpiThreads] = useState<ForumThread[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,12 +86,13 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
   const fetchSeqRef = useRef<number>(0);
 
   const forumKpis = useMemo(() => {
-    const total = threads.length;
+    const source = isStudioMode ? kpiThreads : threads;
+    const total = source.length;
     let unanswered = 0;
     let answered = 0;
     let totalReplies = 0;
 
-    for (const thread of threads) {
+    for (const thread of source) {
       totalReplies += thread.replies.length;
       const r = (thread.authorRole || "").toUpperCase();
       const isStaffThread =
@@ -124,7 +126,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
       totalReplies,
       resolvedRate,
     };
-  }, [threads]);
+  }, [isStudioMode, kpiThreads, threads]);
 
   const { userId: authUserId, isStaff: isStaffOrAdmin, isSuperAdmin, isAuthenticated } = useAuth();
   const currentUserId = authUserId || "";
@@ -379,23 +381,43 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
       setError(null);
       try {
         const client = getRpcClient(ForumService);
-        const res = await client.listThreads({
-          courseId: effectiveSelectedCourseId === "ALL" ? "" : effectiveSelectedCourseId,
-          itemId: "",
-          searchQuery: debouncedSearchQuery,
-          resolutionFilter,
-        });
+        const queryCourseId = effectiveSelectedCourseId === "ALL" ? "" : effectiveSelectedCourseId;
+        const isFiltered =
+          resolutionFilter !== ThreadResolutionFilter.UNSPECIFIED ||
+          debouncedSearchQuery.trim().length > 0;
+
+        const [res, unfilteredRes] = await Promise.all([
+          client.listThreads({
+            courseId: queryCourseId,
+            itemId: "",
+            searchQuery: debouncedSearchQuery,
+            resolutionFilter,
+          }),
+          isStudioMode && isFiltered
+            ? client.listThreads({
+                courseId: queryCourseId,
+                itemId: "",
+                searchQuery: "",
+                resolutionFilter: ThreadResolutionFilter.UNSPECIFIED,
+              })
+            : Promise.resolve(null),
+        ]);
         if (!cancelled && seq === fetchSeqRef.current) {
           hasLoadedOnceRef.current = true;
-          const scopedThreads =
+          const scopeList = (list: ForumThread[]) =>
             isStudioMode &&
             !isCourseLocked &&
             !isSuperAdmin &&
             effectiveSelectedCourseId === "ALL" &&
             teachingCourseIds.size > 0
-              ? res.threads.filter((th) => teachingCourseIds.has(th.courseId))
-              : res.threads;
+              ? list.filter((th) => teachingCourseIds.has(th.courseId))
+              : list;
+
+          const scopedThreads = scopeList(res.threads);
           setThreads(scopedThreads);
+          if (isStudioMode) {
+            setKpiThreads(unfilteredRes ? scopeList(unfilteredRes.threads) : scopedThreads);
+          }
           const activeModalId = selectedModalThreadIdRef.current;
           if (activeModalId) {
             const matched = scopedThreads.find((t) => t.id === activeModalId);
@@ -749,13 +771,14 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 shrink-0">
               <dl className="flex items-center gap-4 px-1">
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">Chủ đề</dt>
                   <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                     {forumKpis.total}
                   </dd>
-                  <dt className="text-xs text-muted-foreground">Chủ đề</dt>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">Cần giải đáp</dt>
                   <dd
                     className={cn(
                       "text-lg font-bold tabular-nums leading-tight",
@@ -764,9 +787,9 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                   >
                     {forumKpis.unanswered}
                   </dd>
-                  <dt className="text-xs text-muted-foreground">Cần giải đáp</dt>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">Đã giải đáp</dt>
                   <dd
                     className={cn(
                       "text-lg font-bold tabular-nums leading-tight",
@@ -775,19 +798,18 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                   >
                     {forumKpis.answered}
                   </dd>
-                  <dt className="text-xs text-muted-foreground">Đã giải đáp</dt>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">Phản hồi</dt>
                   <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                     {forumKpis.totalReplies}
                   </dd>
-                  <dt className="text-xs text-muted-foreground">Phản hồi</dt>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">Tỷ lệ</dt>
                   <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                     {forumKpis.resolvedRate}%
                   </dd>
-                  <dt className="text-xs text-muted-foreground">Tỷ lệ</dt>
                 </div>
               </dl>
 
