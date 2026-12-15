@@ -24,7 +24,7 @@ import {
   ClipboardCheck,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -729,7 +729,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     { id: GradingQueueStatus.CLAIMED, label: "Đang chấm", count: counts.claimed },
     { id: "OUTLIER", label: "Lệch điểm", count: counts.outlier },
     { id: GradingQueueStatus.APPEALED, label: "Khiếu nại", count: counts.appealed },
-    { id: GradingQueueStatus.GRADED, label: "Đã hoàn tất", count: counts.graded },
+    { id: GradingQueueStatus.GRADED, label: "Đã chấm", count: counts.graded },
   ];
 
   return (
@@ -751,57 +751,121 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 w-full lg:w-auto shrink-0">
-            <div className="px-3 py-2 rounded-xl bg-background border border-border text-center">
-              <span className="text-lg font-black text-foreground tabular-nums block">
-                {counts.total}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">Tổng bài</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-primary/10 border border-primary/20 text-center">
-              <span className="text-lg font-black text-primary tabular-nums block">
-                {counts.pending}
-              </span>
-              <span className="text-xs font-bold text-primary">Chờ chấm</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-destructive/10 border border-destructive/20 text-center">
-              <span className="text-lg font-black text-destructive tabular-nums block">
-                {counts.overdue}
-              </span>
-              <span className="text-xs font-bold text-destructive">Quá hạn</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-warning/10 border border-warning/20 text-center">
-              <span className="text-lg font-black text-warning-text tabular-nums block">
-                {counts.outlier}
-              </span>
-              <span className="text-xs font-bold text-warning-text">Lệch điểm</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-tertiary/10 border border-tertiary/20 text-center">
-              <span className="text-lg font-black text-tertiary tabular-nums block">
-                {counts.appealed}
-              </span>
-              <span className="text-xs font-bold text-tertiary">Khiếu nại</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-success/10 border border-success/20 text-center">
-              <span className="text-lg font-black text-success tabular-nums block">
-                {counts.graded}
-              </span>
-              <span className="text-xs font-bold text-success">Đã chấm</span>
+          {/* Separated Static Summary Metrics vs Interactive Queue Shortcuts */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full lg:w-auto shrink-0">
+            {/* Group 1: Read-only overview stats (semantic <dl>, borderless typographic pairs) */}
+            <dl className="flex items-center gap-4 px-1">
+              <div className="min-w-0">
+                <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                  {counts.total}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Tổng bài</dt>
+              </div>
+              <div className="min-w-0">
+                <dd
+                  className={cn(
+                    "text-lg font-bold tabular-nums leading-tight",
+                    counts.graded > 0 ? "text-success" : "text-muted-foreground",
+                  )}
+                >
+                  {counts.graded}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Đã chấm</dt>
+              </div>
+              <div className="min-w-0">
+                <dd
+                  className={cn(
+                    "text-lg font-bold tabular-nums leading-tight",
+                    counts.overdue > 0 ? "text-destructive" : "text-muted-foreground",
+                  )}
+                >
+                  {counts.overdue}
+                </dd>
+                <dt className="text-xs text-muted-foreground">Quá hạn</dt>
+              </div>
+            </dl>
+
+            <div className="hidden sm:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
+
+            {/* Group 2: Interactive queue filter shortcuts (calm neutral surface + subtle status dot) */}
+            <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+              {(
+                [
+                  {
+                    id: GradingQueueStatus.PENDING as CockpitTab,
+                    label: "Chờ chấm",
+                    count: counts.pending,
+                    dotClass: "bg-primary",
+                    activeCountClass: "text-primary",
+                  },
+                  {
+                    id: "OUTLIER" as CockpitTab,
+                    label: "Lệch điểm",
+                    count: counts.outlier,
+                    dotClass: "bg-warning",
+                    activeCountClass: "text-warning-text",
+                  },
+                  {
+                    id: GradingQueueStatus.APPEALED as CockpitTab,
+                    label: "Khiếu nại",
+                    count: counts.appealed,
+                    dotClass: "bg-tertiary",
+                    activeCountClass: "text-tertiary",
+                  },
+                ] as const
+              ).map((item) => {
+                const isSelected = activeTab === item.id;
+                return (
+                  <ButtonPrimitive
+                    key={String(item.id)}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setActiveTab(item.id)}
+                    className={cn(
+                      "inline-flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-xl border transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                      isSelected
+                        ? "bg-primary/8 border-primary/40 text-foreground"
+                        : "bg-surface-container-low/60 border-border/70 hover:bg-muted/60 hover:border-border text-foreground",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "size-1.5 rounded-full shrink-0",
+                          item.dotClass,
+                          item.count === 0 && !isSelected && "opacity-40",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={cn(
+                          "text-base font-bold tabular-nums leading-tight",
+                          item.count > 0 ? item.activeCountClass : "text-muted-foreground",
+                        )}
+                      >
+                        {item.count}
+                      </span>
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">{item.label}</span>
+                  </ButtonPrimitive>
+                );
+              })}
             </div>
           </div>
         </div>
 
         {/* Unified Toolbar: Status Filter Chips + Global Course Filter + Search */}
         <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             {/* Status Filter Chips (Base UI primitive) */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
               {filterChips.map((chip) => (
                 <Chip
                   key={String(chip.id)}
                   variant="filter"
                   selected={activeTab === chip.id}
                   onClick={() => setActiveTab(chip.id)}
+                  className="shrink-0"
                 >
                   {chip.label} ({chip.count})
                 </Chip>
@@ -809,7 +873,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
             </div>
 
             {/* Course Filter (Global Mode only) + Search */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 flex-1 min-w-0">
               {!isCourseScoped && (
                 <Select
                   value={selectedCourseFilter}
@@ -819,7 +883,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 >
                   <Select.Trigger
                     aria-label="Lọc bài nộp theo khóa học"
-                    className="w-full sm:w-64 h-10"
+                    className="w-full sm:w-56 h-10 shrink-0"
                   >
                     <Select.Value placeholder="Tất cả khóa học">
                       {selectedCourseFilter === "ALL"
@@ -844,7 +908,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 </Select>
               )}
 
-              <div className="w-full sm:w-68">
+              <div className="w-full sm:flex-1 sm:min-w-40 sm:max-w-60">
                 <Input
                   type="text"
                   placeholder={
@@ -910,15 +974,8 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 title="Hàng chờ chấm bài sạch sẽ!"
                 description={
                   hasActiveFilters
-                    ? "Không có bài nộp nào khớp với bộ lọc hiện tại. Thử xóa bộ lọc để xem toàn bộ danh sách."
+                    ? "Không có bài nộp nào khớp với bộ lọc hiện tại."
                     : "Không có bài nộp nào đang chờ xử lý. Tất cả bài làm của học viên đã được chấm và công bố kết quả."
-                }
-                action={
-                  hasActiveFilters ? (
-                    <Button type="button" variant="outlined" size="sm" onClick={handleResetFilters}>
-                      Đặt lại bộ lọc
-                    </Button>
-                  ) : undefined
                 }
               />
             </div>

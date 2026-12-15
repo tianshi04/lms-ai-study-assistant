@@ -7,7 +7,6 @@ import {
   FileText,
   FolderOpen,
   HelpCircle,
-  Info,
   Pencil,
   Plus,
   Sparkles,
@@ -21,7 +20,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Select } from "@/components/ui/Select";
-import { Surface } from "@/components/ui/Surface";
+import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -367,10 +366,10 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
-              variant="tonal"
+              variant="outlined"
               size="sm"
               render={<Link href={importHref} />}
-              className="gap-1.5 text-xs font-semibold"
+              className="gap-1.5 shrink-0"
             >
               <Sparkles aria-hidden="true" className="size-4" />
               <span>{"Nhập bằng AI (Word/Excel)"}</span>
@@ -379,7 +378,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
               variant="filled"
               size="sm"
               onClick={() => setShowCreateBankModal(true)}
-              className="gap-1.5 text-xs font-semibold"
+              className="gap-1.5 shrink-0"
             >
               <Plus aria-hidden="true" className="size-4" />
               <span>{"Tạo bộ câu hỏi"}</span>
@@ -390,63 +389,63 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
         {isLoading ? (
           <div className="py-20 text-center text-muted-foreground flex flex-col items-center justify-center">
             <Progress.Circular size="md" className="mx-auto mb-3" />
-            <span aria-live="polite">{"Đang tải cấu trúc bài giảng khóa học…"}</span>
+            <span aria-live="polite">{"Đang tải bộ câu hỏi khóa học…"}</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Panel - Question Banks Directory */}
-            <div className="lg:col-span-4 space-y-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
-                Danh sách Bộ câu hỏi ({banks.length})
+            <div className="lg:col-span-4 space-y-3">
+              <h2 className="text-xs font-semibold text-muted-foreground px-1">
+                Danh sách bộ câu hỏi ({banks.length})
               </h2>
 
               {banks.length === 0 ? (
-                <div className="p-8 text-center bg-card rounded-3xl border border-dashed border-border text-muted-foreground">
-                  <p className="text-sm font-semibold">{"Khóa học này chưa có bộ câu hỏi nào."}</p>
+                <div className="p-8 text-center bg-card rounded-2xl border border-dashed border-border text-muted-foreground">
+                  <p className="text-sm font-medium">{"Khóa học này chưa có bộ câu hỏi nào."}</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {banks.map((bank) => {
                     const isSelected = bank.id === effectiveBankId;
                     return (
-                      <Button
+                      <ButtonPrimitive
                         type="button"
                         key={bank.id}
-                        variant="outlined"
                         onClick={() => setSelectedBankId(bank.id)}
-                        className={`w-full justify-start h-auto flex-col items-start p-5 rounded-2xl border text-left gap-1 cursor-pointer ${
+                        className={cn(
+                          "w-full flex flex-col items-start p-4 rounded-2xl border text-left gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           isSelected
-                            ? "bg-primary/10 border-primary ring-1 ring-primary"
-                            : "bg-card border-border hover:border-muted-foreground/30"
-                        }`}
+                            ? "bg-primary/5 border-primary/50 shadow-sm"
+                            : "bg-card border-border hover:border-primary/30",
+                        )}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                          <Badge variant="muted" size="sm">
                             {bank.category === "MODULE_EXAM"
                               ? "Tuần"
                               : bank.category === "FINAL_EXAM"
                                 ? "Cuối khóa"
                                 : "Luyện tập"}
-                          </span>
+                          </Badge>
                           {bank.linkedQuizCount > 0 && (
-                            <Badge variant="primary" size="sm">
+                            <Badge variant="secondary" size="sm">
                               {`Đang dùng: ${bank.linkedQuizCount} bài thi`}
                             </Badge>
                           )}
                         </div>
-                        <h3 className="font-extrabold text-sm text-foreground mt-1">
+                        <h3 className="font-bold text-sm text-foreground mt-0.5 leading-snug">
                           {bank.title}
                         </h3>
                         {bank.description && (
-                          <p className="text-xs text-muted-foreground min-w-0 line-clamp-1">
+                          <p className="text-xs text-muted-foreground min-w-0 line-clamp-1 w-full">
                             {bank.description}
                           </p>
                         )}
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 border-t border-border pt-2 w-full">
-                          <HelpCircle aria-hidden="true" className="size-3.5" />
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-2 mt-1 border-t border-border/60 w-full tabular-nums">
+                          <HelpCircle aria-hidden="true" className="size-3.5 shrink-0" />
                           <span>{bank.questions?.length || 0} câu hỏi</span>
                         </div>
-                      </Button>
+                      </ButtonPrimitive>
                     );
                   })}
                 </div>
@@ -456,55 +455,61 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
             {/* Right Panel - Bank Questions list */}
             <div className="lg:col-span-8">
               {!selectedBank ? (
-                <div className="py-20 text-center bg-card rounded-3xl border border-border p-8 space-y-4">
+                <div className="py-20 text-center bg-card rounded-2xl border border-border p-8 space-y-4">
                   <FolderOpen
                     aria-hidden="true"
-                    className="size-16 mx-auto text-muted-foreground/40"
+                    className="size-12 mx-auto text-muted-foreground/40"
                   />
                   <div>
                     <h3 className="text-base font-bold text-foreground">Chưa chọn bộ câu hỏi</h3>
                     <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                      Vui lòng chọn một bộ câu hỏi ở danh sách bên trái hoặc tạo bộ mới để bắt đầu
-                      quản lý danh sách câu hỏi.
+                      Chọn một bộ câu hỏi ở danh sách bên trái hoặc tạo bộ mới để bắt đầu quản lý
+                      câu hỏi.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {/* Selected Bank Banner */}
-                  <Surface
-                    variant="low"
-                    shape="2xl"
-                    className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-                  >
-                    <div className="space-y-1">
+                  <section className="bg-card rounded-2xl p-5 border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-lg font-black text-foreground">{selectedBank.title}</h2>
+                        <h2 className="text-lg font-bold text-foreground">{selectedBank.title}</h2>
                         {selectedBank.linkedQuizCount > 0 && (
-                          <Badge variant="primary" size="sm">
-                            {`Đang gắn với ${selectedBank.linkedQuizCount} bài kiểm tra`}
+                          <Badge variant="secondary" size="sm">
+                            {`Gắn ${selectedBank.linkedQuizCount} bài kiểm tra`}
                           </Badge>
                         )}
                       </div>
                       {selectedBank.description && (
-                        <p className="text-xs text-muted-foreground">{selectedBank.description}</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {selectedBank.description}
+                        </p>
                       )}
-                      <div className="flex items-center gap-3 flex-wrap text-xs pt-1">
-                        <span className="font-bold text-primary">
-                          {"Tổng số câu hỏi:"} {selectedBank.questions?.length || 0}
+                      <div className="flex items-center gap-3 flex-wrap text-xs pt-1 tabular-nums text-muted-foreground">
+                        <span>
+                          Tổng:{" "}
+                          <strong className="text-foreground">
+                            {selectedBank.questions?.length || 0} câu
+                          </strong>
                         </span>
-                        <span className="text-muted-foreground">
-                          {"Dễ:"}{" "}
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Dễ:{" "}
                           <strong className="text-foreground">
                             {selectedBank.questions?.filter((q) => q.difficulty === "EASY")
                               .length || 0}
                           </strong>
-                          {" · TB:"}{" "}
+                        </span>
+                        <span>
+                          TB:{" "}
                           <strong className="text-foreground">
                             {selectedBank.questions?.filter((q) => q.difficulty === "MEDIUM")
                               .length || 0}
                           </strong>
-                          {" · Khó:"}{" "}
+                        </span>
+                        <span>
+                          Khó:{" "}
                           <strong className="text-foreground">
                             {selectedBank.questions?.filter((q) => q.difficulty === "HARD")
                               .length || 0}
@@ -513,153 +518,170 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <Link
-                        href={`/studio/courses/${courseId}/question-bank/import?bankId=${encodeURIComponent(selectedBank.id)}`}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors"
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                      <Button
+                        variant="outlined"
+                        size="xs"
+                        render={
+                          <Link
+                            href={`/studio/courses/${courseId}/question-bank/import?bankId=${encodeURIComponent(selectedBank.id)}`}
+                          />
+                        }
+                        className="gap-1 shrink-0"
                       >
                         <Sparkles aria-hidden="true" className="size-3.5" />
-                        <span>{"Nhập bằng AI"}</span>
-                      </Link>
-                      <Button
-                        variant="filled"
-                        size="sm"
-                        onClick={handleOpenAddQuestionDrawer}
-                        className="px-4 py-2.5 font-bold text-xs shadow-md gap-1.5"
-                      >
-                        <Plus aria-hidden="true" className="size-4" />
-                        <span>{"Thêm câu hỏi"}</span>
+                        <span>Nhập AI</span>
                       </Button>
-                      <ButtonPrimitive
-                        type="button"
-                        onClick={() => setDeletingBank(selectedBank)}
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-destructive/25 bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      <Button
+                        variant="tonal"
+                        size="xs"
+                        onClick={handleOpenAddQuestionDrawer}
+                        className="gap-1 shrink-0"
                       >
-                        <Trash2 aria-hidden="true" className="size-3.5" />
-                        <span>{"Xóa bộ"}</span>
-                      </ButtonPrimitive>
+                        <Plus aria-hidden="true" className="size-3.5" />
+                        <span>Thêm câu hỏi</span>
+                      </Button>
+                      <IconButton
+                        type="button"
+                        variant="standard"
+                        size="xs"
+                        onClick={() => setDeletingBank(selectedBank)}
+                        className="text-muted-foreground hover:text-destructive"
+                        title="Xóa bộ câu hỏi"
+                        aria-label="Xóa bộ câu hỏi"
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                      </IconButton>
                     </div>
-                  </Surface>
+                  </section>
 
                   {/* Questions List */}
                   {!selectedBank.questions || selectedBank.questions.length === 0 ? (
-                    <div className="py-16 text-center bg-card rounded-3xl border border-dashed border-border text-muted-foreground p-8 space-y-3">
+                    <div className="py-16 text-center bg-card rounded-2xl border border-dashed border-border text-muted-foreground p-8 space-y-3">
                       <HelpCircle
                         aria-hidden="true"
-                        className="size-10 mx-auto text-muted-foreground/50"
+                        className="size-9 mx-auto text-muted-foreground/50"
                       />
-                      <p className="text-sm font-semibold">
+                      <p className="text-sm font-medium">
                         {
                           "Kho đề này chưa có câu hỏi nào. Hãy thêm thủ công hoặc nhập nhanh bằng AI!"
                         }
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      {selectedBank.questions.map((q, idx) => (
-                        <Surface key={q.id} variant="low" shape="2xl" className="p-5 space-y-3">
-                          <div className="flex items-center justify-between flex-wrap gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-extrabold text-muted-foreground">
-                                CÂU HỎI {idx + 1}
-                              </span>
-                              {q.topic && (
-                                <Badge variant="muted" size="sm">
-                                  {q.topic}
-                                </Badge>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <Badge
-                                variant={
-                                  q.difficulty === "EASY"
-                                    ? "success"
-                                    : q.difficulty === "MEDIUM"
-                                      ? "warning"
-                                      : "destructive"
-                                }
-                                size="sm"
-                              >
-                                {q.difficulty === "EASY"
-                                  ? "Dễ"
-                                  : q.difficulty === "MEDIUM"
-                                    ? "Trung bình"
-                                    : "Khó"}
-                              </Badge>
-                              <Badge variant="outlined" size="sm" className="font-mono text-xs">
-                                {q.questionType}
-                              </Badge>
-
-                              <div className="flex items-center gap-1 border-l border-border pl-2">
-                                <IconButton
-                                  variant="standard"
-                                  size="xs"
-                                  onClick={() => handleOpenEditQuestionDrawer(q)}
-                                  className="text-muted-foreground hover:text-primary"
-                                  title="Sửa"
-                                  aria-label="Chỉnh sửa câu hỏi"
-                                >
-                                  <Pencil aria-hidden="true" className="size-3.5" />
-                                </IconButton>
-                                <IconButton
-                                  variant="standard"
-                                  size="xs"
-                                  onClick={() => setDeletingQuestionId(q.id)}
-                                  className="text-muted-foreground hover:text-destructive"
-                                  title="Xoá"
-                                  aria-label="Xóa câu hỏi"
-                                >
-                                  <Trash2 aria-hidden="true" className="size-3.5" />
-                                </IconButton>
-                              </div>
-                            </div>
-                          </div>
-
-                          <p className="text-sm font-bold text-foreground whitespace-pre-wrap">
-                            {q.text}
-                          </p>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                            {q.options?.map((opt, oIdx) => (
-                              <div
-                                key={opt.id || oIdx}
-                                className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs ${
-                                  opt.isCorrect
-                                    ? "bg-success/10 border-success/30 text-success font-bold"
-                                    : "bg-muted/50 border-border text-muted-foreground"
-                                }`}
-                              >
-                                {opt.isCorrect ? (
-                                  <span className="size-5 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
-                                    <Check className="size-3" aria-hidden="true" />
-                                  </span>
-                                ) : (
-                                  <span className="size-5 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-muted-foreground flex-shrink-0">
-                                    {String.fromCharCode(65 + oIdx)}
-                                  </span>
-                                )}
-                                <span className="flex-1">{opt.optionText}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          {q.explanation && (
-                            <div className="mt-3 p-3.5 rounded-xl bg-card border border-border text-xs text-muted-foreground flex items-start gap-2">
-                              <Info
-                                aria-hidden="true"
-                                className="size-4 text-primary mt-0.5 flex-shrink-0"
-                              />
-                              <div>
-                                <span className="font-bold text-foreground block mb-0.5">
-                                  Lời giải thích:
+                    <div className="space-y-3">
+                      {selectedBank.questions.map((q, idx) => {
+                        const qTypeLabel =
+                          q.questionType === "MULTIPLE_CHOICE"
+                            ? "Nhiều đáp án"
+                            : q.questionType === "TRUE_FALSE"
+                              ? "Đúng / Sai"
+                              : "Một đáp án";
+                        return (
+                          <article
+                            key={q.id}
+                            className="bg-card rounded-2xl p-5 border border-border shadow-sm space-y-3"
+                          >
+                            <div className="flex items-center justify-between flex-wrap gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                                  Câu {idx + 1}
                                 </span>
-                                {q.explanation}
+                                {q.topic && (
+                                  <Badge variant="muted" size="sm">
+                                    {q.topic}
+                                  </Badge>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <Badge
+                                  variant={
+                                    q.difficulty === "EASY"
+                                      ? "success"
+                                      : q.difficulty === "MEDIUM"
+                                        ? "warning"
+                                        : "destructive"
+                                  }
+                                  size="sm"
+                                >
+                                  {q.difficulty === "EASY"
+                                    ? "Dễ"
+                                    : q.difficulty === "MEDIUM"
+                                      ? "Trung bình"
+                                      : "Khó"}
+                                </Badge>
+                                <Badge variant="outlined" size="sm">
+                                  {qTypeLabel}
+                                </Badge>
+
+                                <div className="flex items-center gap-0.5 border-s border-border/70 ps-2">
+                                  <IconButton
+                                    variant="standard"
+                                    size="xs"
+                                    onClick={() => handleOpenEditQuestionDrawer(q)}
+                                    className="text-muted-foreground hover:text-primary"
+                                    title="Sửa câu hỏi"
+                                    aria-label="Chỉnh sửa câu hỏi"
+                                  >
+                                    <Pencil aria-hidden="true" className="size-3.5" />
+                                  </IconButton>
+                                  <IconButton
+                                    variant="standard"
+                                    size="xs"
+                                    onClick={() => setDeletingQuestionId(q.id)}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    title="Xóa câu hỏi"
+                                    aria-label="Xóa câu hỏi"
+                                  >
+                                    <Trash2 aria-hidden="true" className="size-3.5" />
+                                  </IconButton>
+                                </div>
                               </div>
                             </div>
-                          )}
-                        </Surface>
-                      ))}
+
+                            <p className="text-sm font-semibold text-foreground whitespace-pre-wrap leading-relaxed">
+                              {q.text}
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                              {q.options?.map((opt, oIdx) => (
+                                <div
+                                  key={opt.id || oIdx}
+                                  className={cn(
+                                    "flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs",
+                                    opt.isCorrect
+                                      ? "bg-success/8 border-success/30 text-foreground font-medium"
+                                      : "bg-surface-container-low/50 border-border/70 text-muted-foreground",
+                                  )}
+                                >
+                                  {opt.isCorrect ? (
+                                    <span className="size-5 rounded-full bg-success text-success-foreground flex items-center justify-center shrink-0">
+                                      <Check className="size-3" aria-hidden="true" />
+                                    </span>
+                                  ) : (
+                                    <span className="size-5 rounded-full bg-card border border-border flex items-center justify-center font-medium text-xs text-muted-foreground shrink-0">
+                                      {String.fromCharCode(65 + oIdx)}
+                                    </span>
+                                  )}
+                                  <span className="flex-1 min-w-0">{opt.optionText}</span>
+                                </div>
+                              ))}
+                            </div>
+
+                            {q.explanation && (
+                              <div className="pt-2.5 border-t border-border/60">
+                                <p className="text-xs text-muted-foreground border-s-2 border-s-primary/40 ps-3 leading-relaxed">
+                                  <span className="font-semibold text-foreground">
+                                    Giải thích:{" "}
+                                  </span>
+                                  {q.explanation}
+                                </p>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

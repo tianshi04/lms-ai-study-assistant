@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   BellRing,
   CheckSquare,
-  Lock,
   Megaphone,
   Plus,
   Search,
@@ -394,37 +393,45 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
   return (
     <div className="bg-background text-foreground flex flex-col transition-colors">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-5">
-        {/* Compact Studio Header */}
+        {/* Compact Studio Header (synced with Grading Cockpit, Gradebook & Learners) */}
         <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="space-y-0.5">
+          <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2">
               <Megaphone className="size-5 text-primary shrink-0" aria-hidden="true" />
               <h1 className="text-xl font-black text-foreground tracking-tight">
                 Thông báo &amp; Nhắc nhở Khóa học
               </h1>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Gửi thông báo chung tới toàn bộ lớp hoặc gửi nhắc nhở riêng cho từng nhóm học viên kèm
-              lịch sử theo dõi đầy đủ.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Gửi thông báo chung tới toàn bộ lớp hoặc nhắc nhở riêng từng nhóm học viên.
             </p>
           </div>
+
+          <dl className="flex items-center gap-5 px-1 shrink-0">
+            <div className="min-w-0">
+              <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                {announcements.length}
+              </dd>
+              <dt className="text-xs text-muted-foreground">Thông báo</dt>
+            </div>
+            <div className="min-w-0">
+              <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
+                {reminders.length}
+              </dd>
+              <dt className="text-xs text-muted-foreground">Nhắc nhở</dt>
+            </div>
+          </dl>
         </div>
 
         <Tabs defaultValue="broadcast" className="space-y-5">
           <Tabs.List className="flex-wrap">
             <Tabs.Trigger value="broadcast">
               <Megaphone className="size-4" aria-hidden="true" />
-              <span>Thông báo toàn khóa</span>
-              <Badge variant="muted" size="sm">
-                {announcements.length}
-              </Badge>
+              <span>Thông báo toàn khóa ({announcements.length})</span>
             </Tabs.Trigger>
             <Tabs.Trigger value="reminders">
               <BellRing className="size-4" aria-hidden="true" />
-              <span>Lịch sử nhắc nhở (Cá nhân / Nhóm)</span>
-              <Badge variant="primary" size="sm">
-                {reminders.length}
-              </Badge>
+              <span>Nhắc nhở học viên ({reminders.length})</span>
             </Tabs.Trigger>
           </Tabs.List>
 
@@ -438,39 +445,25 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                 </h2>
 
                 <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="announcementTitle"
-                      className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1"
-                    >
-                      Tiêu đề thông báo *
-                    </label>
-                    <Input
-                      id="announcementTitle"
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Ví dụ: Cập nhật hạn nộp bài tập Tuần 2 & Lịch livestream hỏi đáp"
-                      required
-                    />
-                  </div>
+                  <Input
+                    id="announcementTitle"
+                    label="Tiêu đề thông báo *"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ví dụ: Cập nhật hạn nộp bài tập Tuần 2 & Lịch livestream hỏi đáp"
+                    required
+                  />
 
-                  <div>
-                    <label
-                      htmlFor="announcementContent"
-                      className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1"
-                    >
-                      Nội dung chi tiết *
-                    </label>
-                    <Textarea
-                      id="announcementContent"
-                      rows={4}
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
-                      placeholder="Nhập chi tiết nội dung thông báo gửi tới toàn bộ học viên trong khóa…"
-                      required
-                    />
-                  </div>
+                  <Textarea
+                    id="announcementContent"
+                    label="Nội dung chi tiết *"
+                    rows={4}
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Nhập chi tiết nội dung thông báo gửi tới toàn bộ học viên trong khóa…"
+                    required
+                  />
 
                   <div className="flex justify-end">
                     <Button
@@ -506,23 +499,18 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                   description="Các thông báo bạn đăng cho toàn bộ học viên trong khóa học này sẽ được lưu trữ tại đây."
                 />
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {announcements.map((ann) => (
                     <Surface
                       key={ann.id}
                       variant="low"
                       shape="2xl"
                       padding="md"
-                      className="space-y-3"
+                      className="space-y-2.5"
                     >
                       <div className="flex justify-between items-start gap-4">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-extrabold text-base text-foreground">{ann.title}</h3>
-                          <Badge variant="secondary" size="sm">
-                            Toàn bộ lớp
-                          </Badge>
-                        </div>
-                        <span className="text-xs font-mono text-muted-foreground shrink-0">
+                        <h3 className="font-bold text-base text-foreground">{ann.title}</h3>
+                        <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                           {ann.createdAt
                             ? new Date(ann.createdAt).toLocaleDateString("vi-VN")
                             : "Gần đây"}
@@ -533,11 +521,9 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                         {ann.content}
                       </p>
 
-                      <div className="pt-3 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
-                        <User className="size-4 text-primary" aria-hidden="true" />
-                        <span>
-                          Người đăng: <strong>{ann.authorName}</strong>
-                        </span>
+                      <div className="pt-2.5 border-t border-border/70 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <User className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                        <span>{ann.authorName}</span>
                       </div>
                     </Surface>
                   ))}
@@ -548,16 +534,6 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
 
           {/* TAB 2: TARGETED STUDENT REMINDERS HISTORY & SENDER */}
           <Tabs.Content value="reminders" className="space-y-5">
-            <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex items-start gap-2.5 text-xs text-muted-foreground">
-              <Lock className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
-                <strong className="text-foreground">Lịch sử nội bộ cho Giảng viên:</strong> Mọi lời
-                nhắc gửi riêng cho cá nhân hoặc nhóm học viên (từ tab <strong>Học viên</strong>,{" "}
-                <strong>Sổ điểm</strong> hoặc biểu mẫu bên dưới) được lưu riêng tại đây và chỉ gửi
-                tới đúng người nhận, không hiển thị công khai cho cả lớp.
-              </span>
-            </div>
-
             {/* Targeted Reminder Composer */}
             {isInstructorOrAdmin && (
               <Surface variant="container" shape="2xl" padding="md" className="space-y-4">
@@ -566,46 +542,51 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                     <Send className="size-4 text-primary" aria-hidden="true" />
                     Gửi Nhắc nhở theo Nhóm Học viên
                   </h2>
-                  <Badge variant={isOverBatchLimit ? "destructive" : "primary"} size="sm">
-                    Đang chọn: {targetStudentIds.length} / {MAX_REMINDER_RECIPIENTS} học viên
-                  </Badge>
+                  <span
+                    className={
+                      isOverBatchLimit
+                        ? "text-xs font-semibold text-destructive tabular-nums"
+                        : "text-xs text-muted-foreground tabular-nums"
+                    }
+                  >
+                    Đã chọn {targetStudentIds.length} / {MAX_REMINDER_RECIPIENTS} học viên
+                  </span>
                 </div>
 
                 <form onSubmit={handleSendTargetedReminder} className="space-y-4">
-                  <div className="space-y-2">
-                    <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Nhóm học viên nhận nhắc nhở
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Chip
-                        variant="filter"
-                        selected={audiencePreset === "BEHIND"}
-                        onClick={() => setAudiencePreset("BEHIND")}
-                      >
-                        Chậm tiến độ ({audienceGroups.behind.length})
-                      </Chip>
-                      <Chip
-                        variant="filter"
-                        selected={audiencePreset === "NOT_STARTED"}
-                        onClick={() => setAudiencePreset("NOT_STARTED")}
-                      >
-                        Chưa bắt đầu ({audienceGroups.notStarted.length})
-                      </Chip>
-                      <Chip
-                        variant="filter"
-                        selected={audiencePreset === "IN_PROGRESS"}
-                        onClick={() => setAudiencePreset("IN_PROGRESS")}
-                      >
-                        Đang học ({audienceGroups.inProgress.length})
-                      </Chip>
-                      <Chip
-                        variant="filter"
-                        selected={audiencePreset === "CUSTOM"}
-                        onClick={() => setAudiencePreset("CUSTOM")}
-                      >
-                        Chọn thủ công ({customSelectedIds.size})
-                      </Chip>
-                    </div>
+                  <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto">
+                    <Chip
+                      variant="filter"
+                      selected={audiencePreset === "BEHIND"}
+                      onClick={() => setAudiencePreset("BEHIND")}
+                      className="shrink-0"
+                    >
+                      Chậm tiến độ ({audienceGroups.behind.length})
+                    </Chip>
+                    <Chip
+                      variant="filter"
+                      selected={audiencePreset === "NOT_STARTED"}
+                      onClick={() => setAudiencePreset("NOT_STARTED")}
+                      className="shrink-0"
+                    >
+                      Chưa bắt đầu ({audienceGroups.notStarted.length})
+                    </Chip>
+                    <Chip
+                      variant="filter"
+                      selected={audiencePreset === "IN_PROGRESS"}
+                      onClick={() => setAudiencePreset("IN_PROGRESS")}
+                      className="shrink-0"
+                    >
+                      Đang học ({audienceGroups.inProgress.length})
+                    </Chip>
+                    <Chip
+                      variant="filter"
+                      selected={audiencePreset === "CUSTOM"}
+                      onClick={() => setAudiencePreset("CUSTOM")}
+                      className="shrink-0"
+                    >
+                      Chọn thủ công ({customSelectedIds.size})
+                    </Chip>
                   </div>
 
                   {isOverBatchLimit && (
@@ -947,16 +928,6 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                   icon={<Search className="size-6 text-muted-foreground" aria-hidden="true" />}
                   title="Không tìm thấy lịch sử nhắc nhở phù hợp"
                   description={`Không có lần gửi nào khớp với từ khóa "${historySearch}".`}
-                  action={
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => setHistorySearch("")}
-                    >
-                      Xóa tìm kiếm
-                    </Button>
-                  }
                 />
               ) : (
                 <div className="space-y-4">
