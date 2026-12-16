@@ -6,7 +6,7 @@ import { applySpecPatch, splitSpecText, type Spec } from "@json-render/core";
 import { defineRegistry, JSONUIProvider, Renderer } from "@json-render/react";
 import { ArrowUpRight, AlertCircle, CheckCircle2, Info, AlertTriangle } from "lucide-react";
 import { lmsJsonRenderCatalog } from "@/lib/ai/json_render_catalog";
-import { sanitizeRedirectPath } from "@/lib/safe_redirect";
+import { sanitizeAiNavigationPath } from "@/lib/safe_redirect";
 import { Badge, type BadgeProps } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Divider } from "@/components/ui/Divider";
@@ -63,7 +63,7 @@ const ALERT_TONE_STYLES: Record<
 function useSafeChatNavigate() {
   const router = useRouter();
   return (href: string) => {
-    const safePath = sanitizeRedirectPath(href, "");
+    const safePath = sanitizeAiNavigationPath(href);
     if (!safePath) return;
     router.push(safePath);
   };
@@ -83,7 +83,7 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
 
     Card: ({ props, children }) => {
       const navigate = useSafeChatNavigate();
-      const safeHref = props.href ? sanitizeRedirectPath(props.href, "") : "";
+      const safeHref = props.href ? sanitizeAiNavigationPath(props.href) : "";
       const hasHeader = Boolean(props.title || props.subtitle || props.badge || safeHref);
 
       return (
@@ -157,7 +157,7 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
         <span
           className={cn(
             "text-base font-bold leading-tight",
-            METRIC_TONE_CLASS[props.tone ?? "neutral"],
+            METRIC_TONE_CLASS[props.tone ?? "neutral"] ?? METRIC_TONE_CLASS.neutral,
           )}
         >
           {props.value}
@@ -169,8 +169,11 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
     ),
 
     ProgressBar: ({ props }) => {
-      const max = props.max && props.max > 0 ? props.max : 100;
-      const pct = Math.max(0, Math.min(100, Math.round((props.value / max) * 100)));
+      const rawMax = Number(props.max);
+      const max = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 100;
+      const rawValue = Number(props.value);
+      const safeValue = Number.isFinite(rawValue) ? rawValue : 0;
+      const pct = Math.max(0, Math.min(100, Math.round((safeValue / max) * 100)));
       return (
         <div className="w-full flex flex-col gap-1">
           {(props.label || props.caption) && (
@@ -184,25 +187,29 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
       );
     },
 
-    KeyValueList: ({ props }) => (
-      <dl className="w-full divide-y divide-outline-variant/25 text-xs">
-        {props.items.map((item, idx) => (
-          <div
-            key={`${item.label}-${idx}`}
-            className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
-          >
-            <dt className="text-on-surface-variant shrink-0">{item.label}</dt>
-            <dd className="text-on-surface font-medium text-right break-words min-w-0">
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    ),
+    KeyValueList: ({ props }) => {
+      const items = Array.isArray(props.items) ? props.items : [];
+      if (items.length === 0) return null;
+      return (
+        <dl className="w-full divide-y divide-outline-variant/25 text-xs">
+          {items.map((item, idx) => (
+            <div
+              key={`${item?.label ?? idx}-${idx}`}
+              className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
+            >
+              <dt className="text-on-surface-variant shrink-0">{item?.label ?? ""}</dt>
+              <dd className="text-on-surface font-medium text-right break-words min-w-0">
+                {item?.value ?? ""}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      );
+    },
 
     Alert: ({ props }) => {
       const tone = props.tone ?? "info";
-      const { box, icon: Icon } = ALERT_TONE_STYLES[tone];
+      const { box, icon: Icon } = ALERT_TONE_STYLES[tone] ?? ALERT_TONE_STYLES.info;
       return (
         <div
           className={cn("w-full rounded-xl border px-3 py-2 flex items-start gap-2 text-xs", box)}
@@ -218,7 +225,7 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
 
     LinkButton: ({ props }) => {
       const navigate = useSafeChatNavigate();
-      const safeHref = sanitizeRedirectPath(props.href, "");
+      const safeHref = sanitizeAiNavigationPath(props.href);
       const variant =
         props.variant === "primary" ? "filled" : props.variant === "ghost" ? "text" : "outlined";
       return (
@@ -301,7 +308,7 @@ export function JsonRenderBlock({
   const router = useRouter();
   const navigate = useMemo(
     () => (path: string) => {
-      const safePath = sanitizeRedirectPath(path, "");
+      const safePath = sanitizeAiNavigationPath(path);
       if (safePath) router.push(safePath);
     },
     [router],

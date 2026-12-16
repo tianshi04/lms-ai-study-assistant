@@ -13,7 +13,7 @@ import {
   type NavigationValidationResult,
 } from "@/components/ai/tools/useNavigationTools";
 import { useLmsDomainTools } from "@/components/ai/tools/useLmsDomainTools";
-import { sanitizeRedirectPath } from "@/lib/safe_redirect";
+import { sanitizeAiNavigationPath } from "@/lib/safe_redirect";
 import { useActivePageContext } from "@/lib/ai_page_context_store";
 import { useStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
@@ -230,7 +230,7 @@ function AIChatbotPanel() {
 
   const handleSafeNavigate = useCallback(
     (path: string) => {
-      const safePath = sanitizeRedirectPath(path, "");
+      const safePath = sanitizeAiNavigationPath(path);
       if (!safePath) return;
       router.push(safePath);
     },
@@ -274,26 +274,17 @@ function AIChatbotPanel() {
 
   const validateNavigationPath = useCallback(
     (path: string): NavigationValidationResult => {
-      const safePath = sanitizeRedirectPath(path, "");
-      const pathOnly = safePath.split(/[?#]/)[0];
-      const matchesPrefix = (prefix: string) =>
-        pathOnly === prefix || pathOnly.startsWith(`${prefix}/`);
-
-      if (
-        !safePath ||
-        matchesPrefix("/api") ||
-        matchesPrefix("/auth") ||
-        matchesPrefix("/rpc") ||
-        matchesPrefix("/copilotkit") ||
-        matchesPrefix("/assessments") ||
-        matchesPrefix("/payment") ||
-        matchesPrefix("/invitations")
-      ) {
+      const safePath = sanitizeAiNavigationPath(path);
+      if (!safePath) {
         return {
           allowed: false,
           reason: "Đường dẫn không hợp lệ hoặc không được phép điều hướng.",
         };
       }
+
+      const pathOnly = safePath.split(/[?#]/)[0];
+      const matchesPrefix = (prefix: string) =>
+        pathOnly === prefix || pathOnly.startsWith(`${prefix}/`);
 
       if (matchesPrefix("/admin") && !canAccessAdmin) {
         return {

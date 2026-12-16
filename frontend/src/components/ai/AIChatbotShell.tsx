@@ -218,6 +218,10 @@ function AIChatbotShellInner({
           (agentRec.reset as () => void)();
         }
       }
+      setHasSentInSession(false);
+      lastSentUrlRef.current = null;
+      lastSentPageDataSigRef.current = "";
+      clearUserActivityEvents();
       clearChatUiState();
       setAutoApproveWrites(agentId, false);
     },

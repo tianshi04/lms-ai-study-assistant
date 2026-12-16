@@ -125,4 +125,4 @@ Toàn bộ Frontend Tools được tổ chức tách biệt thành **2 tầng đ
    pnpm run dev
    ```
 3. **Kiểm tra thông tin Runtime Endpoint**:
-   Sau khi đăng nhập (cần cookie `access_token`), tải `http://localhost:3000/copilotkit/info` để xác nhận danh sách 5 Agents khả dụng (`default`, `learnAgent`, `studioAgent`, `orgAgent`, `adminAgent`).
+   Sau khi đăng nhập (cần cookie `access_token`), tải `http://localhost:3000/copilotkit/info` để xác nhận Agent hợp nhất duy nhất (`default`) đã sẵn sàng.

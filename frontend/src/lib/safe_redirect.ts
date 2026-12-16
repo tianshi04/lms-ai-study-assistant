@@ -29,3 +29,27 @@ export function sanitizeRedirectPath(raw: string | null | undefined, fallback = 
     return fallback;
   }
 }
+
+const AI_BLOCKED_NAV_PREFIXES = [
+  "/api",
+  "/auth",
+  "/rpc",
+  "/copilotkit",
+  "/assessments",
+  "/payment",
+  "/invitations",
+] as const;
+
+/**
+ * Sanitizes an AI-generated navigation path (from tools or json-render links).
+ * Prevents both external open redirects and navigation to sensitive internal routes.
+ */
+export function sanitizeAiNavigationPath(raw: string | null | undefined): string {
+  const safePath = sanitizeRedirectPath(raw, "");
+  if (!safePath) return "";
+  const pathOnly = safePath.split(/[?#]/)[0];
+  const isBlocked = AI_BLOCKED_NAV_PREFIXES.some(
+    (prefix) => pathOnly === prefix || pathOnly.startsWith(`${prefix}/`),
+  );
+  return isBlocked ? "" : safePath;
+}
