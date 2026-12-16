@@ -50,71 +50,64 @@ def _make_gradebook_session(
     quiz_threshold: float = 60.0,
     pending_appeal_ids: list[str] | None = None,
 ) -> AsyncMock:
-    course = SimpleNamespace(id="course-1", title="Khóa học AI & RAG")
     item_rows = [
         (
-            SimpleNamespace(id="item-quiz", title="Quiz 1", type="GRADED_QUIZ"),
+            "item-quiz",
+            "Quiz 1",
+            "GRADED_QUIZ",
             1,
             "Tuần 1: Nền tảng RAG",
             "Bài 1: Đánh giá mô hình",
         ),
         (
-            SimpleNamespace(
-                id="item-peer", title="Đồ án cuối khóa", type="PEER_REVIEW"
-            ),
+            "item-peer",
+            "Đồ án cuối khóa",
+            "PEER_REVIEW",
             4,
             "Tuần 4: Tổng kết",
             "Bài 4: Dự án thực tế",
         ),
     ]
-    user_a = SimpleNamespace(
-        id="u-1", full_name="An Nguyễn", email="an@ptit.edu.vn", avatar_url=""
-    )
-    user_b = SimpleNamespace(
-        id="u-2", full_name="Bình Trần", email="binh@ptit.edu.vn", avatar_url=""
-    )
-    user_c = SimpleNamespace(
-        id="u-3", full_name="Chi Lê", email="chi@ptit.edu.vn", avatar_url=""
-    )
-    lp_a = SimpleNamespace(
-        user_id="u-1",
-        course_id="course-1",
-        overall_progress_percent=100.0,
-        completed_at=None,
-        enrolled_at="2026-10-01T00:00:00Z",
-    )
-    lp_b = SimpleNamespace(
-        user_id="u-2",
-        course_id="course-1",
-        overall_progress_percent=50.0,
-        completed_at=None,
-        enrolled_at="2026-10-02T00:00:00Z",
-    )
-    lp_c = SimpleNamespace(
-        user_id="u-3",
-        course_id="course-1",
-        overall_progress_percent=0.0,
-        completed_at=None,
-        enrolled_at="2026-10-03T00:00:00Z",
-    )
+    enrolled_rows = [
+        (
+            "u-3",
+            0.0,
+            None,
+            "2026-10-03T00:00:00Z",
+            "u-3",
+            "Chi Lê",
+            "chi@ptit.edu.vn",
+            "",
+        ),
+        (
+            "u-2",
+            50.0,
+            None,
+            "2026-10-02T00:00:00Z",
+            "u-2",
+            "Bình Trần",
+            "binh@ptit.edu.vn",
+            "",
+        ),
+        (
+            "u-1",
+            100.0,
+            None,
+            "2026-10-01T00:00:00Z",
+            "u-1",
+            "An Nguyễn",
+            "an@ptit.edu.vn",
+            "",
+        ),
+    ]
 
     # User A passes Quiz at 65% (>= custom 60% threshold!) AND Peer at 85% (>= 80%)
     # Weighted grade = 75.0% (< 80%!), yet all 2/2 items passed + 100% progress -> COMPLETED!
-    quiz_subs = [
-        SimpleNamespace(
-            user_id="u-1",
-            item_id="item-quiz",
-            score_percent=65.0,
-            created_at="2026-10-05T10:00:00Z",
-        ),
-        SimpleNamespace(
-            user_id="u-2",
-            item_id="item-quiz",
-            score_percent=50.0,
-            created_at="2026-10-06T10:00:00Z",
-        ),
+    quiz_agg_rows = [
+        ("u-1", "item-quiz", 65.0, "2026-10-05T10:00:00Z"),
+        ("u-2", "item-quiz", 50.0, "2026-10-06T10:00:00Z"),
     ]
-    lab_subs: list[Any] = []
+    lab_agg_rows: list[Any] = []
     peer_subs = [
         SimpleNamespace(
             id="psub-1",
@@ -149,17 +142,15 @@ def _make_gradebook_session(
     ]
 
     responses = [
-        _FakeResult(scalar_one=course),  # 1. Course
+        _FakeResult(scalar_one="Khóa học AI & RAG"),  # 1. Course title projection
         _FakeResult(all_rows=item_rows),  # 2. Learning items + week/lesson location
         _FakeResult(
             all_rows=[("item-quiz", quiz_threshold)]
         ),  # 3. QuizMatrix thresholds
-        _FakeResult(
-            all_rows=[(lp_c, user_c), (lp_b, user_b), (lp_a, user_a)]
-        ),  # 4. Enrolled students
-        _FakeResult(scalars_list=quiz_subs),  # 5. Quiz submissions
-        _FakeResult(scalars_list=lab_subs),  # 6. Lab submissions
-        _FakeResult(scalars_list=peer_subs),  # 7. Peer submissions
+        _FakeResult(all_rows=enrolled_rows),  # 4. Enrolled students projection
+        _FakeResult(all_rows=quiz_agg_rows),  # 5. Quiz submissions MAX aggregation
+        _FakeResult(all_rows=lab_agg_rows),  # 6. Lab submissions MAX aggregation
+        _FakeResult(all_rows=peer_subs),  # 7. Peer submissions projection
         _FakeResult(
             scalars_list=pending_appeal_ids or []
         ),  # 8. Pending appeals/reports

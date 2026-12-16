@@ -426,13 +426,28 @@ class AssessmentRepositoryInterface(ABC):
     async def get_item_reading_markdown(self, item_id: str) -> str:
         pass
 
+    async def get_item_grading_context(self, item_id: str) -> tuple[str | None, str]:
+        """Fetch rubric_criteria_json and reading_markdown for an item."""
+        rubric_json = await self.get_item_rubric_criteria_json(item_id)
+        reading_md = await self.get_item_reading_markdown(item_id)
+        return rubric_json, reading_md
+
+    async def list_staff_course_ids(
+        self, user_id: str, *, is_admin: bool = False
+    ) -> list[str]:
+        """Return course IDs where the user is owner, collaborator (co-instructor/TA), or all courses for admin."""
+        del user_id, is_admin
+        return []
+
     @abstractmethod
     async def list_grading_queue_items(
         self,
         course_id: str = "",
         item_id: str = "",
+        course_ids: list[str] | None = None,
+        submission_id: str = "",
     ) -> list[dict[str, Any]]:
-        """Lists grading queue items for peer assignments across course or specific item."""
+        """Lists grading queue items for peer assignments across course(s), item, or single submission."""
 
     @abstractmethod
     async def get_user_display_profiles(

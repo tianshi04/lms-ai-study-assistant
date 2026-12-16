@@ -13,11 +13,14 @@ from src.modules.assessment.domain import (
     ESSAY_GRADING_MODE_INSTRUCTOR_ONLY,
     ESSAY_GRADING_MODE_PEER_REVIEW,
     GRADING_LOCK_TIMEOUT_MINUTES,
+    GRADING_QUEUE_DEFAULT_PAGE_SIZE,
+    GRADING_QUEUE_MAX_PAGE_SIZE,
     MAX_APPEAL_WINDOW_DAYS,
     MAX_PEER_SUBMISSION_ATTEMPTS,
     MIN_PEER_REVIEW_FEEDBACK_LENGTH,
     MIN_PEER_REVIEWS_FOR_OUTLIER_CONSENSUS,
     MIN_PEER_SUBMISSION_TEXT_LENGTH,
+    MY_GRADING_QUEUE_DEFAULT_PAGE_SIZE,
     OUTLIER_SCORE_DELTA_THRESHOLD,
     PEER_ASSIGNMENT_STATUS_ASSIGNED,
     PEER_REVIEW_COLD_START_HOURS,
@@ -929,7 +932,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             sub = await repo.get_peer_submission(submission_id)
             if not sub:
                 raise ValueError(f"Không tìm thấy bài nộp {submission_id}")
-            await self._verify_course_staff(
+            verified_course = await self._verify_course_staff(
                 session,
                 repo,
                 current_user,
@@ -985,24 +988,11 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             if current_user and current_user.is_admin:
                 grader_role = "INSTRUCTOR"
             else:
-                resolved_course = None
-                course_id_for_role = await repo.get_course_id_by_item_id(sub.item_id)
-                if course_id_for_role:
-                    has_custom_cat = getattr(
-                        self, "_has_custom_catalog_repo_factory", False
+                resolved_course = verified_course
+                if resolved_course is None:
+                    _, resolved_course = await self._resolve_course_for_item(
+                        session, repo, sub.item_id
                     )
-                    is_real_db = (
-                        "SQLAlchemy" in repo.__class__.__name__
-                        and not repo.__class__.__name__.startswith("Mock")
-                        and getattr(type(session), "__module__", "").startswith(
-                            "sqlalchemy."
-                        )
-                    )
-                    if has_custom_cat or is_real_db:
-                        cat_repo = self.catalog_repo_factory(session)
-                        resolved_course = await cat_repo.get_course_detail(
-                            course_id_for_role
-                        )
 
                 if resolved_course is not None:
                     if resolved_course.owner_id == staff_user_id or staff_user_id in (
@@ -1520,36 +1510,15 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 "Đã gửi báo cáo lượt chấm chéo bất thường đến Trợ giảng (TA Review Queue). Bài nộp chuyển sang trạng thái PENDING_STAFF_REVIEW.",
             )
 
-    async def list_grading_queue(
-        self,
-        course_id: str = "",
-        item_id: str = "",
+    @staticmethod
+    def _filter_and_paginate_grading_queue(
+        items: list[dict[str, Any]],
+        *,
         status_filter: str = "ALL",
         search_query: str = "",
         page_size: int = 50,
         page_token: str = "",
-        current_user: CurrentUser | None = None,
     ) -> dict[str, Any]:
-        """Lists grading queue items for peer assignments across course or specific item."""
-        if not course_id:
-            raise ValueError(
-                "Yêu cầu chỉ định mã khóa học (course_id) để tải hàng chờ chấm bài."
-            )
-
-        async with async_session_scope() as session:
-            repo = await self._get_repo(session)
-            await self._verify_course_staff(
-                session,
-                repo,
-                current_user,
-                course_id=course_id,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="xem hàng chờ chấm bài",
-            )
-            items = await repo.list_grading_queue_items(
-                course_id=course_id, item_id=item_id
-            )
-
         sq = (search_query or "").strip().lower()
         sf = (status_filter or "").strip().upper()
 
@@ -1570,16 +1539,15 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 "",
             ):
                 item_status = i["status"].upper()
-                if sf.endswith(item_status) or sf == item_status:
-                    pass
-                else:
+                if not (sf.endswith(item_status) or sf == item_status):
                     continue
 
             if sq:
                 name_match = sq in i["student_name"].lower()
                 id_match = sq in i["student_id"].lower()
                 title_match = sq in i["item_title"].lower()
-                if not (name_match or id_match or title_match):
+                course_match = sq in str(i.get("course_title", "")).lower()
+                if not (name_match or id_match or title_match or course_match):
                     continue
 
             filtered.append(i)
@@ -1587,13 +1555,19 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
         offset = 0
         if page_token:
             try:
-                offset = int(page_token)
+                offset = max(0, int(page_token))
             except ValueError:
                 offset = 0
 
-        paginated = filtered[offset : offset + page_size]
+        effective_page_size = min(
+            max(1, page_size if page_size > 0 else GRADING_QUEUE_DEFAULT_PAGE_SIZE),
+            GRADING_QUEUE_MAX_PAGE_SIZE,
+        )
+        paginated = filtered[offset : offset + effective_page_size]
         next_token = (
-            str(offset + page_size) if (offset + page_size) < len(filtered) else ""
+            str(offset + effective_page_size)
+            if (offset + effective_page_size) < len(filtered)
+            else ""
         )
 
         return {
@@ -1605,6 +1579,85 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             "appealed_count": appealed_count,
             "graded_count": graded_count,
         }
+
+    async def list_grading_queue(
+        self,
+        course_id: str = "",
+        item_id: str = "",
+        status_filter: str = "ALL",
+        search_query: str = "",
+        page_size: int = GRADING_QUEUE_DEFAULT_PAGE_SIZE,
+        page_token: str = "",
+        current_user: CurrentUser | None = None,
+    ) -> dict[str, Any]:
+        """Lists grading queue items for peer assignments across course or specific item."""
+        if not course_id:
+            raise ValueError(
+                "Yêu cầu chỉ định mã khóa học (course_id) để tải hàng chờ chấm bài."
+            )
+
+        async with async_session_scope() as session:
+            repo = await self._get_repo(session)
+            verified_course = await self._verify_course_staff(
+                session,
+                repo,
+                current_user,
+                course_id=course_id,
+                required_permission=CoursePermission.GRADE_ASSESSMENTS,
+                action_name="xem hàng chờ chấm bài",
+                require_course_exists=True,
+            )
+            resolved_course_id = (
+                verified_course.id if verified_course is not None else course_id
+            )
+            items = await repo.list_grading_queue_items(
+                course_id=resolved_course_id, item_id=item_id
+            )
+
+        return self._filter_and_paginate_grading_queue(
+            items,
+            status_filter=status_filter,
+            search_query=search_query,
+            page_size=page_size,
+            page_token=page_token,
+        )
+
+    async def list_my_grading_queue(
+        self,
+        status_filter: str = "ALL",
+        search_query: str = "",
+        page_size: int = MY_GRADING_QUEUE_DEFAULT_PAGE_SIZE,
+        page_token: str = "",
+        current_user: CurrentUser | None = None,
+    ) -> dict[str, Any]:
+        """Lists grading queue items across all courses owned or assisted by the current staff user in a single query."""
+        if current_user is None or not current_user.id:
+            raise PermissionError("Vui lòng đăng nhập để xem hàng chờ chấm bài.")
+
+        async with async_session_scope() as session:
+            repo = await self._get_repo(session)
+            staff_course_ids = await repo.list_staff_course_ids(
+                current_user.id, is_admin=current_user.is_admin
+            )
+            if not staff_course_ids:
+                return {
+                    "items": [],
+                    "next_page_token": "",
+                    "total_count": 0,
+                    "pending_count": 0,
+                    "claimed_count": 0,
+                    "appealed_count": 0,
+                    "graded_count": 0,
+                }
+            items = await repo.list_grading_queue_items(course_ids=staff_course_ids)
+
+        return self._filter_and_paginate_grading_queue(
+            items,
+            status_filter=status_filter,
+            search_query=search_query,
+            page_size=page_size,
+            page_token=page_token,
+        )
 
     async def get_grading_submission_detail(
         self,
@@ -1626,7 +1679,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
                 action_name="chấm bài nộp",
             )
 
-            queue_items = await repo.list_grading_queue_items(item_id=sub.item_id)
+            queue_items = await repo.list_grading_queue_items(submission_id=sub.id)
             matching_item = next(
                 (i for i in queue_items if i["submission_id"] == sub.id), None
             )
@@ -1688,8 +1741,7 @@ class PeerReviewUseCase(BaseAssessmentUseCase):
             all_target_uids: list[str] = [u for u in (reviewer_uids | staff_uids) if u]
             user_info_map = await repo.get_user_display_profiles(all_target_uids)
 
-            raw_rubrics = await repo.get_item_rubric_criteria_json(sub.item_id)
-            prompt = await repo.get_item_reading_markdown(sub.item_id)
+            raw_rubrics, prompt = await repo.get_item_grading_context(sub.item_id)
             rubric_criteria = self._parse_rubric_criteria(raw_rubrics)
             rubric_map = {r.criteria_id: r for r in rubric_criteria}
 

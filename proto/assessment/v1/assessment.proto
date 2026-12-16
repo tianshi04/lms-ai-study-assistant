@@ -389,6 +389,9 @@ service AssessmentService {
   rpc ListGradingQueue(ListGradingQueueRequest) returns (ListGradingQueueResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
+  rpc ListMyGradingQueue(ListMyGradingQueueRequest) returns (ListMyGradingQueueResponse) {
+    option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
+  }
   rpc ClaimGradingTask(ClaimGradingTaskRequest) returns (ClaimGradingTaskResponse) {
     option (auth.v1.policy) = AUTH_POLICY_AUTHENTICATED;
   }
@@ -623,6 +626,23 @@ message ListGradingQueueRequest {
   int32 page_size = 4;
   string page_token = 5;
   string search_query = 6;
+}
+
+message ListMyGradingQueueRequest {
+  GradingQueueStatus status = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  string search_query = 4;
+}
+
+message ListMyGradingQueueResponse {
+  repeated GradingQueueItem items = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+  int32 pending_count = 4;
+  int32 claimed_count = 5;
+  int32 appealed_count = 6;
+  int32 graded_count = 7;
 }
 
 message ListGradingQueueResponse {

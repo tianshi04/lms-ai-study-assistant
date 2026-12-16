@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import and_, case, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import raiseload, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 from uuid6 import uuid7
 
@@ -132,6 +132,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
     ) -> list[QuizSubmission]:
         stmt = (
             select(QuizSubmissionModel)
+            .options(raiseload(QuizSubmissionModel.answers))
             .where(
                 QuizSubmissionModel.user_id == user_id,
                 QuizSubmissionModel.item_id == item_id,
@@ -157,8 +158,10 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
     async def get_quiz_submission_by_id(
         self, submission_id: str
     ) -> QuizSubmission | None:
-        stmt = select(QuizSubmissionModel).where(
-            QuizSubmissionModel.id == submission_id
+        stmt = (
+            select(QuizSubmissionModel)
+            .options(raiseload(QuizSubmissionModel.answers))
+            .where(QuizSubmissionModel.id == submission_id)
         )
         res = await self.session.execute(stmt)
         m = res.scalar_one_or_none()
@@ -1929,10 +1932,58 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         val = res.scalar_one_or_none()
         return val or ""
 
+    async def get_item_grading_context(self, item_id: str) -> tuple[str | None, str]:
+        from src.modules.catalog.infrastructure.models import LearningItemModel
+
+        stmt = select(
+            LearningItemModel.rubric_criteria_json,
+            LearningItemModel.reading_markdown,
+        ).where(LearningItemModel.id == item_id)
+        res = await self.session.execute(stmt)
+        row = res.one_or_none()
+        if not row:
+            return None, ""
+        return row[0], row[1] or ""
+
+    async def list_staff_course_ids(
+        self, user_id: str, *, is_admin: bool = False
+    ) -> list[str]:
+        from src.modules.catalog.infrastructure.models import (
+            CourseCollaboratorModel,
+            CourseModel,
+        )
+        from src.shared.auth import get_current_user
+        from src.shared.infrastructure.scopes import apply_organization_scope
+        from src.shared.permissions import CourseRole
+
+        if is_admin:
+            stmt = select(CourseModel.id).order_by(CourseModel.id.desc())
+            return list((await self.session.execute(stmt)).scalars().all())
+
+        grading_roles = (CourseRole.CO_INSTRUCTOR.value, CourseRole.TA.value)
+        collab_subquery = select(CourseCollaboratorModel.course_id).where(
+            CourseCollaboratorModel.user_id == user_id,
+            CourseCollaboratorModel.role.in_(grading_roles),
+        )
+        stmt = (
+            select(CourseModel.id)
+            .where(
+                or_(
+                    CourseModel.owner_id == user_id,
+                    CourseModel.id.in_(collab_subquery),
+                )
+            )
+            .order_by(CourseModel.id.desc())
+        )
+        stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
+        return list((await self.session.execute(stmt)).scalars().all())
+
     async def list_grading_queue_items(
         self,
         course_id: str = "",
         item_id: str = "",
+        course_ids: list[str] | None = None,
+        submission_id: str = "",
     ) -> list[dict[str, Any]]:
         from src.modules.catalog.infrastructure.models import (
             CourseModel,
@@ -1944,7 +1995,26 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
         stmt = (
             select(
-                PeerAssignmentSubmissionModel,
+                PeerAssignmentSubmissionModel.id.label("sub_id"),
+                PeerAssignmentSubmissionModel.user_id.label("sub_user_id"),
+                PeerAssignmentSubmissionModel.item_id.label("sub_item_id"),
+                PeerAssignmentSubmissionModel.created_at.label("sub_created_at"),
+                PeerAssignmentSubmissionModel.final_score.label("sub_final_score"),
+                PeerAssignmentSubmissionModel.graded_by_staff.label(
+                    "sub_graded_by_staff"
+                ),
+                PeerAssignmentSubmissionModel.attempt_number.label(
+                    "sub_attempt_number"
+                ),
+                PeerAssignmentSubmissionModel.grade_source.label("sub_grade_source"),
+                PeerAssignmentSubmissionModel.locked_by_user_id.label(
+                    "sub_locked_by_user_id"
+                ),
+                PeerAssignmentSubmissionModel.locked_at.label("sub_locked_at"),
+                PeerAssignmentSubmissionModel.lock_expires_at.label(
+                    "sub_lock_expires_at"
+                ),
+                PeerAssignmentSubmissionModel.status.label("sub_status"),
                 LearningItemModel.title.label("item_title"),
                 CourseModel.id.label("course_id"),
                 CourseModel.title.label("course_title"),
@@ -1963,14 +2033,20 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             .join(CourseModel, CourseModel.id == WeekModuleModel.course_id)
             .join(UserModel, UserModel.id == PeerAssignmentSubmissionModel.user_id)
         )
-        if course_id:
+        if submission_id:
+            stmt = stmt.where(PeerAssignmentSubmissionModel.id == submission_id)
+        elif course_ids is not None:
+            if not course_ids:
+                return []
+            stmt = stmt.where(CourseModel.id.in_(course_ids))
+        elif course_id:
             stmt = stmt.where(CourseModel.id == course_id)
         elif item_id:
             stmt = stmt.where(PeerAssignmentSubmissionModel.item_id == item_id)
         else:
             return []
 
-        if item_id and course_id:
+        if item_id and (course_id or course_ids is not None):
             stmt = stmt.where(PeerAssignmentSubmissionModel.item_id == item_id)
 
         stmt = stmt.order_by(PeerAssignmentSubmissionModel.created_at.desc())
@@ -1982,9 +2058,9 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             return results
 
         now = datetime.now(UTC)
-        sub_ids = [row[0].id for row in rows]
+        sub_ids = [row.sub_id for row in rows]
         locked_user_ids = {
-            row[0].locked_by_user_id for row in rows if row[0].locked_by_user_id
+            row.sub_locked_by_user_id for row in rows if row.sub_locked_by_user_id
         }
 
         # Batch 1: Query user names & roles for locked submissions
@@ -2001,7 +2077,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 if role in ("USER_ROLE_INSTRUCTOR", "USER_ROLE_ADMIN"):
                     staff_user_ids.add(uid)
 
-            row_course_ids = {row[2] for row in rows if row[2]}
+            row_course_ids = {row.course_id for row in rows if row.course_id}
             if row_course_ids:
                 from src.modules.catalog.infrastructure.models import (
                     CourseCollaboratorModel,
@@ -2015,44 +2091,70 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 for (uid,) in c_res.all():
                     staff_user_ids.add(uid)
 
-        # Batch 2: Query appeals and pending peer review reports for submissions
-        appeal_stmt = select(GradeAppealModel).where(
-            GradeAppealModel.submission_id.in_(sub_ids)
-        )
+        # Batch 2: Query appeals and pending peer review reports for submissions (column projection)
+        appeal_stmt = select(
+            GradeAppealModel.submission_id,
+            GradeAppealModel.attempt_number,
+            GradeAppealModel.status,
+            GradeAppealModel.appeal_reason,
+        ).where(GradeAppealModel.submission_id.in_(sub_ids))
         app_res = await self.session.execute(appeal_stmt)
-        appeals_map: dict[tuple[str, int], GradeAppealModel] = {
-            (app.submission_id, app.attempt_number): app
-            for app in app_res.scalars().all()
+        appeals_map: dict[tuple[str, int], tuple[str, str]] = {
+            (sub_id_val, attempt_num): (status_val, reason_val or "")
+            for sub_id_val, attempt_num, status_val, reason_val in app_res.all()
         }
 
-        report_stmt = select(PeerReviewReportModel).where(
+        report_stmt = select(
+            PeerReviewReportModel.submission_id,
+            PeerReviewReportModel.peer_review_id,
+            PeerReviewReportModel.reason,
+        ).where(
             PeerReviewReportModel.submission_id.in_(sub_ids),
             PeerReviewReportModel.status.in_(PENDING_APPEAL_STATUSES),
         )
         rep_res = await self.session.execute(report_stmt)
-        reports_map: dict[str, list[PeerReviewReportModel]] = defaultdict(list)
-        for rep in rep_res.scalars().all():
-            reports_map[rep.submission_id].append(rep)
+        reports_map: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        for sub_id_val, peer_review_id, reason_val in rep_res.all():
+            reports_map[sub_id_val].append((peer_review_id, reason_val or ""))
 
-        # Batch 3: Query peer reviews for submissions
-        rev_stmt = select(PeerReviewModel).where(
-            PeerReviewModel.submission_id.in_(sub_ids)
-        )
+        # Batch 3: Query peer reviews for submissions (exclude heavy rubric_criteria_json & feedback)
+        rev_stmt = select(
+            PeerReviewModel.submission_id,
+            PeerReviewModel.submission_attempt_number,
+            PeerReviewModel.total_score,
+            PeerReviewModel.is_outlier,
+        ).where(PeerReviewModel.submission_id.in_(sub_ids))
         rev_res = await self.session.execute(rev_stmt)
-        reviews_map: dict[str, list[PeerReviewModel]] = defaultdict(list)
-        for rev in rev_res.scalars().all():
-            reviews_map[rev.submission_id].append(rev)
+        reviews_map: dict[str, list[tuple[int, float, bool]]] = defaultdict(list)
+        for sub_id_val, att_num, total_score, is_out in rev_res.all():
+            reviews_map[sub_id_val].append(
+                (int(att_num or 1), float(total_score or 0.0), bool(is_out))
+            )
 
         for row in rows:
-            sub = row[0]
-            item_title = row[1] or ""
-            c_id = row[2] or ""
-            c_title = row[3] or ""
-            student_name = row[4] or ""
-            student_avatar_url = row[5] or ""
-            essay_grading_mode = row[6] or "PEER_REVIEW"
-            required_peer_reviews = int(row[7] or REQUIRED_PEER_REVIEWS_COUNT)
-            cold_start_hours = int(row[8] or 48)
+            sub_id = row.sub_id
+            sub_user_id = row.sub_user_id
+            sub_item_id = row.sub_item_id
+            sub_created_at = row.sub_created_at
+            sub_final_score = row.sub_final_score
+            sub_graded_by_staff = row.sub_graded_by_staff
+            current_attempt = int(row.sub_attempt_number or 1)
+            sub_grade_source = row.sub_grade_source
+            sub_locked_by_user_id = row.sub_locked_by_user_id
+            sub_locked_at = row.sub_locked_at
+            sub_lock_expires_at = row.sub_lock_expires_at
+            sub_status = row.sub_status
+
+            item_title = row.item_title or ""
+            c_id = row.course_id or ""
+            c_title = row.course_title or ""
+            student_name = row.student_name or ""
+            student_avatar_url = row.student_avatar_url or ""
+            essay_grading_mode = row.essay_grading_mode or "PEER_REVIEW"
+            required_peer_reviews = int(
+                row.required_peer_reviews or REQUIRED_PEER_REVIEWS_COUNT
+            )
+            cold_start_hours = int(row.cold_start_hours or 48)
 
             # Check locker name and lock expiration
             locked_by_name = ""
@@ -2060,11 +2162,11 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             is_currently_locked = False
             # Only consider locked if the locker is an active staff member (instructor/admin/TA).
             # Learners holding peer locks do NOT lock out staff grading cockpit!
-            if sub.locked_by_user_id and sub.locked_by_user_id in staff_user_ids:
-                exp_dt = sub.lock_expires_at
-                if not exp_dt and sub.locked_at:
+            if sub_locked_by_user_id and sub_locked_by_user_id in staff_user_ids:
+                exp_dt = sub_lock_expires_at
+                if not exp_dt and sub_locked_at:
                     try:
-                        lock_dt = datetime.fromisoformat(sub.locked_at)
+                        lock_dt = datetime.fromisoformat(sub_locked_at)
                         if lock_dt.tzinfo is None:
                             lock_dt = lock_dt.replace(tzinfo=UTC)
                         exp_dt = lock_dt + timedelta(
@@ -2079,41 +2181,42 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                         is_currently_locked = True
                         lock_expires_at = exp_dt.isoformat()
                         locked_by_name = (
-                            user_names.get(sub.locked_by_user_id)
-                            or sub.locked_by_user_id
+                            user_names.get(sub_locked_by_user_id)
+                            or sub_locked_by_user_id
                         )
 
             # Check appeals & pending peer review reports for the submission's current attempt
-            current_attempt = getattr(sub, "attempt_number", 1) or 1
-            appeal = appeals_map.get((sub.id, current_attempt))
-            pending_reports = reports_map.get(sub.id, [])
-            has_unresolved_appeal = bool(appeal and appeal.status != "RESOLVED")
+            appeal = appeals_map.get((sub_id, current_attempt))
+            pending_reports = reports_map.get(sub_id, [])
+            has_unresolved_appeal = bool(appeal and appeal[0] != "RESOLVED")
             is_appeal = has_unresolved_appeal or bool(pending_reports)
-            if has_unresolved_appeal and appeal:
-                appeal_reason = appeal.appeal_reason
+            if has_unresolved_appeal and appeal is not None:
+                appeal_reason = appeal[1]
             elif pending_reports:
-                appeal_reason = f"[REPORT_REVIEW:{pending_reports[0].peer_review_id}] {pending_reports[0].reason}"
+                appeal_reason = (
+                    f"[REPORT_REVIEW:{pending_reports[0][0]}] {pending_reports[0][1]}"
+                )
             else:
                 appeal_reason = ""
 
             # Check reviews for the submission's current attempt
             reviews = [
-                r
-                for r in reviews_map.get(sub.id, [])
-                if (getattr(r, "submission_attempt_number", 1) or 1) == current_attempt
+                (r_score, r_outlier)
+                for r_att, r_score, r_outlier in reviews_map.get(sub_id, [])
+                if r_att == current_attempt
             ]
             reviews_count = len(reviews)
             is_outlier = (
                 essay_grading_mode == "PEER_REVIEW"
                 and reviews_count >= required_peer_reviews
-                and any(r.is_outlier for r in reviews)
+                and any(r_outlier for _, r_outlier in reviews)
             )
-            non_outlier_reviews = [r for r in reviews if not r.is_outlier]
-            score_pool = non_outlier_reviews or reviews
+            non_outlier_scores = [
+                r_score for r_score, r_outlier in reviews if not r_outlier
+            ]
+            score_pool = non_outlier_scores or [r_score for r_score, _ in reviews]
             peer_score = (
-                round(sum(r.total_score for r in score_pool) / len(score_pool), 2)
-                if score_pool
-                else 0.0
+                round(sum(score_pool) / len(score_pool), 2) if score_pool else 0.0
             )
 
             # Determine status
@@ -2121,47 +2224,47 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 status_str = "CLAIMED"
             elif is_appeal:
                 status_str = "APPEALED"
-            elif sub.status == PEER_SUBMISSION_STATUS_PUBLISHED:
+            elif sub_status == PEER_SUBMISSION_STATUS_PUBLISHED:
                 status_str = "GRADED"
             else:
                 status_str = "PENDING"
 
             results.append(
                 {
-                    "submission_id": sub.id,
-                    "item_id": sub.item_id,
+                    "submission_id": sub_id,
+                    "item_id": sub_item_id,
                     "item_title": item_title,
                     "course_id": c_id,
                     "course_title": c_title,
-                    "student_id": sub.user_id,
+                    "student_id": sub_user_id,
                     "student_name": student_name,
                     "student_avatar_url": student_avatar_url,
-                    "submitted_at": sub.created_at,
+                    "submitted_at": sub_created_at,
                     "is_outlier": is_outlier,
                     "is_appeal": is_appeal,
                     "appeal_reason": appeal_reason,
-                    "locked_by_user_id": sub.locked_by_user_id or ""
+                    "locked_by_user_id": sub_locked_by_user_id or ""
                     if is_currently_locked
                     else "",
                     "locked_by_name": locked_by_name,
                     "lock_expires_at": lock_expires_at,
                     "grade_source": (
-                        sub.grade_source
-                        if (sub.final_score is not None and sub.status != "SUBMITTED")
+                        sub_grade_source
+                        if (sub_final_score is not None and sub_status != "SUBMITTED")
                         else ("PEER_REVIEW" if is_appeal and peer_score > 0 else None)
                     ),
                     "staff_score": (
-                        float(sub.final_score)
-                        if sub.final_score is not None
-                        and sub.graded_by_staff
-                        and sub.status != "SUBMITTED"
+                        float(sub_final_score)
+                        if sub_final_score is not None
+                        and sub_graded_by_staff
+                        and sub_status != "SUBMITTED"
                         else 0.0
                     ),
                     "status": status_str,
                     "peer_score": (
                         float(peer_score)
                         if (
-                            (sub.final_score is not None and sub.status != "SUBMITTED")
+                            (sub_final_score is not None and sub_status != "SUBMITTED")
                             or is_appeal
                         )
                         else 0.0
@@ -2213,16 +2316,22 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         from src.modules.identity.infrastructure.models import UserModel
         from src.modules.learning.infrastructure.models import LearningProgressModel
 
-        # 1. Course title
-        course_stmt = select(CourseModel).where(CourseModel.id == course_id)
+        # 1. Course title (column projection — avoids CourseModel lazy="selectin" cascade)
+        course_stmt = select(CourseModel.title).where(CourseModel.id == course_id)
         course_res = await self.session.execute(course_stmt)
-        course = course_res.scalar_one_or_none()
-        course_title = course.title if course else f"Khóa học #{course_id}"
+        raw_course_title = course_res.scalar_one_or_none()
+        course_title = (
+            raw_course_title
+            if isinstance(raw_course_title, str) and raw_course_title
+            else getattr(raw_course_title, "title", None) or f"Khóa học #{course_id}"
+        )
 
-        # 2. Query graded items with curriculum location (week & lesson) & configured thresholds
+        # 2. Query graded items with curriculum location (column projection — avoids LearningItemModel lazy="selectin")
         items_stmt = (
             select(
-                LearningItemModel,
+                LearningItemModel.id,
+                LearningItemModel.title,
+                LearningItemModel.type,
                 WeekModuleModel.week_number,
                 WeekModuleModel.title,
                 LessonModel.title,
@@ -2252,17 +2361,35 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             "ITEM_TYPE_PEER_REVIEW",
             "6",
         }
-        graded_item_rows = [
-            (item, week_number, week_title, lesson_title)
-            for item, week_number, week_title, lesson_title in all_item_rows
-            if getattr(item, "is_graded", False)
-            or (item.type and item.type.upper() in graded_types)
-            or "GRADED" in (item.type or "").upper()
-            or "PEER" in (item.type or "").upper()
-            or "LAB" in (item.type or "").upper()
-        ]
+        graded_item_rows: list[tuple[str, str, str, int, str, str]] = []
+        for row in all_item_rows:
+            item_id_col = str(row[0])
+            item_title_col = str(row[1] or "")
+            raw_type_val = row[2]
+            item_type_str = (
+                raw_type_val.value
+                if hasattr(raw_type_val, "value")
+                else str(raw_type_val or "")
+            )
+            upper_type = item_type_str.upper()
+            if (
+                upper_type in graded_types
+                or "GRADED" in upper_type
+                or "PEER" in upper_type
+                or "LAB" in upper_type
+            ):
+                graded_item_rows.append(
+                    (
+                        item_id_col,
+                        item_title_col,
+                        item_type_str,
+                        int(row[3] or 0),
+                        str(row[4] or ""),
+                        str(row[5] or ""),
+                    )
+                )
 
-        graded_item_ids = [item.id for item, _, _, _ in graded_item_rows]
+        graded_item_ids = [r[0] for r in graded_item_rows]
         num_graded = len(graded_item_rows)
         default_weight = round(1.0 / num_graded, 4) if num_graded > 0 else 0.0
 
@@ -2280,34 +2407,50 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
         columns: list[dict[str, Any]] = [
             {
-                "item_id": item.id,
-                "item_title": item.title,
-                "item_type": item.type,
+                "item_id": item_id_col,
+                "item_title": item_title_col,
+                "item_type": item_type_col,
                 "weight": default_weight,
                 "max_score": GRADEBOOK_MAX_SCORE,
                 "passing_threshold": quiz_thresholds.get(
-                    item.id, DEFAULT_PASSING_THRESHOLD_PERCENT
+                    item_id_col, DEFAULT_PASSING_THRESHOLD_PERCENT
                 ),
                 "submitted_count": 0,
                 "average_score": 0.0,
-                "week_number": int(week_number or 0),
-                "week_title": str(week_title or ""),
-                "lesson_title": str(lesson_title or ""),
+                "week_number": week_number,
+                "week_title": week_title,
+                "lesson_title": lesson_title,
             }
-            for item, week_number, week_title, lesson_title in graded_item_rows
+            for (
+                item_id_col,
+                item_title_col,
+                item_type_col,
+                week_number,
+                week_title,
+                lesson_title,
+            ) in graded_item_rows
         ]
 
-        # 3. Query ALL enrolled students in course to compute accurate full-course summary & column stats
+        # 3. Query ALL enrolled students in course (column projection — avoids LearningProgressModel weekly_deadlines selectin)
         progress_query = (
-            select(LearningProgressModel, UserModel)
+            select(
+                LearningProgressModel.user_id,
+                LearningProgressModel.overall_progress_percent,
+                LearningProgressModel.completed_at,
+                LearningProgressModel.enrolled_at,
+                UserModel.id,
+                UserModel.full_name,
+                UserModel.email,
+                UserModel.avatar_url,
+            )
             .join(UserModel, UserModel.id == LearningProgressModel.user_id)
             .where(LearningProgressModel.course_id == course_id)
             .order_by(LearningProgressModel.enrolled_at.desc())
         )
         all_student_progress_rows = (await self.session.execute(progress_query)).all()
-        all_user_ids = [row[0].user_id for row in all_student_progress_rows]
+        all_user_ids = [str(row[0]) for row in all_student_progress_rows]
 
-        # 4. Batch query submissions & pending appeals across all enrolled learners
+        # 4. Batch query submissions & pending appeals (SQL GROUP BY for quiz/lab — avoids quiz_submission_answers & large blobs)
         quiz_scores: dict[tuple[str, str], float] = {}
         quiz_timestamps: dict[tuple[str, str], str] = {}
         lab_scores: dict[tuple[str, str], float] = {}
@@ -2316,43 +2459,81 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         pending_appeal_sub_ids: set[str] = set()
 
         if all_user_ids and graded_item_ids:
-            quiz_stmt = select(QuizSubmissionModel).where(
-                QuizSubmissionModel.item_id.in_(graded_item_ids),
-                QuizSubmissionModel.user_id.in_(all_user_ids),
+            quiz_stmt = (
+                select(
+                    QuizSubmissionModel.user_id,
+                    QuizSubmissionModel.item_id,
+                    func.max(QuizSubmissionModel.score_percent),
+                    func.max(QuizSubmissionModel.created_at),
+                )
+                .where(
+                    QuizSubmissionModel.item_id.in_(graded_item_ids),
+                    QuizSubmissionModel.user_id.in_(all_user_ids),
+                )
+                .group_by(QuizSubmissionModel.user_id, QuizSubmissionModel.item_id)
             )
-            quiz_rows = (await self.session.execute(quiz_stmt)).scalars().all()
-            for q in quiz_rows:
-                key = (q.user_id, q.item_id)
-                score = float(q.score_percent or 0.0)
-                if key not in quiz_scores or score > quiz_scores[key]:
-                    quiz_scores[key] = score
-                    quiz_timestamps[key] = q.created_at or ""
+            for uid, iid, best_score, latest_at in (
+                await self.session.execute(quiz_stmt)
+            ).all():
+                key = (str(uid), str(iid))
+                quiz_scores[key] = float(best_score or 0.0)
+                quiz_timestamps[key] = str(latest_at or "")
 
-            lab_stmt = select(LabSubmissionModel).where(
-                LabSubmissionModel.item_id.in_(graded_item_ids),
-                LabSubmissionModel.user_id.in_(all_user_ids),
+            lab_stmt = (
+                select(
+                    LabSubmissionModel.user_id,
+                    LabSubmissionModel.item_id,
+                    func.max(LabSubmissionModel.score_percent),
+                    func.max(LabSubmissionModel.created_at),
+                )
+                .where(
+                    LabSubmissionModel.item_id.in_(graded_item_ids),
+                    LabSubmissionModel.user_id.in_(all_user_ids),
+                )
+                .group_by(LabSubmissionModel.user_id, LabSubmissionModel.item_id)
             )
-            lab_rows = (await self.session.execute(lab_stmt)).scalars().all()
-            for lab in lab_rows:
-                key = (lab.user_id, lab.item_id)
-                score = float(lab.score_percent or 0.0)
-                if key not in lab_scores or score > lab_scores[key]:
-                    lab_scores[key] = score
-                    lab_timestamps[key] = lab.created_at or ""
+            for uid, iid, best_score, latest_at in (
+                await self.session.execute(lab_stmt)
+            ).all():
+                key = (str(uid), str(iid))
+                lab_scores[key] = float(best_score or 0.0)
+                lab_timestamps[key] = str(latest_at or "")
 
-            peer_stmt = select(PeerAssignmentSubmissionModel).where(
+            peer_stmt = select(
+                PeerAssignmentSubmissionModel.id.label("id"),
+                PeerAssignmentSubmissionModel.user_id.label("user_id"),
+                PeerAssignmentSubmissionModel.item_id.label("item_id"),
+                PeerAssignmentSubmissionModel.status.label("status"),
+                PeerAssignmentSubmissionModel.final_score.label("final_score"),
+                PeerAssignmentSubmissionModel.grade_source.label("grade_source"),
+                PeerAssignmentSubmissionModel.published_at.label("published_at"),
+                PeerAssignmentSubmissionModel.created_at.label("created_at"),
+                PeerAssignmentSubmissionModel.review_duty_status.label(
+                    "review_duty_status"
+                ),
+                PeerAssignmentSubmissionModel.attempt_number.label("attempt_number"),
+                PeerAssignmentSubmissionModel.previous_best_score.label(
+                    "previous_best_score"
+                ),
+                PeerAssignmentSubmissionModel.previous_best_grade_source.label(
+                    "previous_best_grade_source"
+                ),
+                PeerAssignmentSubmissionModel.previous_best_published_at.label(
+                    "previous_best_published_at"
+                ),
+            ).where(
                 PeerAssignmentSubmissionModel.item_id.in_(graded_item_ids),
                 PeerAssignmentSubmissionModel.user_id.in_(all_user_ids),
             )
-            peer_rows = (await self.session.execute(peer_stmt)).scalars().all()
+            peer_rows = (await self.session.execute(peer_stmt)).all()
             for p_sub in peer_rows:
-                key = (p_sub.user_id, p_sub.item_id)
+                key = (str(p_sub.user_id), str(p_sub.item_id))
                 existing = peer_submissions_map.get(key)
                 if existing is None or (
-                    getattr(p_sub, "attempt_number", 0),
+                    int(getattr(p_sub, "attempt_number", 0) or 0),
                     p_sub.created_at or "",
                 ) >= (
-                    getattr(existing, "attempt_number", 0),
+                    int(getattr(existing, "attempt_number", 0) or 0),
                     existing.created_at or "",
                 ):
                     peer_submissions_map[key] = p_sub
@@ -2381,7 +2562,16 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
         active_graded_students = 0
         active_grade_sum = 0.0
 
-        for lp, user in all_student_progress_rows:
+        for (
+            lp_user_id,
+            lp_overall_progress,
+            lp_completed_at,
+            lp_enrolled_at,
+            user_id_col,
+            user_full_name,
+            user_email,
+            user_avatar_url,
+        ) in all_student_progress_rows:
             cells: list[dict[str, Any]] = []
             total_weighted_grade = 0.0
             passed_items_count = 0
@@ -2392,7 +2582,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 item_id_val = str(col["item_id"])
                 item_weight = float(col["weight"])
                 item_threshold = float(col["passing_threshold"])
-                key: tuple[str, str] = (str(lp.user_id), item_id_val)
+                key = (str(lp_user_id), item_id_val)
 
                 cell_status = GRADEBOOK_CELL_STATUS_NOT_SUBMITTED
                 score = 0.0
@@ -2486,8 +2676,8 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
             final_grade = round(total_weighted_grade, 2)
             is_completed = evaluate_gradebook_course_completion(
-                completed_at=lp.completed_at,
-                overall_progress_percent=float(lp.overall_progress_percent or 0.0),
+                completed_at=lp_completed_at,
+                overall_progress_percent=float(lp_overall_progress or 0.0),
                 passed_items_count=passed_items_count,
                 total_graded_items=num_graded,
             )
@@ -2496,7 +2686,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                 if is_completed
                 else (
                     "IN_PROGRESS"
-                    if (lp.overall_progress_percent or 0.0) > 0 or has_any_submission
+                    if (lp_overall_progress or 0.0) > 0 or has_any_submission
                     else "ACTIVE"
                 )
             )
@@ -2510,17 +2700,17 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
             all_rows.append(
                 {
-                    "user_id": user.id,
-                    "full_name": user.full_name or "Học viên",
-                    "email": user.email,
-                    "avatar_url": user.avatar_url or "",
+                    "user_id": user_id_col,
+                    "full_name": user_full_name or "Học viên",
+                    "email": user_email,
+                    "avatar_url": user_avatar_url or "",
                     "enrollment_status": enrollment_status,
                     "final_weighted_grade": final_grade,
                     "is_course_completed": is_completed,
                     "passed_items_count": passed_items_count,
                     "total_graded_items": num_graded,
                     "cells": cells,
-                    "_enrolled_at": lp.enrolled_at or "",
+                    "_enrolled_at": lp_enrolled_at or "",
                 }
             )
 
