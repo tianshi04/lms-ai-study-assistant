@@ -165,3 +165,33 @@ def test_token_resolvers_unit() -> None:
         == "b_tok"
     )
     assert chain.resolve({}) is None
+
+
+def test_cookie_token_extraction_survives_json_cookies_like_google_g_state() -> None:
+    """Regression test: unquoted JSON cookies (e.g. Google One-Tap g_state) must not break access_token parsing."""
+    from starlette.requests import Request
+
+    from src.shared.infrastructure.auth import CookieTokenResolver
+    from src.shared.infrastructure.middlewares.asset_auth_middleware import (
+        AssetAuthMiddleware,
+    )
+
+    cookie_header = (
+        'theme=light; g_state={"i_l":0,"i_ll":1797460922888,'
+        '"i_b":"X619itiJYv3BGgHB17tQep13nUg7gOteDouRKkMo7ZI",'
+        '"i_e":{"enable_itp_optimization":24}}; '
+        "access_token=jwt_after_g_state; refresh_token=ref_123"
+    )
+
+    assert CookieTokenResolver().resolve({"cookie": cookie_header}) == (
+        "jwt_after_g_state"
+    )
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/coursera-assets/videos/demo.mp4",
+        "headers": [(b"cookie", cookie_header.encode("latin-1"))],
+    }
+    req = Request(scope)
+    assert AssetAuthMiddleware._extract_token(req) == "jwt_after_g_state"
