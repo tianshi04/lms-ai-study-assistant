@@ -11,7 +11,8 @@ interface PartnerLogoProps {
 }
 
 export function PartnerLogo({ logoUrl, partnerName }: PartnerLogoProps) {
-  const [imgError, setImgError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imgError = Boolean(logoUrl && failedUrl === logoUrl);
 
   if (!imgError && logoUrl) {
     return (
@@ -20,8 +21,8 @@ export function PartnerLogo({ logoUrl, partnerName }: PartnerLogoProps) {
         alt={partnerName || "Partner"}
         width={140}
         height={24}
-        onError={() => setImgError(true)}
-        className="h-6 max-w-35 w-auto object-contain dark:brightness-200 dark:contrast-200 transition-opacity"
+        onError={() => setFailedUrl(logoUrl)}
+        className="h-6 max-w-full w-auto object-contain object-left rtl:object-right dark:brightness-200 dark:contrast-200 transition-opacity"
         unoptimized
       />
     );

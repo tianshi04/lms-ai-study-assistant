@@ -84,10 +84,10 @@ export function PaymentCheckoutModal({
       <Dialog.Content size="lg" className="p-6">
         <Dialog.Header>
           <Dialog.Icon icon={<CreditCard className="size-6 text-primary" aria-hidden="true" />} />
-          <Dialog.Title>Nâng Cấp Quyền Truy Cập Paid Mode</Dialog.Title>
+          <Dialog.Title>Nâng cấp quyền truy cập đầy đủ</Dialog.Title>
           <Dialog.Description>
-            Mở khóa trọn vẹn bài thi tính điểm (Graded Quiz), bài tập thực hành Auto-Graded Lab,
-            chấm chéo Peer Review và nhận Chứng chỉ Xác thực qua VNPay Gateway.
+            Mở khóa trọn vẹn bài kiểm tra tính điểm, bài tập thực hành tự động, chấm chéo bạn học và
+            nhận chứng chỉ xác thực qua VNPay.
           </Dialog.Description>
         </Dialog.Header>
 
@@ -136,7 +136,7 @@ export function PaymentCheckoutModal({
                 {courseTitle}
               </h4>
               <p className="text-xs text-muted-foreground mb-3 font-normal">
-                Quyền truy cập Paid Mode vĩnh viễn riêng khóa học này.
+                Quyền truy cập đầy đủ vĩnh viễn riêng khóa học này.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-border w-full text-left">

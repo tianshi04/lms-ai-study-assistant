@@ -254,11 +254,27 @@ def _build_subtitle_models(
 
 
 def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
+    from sqlalchemy import inspect as sa_inspect
+
     items: list[LearningItem] = []
     for i_model in l_model.items or []:
+        i_insp = sa_inspect(i_model)
+        raw_transcripts = (
+            i_model.interactive_transcripts
+            if "interactive_transcripts" not in i_insp.unloaded
+            else []
+        )
+        raw_quizzes = (
+            i_model.in_video_quizzes
+            if "in_video_quizzes" not in i_insp.unloaded
+            else []
+        )
+        raw_subtitles = (
+            i_model.subtitle_tracks if "subtitle_tracks" not in i_insp.unloaded else []
+        )
         transcripts = [
             InteractiveTranscript(timestamp_seconds=t.timestamp_seconds, text=t.text)
-            for t in i_model.interactive_transcripts or []
+            for t in (raw_transcripts or [])
         ]
         quizzes = [
             InVideoQuiz(
@@ -268,7 +284,7 @@ def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
                 correct_option_index=q.correct_option_index,
                 explanation=q.explanation,
             )
-            for q in i_model.in_video_quizzes or []
+            for q in (raw_quizzes or [])
         ]
         items.append(
             LearningItem(
@@ -278,8 +294,7 @@ def _model_to_domain_lesson(l_model: LessonModel) -> Lesson:
                 estimated_minutes=i_model.estimated_minutes,
                 video_url=i_model.video_url,
                 subtitle_tracks=[
-                    _subtitle_model_to_domain(s)
-                    for s in (i_model.subtitle_tracks or [])
+                    _subtitle_model_to_domain(s) for s in (raw_subtitles or [])
                 ],
                 interactive_transcripts=transcripts,
                 in_video_quizzes=quizzes,
@@ -372,9 +387,6 @@ def _model_to_domain_course(model: CourseModel) -> Course:
         organization_id=getattr(model, "organization_id", "partner_community")
         or "partner_community",
         price=float(getattr(model, "price", 0.0) or 0.0),
-        foundational_course_ids=list(
-            getattr(model, "foundational_course_ids", []) or []
-        ),
         issuer_partner_id=getattr(model, "issuer_partner_id", None) or "",
     )
 
@@ -540,14 +552,19 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         raw_size = page_size if page_size > 0 else DEFAULT_COURSE_PAGE_SIZE
         limit = min(raw_size, MAX_COURSE_PAGE_SIZE)
         stmt = select(CourseModel).options(
+            selectinload(CourseModel.collaborators),
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
             .selectinload(LessonModel.items)
-            .selectinload(LearningItemModel.interactive_transcripts),
+            .raiseload(LearningItemModel.interactive_transcripts),
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
             .selectinload(LessonModel.items)
-            .selectinload(LearningItemModel.in_video_quizzes),
+            .raiseload(LearningItemModel.in_video_quizzes),
+            selectinload(CourseModel.week_modules)
+            .selectinload(WeekModuleModel.lessons)
+            .selectinload(LessonModel.items)
+            .raiseload(LearningItemModel.subtitle_tracks),
         )
 
         stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
@@ -619,14 +636,19 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         _ = page_token
 
         stmt = select(CourseModel).options(
+            selectinload(CourseModel.collaborators),
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
             .selectinload(LessonModel.items)
-            .selectinload(LearningItemModel.interactive_transcripts),
+            .raiseload(LearningItemModel.interactive_transcripts),
             selectinload(CourseModel.week_modules)
             .selectinload(WeekModuleModel.lessons)
             .selectinload(LessonModel.items)
-            .selectinload(LearningItemModel.in_video_quizzes),
+            .raiseload(LearningItemModel.in_video_quizzes),
+            selectinload(CourseModel.week_modules)
+            .selectinload(WeekModuleModel.lessons)
+            .selectinload(LessonModel.items)
+            .raiseload(LearningItemModel.subtitle_tracks),
         )
 
         if instructor_id:
@@ -654,6 +676,18 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         courses: list[Course] = [_model_to_domain_course(m) for m in models]
         return await self._hydrate_instructor_names(courses), ""
 
+    async def get_course_access_metadata(self, course_id: str) -> Course | None:
+        stmt = (
+            select(CourseModel)
+            .where((CourseModel.id == course_id) | (CourseModel.slug == course_id))
+            .options(raiseload("*"), selectinload(CourseModel.collaborators))
+        )
+        res = await self.session.execute(stmt)
+        model = res.scalar_one_or_none()
+        if not model:
+            return None
+        return _model_to_domain_course(model)
+
     async def get_course_detail(self, course_id: str) -> Course | None:
         stmt = (
             select(CourseModel)
@@ -680,44 +714,32 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
 
     async def get_course_recommendations(
         self, course_id: str, target_count: int = DEFAULT_RECOMMENDED_COURSES_COUNT
-    ) -> tuple[list[Course], list[tuple[Course, str, float]]]:
-        stmt = select(CourseModel).where(
-            (CourseModel.id == course_id) | (CourseModel.slug == course_id)
+    ) -> list[tuple[Course, str, float]]:
+        stmt = (
+            select(CourseModel)
+            .where((CourseModel.id == course_id) | (CourseModel.slug == course_id))
+            .options(raiseload("*"))
         )
         stmt = apply_organization_scope(stmt, CourseModel, get_current_user())
         current_model = (await self.session.execute(stmt)).scalar_one_or_none()
         if not current_model:
-            return [], []
+            return []
 
         from src.modules.catalog.infrastructure.recommendation_service import (
-            get_foundational_courses,
             get_recommended_courses,
         )
-
-        foundational_models = await get_foundational_courses(
-            self.session, current_model
-        )
-        exclude_ids = {current_model.id}
-        foundational_domain: list[Course] = []
-        for fm in foundational_models:
-            foundational_domain.append(_model_to_domain_course(fm))
-            exclude_ids.add(fm.id)
 
         rec_dtos = await get_recommended_courses(
             self.session,
             current_model,
             target_count=target_count,
-            exclude_ids=exclude_ids,
         )
         recommended_courses = [_model_to_domain_course(r.course) for r in rec_dtos]
-        await self._hydrate_instructor_names(
-            [*foundational_domain, *recommended_courses]
-        )
-        recommended_domain: list[tuple[Course, str, float]] = [
+        await self._hydrate_instructor_names(recommended_courses)
+        return [
             (course, r.badge_label, r.score)
             for course, r in zip(recommended_courses, rec_dtos, strict=True)
         ]
-        return foundational_domain, recommended_domain
 
     async def get_lesson_detail(self, course_id: str, lesson_id: str) -> Lesson | None:
         stmt = (
@@ -1223,7 +1245,6 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             issuer_partner_id=resolved_issuer_id,
             status=CourseStatus.DRAFT,
             rejection_reason="",
-            foundational_course_ids=[],
             created_at=now,
             updated_at=now,
             published_at=None,
@@ -1295,16 +1316,12 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 from src.modules.catalog.infrastructure.embedding_service import (
                     sync_course_embedding,
                 )
-                from src.modules.catalog.infrastructure.recommendation_service import (
-                    refresh_auto_foundational_courses,
-                )
 
                 async with self.session.begin_nested():
                     await sync_course_embedding(self.session, model)
-                    await refresh_auto_foundational_courses(self.session, model)
             except Exception as e:  # noqa: BLE001
                 logger.warning(
-                    "Failed to sync course embedding/foundational courses for %s: %s",
+                    "Failed to sync course embedding for %s: %s",
                     course_id,
                     e,
                 )
@@ -1332,16 +1349,12 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 from src.modules.catalog.infrastructure.embedding_service import (
                     sync_course_embedding,
                 )
-                from src.modules.catalog.infrastructure.recommendation_service import (
-                    refresh_auto_foundational_courses,
-                )
 
                 async with self.session.begin_nested():
                     await sync_course_embedding(self.session, model)
-                    await refresh_auto_foundational_courses(self.session, model)
             except Exception as e:  # noqa: BLE001
                 logger.warning(
-                    "Failed to sync course embedding/foundational courses for %s: %s",
+                    "Failed to sync course embedding for %s: %s",
                     course_id,
                     e,
                 )
@@ -2915,8 +2928,10 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             UserLearningStreakModel,
         )
 
-        lp_stmt = select(LearningProgressModel).where(
-            LearningProgressModel.course_id == real_id
+        lp_stmt = (
+            select(LearningProgressModel)
+            .options(raiseload("*"))
+            .where(LearningProgressModel.course_id == real_id)
         )
         if staff_ids:
             lp_stmt = lp_stmt.where(LearningProgressModel.user_id.notin_(staff_ids))

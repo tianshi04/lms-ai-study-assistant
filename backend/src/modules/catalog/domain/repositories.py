@@ -60,10 +60,14 @@ class ICatalogRepository(ABC):
     async def get_course_detail(self, course_id: str) -> Course | None:
         pass
 
+    async def get_course_access_metadata(self, course_id: str) -> Course | None:
+        """Fetch lightweight course metadata (ownership, collaborators, status) without curriculum tree."""
+        return await self.get_course_detail(course_id)
+
     @abstractmethod
     async def get_course_recommendations(
         self, course_id: str, target_count: int = DEFAULT_RECOMMENDED_COURSES_COUNT
-    ) -> tuple[list[Course], list[tuple[Course, str, float]]]:
+    ) -> list[tuple[Course, str, float]]:
         pass
 
     @abstractmethod

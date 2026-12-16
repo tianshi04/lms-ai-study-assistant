@@ -27,7 +27,10 @@ async def verify_catalog_course_ownership(
     if not user:
         raise PermissionError(f"Bạn không có quyền {action_name}.")
 
-    course = await repo.get_course_detail(clean_course_id)
+    if isinstance(repo, ICatalogRepository):
+        course = await repo.get_course_access_metadata(clean_course_id)
+    else:
+        course = await repo.get_course_detail(clean_course_id)
     if not course:
         raise ValueError("Khóa học không tồn tại")
 

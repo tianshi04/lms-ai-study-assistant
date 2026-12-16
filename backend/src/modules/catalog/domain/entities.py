@@ -223,7 +223,6 @@ class Course(Entity):
         rejection_reason: str = "",
         organization_id: str = "partner_community",
         price: float = 0.0,
-        foundational_course_ids: list[str] | None = None,
         issuer_partner_id: str = "",
     ) -> None:
         super().__init__(id=id)
@@ -246,7 +245,6 @@ class Course(Entity):
         self.rejection_reason = rejection_reason
         self.organization_id = organization_id
         self.price = price
-        self.foundational_course_ids = foundational_course_ids or []
         self.issuer_partner_id = issuer_partner_id
 
     def check_pre_submit_checklist(self) -> list[str]:
