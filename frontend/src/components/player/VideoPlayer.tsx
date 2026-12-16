@@ -479,7 +479,7 @@ export function VideoPlayer({
           )}
         </div>
 
-        {/* Video Lesson Title & Manual Completion Action under video */}
+        {/* Video Lesson Title under video */}
         <div
           className={`w-full px-1 flex flex-wrap items-center justify-between gap-3 ${
             isPanelOpen ? "py-1.5 min-h-9 pr-36 lg:pr-0 lg:py-1" : "py-1"
@@ -494,21 +494,6 @@ export function VideoPlayer({
           >
             {activeItem.title}
           </h1>
-          {!isPreviewMode && onMarkComplete && (
-            <Button
-              type="button"
-              onClick={() => onMarkComplete(activeItem.id)}
-              disabled={isCompleted}
-              className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 ${
-                isCompleted
-                  ? "bg-success/10 text-success border border-success/30 cursor-default"
-                  : "bg-success hover:bg-success-hover text-success-foreground shadow-sm"
-              }`}
-            >
-              <Check className="size-4" aria-hidden="true" />
-              {isCompleted ? "Đã hoàn thành" : "Đánh dấu đã hoàn thành"}
-            </Button>
-          )}
         </div>
 
         {/* Coursera-style AI Learning Prompts Surface ("Tìm hiểu sâu hơn về chủ đề này") - Only for Video Items */}

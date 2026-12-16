@@ -42,15 +42,44 @@ import {
   type VideoPositionEntry,
   type VideoResumeSnapshot,
 } from "@/lib/video_position_cache";
+import {
+  findLearningItemById,
+  getLockedItemNotice,
+  isCourseItemLocked,
+  isCourseWeekUnlocked,
+  isGradedLearningItem,
+  resolveInitialSidebarTab,
+  type PlayerSidebarTab,
+  type ResponsivePanelState,
+} from "@/lib/player_initial_state";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { useToast } from "@/components/ui/Toast";
 import { Menu, Sparkles, X, CheckCircle2, ChevronRight } from "lucide-react";
 
 interface CoursePlayerClientProps {
   initialCourse?: Course | null;
+  initialProgress?: LearningProgress | null;
+  initialNotes?: PersonalNote[];
+  initialVideoPositions?: Record<string, VideoPositionEntry>;
+  initialPaymentAccess?: { hasPaidAccess: boolean; accessReason: string } | null;
+  initialActiveItemId?: string | null;
+  initialLockNotice?: string;
+  initialHydrated?: boolean;
+  initialFetchedAt?: number;
 }
 
-function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
+function CoursePlayerContent({
+  initialCourse,
+  initialProgress,
+  initialNotes,
+  initialVideoPositions,
+  initialPaymentAccess,
+  initialActiveItemId,
+  initialLockNotice,
+  initialHydrated = false,
+  initialFetchedAt,
+}: CoursePlayerClientProps) {
   const params = useParams();
   const courseId = params?.courseId as string;
   const toast = useToast();
@@ -63,37 +92,76 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   const urlTab = searchParams?.get("tab");
   const urlThreadId = searchParams?.get("threadId");
 
+  const resolvedInitialItem = useMemo(
+    () => findLearningItemById(initialCourse ?? null, initialActiveItemId)?.item ?? null,
+    [initialCourse, initialActiveItemId],
+  );
+
   const [userId, setUserId] = useState<string>("");
 
   const [course, setCourse] = useState<Course | null>(initialCourse ?? null);
-  const [activeItem, setActiveItem] = useState<LearningItem | null>(null);
-  const [progress, setProgress] = useState<LearningProgress | null>(null);
+  const [activeItem, setActiveItem] = useState<LearningItem | null>(resolvedInitialItem);
+  const [progress, setProgress] = useState<LearningProgress | null>(initialProgress ?? null);
   const [videoPositionsMap, setVideoPositionsMap] = useState<Record<string, VideoPositionEntry>>(
-    {},
+    () => initialVideoPositions ?? {},
   );
   const [activeResumeSnapshot, setActiveResumeSnapshot] = useState<VideoResumeSnapshot | null>(
-    null,
+    () => {
+      if (!resolvedInitialItem || isPreviewMode) return null;
+      const isVid = resolvedInitialItem.type === 1 || Boolean(resolvedInitialItem.videoUrl);
+      if (!isVid) return null;
+      return getResumableSnapshotForItem(
+        resolvedInitialItem.id,
+        initialVideoPositions?.[resolvedInitialItem.id] ?? null,
+        null,
+        null,
+      );
+    },
   );
-  const [notes, setNotes] = useState<PersonalNote[]>([]);
-  const [activeTab, setActiveTab] = useState<
-    "transcript" | "forum" | "notes" | "deadlines" | "ai_assistant"
-  >(
-    urlThreadId || urlTab === "forum"
-      ? "forum"
-      : urlTab && ["transcript", "notes", "deadlines", "ai_assistant"].includes(urlTab)
-        ? (urlTab as "transcript" | "notes" | "deadlines" | "ai_assistant")
-        : "transcript",
+  const [notes, setNotes] = useState<PersonalNote[]>(() => initialNotes ?? []);
+  const [activeTab, setActiveTab] = useState<PlayerSidebarTab>(() =>
+    resolveInitialSidebarTab({
+      urlTab,
+      urlThreadId,
+      activeItem: resolvedInitialItem,
+      isPreviewMode,
+    }),
   );
   const [isQuizActive, setIsQuizActive] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState<ResponsivePanelState>(() =>
+    urlThreadId || urlTab ? true : "auto",
+  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState<ResponsivePanelState>("auto");
   const [isAiWorkspaceExpanded, setIsAiWorkspaceExpanded] = useState(false);
   const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
-  const prevActiveItemIdRef = useRef<string | null>(null);
-  const isInitialLoadCompletedRef = useRef(false);
+  const [isInitialReady, setIsInitialReady] = useState<boolean>(
+    Boolean(initialHydrated && initialCourse),
+  );
+  const prevActiveItemIdRef = useRef<string | null>(resolvedInitialItem?.id ?? null);
+  const isInitialLoadCompletedRef = useRef(Boolean(initialHydrated && initialCourse));
+  const lastTrackedItemIdRef = useRef<string | null>(
+    initialHydrated && initialProgress?.lastAccessedItemId
+      ? initialProgress.lastAccessedItemId
+      : null,
+  );
+  const hydratedSignatureRef = useRef<string | null>(
+    initialHydrated && initialCourse
+      ? `${courseId}::${previewItemId ?? ""}::${isPreviewMode}`
+      : null,
+  );
 
   const resolvedCourseId = course?.id || courseId;
+
+  const getEffectiveSidebarOpen = useCallback((): boolean => {
+    if (isSidebarOpen !== "auto") return isSidebarOpen;
+    return typeof window !== "undefined" ? !window.matchMedia("(max-width: 1023px)").matches : true;
+  }, [isSidebarOpen]);
+
+  const getEffectivePanelOpen = useCallback((): boolean => {
+    if (isPanelOpen !== "auto") return isPanelOpen;
+    return typeof window !== "undefined" ? window.matchMedia("(min-width: 1440px)").matches : false;
+  }, [isPanelOpen]);
 
   // Study time tracking with heartbeat and keepalive flush
   useStudyTracker({
@@ -104,17 +172,10 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     isEnrolled: Boolean(progress?.enrolledAt),
   });
 
-  // Default sidebars closed on mobile (< 1024px). On desktop (1024px-1439px), keep only the left Syllabus open
-  // so the center player has ample room; auto-open both sidebars only on wide screens (>= 1440px) or deep-linked tabs.
+  // Keep sidebars responsive purely via CSS on initial load ("auto") to prevent SSR->hydration jumps.
+  // Only react to dynamic viewport transitions down to mobile (< 1024px) or deep-linked tab changes.
   useEffect(() => {
     const mql = window.matchMedia("(max-width: 1023px)");
-    const wideDesktopMql = window.matchMedia("(min-width: 1440px)");
-    if (!mql.matches) {
-      setIsSidebarOpen(true);
-      setIsPanelOpen(wideDesktopMql.matches || Boolean(urlThreadId || urlTab));
-    } else if (urlThreadId || urlTab) {
-      setIsPanelOpen(true);
-    }
     const handleMediaChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
         setIsSidebarOpen(false);
@@ -123,16 +184,22 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     };
     mql.addEventListener("change", handleMediaChange);
     return () => mql.removeEventListener("change", handleMediaChange);
+  }, []);
+
+  useEffect(() => {
+    if (urlThreadId || urlTab) {
+      setIsPanelOpen(true);
+    }
   }, [urlThreadId, urlTab]);
 
   // Close mobile syllabus drawer or split panel on Escape key for keyboard accessibility
   useEffect(() => {
-    if (!isSidebarOpen && !isPanelOpen) return;
+    if (isSidebarOpen !== true && isPanelOpen !== true) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && window.innerWidth < 1024) {
-        if (isSidebarOpen) {
+        if (isSidebarOpen === true) {
           setIsSidebarOpen(false);
-        } else if (isPanelOpen) {
+        } else if (isPanelOpen === true) {
           setIsPanelOpen(false);
         }
       }
@@ -152,40 +219,28 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     resolvedCourseId,
     {
       enabled: !!resolvedCourseId && !isPreviewMode,
+      initialData: initialPaymentAccess ?? undefined,
+      initialDataUpdatedAt: initialFetchedAt,
     },
   );
   const isPaidAccess = isPreviewMode ? true : (paymentAccess?.hasPaidAccess ?? false);
 
   const isGradedItem = useCallback((type: number): boolean => {
-    return type === 4 || type === 5 || type === 6;
+    return isGradedLearningItem(type);
   }, []);
 
   const isWeekUnlocked = useCallback(
     (weekIndex: number): boolean => {
-      if (isPreviewMode || weekIndex === 0 || !course) return true;
-      if (!isPaidAccess) return false;
-      for (let k = 0; k < weekIndex; k++) {
-        const precedingWeek = course.weekModules[k];
-        if (!precedingWeek) continue;
-        const allPrecedingItems = precedingWeek.lessons.flatMap((l) => l.items);
-        const allDone = allPrecedingItems.every((item) =>
-          progress?.completedItemIds.includes(item.id),
-        );
-        if (!allDone) return false;
-      }
-      return true;
+      return isCourseWeekUnlocked(course, progress, weekIndex, { isPreviewMode, isPaidAccess });
     },
     [course, progress, isPreviewMode, isPaidAccess],
   );
 
   const isItemLocked = useCallback(
     (item: { type: number }, weekIndex: number): boolean => {
-      if (isPreviewMode) return false;
-      if (!isPaidAccess && isGradedItem(item.type)) return true;
-      if (!isWeekUnlocked(weekIndex)) return true;
-      return false;
+      return isCourseItemLocked(course, progress, item, weekIndex, { isPreviewMode, isPaidAccess });
     },
-    [isPreviewMode, isPaidAccess, isGradedItem, isWeekUnlocked],
+    [course, progress, isPreviewMode, isPaidAccess],
   );
 
   useEffect(() => {
@@ -215,14 +270,14 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     (expanded: boolean) => {
       setIsAiWorkspaceExpanded(expanded);
       if (expanded) {
-        prevSidebarOpenBeforeExpandRef.current = isSidebarOpen;
+        prevSidebarOpenBeforeExpandRef.current = getEffectiveSidebarOpen();
         setIsSidebarOpen(false);
       } else if (prevSidebarOpenBeforeExpandRef.current !== null) {
         setIsSidebarOpen(prevSidebarOpenBeforeExpandRef.current);
         prevSidebarOpenBeforeExpandRef.current = null;
       }
     },
-    [isSidebarOpen],
+    [getEffectiveSidebarOpen],
   );
 
   const handleToggleSidebarExpand = useCallback(() => {
@@ -232,7 +287,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   const handleOpenAiAssistant = () => {
     if (activeTab !== "ai_assistant") {
       prevTabBeforeAiRef.current = activeTab as "transcript" | "forum" | "notes" | "deadlines";
-      prevPanelOpenBeforeAiRef.current = isPanelOpen;
+      prevPanelOpenBeforeAiRef.current = getEffectivePanelOpen();
     }
     setActiveTab("ai_assistant");
     setIsPanelOpen(true);
@@ -247,7 +302,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   };
 
   const handleToggleAiAssistant = () => {
-    if (isPanelOpen && activeTab === "ai_assistant") {
+    if (getEffectivePanelOpen() && activeTab === "ai_assistant") {
       handleCloseAiAssistant();
     } else {
       handleOpenAiAssistant();
@@ -262,7 +317,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     if (isAiWorkspaceExpanded) {
       setSidebarExpandState(false);
     }
-    if (isPanelOpen && activeTab === tab) {
+    if (getEffectivePanelOpen() && activeTab === tab) {
       setIsPanelOpen(false);
     } else {
       setActiveTab(tab);
@@ -303,7 +358,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   const [noteComment, setNoteComment] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState("");
-  const [lockNotice, setLockNotice] = useState("");
+  const [lockNotice, setLockNotice] = useState(initialLockNotice ?? "");
   const [externalAiPrompt, setExternalAiPrompt] = useState<string | null>(null);
   const isVideoItem = activeItem?.type === 1 || Boolean(activeItem?.videoUrl);
   const isLectureItem = isVideoItem || activeItem?.type === 2;
@@ -505,11 +560,88 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     [course, progress, totalCourseItems, resolvedCourseId, isPreviewMode],
   );
 
-  // Load Course & Progress
+  // Load Course & Progress (skip redundant fetch when server already hydrated the exact route state)
   useEffect(() => {
     if (!courseId) return;
 
+    let cancelled = false;
     const storedUserId = typeof window !== "undefined" ? localStorage.getItem("user_id") : null;
+    const currentSignature = `${courseId}::${previewItemId ?? ""}::${isPreviewMode}`;
+
+    if (hydratedSignatureRef.current === currentSignature) {
+      if (storedUserId) {
+        setUserId(storedUserId);
+      }
+
+      if (!isPreviewMode && course) {
+        const resolvedUserId = storedUserId || authUserId || progress?.userId || "";
+        const mergedPositionsMap: Record<string, VideoPositionEntry> = { ...videoPositionsMap };
+        let hasLocalOverride = false;
+
+        for (const wm of course.weekModules) {
+          for (const l of wm.lessons) {
+            for (const it of l.items) {
+              if (it.type === 1 || it.videoUrl) {
+                const dbEntry = videoPositionsMap[it.id] ?? null;
+                const merged = resolveMergedVideoPosition(
+                  dbEntry,
+                  getCachedVideoPosition(resolvedUserId, it.id),
+                  { userId: resolvedUserId, itemId: it.id },
+                );
+                if (
+                  merged &&
+                  (!dbEntry ||
+                    merged.positionSeconds !== dbEntry.positionSeconds ||
+                    merged.durationSeconds !== dbEntry.durationSeconds)
+                ) {
+                  mergedPositionsMap[it.id] = merged;
+                  hasLocalOverride = true;
+                }
+              }
+            }
+          }
+        }
+
+        if (hasLocalOverride) {
+          setVideoPositionsMap(mergedPositionsMap);
+          if (activeItem && (activeItem.type === 1 || activeItem.videoUrl)) {
+            lastInitializedItemIdRef.current = null;
+            setActiveResumeSnapshot(
+              getResumableSnapshotForItem(
+                activeItem.id,
+                mergedPositionsMap[activeItem.id] ?? null,
+                getCachedVideoPosition(resolvedUserId, activeItem.id),
+                resolvedUserId,
+              ),
+            );
+          }
+        }
+
+        if (progress && progress.overallProgressPercent >= 100) {
+          const certClient = getRpcClient(CertificateService);
+          certClient
+            .getVerifiedCertificate({ courseId: resolvedCourseId })
+            .then((certRes) => {
+              if (!cancelled && certRes.certificate?.certificateId) {
+                setCertificateId(certRes.certificate.certificateId);
+              }
+            })
+            .catch((err: unknown) => {
+              if (!cancelled) {
+                console.error("Failed to load certificate on load:", err);
+              }
+            });
+        }
+      }
+
+      isInitialLoadCompletedRef.current = true;
+      setIsInitialReady(true);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    hydratedSignatureRef.current = null;
 
     async function loadData() {
       if (storedUserId) {
@@ -530,6 +662,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                 },
               })
             )?.course ?? null);
+        if (cancelled) return;
         const courseRes = { course: courseData };
         setCourse(courseRes.course ?? null);
 
@@ -575,6 +708,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                 notes: [] as PersonalNote[],
               })),
             ]);
+            if (cancelled) return;
             const loadedProgress = progressRes.progress ?? null;
             setProgress(loadedProgress);
             setNotes(notesRes.notes);
@@ -656,7 +790,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
               try {
                 const certClient = getRpcClient(CertificateService);
                 const certRes = await certClient.getVerifiedCertificate({ courseId: resolvedId });
-                if (certRes.certificate?.certificateId) {
+                if (!cancelled && certRes.certificate?.certificateId) {
                   setCertificateId(certRes.certificate.certificateId);
                 }
               } catch (err: unknown) {
@@ -672,12 +806,21 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             setActiveItem(finalItem);
           }
         }
-        isInitialLoadCompletedRef.current = true;
+        if (!cancelled) {
+          isInitialLoadCompletedRef.current = true;
+          setIsInitialReady(true);
+        }
       } catch (err) {
-        console.error("Error loading course player data:", err);
+        if (!cancelled) {
+          console.error("Error loading course player data:", err);
+          setIsInitialReady(true);
+        }
       }
     }
     loadData();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, previewItemId, isPreviewMode]);
 
@@ -688,19 +831,9 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
       wm.lessons.some((l) => l.items.some((i) => i.id === activeItem.id)),
     );
     if (activeWeekIndex !== -1 && isItemLocked(activeItem, activeWeekIndex)) {
-      if (!isPaidAccess && isGradedItem(activeItem.type)) {
-        setLockNotice(
-          "Tài khoản đang ở chế độ Audit Mode (Miễn phí). Vui lòng nâng cấp Paid Mode hoặc sử dụng mã Enterprise Key / Hỗ trợ tài chính để làm bài kiểm tra tính điểm.",
-        );
-      } else if (!isPaidAccess && activeWeekIndex > 0) {
-        setLockNotice(
-          "Tài khoản của bạn đang ở chế độ Audit (Miễn phí). Vui lòng đăng ký LMS AI Plus hoặc mua khóa học để mở khóa từ Tuần 2 trở đi.",
-        );
-      } else {
-        setLockNotice(
-          `Bạn cần hoàn thành tất cả các bài học ở Tuần ${activeWeekIndex} để mở khóa Tuần ${activeWeekIndex + 1}.`,
-        );
-      }
+      setLockNotice(
+        getLockedItemNotice(activeItem, activeWeekIndex, { isPreviewMode, isPaidAccess }),
+      );
 
       let foundUnlocked = null;
       for (let wIdx = 0; wIdx < course.weekModules.length; wIdx++) {
@@ -810,6 +943,10 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     if (!isInitialLoadCompletedRef.current || !activeItemId || !resolvedCourseId || isPreviewMode) {
       return;
     }
+    if (lastTrackedItemIdRef.current === activeItemId) {
+      return;
+    }
+    lastTrackedItemIdRef.current = activeItemId;
     const client = getRpcClient(LearningService);
     client.getProgress({ courseId: resolvedCourseId, currentItemId: activeItemId }).catch(() => {
       // Ignore background tracking failure
@@ -1045,11 +1182,11 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     selectLearningItem,
   ]);
 
-  if (!course) {
+  if (!course || !isInitialReady) {
     return (
       <div
         data-page="learn"
-        className="min-h-screen bg-surface-container-low text-muted-foreground flex items-center justify-center"
+        className="min-h-dvh bg-surface-container-low text-muted-foreground flex items-center justify-center"
       >
         <div className="flex items-center gap-3">
           <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1059,29 +1196,30 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
     );
   }
 
-  const isAiFocusExpanded = isAiWorkspaceExpanded && isPanelOpen && activeTab === "ai_assistant";
-  const isLeftRailHiddenDesktop = !isSidebarOpen && isAiFocusExpanded;
+  const isAiFocusExpanded =
+    isAiWorkspaceExpanded && isPanelOpen === true && activeTab === "ai_assistant";
+  const isLeftRailHiddenDesktop = isSidebarOpen === false && isAiFocusExpanded;
 
   return (
     <div
       data-page="learn"
-      className="h-screen h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-[200ms] ease-m3-emphasized"
+      className="h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-[200ms] ease-m3-emphasized"
     >
       {/* Top Player Navbar - Compact Seamless Borderless Header */}
       <header className="h-12 bg-surface-container-low px-2.5 sm:px-3 flex items-center justify-between flex-shrink-0 relative z-sticky">
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {!isPreviewMode && !isQuizActive && (
-            <Button
+            <IconButton
               type="button"
-              variant="text"
-              iconOnly
-              onClick={() => setIsSidebarOpen((prev) => !prev)}
-              className="lg:hidden size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface shrink-0"
+              variant="standard"
+              size="xs"
+              onClick={() => setIsSidebarOpen(!getEffectiveSidebarOpen())}
+              className="lg:hidden size-9 shrink-0"
               title="Mở Lộ trình Bài học"
               aria-label="Mở Lộ trình Bài học"
             >
               <Menu className="size-5" aria-hidden="true" />
-            </Button>
+            </IconButton>
           )}
           <BrandLogo
             size="sm"
@@ -1123,10 +1261,10 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             disabled={!isAiSupported}
             onClick={handleToggleAiAssistant}
             aria-label="Bật/tắt Trợ lý AI"
-            className={`p-2 rounded-full h-9 w-9 shrink-0 ${
+            className={`p-2 rounded-full size-9 shrink-0 ${
               !isAiSupported
                 ? "text-on-surface-variant/30 opacity-40 cursor-not-allowed"
-                : isPanelOpen && activeTab === "ai_assistant"
+                : isPanelOpen === true && activeTab === "ai_assistant"
                   ? "bg-primary/15 text-primary"
                   : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60"
             }`}
@@ -1141,7 +1279,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             }
           >
             <Sparkles
-              className={`w-5 h-5 ${isAiSupported ? "text-primary" : "text-on-surface-variant/30"}`}
+              className={`size-5 ${isAiSupported ? "text-primary" : "text-on-surface-variant/30"}`}
               aria-hidden="true"
             />
           </Button>
@@ -1156,7 +1294,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
         {!isPreviewMode && !isQuizActive && (
           <>
             {/* Mobile Backdrop Overlay for Course Syllabus Drawer */}
-            {isSidebarOpen && (
+            {isSidebarOpen === true && (
               <div
                 className="fixed inset-0 bg-scrim backdrop-blur-xs z-[60] lg:hidden animate-fade-in"
                 onClick={() => setIsSidebarOpen(false)}
@@ -1167,16 +1305,18 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             <aside
               inert={isLeftRailHiddenDesktop}
               className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition duration-300 ease-m3-emphasized ${
-                isSidebarOpen
+                isSidebarOpen === true
                   ? "translate-x-0 visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
-                  : isLeftRailHiddenDesktop
-                    ? "-translate-x-full invisible pointer-events-none lg:w-0 lg:opacity-0 lg:-mr-2"
-                    : "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:w-14"
+                  : isSidebarOpen === "auto"
+                    ? "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
+                    : isLeftRailHiddenDesktop
+                      ? "-translate-x-full invisible pointer-events-none lg:w-0 lg:opacity-0 lg:-mr-2"
+                      : "-translate-x-full max-lg:invisible pointer-events-none lg:pointer-events-auto lg:translate-x-0 lg:w-14"
               }`}
               aria-label="Lộ trình khóa học"
             >
               {/* Collapsed Learning Mini-Rail (Desktop only, hidden in Focus AI Mode) */}
-              {!isSidebarOpen && !isAiFocusExpanded && (
+              {isSidebarOpen === false && !isAiFocusExpanded && (
                 <CourseSyllabusMiniRail
                   course={course}
                   progress={progress}
@@ -1253,7 +1393,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
             {/* Left/Center Video Media Viewer Canvas - MD3 Floating Surface Card */}
             <div
               className={`min-w-0 bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden flex flex-col relative min-h-0 ${
-                isPanelOpen
+                isPanelOpen === true
                   ? isVideoItem
                     ? "shrink-0 lg:flex-1 lg:shrink"
                     : "flex-1 max-h-[38dvh] lg:max-h-none"
@@ -1297,7 +1437,7 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
                 }}
                 onNextLesson={handleNextLesson}
                 onQuizActiveChange={setIsQuizActive}
-                isPanelOpen={isPanelOpen}
+                isPanelOpen={isPanelOpen === true}
               />
 
               {/* Bottom Next Lesson Action Bar (non-overlapping) */}
@@ -1379,13 +1519,13 @@ function CoursePlayerContent({ initialCourse }: CoursePlayerClientProps) {
   );
 }
 
-export function CoursePlayerClient({ initialCourse }: CoursePlayerClientProps) {
+export function CoursePlayerClient(props: CoursePlayerClientProps) {
   return (
     <Suspense
       fallback={
         <div
           data-page="learn"
-          className="min-h-screen bg-surface-container-low flex items-center justify-center text-muted-foreground"
+          className="min-h-dvh bg-surface-container-low flex items-center justify-center text-muted-foreground"
         >
           <div className="flex items-center gap-3">
             <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1394,7 +1534,7 @@ export function CoursePlayerClient({ initialCourse }: CoursePlayerClientProps) {
         </div>
       }
     >
-      <CoursePlayerContent initialCourse={initialCourse} />
+      <CoursePlayerContent {...props} />
     </Suspense>
   );
 }

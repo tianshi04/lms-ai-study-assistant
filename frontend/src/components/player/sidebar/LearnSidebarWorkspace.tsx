@@ -70,23 +70,29 @@ export function LearnSidebarWorkspace({
   return (
     <div
       className={`w-full relative lg:overflow-hidden transition-[width,max-width,opacity] duration-300 ease-m3-emphasized ${
-        !isPanelOpen
+        isPanelOpen === false
           ? "h-auto shrink-0 lg:h-full lg:w-20 opacity-100"
-          : isExpanded
-            ? "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-1/2 lg:max-w-205 opacity-100"
-            : "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-103 xl:w-113 lg:max-w-[calc(100vw-24px)] opacity-100"
+          : isPanelOpen === "auto"
+            ? "h-auto shrink-0 lg:h-full lg:w-20 min-[1440px]:block min-[1440px]:flex-none min-[1440px]:w-113 min-[1440px]:max-w-[calc(100vw-24px)] opacity-100"
+            : isExpanded
+              ? "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-1/2 lg:max-w-205 opacity-100"
+              : "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-103 xl:w-113 lg:max-w-[calc(100vw-24px)] opacity-100"
       }`}
     >
       {/* Morphing White Card (Desktop) / Inline Split Panel Below Video (Mobile) */}
       <aside
         id="learn-sidebar-panel"
-        inert={!isPanelOpen}
+        inert={isPanelOpen === false}
         className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
-          !isPanelOpen
+          isPanelOpen === false
             ? "hidden lg:flex opacity-0 pointer-events-none invisible lg:right-23"
-            : isAiActive
-              ? "flex opacity-100 pointer-events-auto visible lg:right-0"
-              : "flex opacity-100 pointer-events-auto visible lg:right-23"
+            : isPanelOpen === "auto"
+              ? `hidden lg:flex opacity-0 pointer-events-none invisible min-[1440px]:opacity-100 min-[1440px]:pointer-events-auto min-[1440px]:visible ${
+                  isAiActive ? "lg:right-0" : "lg:right-23"
+                }`
+              : isAiActive
+                ? "flex opacity-100 pointer-events-auto visible lg:right-0"
+                : "flex opacity-100 pointer-events-auto visible lg:right-23"
         }`}
       >
         {/* Floating Morphing Header Action Controls - Glides seamlessly with the right edge */}

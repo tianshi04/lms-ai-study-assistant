@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { X, ChevronDown, ChevronUp, CheckCircle2, Lock } from "lucide-react";
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import type { LearningProgress } from "@/gen/learning/v1/learning_pb";
+import type { ResponsivePanelState } from "@/lib/player_initial_state";
 import { formatTime } from "@/components/player/ai/utils";
 import {
   normalizeVideoPositionClient,
@@ -33,7 +34,7 @@ function getItemTypeName(type: number): string {
 
 interface CourseSyllabusDrawerProps {
   course: Course;
-  isSidebarOpen: boolean;
+  isSidebarOpen: ResponsivePanelState;
   activeItem: LearningItem | null;
   progress: LearningProgress | null;
   videoPositions?: Record<string, VideoPositionEntry>;
@@ -71,11 +72,13 @@ export function CourseSyllabusDrawer({
 
   return (
     <div
-      inert={!isSidebarOpen}
+      inert={isSidebarOpen === false}
       className={`h-full flex flex-col w-full lg:w-80 xl:w-90 lg:min-w-80 xl:min-w-90 shrink-0 transition-[transform,opacity,width] duration-300 ease-m3-emphasized relative ${
-        isSidebarOpen
+        isSidebarOpen === true
           ? "opacity-100 translate-x-0 visible"
-          : "opacity-0 -translate-x-4 invisible pointer-events-none"
+          : isSidebarOpen === "auto"
+            ? "max-lg:opacity-0 max-lg:-translate-x-4 max-lg:invisible max-lg:pointer-events-none lg:opacity-100 lg:translate-x-0 lg:visible"
+            : "opacity-0 -translate-x-4 invisible pointer-events-none"
       }`}
     >
       {/* Dynamic Header */}
