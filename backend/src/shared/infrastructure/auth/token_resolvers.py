@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
-from http.cookies import CookieError, SimpleCookie
 from typing import Any
 
 from starlette.datastructures import Headers
+from starlette.requests import cookie_parser
 
 
 class TokenResolver(ABC):
@@ -68,14 +68,8 @@ class CookieTokenResolver(TokenResolver):
         if not cookie_header:
             return None
 
-        try:
-            cookie = SimpleCookie()
-            cookie.load(cookie_header)
-            if "access_token" in cookie:
-                return cookie["access_token"].value
-        except (CookieError, KeyError, TypeError, ValueError):
-            return None
-        return None
+        cookies = cookie_parser(cookie_header)
+        return cookies.get("access_token") or None
 
 
 class TokenResolverChain:

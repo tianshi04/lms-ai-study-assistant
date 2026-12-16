@@ -7,7 +7,6 @@
 
 import logging
 import posixpath
-from http.cookies import SimpleCookie
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -115,15 +114,9 @@ class AssetAuthMiddleware:
                 return raw[7:].strip()
             return raw
 
-        # 2. Thử cookie
-        cookie_header = request.headers.get("cookie", "")
-        if cookie_header:
-            try:
-                cookie = SimpleCookie()
-                cookie.load(cookie_header)
-                if "access_token" in cookie:
-                    return cookie["access_token"].value
-            except Exception:  # noqa: BLE001, S110
-                pass
+        # 2. Thử cookie (dùng request.cookies của Starlette để không bị gãy khi có cookie chứa JSON như g_state của Google One-Tap)
+        token = request.cookies.get("access_token")
+        if token:
+            return token
 
         return None
