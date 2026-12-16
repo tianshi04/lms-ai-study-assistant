@@ -121,7 +121,6 @@
     "src/components/player/NotesPanel.tsx": 8,
     "src/components/player/sidebar/CourseSyllabusDrawer.tsx": 3,
     "src/components/player/sidebar/CourseSyllabusMiniRail.tsx": 4,
-    "src/components/player/sidebar/LearnSidebarHeader.tsx": 3,
     "src/components/player/StreakBadge.tsx": 2,
     "src/components/player/VideoPlayer.tsx": 9,
     "src/components/providers/ThemeToggle.tsx": 1,

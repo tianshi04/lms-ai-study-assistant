@@ -575,7 +575,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         className="flex flex-col size-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
       >
         {/* Drawer Header (right padding reserves space for floating LearnSidebarHeader controls) */}
-        <div className="h-12 pl-4 pr-20 lg:pr-28 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
+        <div className="h-12 pl-4 pr-24 lg:pr-32 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" aria-hidden="true" />
             <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
