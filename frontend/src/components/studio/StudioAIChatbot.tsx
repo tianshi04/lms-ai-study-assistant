@@ -125,16 +125,14 @@ function StudioAIChatbotPanel() {
 
   const agentContextValue = useMemo(
     () => ({
-      currentPath: pathname,
+      workspace: "studio",
       role: (userRole || "USER_ROLE_INSTRUCTOR").replace(/^USER_ROLE_/, ""),
-      studioContext,
     }),
-    [pathname, userRole, studioContext],
+    [userRole],
   );
 
   useAgentContext({
-    description:
-      "Ngữ cảnh LMS Studio gồm đường dẫn hiện tại, vai trò giảng viên/quản trị và dữ liệu cấu trúc trang Studio đang mở (giáo trình, bảng điểm, ngân hàng câu hỏi, chấm bài)",
+    description: "Ngữ cảnh tĩnh của phiên LMS Studio gồm vai trò giảng viên/quản trị",
     value: agentContextValue,
   });
 
@@ -161,6 +159,7 @@ function StudioAIChatbotPanel() {
       welcomeTitle="Trợ lý Giảng dạy & Thiết kế Giáo trình"
       welcomeDescription="Hỗ trợ rà soát giáo trình, phân tích bảng điểm lớp học, soạn câu hỏi và điều khiển nhanh không gian Studio."
       suggestions={suggestions}
+      dynamicPageContext={studioContext}
       placeholder="Hỏi về giáo trình, bảng điểm, câu hỏi…"
     />
   );

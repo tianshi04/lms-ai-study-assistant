@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from "react";
 import { useAgentContext } from "@copilotkit/react-core/v2";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AIChatbotShell } from "@/components/ai/AIChatbotShell";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
 import { useScreenTools } from "@/components/ai/tools/useScreenTools";
@@ -38,7 +38,6 @@ export function AIChatbot() {
 
 function AIChatbotPanel() {
   const router = useRouter();
-  const pathname = usePathname();
   const activePageContext = useActivePageContext();
   const { isAuthenticated, userRole, isInstructorOrAdmin, isSuperAdmin } = useAuth();
 
@@ -93,7 +92,6 @@ function AIChatbotPanel() {
 
   const platformContext = useMemo(
     () => ({
-      currentPath: pathname,
       role: (userRole || "USER_ROLE_LEARNER").replace(/^USER_ROLE_/, ""),
       workspaces: {
         studio: canAccessStudio,
@@ -101,22 +99,13 @@ function AIChatbotPanel() {
         admin: canAccessAdmin,
       },
       primaryOrgPath,
-      activePage: activePageContext,
     }),
-    [
-      pathname,
-      userRole,
-      canAccessStudio,
-      canAccessOrg,
-      canAccessAdmin,
-      primaryOrgPath,
-      activePageContext,
-    ],
+    [userRole, canAccessStudio, canAccessOrg, canAccessAdmin, primaryOrgPath],
   );
 
   useAgentContext({
     description:
-      "Ngữ cảnh động gồm đường dẫn hiện tại, vai trò, quyền truy cập không gian làm việc và dữ liệu trang chi tiết đang mở (nếu có)",
+      "Ngữ cảnh tĩnh của phiên người dùng gồm vai trò và quyền truy cập các không gian làm việc (không thay đổi theo trang đang mở)",
     value: platformContext,
   });
 
@@ -191,6 +180,7 @@ function AIChatbotPanel() {
       welcomeTitle="Xin chào. Tôi có thể giúp gì?"
       welcomeDescription="Hỏi tôi bất kỳ điều gì về các khóa học, chứng chỉ hoặc hướng dẫn sử dụng hệ thống."
       suggestions={WELCOME_SUGGESTIONS}
+      dynamicPageContext={activePageContext}
     />
   );
 }

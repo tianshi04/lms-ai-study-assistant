@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAgentContext } from "@copilotkit/react-core/v2";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -75,7 +75,6 @@ export function WorkspaceAIChatbot({ workspace }: { workspace: OpsWorkspaceKind 
 function WorkspaceAIChatbotPanel({ workspace }: { workspace: OpsWorkspaceKind }) {
   const cfg = WORKSPACE_CONFIG[workspace];
   const router = useRouter();
-  const pathname = usePathname() || cfg.pathPrefix;
   const { userRole } = useAuth();
 
   const handleSafeNavigate = useCallback(
@@ -107,15 +106,14 @@ function WorkspaceAIChatbotPanel({ workspace }: { workspace: OpsWorkspaceKind })
 
   const contextValue = useMemo(
     () => ({
-      currentPath: pathname,
       workspace,
       role: (userRole || "USER_ROLE_LEARNER").replace(/^USER_ROLE_/, ""),
     }),
-    [pathname, workspace, userRole],
+    [workspace, userRole],
   );
 
   useAgentContext({
-    description: `Ngữ cảnh không gian quản trị ${cfg.pathPrefix} gồm đường dẫn hiện tại và vai trò người dùng`,
+    description: `Ngữ cảnh tĩnh không gian quản trị ${cfg.pathPrefix} gồm vai trò người dùng`,
     value: contextValue,
   });
 

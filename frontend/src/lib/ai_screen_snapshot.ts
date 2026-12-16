@@ -1,6 +1,7 @@
 "use client";
 
 import { listAvailablePageActions, type PageActionDescriptor } from "@/lib/ai_page_actions";
+import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
 
 const MAX_SCREEN_SNAPSHOT_CHARS = 2500;
 const MAX_TABLE_ROWS = 12;
@@ -208,11 +209,12 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
     };
   }
 
-  const path = window.location.pathname;
+  const pathname = window.location.pathname;
+  const path = sanitizeUrlForContext(`${pathname}${window.location.search}`);
   const title = document.title.trim();
   const heading = getPrimaryPageHeading();
 
-  if (path === "/learn" || path.startsWith("/learn/")) {
+  if (pathname === "/learn" || pathname.startsWith("/learn/")) {
     return {
       path,
       title,
