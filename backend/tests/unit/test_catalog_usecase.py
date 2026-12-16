@@ -130,18 +130,16 @@ async def test_get_course_recommendations(
         instructor_names=[],
         week_modules=[],
     )
-    mock_repo.get_course_recommendations.return_value = (
-        None,
-        [(rec_course, "Gợi ý", 0.95)],
-    )
+    mock_repo.get_course_recommendations.return_value = [
+        (rec_course, "Gợi ý", 0.95),
+    ]
 
-    foundational, recs = await catalog_usecase.get_course_recommendations("c1")
+    recs = await catalog_usecase.get_course_recommendations("c1")
 
     mock_scope.assert_called_once()
     mock_repo.get_course_recommendations.assert_awaited_once_with(
         "c1", DEFAULT_RECOMMENDED_COURSES_COUNT
     )
-    assert foundational is None
     assert len(recs) == 1
     assert recs[0][0].id == "c2"
     assert recs[0][1] == "Gợi ý"

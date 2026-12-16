@@ -9,10 +9,10 @@ import {
 export default function StudioLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex bg-background text-foreground">
+      <div className="min-h-dvh flex bg-background text-foreground">
         <Suspense
           fallback={
-            <aside className="hidden lg:block w-64 shrink-0 bg-surface-container-low border-r border-outline-variant" />
+            <aside className="hidden lg:block w-64 shrink-0 bg-surface-container-low border-e border-outline-variant" />
           }
         >
           <StudioSidebarShell />

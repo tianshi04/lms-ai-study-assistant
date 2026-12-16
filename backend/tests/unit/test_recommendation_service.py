@@ -15,7 +15,6 @@ from src.modules.catalog.infrastructure.models import (
 )
 from src.modules.catalog.infrastructure.recommendation_service import (
     cosine_similarity,
-    get_foundational_courses,
     get_recommended_courses,
     raw_cosine_similarity,
 )
@@ -46,72 +45,6 @@ def test_cosine_similarity_clamped():
     # Opposite vectors clamp cleanly to 0.0
     v_opposite = [-1.0, 0.0]
     assert cosine_similarity(v1, v_opposite) == pytest.approx(0.0)
-
-
-@pytest.mark.asyncio
-async def test_get_foundational_courses_empty_when_unset():
-    session = AsyncMock()
-    course = CourseModel(
-        id="c-main",
-        title="Main Course",
-        status=CourseStatus.PUBLISHED,
-        foundational_course_ids=[],
-    )
-    assert await get_foundational_courses(session, course) == []
-
-
-@pytest.mark.asyncio
-async def test_get_foundational_courses_published_returns_ordered_list():
-    session = AsyncMock()
-    p1 = CourseModel(
-        id="c-p1",
-        title="Foundational Math",
-        status=CourseStatus.PUBLISHED,
-    )
-    p2 = CourseModel(
-        id="c-p2",
-        title="Basic Python",
-        status=CourseStatus.PUBLISHED,
-    )
-    mock_res = MagicMock()
-    mock_res.scalars.return_value.all.return_value = [p2, p1]
-    session.execute.return_value = mock_res
-
-    course = CourseModel(
-        id="c-adv",
-        title="Advanced AI",
-        status=CourseStatus.PUBLISHED,
-        foundational_course_ids=["c-p1", "c-p2"],
-    )
-    result = await get_foundational_courses(session, course)
-    assert len(result) == 2
-    # Preserves requested order: c-p1 then c-p2
-    assert result[0].id == "c-p1"
-    assert result[1].id == "c-p2"
-
-
-@pytest.mark.asyncio
-async def test_get_foundational_courses_filters_unpublished():
-    session = AsyncMock()
-    p1 = CourseModel(
-        id="c-p1",
-        title="Foundational Math",
-        status=CourseStatus.PUBLISHED,
-    )
-    mock_res = MagicMock()
-    # Database query filters by CourseStatus.PUBLISHED, so only p1 is returned by DB
-    mock_res.scalars.return_value.all.return_value = [p1]
-    session.execute.return_value = mock_res
-
-    course = CourseModel(
-        id="c-adv",
-        title="Advanced AI",
-        status=CourseStatus.PUBLISHED,
-        foundational_course_ids=["c-p1", "c-draft"],
-    )
-    result = await get_foundational_courses(session, course)
-    assert len(result) == 1
-    assert result[0].id == "c-p1"
 
 
 @pytest.mark.asyncio
@@ -295,137 +228,7 @@ def test_build_course_payload_clean_and_multilingual_model():
 
 
 @pytest.mark.asyncio
-async def test_compute_and_refresh_auto_foundational_courses():
-    from src.modules.catalog.infrastructure.recommendation_service import (
-        compute_auto_foundational_ids,
-        refresh_auto_foundational_courses,
-    )
-    from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
-
-    c_adv = CourseModel(
-        id="c-adv",
-        title="Deep Learning Nâng cao",
-        subject="cat-subj-ai",
-        level="cat-lvl-adv",
-        owner_id="inst-1",
-        partner_name="AI Lab",
-        organization_id=INTERNAL_SYSTEM_ORG_ID,
-        status=CourseStatus.PUBLISHED,
-        review_count=10,
-        average_rating=4.8,
-        foundational_course_ids=[],
-    )
-    c_beg = CourseModel(
-        id="c-beg",
-        title="Toán cho AI Cơ bản",
-        subject="cat-subj-ai",
-        level="cat-lvl-beg",
-        owner_id="inst-2",
-        partner_name="Math Lab",
-        organization_id=INTERNAL_SYSTEM_ORG_ID,
-        status=CourseStatus.PUBLISHED,
-        review_count=5,
-        average_rating=4.5,
-        foundational_course_ids=[],
-    )
-    c_biz = CourseModel(
-        id="c-biz",
-        title="Marketing Cơ bản",
-        subject="cat-subj-biz",
-        level="cat-lvl-beg",
-        owner_id="inst-1",
-        partner_name="AI Lab",
-        organization_id=INTERNAL_SYSTEM_ORG_ID,
-        status=CourseStatus.PUBLISHED,
-        review_count=20,
-        average_rating=5.0,
-        foundational_course_ids=["c-old-biz"],
-    )
-    c_other_org = CourseModel(
-        id="c-b2b-private",
-        title="Deep Learning Nội bộ B2B",
-        subject="cat-subj-ai",
-        level="cat-lvl-beg",
-        owner_id="inst-3",
-        partner_name="Private Corp",
-        organization_id="org-private-b2b",
-        status=CourseStatus.PUBLISHED,
-        review_count=10,
-        average_rating=5.0,
-        foundational_course_ids=[],
-    )
-
-    vectors = {
-        "c-adv": [1.0, 0.0, 0.0],
-        "c-beg": [0.85, 0.5268, 0.0],  # sim with c-adv = 0.85 >= 0.40
-        "c-biz": [
-            0.20,
-            0.0,
-            0.9798,
-        ],  # sim with c-adv = 0.20, with c-beg = 0.17 -> blocked
-        "c-b2b-private": [0.99, 0.1411, 0.0],  # private B2B org -> isolated from public
-    }
-
-    # 1. Pure compute for ADVANCED course: includes c-beg (beg <= adv),
-    # excludes c-biz (low sim) & c-b2b-private (tenant isolation)
-    ids = compute_auto_foundational_ids(
-        c_adv,
-        vectors["c-adv"],
-        [c_adv, c_beg, c_biz, c_other_org],
-        vectors,
-    )
-    assert ids == ["c-beg"]
-
-    # 1b. Hard pedagogical level guard: BEGINNER course MUST NOT get ADVANCED course as foundational
-    beg_ids = compute_auto_foundational_ids(
-        c_beg,
-        vectors["c-beg"],
-        [c_adv, c_beg, c_biz, c_other_org],
-        vectors,
-    )
-    assert beg_ids == []
-
-    # 2. Full refresh_auto_foundational_courses when BEGINNER course c-beg is approved:
-    # c-beg itself gets [] (no easier/equal AI course), while nearby HIGHER-level c-adv
-    # is locally refreshed to include c-beg, and distant unrelated c-biz is untouched
-    session = AsyncMock()
-    session.get.return_value = CourseEmbeddingModel(
-        course_id="c-beg",
-        embedding=vectors["c-beg"],
-        payload_text="",
-        updated_at="2026-01-01T00:00:00Z",
-    )
-    courses_res = MagicMock()
-    courses_res.scalars.return_value.all.return_value = [
-        c_adv,
-        c_beg,
-        c_biz,
-        c_other_org,
-    ]
-    embs_res = MagicMock()
-    embs_res.scalars.return_value.all.return_value = [
-        CourseEmbeddingModel(
-            course_id=cid,
-            embedding=vec,
-            payload_text="",
-            updated_at="2026-01-01T00:00:00Z",
-        )
-        for cid, vec in vectors.items()
-    ]
-    session.execute.side_effect = [courses_res, embs_res]
-
-    attached = await refresh_auto_foundational_courses(session, c_beg)
-    assert attached == []
-    assert c_beg.foundational_course_ids == []
-    # Nearby higher-level AI course c-adv was locally refreshed to see c-beg
-    assert c_adv.foundational_course_ids == ["c-beg"]
-    # Distant unrelated Business course was NOT touched
-    assert c_biz.foundational_course_ids == ["c-old-biz"]
-    session.flush.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_get_recommended_courses_stage2_reject_unspecified_and_no_exclude_mutation():
+async def test_get_recommended_courses_stage2_reject_unspecified():
     session = AsyncMock()
     current_course = CourseModel(
         id="c-target",
@@ -467,13 +270,8 @@ async def test_get_recommended_courses_stage2_reject_unspecified_and_no_exclude_
     ]
     session.execute.side_effect = [courses_res, embs_res]
 
-    caller_excludes = {"c-already-excluded"}
-    results = await get_recommended_courses(
-        session, current_course, target_count=6, exclude_ids=caller_excludes
-    )
+    results = await get_recommended_courses(session, current_course, target_count=6)
     assert results == []
-    # Caller's exclude_ids set must not be mutated
-    assert caller_excludes == {"c-already-excluded"}
 
 
 def test_get_embedding_model_thread_safe_singleton():

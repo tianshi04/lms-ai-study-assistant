@@ -424,7 +424,6 @@ def _to_pb_course(
         co_instructor_ids=getattr(course, "co_instructor_ids", []) or [],
         ta_ids=getattr(course, "ta_ids", []) or [],
         price=float(getattr(course, "price", 0.0) or 0.0),
-        foundational_course_ids=getattr(course, "foundational_course_ids", []) or [],
         issuer_partner_id=getattr(course, "issuer_partner_id", "") or "",
     )
 
@@ -646,7 +645,7 @@ class CatalogHandler(CatalogService):
             raise ConnectError(Code.NOT_FOUND, f"Course {request.id_or_slug} not found")
 
         try:
-            foundational_list, recs = await self.use_case.get_course_recommendations(
+            recs = await self.use_case.get_course_recommendations(
                 course.id, target_count=DEFAULT_RECOMMENDED_COURSES_COUNT
             )
         except Exception:
@@ -654,7 +653,7 @@ class CatalogHandler(CatalogService):
                 "Failed to get course recommendations for %s",
                 request.id_or_slug,
             )
-            foundational_list, recs = [], []
+            recs = []
 
         try:
             specialization = await self.use_case.get_specialization_for_course(
@@ -667,7 +666,6 @@ class CatalogHandler(CatalogService):
                 course.id,
             )
             pb_spec = None
-        pb_foundational = [_to_pb_course(c) for c in (foundational_list or [])]
         pb_recs = [
             pb.CourseRecommendationItem(
                 course=_to_pb_course(rec_course),
@@ -679,7 +677,6 @@ class CatalogHandler(CatalogService):
 
         return pb.GetCourseDetailResponse(
             course=_to_pb_course(course, include_sensitive_answers=is_staff),
-            foundational_courses=pb_foundational,
             recommended_courses=pb_recs,
             specialization=pb_spec,
         )
@@ -2015,18 +2012,6 @@ class CatalogHandler(CatalogService):
     ) -> pb.GetCourseGradebookResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_detail(request.course_id)
-            if not course:
-                raise ValueError(f"Khóa học {request.course_id} không tồn tại.")
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="truy cập Sổ điểm (Course Gradebook)",
-            )
             from src.modules.assessment.application import AssessmentUseCase
             from src.modules.assessment.domain import (
                 DEFAULT_PASSING_THRESHOLD_PERCENT,
@@ -2038,7 +2023,7 @@ class CatalogHandler(CatalogService):
 
             assessment_usecase = AssessmentUseCase()
             res = await assessment_usecase.get_course_gradebook(
-                course_id=course.id,
+                course_id=request.course_id,
                 search_query=request.search_query,
                 status_filter=request.status_filter,
                 page_size=request.page_size or GRADEBOOK_DEFAULT_PAGE_SIZE,
@@ -2117,8 +2102,8 @@ class CatalogHandler(CatalogService):
                 ),
             )
             return pb.GetCourseGradebookResponse(
-                course_id=res.get("course_id", course.id),
-                course_title=res.get("course_title", course.title),
+                course_id=res.get("course_id", request.course_id),
+                course_title=res.get("course_title", ""),
                 columns=columns,
                 rows=rows,
                 total_students=res.get("total_students", len(rows)),

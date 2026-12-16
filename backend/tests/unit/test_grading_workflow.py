@@ -1179,7 +1179,9 @@ async def test_staff_grading_rubric_validation_and_attempt_isolation(test_setup)
     """Verifies DB rubric enforcement on staff grading & no Attempt #1 staff leak into Attempt #2."""
     repo = test_setup["repo"]
     use_case = test_setup["use_case"]
-    owner = CurrentUser(id="inst_1", role="INSTRUCTOR", full_name="Instructor 1")
+    owner = CurrentUser(
+        id="instructor_owner", role="INSTRUCTOR", full_name="Instructor 1"
+    )
 
     now_iso = datetime.now(UTC).isoformat()
     sub = PeerAssignmentSubmission(
@@ -1289,3 +1291,76 @@ async def test_staff_grading_rubric_validation_and_attempt_isolation(test_setup)
     assert status_data["grade_source"] == "PEER"
     assert status_data["staff_graded_criteria"] == []
     assert status_data["staff_feedback"] == ""
+
+
+@pytest.mark.asyncio
+async def test_list_my_grading_queue_aggregates_staff_courses(test_setup):
+    """Verifies ListMyGradingQueue fetches all staff courses in a single RPC and returns empty for non-staff."""
+    handler = test_setup["handler"]
+    repo = test_setup["repo"]
+    owner = CurrentUser(
+        id="instructor_owner", role="INSTRUCTOR", full_name="Instructor Owner"
+    )
+    learner = CurrentUser(id="plain_learner", role="LEARNER", full_name="Learner")
+
+    with patch(
+        "src.modules.assessment.presentation.assessment_handler.require_current_user",
+        return_value=owner,
+    ):
+        resp = await handler.list_my_grading_queue(
+            pb.ListMyGradingQueueRequest(status=pb.GradingQueueStatus.ALL),
+            cast(Any, MagicMock()),
+        )
+        assert resp.total_count == 1
+        assert len(resp.items) == 1
+        assert resp.items[0].submission_id == "sub_test_001"
+
+    # Empty staff courses returns empty queue without calling list_grading_queue_items
+    repo.list_staff_course_ids = AsyncMock(return_value=[])
+    with patch(
+        "src.modules.assessment.presentation.assessment_handler.require_current_user",
+        return_value=learner,
+    ):
+        empty_resp = await handler.list_my_grading_queue(
+            pb.ListMyGradingQueueRequest(status=pb.GradingQueueStatus.ALL),
+            cast(Any, MagicMock()),
+        )
+        assert empty_resp.total_count == 0
+        assert len(empty_resp.items) == 0
+
+
+@pytest.mark.asyncio
+async def test_list_my_grading_queue_validation_and_pagination(test_setup):
+    """Verifies auth guard, negative pagination clamping, and missing-course ValueError."""
+    use_case = test_setup["use_case"]
+    owner = CurrentUser(
+        id="instructor_owner", role="INSTRUCTOR", full_name="Instructor Owner"
+    )
+
+    with pytest.raises(PermissionError):
+        await use_case.list_my_grading_queue(current_user=None)
+
+    # Negative page_size / page_token are clamped safely instead of slicing backwards
+    res = await use_case.list_my_grading_queue(
+        status_filter="ALL",
+        page_size=-5,
+        page_token="-10",
+        current_user=owner,
+    )
+    assert res["total_count"] == 1
+    assert len(res["items"]) == 1
+    assert res["next_page_token"] == ""
+
+    # Missing course in list_grading_queue raises ValueError when backed by catalog_repo_factory
+    missing_catalog_repo = MagicMock()
+    missing_catalog_repo.get_course_access_metadata = AsyncMock(return_value=None)
+    missing_catalog_repo.get_course_detail = AsyncMock(return_value=None)
+    use_case_with_catalog = AssessmentUseCase(
+        repository=test_setup["repo"],
+        catalog_repo_factory=lambda _session: missing_catalog_repo,
+    )
+    with pytest.raises(ValueError, match="không tồn tại"):
+        await use_case_with_catalog.list_grading_queue(
+            course_id="missing_course_id",
+            current_user=owner,
+        )

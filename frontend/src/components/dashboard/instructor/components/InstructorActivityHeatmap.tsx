@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Star, Clock, Calendar } from "lucide-react";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import type { HeatmapCell } from "@/gen/catalog/v1/catalog_pb";
 
@@ -91,7 +92,9 @@ export function InstructorActivityHeatmap({
           </p>
         </div>
 
-        {peakCell && peakCell.count > 0 ? (
+        {loading ? (
+          <Skeleton shape="xl" className="h-8 w-52" aria-hidden="true" />
+        ) : peakCell && peakCell.count > 0 ? (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low border border-border/70 text-xs text-muted-foreground tabular-nums">
             <Star className="size-3.5 fill-primary text-primary shrink-0" aria-hidden="true" />
             <span>
@@ -151,9 +154,9 @@ export function InstructorActivityHeatmap({
                         )}
                       >
                         {loading ? (
-                          <span className="text-xs text-muted-foreground">…</span>
+                          <Skeleton className="h-3.5 w-6" aria-hidden="true" />
                         ) : count > 0 ? (
-                          <span className="text-xs tabular-nums font-semibold flex items-center gap-1">
+                          <span className="text-xs tabular-nums font-semibold flex items-center gap-1 animate-fade-in">
                             {count}
                             {isPeak && (
                               <Star className="size-2.5 fill-current" aria-hidden="true" />

@@ -52,7 +52,7 @@ function AvatarComponent({
       ref={ref}
       className={cn(
         avatarVariants({ size }),
-        "inline-flex items-center justify-center overflow-hidden border border-border bg-primary text-primary-foreground font-bold shadow-sm",
+        "inline-flex items-center justify-center overflow-hidden outline-1 -outline-offset-1 outline-foreground/10 bg-primary text-primary-foreground font-bold",
         className,
       )}
       {...props}

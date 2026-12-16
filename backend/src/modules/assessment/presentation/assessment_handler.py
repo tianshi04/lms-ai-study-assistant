@@ -10,8 +10,10 @@ from src.modules.assessment.application import AssessmentUseCase
 from src.modules.assessment.domain import (
     DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
+    GRADING_QUEUE_DEFAULT_PAGE_SIZE,
     MAX_PEER_SUBMISSION_ATTEMPTS,
     MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN,
+    MY_GRADING_QUEUE_DEFAULT_PAGE_SIZE,
     QUIZ_COOLDOWN_HOURS,
     AdminAssessmentAlertKind,
     RubricCriteria,
@@ -1176,19 +1178,6 @@ class AssessmentHandler(AssessmentService):
                 "course_id là bắt buộc để giới hạn phạm vi chấm bài theo đúng khóa học.",
             )
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                course_id=request.course_id.strip(), item_id=request.item_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="xem danh sách bài chấm",
-            )
-
             status_map = {
                 pb.GradingQueueStatus.UNSPECIFIED: "ALL",
                 pb.GradingQueueStatus.ALL: "ALL",
@@ -1200,11 +1189,15 @@ class AssessmentHandler(AssessmentService):
             resolved_status_filter = status_map.get(request.status, "ALL")
 
             res = await self.use_case.list_grading_queue(
-                course_id=course.id,
+                course_id=request.course_id.strip(),
                 item_id=request.item_id,
                 status_filter=resolved_status_filter,
                 search_query=request.search_query,
-                page_size=request.page_size or 50,
+                page_size=(
+                    request.page_size
+                    if request.page_size > 0
+                    else GRADING_QUEUE_DEFAULT_PAGE_SIZE
+                ),
                 page_token=request.page_token,
                 current_user=current_user,
             )
@@ -1225,6 +1218,53 @@ class AssessmentHandler(AssessmentService):
             graded_count=res["graded_count"],
         )
 
+    async def list_my_grading_queue(
+        self,
+        request: pb.ListMyGradingQueueRequest,
+        ctx: RequestContext[
+            pb.ListMyGradingQueueRequest, pb.ListMyGradingQueueResponse
+        ],
+    ) -> pb.ListMyGradingQueueResponse:
+        current_user = require_current_user()
+        try:
+            status_map = {
+                pb.GradingQueueStatus.UNSPECIFIED: "ALL",
+                pb.GradingQueueStatus.ALL: "ALL",
+                pb.GradingQueueStatus.PENDING: "PENDING",
+                pb.GradingQueueStatus.CLAIMED: "CLAIMED",
+                pb.GradingQueueStatus.APPEALED: "APPEALED",
+                pb.GradingQueueStatus.GRADED: "GRADED",
+            }
+            resolved_status_filter = status_map.get(request.status, "ALL")
+
+            res = await self.use_case.list_my_grading_queue(
+                status_filter=resolved_status_filter,
+                search_query=request.search_query,
+                page_size=(
+                    request.page_size
+                    if request.page_size > 0
+                    else MY_GRADING_QUEUE_DEFAULT_PAGE_SIZE
+                ),
+                page_token=request.page_token,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
+
+        items = [self._to_pb_grading_queue_item(i) for i in res["items"]]
+
+        return pb.ListMyGradingQueueResponse(
+            items=items,
+            next_page_token=res["next_page_token"],
+            total_count=res["total_count"],
+            pending_count=res["pending_count"],
+            claimed_count=res["claimed_count"],
+            appealed_count=res["appealed_count"],
+            graded_count=res["graded_count"],
+        )
+
     async def claim_grading_task(
         self,
         request: pb.ClaimGradingTaskRequest,
@@ -1232,18 +1272,6 @@ class AssessmentHandler(AssessmentService):
     ) -> pb.ClaimGradingTaskResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                submission_id=request.submission_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="nhận bài chấm",
-            )
             success, msg, info = await self.use_case.claim_grading_task(
                 submission_id=request.submission_id,
                 staff_user_id=current_user.id,
@@ -1273,18 +1301,6 @@ class AssessmentHandler(AssessmentService):
     ) -> pb.RenewGradingTaskLockResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                submission_id=request.submission_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="gia hạn khóa bài chấm",
-            )
             success, msg, info = await self.use_case.renew_grading_task_lock(
                 submission_id=request.submission_id,
                 staff_user_id=current_user.id,
@@ -1313,18 +1329,6 @@ class AssessmentHandler(AssessmentService):
     ) -> pb.ReleaseGradingTaskResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                submission_id=request.submission_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="giải phóng khóa bài chấm",
-            )
             success, msg = await self.use_case.release_grading_task(
                 submission_id=request.submission_id,
                 staff_user_id=current_user.id,
@@ -1348,18 +1352,6 @@ class AssessmentHandler(AssessmentService):
     ) -> pb.GetGradingSubmissionDetailResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                submission_id=request.submission_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="xem chi tiết bài chấm",
-            )
             res = await self.use_case.get_grading_submission_detail(
                 submission_id=request.submission_id,
                 current_user=current_user,
@@ -1477,19 +1469,6 @@ class AssessmentHandler(AssessmentService):
     ) -> pb.SubmitStaffGradingResponse:
         current_user = require_current_user()
         try:
-            course = await self.use_case.get_course_for_item_or_submission(
-                submission_id=request.submission_id
-            )
-            user_ctx = CurrentUserContext(
-                id=current_user.id, role=current_user.role, email=current_user.email
-            )
-            enforce_course_ownership(
-                course=course,
-                user=user_ctx,
-                required_permission=CoursePermission.GRADE_ASSESSMENTS,
-                action_name="chấm điểm bài tập",
-            )
-
             criteria_list = [
                 RubricCriteria(
                     criteria_id=c.criteria_id,
@@ -1500,22 +1479,6 @@ class AssessmentHandler(AssessmentService):
                 )
                 for c in request.graded_criteria
             ]
-            owner_id = getattr(course, "owner_id", "")
-            co_instructors = getattr(course, "co_instructor_ids", []) or []
-            ta_ids = getattr(course, "ta_ids", []) or []
-
-            is_owner = current_user.id == owner_id
-            is_co_instructor = current_user.id in co_instructors
-            is_ta = current_user.id in ta_ids
-
-            if is_owner or is_co_instructor:
-                provenance_str = "INSTRUCTOR"
-            elif is_ta:
-                provenance_str = "TA"
-            elif current_user.is_instructor or current_user.is_admin:
-                provenance_str = "INSTRUCTOR"
-            else:
-                provenance_str = "TA"
 
             if criteria_list:
                 max_possible = sum(c.max_score for c in criteria_list)
@@ -1549,7 +1512,6 @@ class AssessmentHandler(AssessmentService):
                 feedback=request.feedback,
                 resolve_appeal=request.resolve_appeal,
                 appeal_resolution_notes=request.appeal_resolution_notes,
-                provenance=provenance_str,
                 current_user=current_user,
             )
             return pb.SubmitStaffGradingResponse(

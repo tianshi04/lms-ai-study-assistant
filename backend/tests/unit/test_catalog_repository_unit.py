@@ -26,7 +26,6 @@ def sample_course_model():
         partner_name="Partner",
         partner_logo_url="URL",
         owner_id="user_inst",
-        foundational_course_ids=[],
         average_rating=4.5,
         review_count=10,
     )
@@ -212,7 +211,6 @@ async def test_list_courses_pagination_and_newest_ordering(repo, mock_session):
             partner_name="Partner",
             partner_logo_url="",
             owner_id="user_inst",
-            foundational_course_ids=[],
         )
         for i in range(1, 4)
     ]
@@ -313,3 +311,23 @@ async def test_update_course_status_stamps_published_at(
         await repo.update_course_status("c1", CourseStatus.PUBLISHED)
 
     assert sample_course_model.published_at == first_published_at
+
+
+@pytest.mark.asyncio
+async def test_get_course_access_metadata_returns_lightweight_course(
+    repo, mock_session, sample_course_model
+):
+    """get_course_access_metadata returns course metadata with collaborators without loading syllabus."""
+    res = MagicMock()
+    res.scalar_one_or_none.return_value = sample_course_model
+    mock_session.execute.return_value = res
+
+    course = await repo.get_course_access_metadata("c1")
+    assert course is not None
+    assert course.id == "c1"
+    assert course.week_modules == []
+
+    res_none = MagicMock()
+    res_none.scalar_one_or_none.return_value = None
+    mock_session.execute.return_value = res_none
+    assert await repo.get_course_access_metadata("missing") is None

@@ -688,13 +688,25 @@ class InMemoryAssessmentRepository(AssessmentRepositoryInterface):
                 count += 1
         return count
 
+    async def list_staff_course_ids(
+        self, user_id: str, *, is_admin: bool = False
+    ) -> list[str]:
+        del user_id, is_admin
+        return ["course_test_1"]
+
     async def list_grading_queue_items(
         self,
         course_id: str = "",
         item_id: str = "",
+        course_ids: list[str] | None = None,
+        submission_id: str = "",
     ) -> list[dict[str, Any]]:
+        if course_ids is not None and not course_ids:
+            return []
         results = []
         for s in self.peer_submissions:
+            if submission_id and s.id != submission_id:
+                continue
             if item_id and s.item_id != item_id:
                 continue
             is_appeal = s.id in self.grade_appeals

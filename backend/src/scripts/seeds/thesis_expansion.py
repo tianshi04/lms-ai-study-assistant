@@ -921,7 +921,6 @@ async def _upsert_courses_and_specs(
             is_plus_eligible=True,
             status=CourseStatus(final_status),
             rejection_reason=spec.rejection_reason,
-            foundational_course_ids=list(spec.foundational_ids),
             created_at=created_dt,
             updated_at=updated_dt,
             published_at=published_dt,

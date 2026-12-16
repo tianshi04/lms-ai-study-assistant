@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  ChevronRight,
   Clock,
   Code2,
   FileEdit,
@@ -161,10 +162,6 @@ export function LearningItemRow({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {item.estimatedMinutes} {"phút"}
-        </span>
-
         {isInstructorOrAdmin && !isPublished && (
           <ButtonPrimitive
             type="button"
@@ -178,6 +175,17 @@ export function LearningItemRow({
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
           </ButtonPrimitive>
+        )}
+
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {item.estimatedMinutes} {"phút"}
+        </span>
+
+        {isInstructorOrAdmin && (
+          <ChevronRight
+            className="size-3.5 text-muted-foreground/50 group-hover:text-primary group-hover:translate-x-0.5 transition-[color,transform] duration-150 ease-out motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 shrink-0"
+            aria-hidden="true"
+          />
         )}
       </div>
     </div>

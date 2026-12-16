@@ -4,6 +4,7 @@ import { usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,7 @@ import { cn } from "@/lib/utils";
 import { mapConnectError } from "@/lib/connect_error_mapper";
 import {
   useGradingQueueQuery,
-  useAllGradingQueueQueries,
+  useMyGradingQueueQuery,
   useClaimGradingTaskMutation,
   useInstructorCoursesQuery,
 } from "@/lib/query_hooks";
@@ -51,7 +52,10 @@ import {
   GradingQueueStatus,
   type GradingQueueItem,
 } from "@/gen/assessment/v1/assessment_pb";
-import { EvaluationModal } from "./EvaluationModal";
+
+const EvaluationModal = dynamic(() => import("./EvaluationModal").then((m) => m.EvaluationModal), {
+  ssr: false,
+});
 
 interface StudioGradingCockpitProps {
   /** Khi truyền courseId: khóa cố định theo 1 khóa học (tab trong khóa). Khi bỏ trống: tổng hợp tất cả khóa giảng dạy (Sidebar). */
@@ -119,13 +123,10 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     },
   );
 
-  // 2. Global multi-course queries (when inside /studio/grading)
-  const { data: instructorCourses = [], isLoading: loadingCourses } = useInstructorCoursesQuery(
-    100,
-    {
-      enabled: !isCourseScoped && isAuthenticated,
-    },
-  );
+  // 2. Global multi-course query (single RPC in parallel with course list for filter dropdown)
+  const { data: instructorCourses = [] } = useInstructorCoursesQuery(100, {
+    enabled: !isCourseScoped && isAuthenticated,
+  });
 
   const courseTitleMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -135,20 +136,20 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     return map;
   }, [instructorCourses]);
 
-  const allQueueQueries = useAllGradingQueueQueries(instructorCourses, {
-    enabled: !isCourseScoped && isAuthenticated && instructorCourses.length > 0,
-  });
+  const myQueueQuery = useMyGradingQueueQuery(
+    {
+      status: GradingQueueStatus.ALL,
+      pageSize: 200,
+    },
+    {
+      enabled: !isCourseScoped && isAuthenticated,
+    },
+  );
 
-  const isLoading = isCourseScoped
-    ? singleQueueQuery.isLoading
-    : loadingCourses || (instructorCourses.length > 0 && allQueueQueries.some((q) => q.isLoading));
+  const isLoading = isCourseScoped ? singleQueueQuery.isLoading : myQueueQuery.isLoading;
 
-  const isError = isCourseScoped
-    ? singleQueueQuery.isError
-    : instructorCourses.length > 0 && allQueueQueries.every((q) => q.isError);
-  const error = isCourseScoped
-    ? singleQueueQuery.error
-    : (allQueueQueries.find((q) => q.error)?.error ?? null);
+  const isError = isCourseScoped ? singleQueueQuery.isError : myQueueQuery.isError;
+  const error = isCourseScoped ? singleQueueQuery.error : (myQueueQuery.error ?? null);
 
   const refetchAll = useCallback(async () => {
     if (isCourseScoped) {
@@ -163,16 +164,8 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     if (isCourseScoped) {
       return singleQueueQuery.data?.items || [];
     }
-    const merged: GradingQueueItem[] = [];
-    for (const q of allQueueQueries) {
-      if (q.data?.items) {
-        for (const item of q.data.items) {
-          merged.push(item);
-        }
-      }
-    }
-    return merged;
-  }, [isCourseScoped, singleQueueQuery.data?.items, allQueueQueries]);
+    return myQueueQuery.data?.items || [];
+  }, [isCourseScoped, singleQueueQuery.data?.items, myQueueQuery.data?.items]);
 
   // Pending counts per course for the Global Course Filter Dropdown
   const pendingCountByCourse = useMemo(() => {
@@ -210,7 +203,12 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     [currentTimeMs],
   );
 
-  // Unified KPI counts derived from scopedItems (always accurate for both single & multi-course views)
+  // Unified KPI counts derived from scopedItems (preferring server-aggregated totals when unfiltered)
+  const activeQueueMeta = isCourseScoped ? singleQueueQuery.data : myQueueQuery.data;
+  const isQueueTruncated = Boolean(activeQueueMeta?.nextPageToken);
+  const useServerTotals =
+    Boolean(activeQueueMeta) && (isCourseScoped || selectedCourseFilter === "ALL");
+
   const counts = useMemo(() => {
     let pending = 0;
     let claimed = 0;
@@ -230,15 +228,15 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     }
 
     return {
-      total: scopedItems.length,
-      pending,
-      claimed,
-      appealed,
-      graded,
+      total: useServerTotals && activeQueueMeta ? activeQueueMeta.totalCount : scopedItems.length,
+      pending: useServerTotals && activeQueueMeta ? activeQueueMeta.pendingCount : pending,
+      claimed: useServerTotals && activeQueueMeta ? activeQueueMeta.claimedCount : claimed,
+      appealed: useServerTotals && activeQueueMeta ? activeQueueMeta.appealedCount : appealed,
+      graded: useServerTotals && activeQueueMeta ? activeQueueMeta.gradedCount : graded,
       overdue,
       outlier,
     };
-  }, [scopedItems, isSubmissionOverdue]);
+  }, [scopedItems, isSubmissionOverdue, useServerTotals, activeQueueMeta]);
 
   const resolvedCourseTitle = isCourseScoped
     ? scopedItems[0]?.courseTitle || courseId || "Khóa học"
@@ -671,7 +669,6 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     try {
       if (!item.lockedByUserId || item.lockedByUserId !== currentUserId) {
         await claimTaskMutation.mutateAsync({ submissionId: item.submissionId });
-        await refetchAll();
       }
       setSelectedSubmissionId(item.submissionId);
       setEvaluationModalMode("grade");
@@ -902,6 +899,16 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
                 </Chip>
               ))}
             </div>
+
+            {isQueueTruncated && activeQueueMeta && (
+              <div className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning-text">
+                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  Đang hiển thị {allRawItems.length} bài nộp gần nhất trong tổng số{" "}
+                  {activeQueueMeta.totalCount} bài. Vui lòng chọn khóa học cụ thể để xem đầy đủ.
+                </span>
+              </div>
+            )}
           </div>
 
           {isLoading ? (

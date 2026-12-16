@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import {
   useAllInstructorAnalyticsQueries,
   useAllCourseReviewsQueries,
-  useAllGradingQueueQueries,
+  useMyGradingQueueQuery,
   useForumThreadsQuery,
 } from "@/lib/query_hooks";
 import { GradingQueueStatus, type GradingQueueItem } from "@/gen/assessment/v1/assessment_pb";
@@ -24,12 +24,14 @@ export interface UseInstructorOverviewDataProps {
   courses: Course[];
   enabled: boolean;
   currentTimeMs: number;
+  isLoadingCourses?: boolean;
 }
 
 export function useInstructorOverviewData({
   courses,
   enabled,
   currentTimeMs,
+  isLoadingCourses = false,
 }: UseInstructorOverviewDataProps) {
   // Analytics của tất cả các môn giảng dạy
   const allAnalyticsQueries = useAllInstructorAnalyticsQueries(courses, {
@@ -44,13 +46,14 @@ export function useInstructorOverviewData({
     return map;
   }, [courses, allAnalyticsQueries]);
 
-  // Map số lượng học viên theo từng môn học
+  // Map số lượng học viên theo từng môn học (chỉ gắn khi dữ liệu analytics đã tải xong, tránh hiển thị (0) giả)
   const courseStudentCounts = useMemo<Record<string, number>>(() => {
     const record: Record<string, number> = {};
     courses.forEach((c, idx) => {
       const an = allAnalyticsQueries[idx]?.data;
-      const count = an?.totalEnrolledStudents ?? an?.students?.length ?? 0;
-      record[c.id] = count;
+      if (an !== undefined) {
+        record[c.id] = an?.totalEnrolledStudents ?? an?.students?.length ?? 0;
+      }
     });
     return record;
   }, [courses, allAnalyticsQueries]);
@@ -268,23 +271,24 @@ export function useInstructorOverviewData({
     return 0;
   }, []);
 
-  // Truy vấn hàng đợi bài chấm thi trên toàn bộ các môn học phụ trách (Multi-Course Grading Queue)
-  const allGradingQueries = useAllGradingQueueQueries(courses, { enabled });
+  // Truy vấn hàng đợi bài chấm thi trên toàn bộ các môn học phụ trách (1 RPC duy nhất)
+  const myGradingQueueQuery = useMyGradingQueueQuery(
+    { status: GradingQueueStatus.ALL, pageSize: 200 },
+    { enabled },
+  );
 
-  const allGradingItems = useMemo(() => {
-    const items: GradingQueueItem[] = [];
-    allGradingQueries.forEach((q) => {
-      if (q.data?.items) {
-        items.push(...q.data.items);
-      }
-    });
-    return items;
-  }, [allGradingQueries]);
+  const allGradingItems = useMemo<GradingQueueItem[]>(() => {
+    return myGradingQueueQuery.data?.items || [];
+  }, [myGradingQueueQuery.data?.items]);
 
   // Truy vấn chủ đề thảo luận trên toàn bộ các môn học phụ trách
-  const { data: allThreads = [] } = useForumThreadsQuery("ALL", undefined, {
-    enabled,
-  });
+  const { data: allThreads = [], isPending: isPendingThreads } = useForumThreadsQuery(
+    "ALL",
+    undefined,
+    {
+      enabled,
+    },
+  );
 
   const { overviewActionTasks, totalOverdueTasksCount, overdueGradingByCourseId } = useMemo(() => {
     const instructorCourseIds = new Set(courses.map((c) => c.id));
@@ -608,13 +612,20 @@ export function useInstructorOverviewData({
   }, [allPacingStudents]);
 
   const totalPendingGradingCount = useMemo(() => {
-    const instructorCourseIds = new Set(courses.map((c) => c.id));
-    return allGradingItems.filter(
-      (i) =>
-        i.status !== GradingQueueStatus.GRADED &&
-        (courses.length === 0 || instructorCourseIds.has(i.courseId)),
-    ).length;
-  }, [allGradingItems, courses]);
+    const queueData = myGradingQueueQuery.data;
+    if (queueData && !queueData.nextPageToken) {
+      const instructorCourseIds = new Set(courses.map((c) => c.id));
+      return allGradingItems.filter(
+        (i) =>
+          i.status !== GradingQueueStatus.GRADED &&
+          (courses.length === 0 || instructorCourseIds.has(i.courseId)),
+      ).length;
+    }
+    if (queueData) {
+      return queueData.pendingCount + queueData.claimedCount + queueData.appealedCount;
+    }
+    return 0;
+  }, [myGradingQueueQuery.data, allGradingItems, courses]);
 
   const totalPendingQaCount = useMemo(() => {
     const instructorCourseIds = new Set(courses.map((c) => c.id));
@@ -639,6 +650,15 @@ export function useInstructorOverviewData({
   }, [allThreads, courses]);
 
   const totalPendingTasksCount = totalPendingGradingCount + totalPendingQaCount;
+
+  const isLoadingAnalytics =
+    isLoadingCourses ||
+    (enabled && courses.length > 0 && allAnalyticsQueries.some((q) => q.isPending));
+  const isLoadingReviews =
+    isLoadingCourses ||
+    (enabled && courses.length > 0 && allReviewsQueries.some((q) => q.isPending));
+  const isLoadingGrading = enabled && myGradingQueueQuery.isPending;
+  const isLoadingQa = isLoadingCourses || (enabled && isPendingThreads);
 
   return {
     analyticsByCourseId,
@@ -667,5 +687,9 @@ export function useInstructorOverviewData({
     pendingQaByCourseId,
     allPacingStudents,
     pacingCohortSummary,
+    isLoadingAnalytics,
+    isLoadingReviews,
+    isLoadingGrading,
+    isLoadingQa,
   };
 }

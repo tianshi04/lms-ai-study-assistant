@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import {
   Zap,
@@ -55,6 +56,7 @@ export interface InstructorSpecificStudentTableProps {
   onNudgeStudent?: (student: StudentWithPacing) => void;
   onNudgeAllBehind: () => void;
   onSelectStudentForDetail: (record: StudentDetailRecord) => void;
+  loading?: boolean;
 }
 
 export function InstructorSpecificStudentTable({
@@ -80,6 +82,7 @@ export function InstructorSpecificStudentTable({
   onNudgeStudent: _onNudgeStudent,
   onNudgeAllBehind,
   onSelectStudentForDetail,
+  loading = false,
 }: InstructorSpecificStudentTableProps) {
   const isWeekFiltered = selectedWeekFilter != null;
   const isDayFiltered = Boolean(selectedDayFilter);
@@ -242,9 +245,13 @@ export function InstructorSpecificStudentTable({
             <h2 className="text-sm font-semibold text-foreground">
               Danh sách học viên &amp; nhịp độ học tập
             </h2>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              · {filteredStudents.length}/{rawStudentsWithPacing.length} học viên
-            </span>
+            {loading ? (
+              <Skeleton className="h-4 w-24" aria-hidden="true" />
+            ) : (
+              <span className="text-xs text-muted-foreground tabular-nums animate-fade-in">
+                · {filteredStudents.length}/{rawStudentsWithPacing.length} học viên
+              </span>
+            )}
             <Tooltip
               side="bottom"
               content={
@@ -304,11 +311,27 @@ export function InstructorSpecificStudentTable({
                 <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
                 Vượt tiến độ
               </span>
-              <span className="text-xs font-medium text-success tabular-nums">{aheadPct}%</span>
+              {loading ? (
+                <Skeleton className="h-4 w-8" aria-hidden="true" />
+              ) : (
+                <span className="text-xs font-medium text-success tabular-nums animate-fade-in">
+                  {aheadPct}%
+                </span>
+              )}
             </div>
-            <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-lg font-bold text-foreground">{coursePacingCounts.ahead}</span>
-              <span className="text-xs text-muted-foreground">học viên · hoàn thành nhanh</span>
+            <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+              {loading ? (
+                <Skeleton className="h-6 w-24" aria-hidden="true" />
+              ) : (
+                <>
+                  <span className="text-lg font-bold text-foreground animate-fade-in">
+                    {coursePacingCounts.ahead}
+                  </span>
+                  <span className="text-xs text-muted-foreground animate-fade-in">
+                    học viên · hoàn thành nhanh
+                  </span>
+                </>
+              )}
             </div>
           </ButtonPrimitive>
 
@@ -328,13 +351,27 @@ export function InstructorSpecificStudentTable({
                 <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
                 Đúng tiến độ
               </span>
-              <span className="text-xs font-medium text-primary tabular-nums">{onTrackPct}%</span>
+              {loading ? (
+                <Skeleton className="h-4 w-8" aria-hidden="true" />
+              ) : (
+                <span className="text-xs font-medium text-primary tabular-nums animate-fade-in">
+                  {onTrackPct}%
+                </span>
+              )}
             </div>
-            <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-lg font-bold text-foreground">
-                {coursePacingCounts.onTrack}
-              </span>
-              <span className="text-xs text-muted-foreground">học viên · bám sát tuần học</span>
+            <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+              {loading ? (
+                <Skeleton className="h-6 w-24" aria-hidden="true" />
+              ) : (
+                <>
+                  <span className="text-lg font-bold text-foreground animate-fade-in">
+                    {coursePacingCounts.onTrack}
+                  </span>
+                  <span className="text-xs text-muted-foreground animate-fade-in">
+                    học viên · bám sát tuần học
+                  </span>
+                </>
+              )}
             </div>
           </ButtonPrimitive>
 
@@ -354,28 +391,42 @@ export function InstructorSpecificStudentTable({
                 <span
                   className={cn(
                     "size-2 rounded-full shrink-0",
-                    coursePacingCounts.behind > 0 ? "bg-warning" : "bg-muted-foreground/40",
+                    !loading && coursePacingCounts.behind > 0
+                      ? "bg-warning"
+                      : "bg-muted-foreground/40",
                   )}
                   aria-hidden="true"
                 />
                 Cần hỗ trợ
               </span>
-              <span
-                className={cn(
-                  "text-xs font-medium tabular-nums",
-                  coursePacingCounts.behind > 0 ? "text-warning-text" : "text-muted-foreground",
-                )}
-              >
-                {behindPct}%
-              </span>
+              {loading ? (
+                <Skeleton className="h-4 w-8" aria-hidden="true" />
+              ) : (
+                <span
+                  className={cn(
+                    "text-xs font-medium tabular-nums animate-fade-in",
+                    coursePacingCounts.behind > 0 ? "text-warning-text" : "text-muted-foreground",
+                  )}
+                >
+                  {behindPct}%
+                </span>
+              )}
             </div>
-            <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-lg font-bold text-foreground">{coursePacingCounts.behind}</span>
-              <span className="text-xs text-muted-foreground truncate">
-                {coursePacingCounts.behind > 0
-                  ? "học viên · chậm hoặc nợ bài"
-                  : "học viên · chưa ghi nhận"}
-              </span>
+            <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+              {loading ? (
+                <Skeleton className="h-6 w-24" aria-hidden="true" />
+              ) : (
+                <>
+                  <span className="text-lg font-bold text-foreground animate-fade-in">
+                    {coursePacingCounts.behind}
+                  </span>
+                  <span className="text-xs text-muted-foreground truncate animate-fade-in">
+                    {coursePacingCounts.behind > 0
+                      ? "học viên · chậm hoặc nợ bài"
+                      : "học viên · chưa ghi nhận"}
+                  </span>
+                </>
+              )}
             </div>
           </ButtonPrimitive>
         </div>
@@ -392,7 +443,7 @@ export function InstructorSpecificStudentTable({
               }}
               className="shrink-0"
             >
-              Tất cả ({cohortCounts.all})
+              {loading ? "Tất cả" : `Tất cả (${cohortCounts.all})`}
             </Chip>
             <Chip
               variant="filter"
@@ -403,7 +454,9 @@ export function InstructorSpecificStudentTable({
               }}
               className="shrink-0"
             >
-              Chính thức · Đang học ({cohortCounts.paidInProgress})
+              {loading
+                ? "Chính thức · Đang học"
+                : `Chính thức · Đang học (${cohortCounts.paidInProgress})`}
             </Chip>
             <Chip
               variant="filter"
@@ -414,7 +467,7 @@ export function InstructorSpecificStudentTable({
               }}
               className="shrink-0"
             >
-              Đã tốt nghiệp ({cohortCounts.paidCompleted})
+              {loading ? "Đã tốt nghiệp" : `Đã tốt nghiệp (${cohortCounts.paidCompleted})`}
             </Chip>
             <Chip
               variant="filter"
@@ -425,7 +478,7 @@ export function InstructorSpecificStudentTable({
               }}
               className="shrink-0"
             >
-              Học thử ({cohortCounts.audit})
+              {loading ? "Học thử" : `Học thử (${cohortCounts.audit})`}
             </Chip>
           </div>
 
@@ -527,7 +580,30 @@ export function InstructorSpecificStudentTable({
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {sortedStudents.length === 0 ? (
+            {loading ? (
+              [0, 1, 2, 3].map((idx) => (
+                <Table.Row key={`student-skeleton-${idx}`}>
+                  <Table.Cell>
+                    <div className="flex items-center gap-3 py-1">
+                      <Skeleton shape="full" className="size-8 shrink-0" aria-hidden="true" />
+                      <div className="space-y-1.5 flex-1">
+                        <Skeleton className="h-3.5 w-32" aria-hidden="true" />
+                        <Skeleton className="h-3 w-44" aria-hidden="true" />
+                      </div>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Skeleton className="h-4 w-24" aria-hidden="true" />
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Skeleton className="h-4 w-28" aria-hidden="true" />
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Skeleton className="h-4 w-20 ml-auto" aria-hidden="true" />
+                  </Table.Cell>
+                </Table.Row>
+              ))
+            ) : sortedStudents.length === 0 ? (
               <Table.Row>
                 <Table.Cell colSpan={4} className="py-10">
                   <EmptyState

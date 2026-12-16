@@ -9,6 +9,7 @@ from src.modules.assessment.infrastructure.repository import (
 from src.modules.assessment.infrastructure.sandbox_service import (
     PythonCodeSandboxExecutor,
 )
+from src.modules.catalog.domain import ICatalogRepository
 from src.modules.identity.domain import IIdentityRepository
 from src.shared.access_policy import AccessPolicyService
 from src.shared.auth import CurrentUser, CurrentUserContext
@@ -91,6 +92,12 @@ class BaseAssessmentUseCase:
                 "Chỉ Trợ giảng (TA) hoặc Giảng viên mới có quyền quản lý đánh giá."
             )
 
+    @staticmethod
+    async def _fetch_course_metadata(catalog_repo: Any, course_id: str) -> Any:
+        if isinstance(catalog_repo, ICatalogRepository):
+            return await catalog_repo.get_course_access_metadata(course_id)
+        return await catalog_repo.get_course_detail(course_id)
+
     async def _verify_course_staff(
         self,
         session: Any,
@@ -101,10 +108,8 @@ class BaseAssessmentUseCase:
         item_id: str | None = None,
         required_permission: CoursePermission = CoursePermission.GRADE_ASSESSMENTS,
         action_name: str = "quản lý đánh giá",
-    ) -> None:
-        if current_user is None or current_user.is_admin:
-            return
-
+        require_course_exists: bool = False,
+    ) -> Any:
         course = None
         if course_id:
             has_custom_catalog_factory = getattr(
@@ -117,13 +122,18 @@ class BaseAssessmentUseCase:
             )
             if has_custom_catalog_factory or is_real_db_repo:
                 catalog_repo = self.catalog_repo_factory(session)
-                course = await catalog_repo.get_course_detail(course_id)
+                course = await self._fetch_course_metadata(catalog_repo, course_id)
+                if require_course_exists and course is None:
+                    raise ValueError(f"Khóa học {course_id} không tồn tại.")
             else:
                 course_map = getattr(repo, "course_detail_map", None)
                 if isinstance(course_map, dict):
                     course = course_map.get(course_id)
         elif item_id:
             _, course = await self._resolve_course_for_item(session, repo, item_id)
+
+        if current_user is None or current_user.is_admin:
+            return course
 
         if course is not None:
             enforce_course_ownership(
@@ -136,9 +146,10 @@ class BaseAssessmentUseCase:
                 required_permission=required_permission,
                 action_name=action_name,
             )
-            return
+            return course
 
         self._verify_staff(current_user)
+        return None
 
     async def _get_repo(self, session: Any) -> AssessmentRepositoryInterface:
         # If an explicit in-memory or mock repository was passed for unit testing, return it
@@ -185,7 +196,7 @@ class BaseAssessmentUseCase:
         )
         if has_custom_catalog_factory or is_real_db_repo:
             catalog_repo = self.catalog_repo_factory(session)
-            course = await catalog_repo.get_course_detail(course_id)
+            course = await self._fetch_course_metadata(catalog_repo, course_id)
             if not course and is_real_db_repo:
                 raise ValueError(f"Khóa học {course_id} không tồn tại.")
             return course_id, course
@@ -291,7 +302,7 @@ class BaseAssessmentUseCase:
             if not resolved_course_id:
                 raise ValueError("Không tìm thấy thông tin khóa học liên quan.")
 
-            course = await catalog_repo.get_course_detail(resolved_course_id)
+            course = await self._fetch_course_metadata(catalog_repo, resolved_course_id)
             if not course:
                 raise ValueError(f"Khóa học {resolved_course_id} không tồn tại.")
             return course

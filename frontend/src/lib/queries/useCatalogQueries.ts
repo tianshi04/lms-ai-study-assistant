@@ -371,7 +371,7 @@ export interface CoursesPageResult {
 
 /**
  * Custom TanStack Query hook for fetching single course details,
- * including foundational course and hybrid AI recommendations.
+ * including specialization metadata and hybrid AI recommendations.
  */
 export function useCourseDetailQuery(
   courseId: string,
@@ -631,19 +631,22 @@ export function useRemoveCourseCollaboratorMutation(
 // --- Specializations & Instructor Queries ---
 
 /**
- * Hook danh sách khóa học do giảng viên phụ trách (Instructor Courses)
+ * Hook danh sách khóa học do giảng viên phụ trách (Instructor Courses).
+ * Dùng chung một cache key duy nhất ["instructorCourses"] để TanStack Query
+ * tự động deduplicate giữa Topbar, Sidebar, Dashboard và Grading Cockpit.
  */
 export function useInstructorCoursesQuery(
   pageSize = 50,
   options?: Partial<UseQueryOptions<Course[], Error>>,
 ) {
   return useQuery<Course[], Error>({
-    queryKey: ["instructorCourses", pageSize],
+    queryKey: ["instructorCourses"],
     queryFn: async () => {
       const client = getRpcClient(CatalogService);
-      const res = await client.listInstructorCourses({ pageSize });
+      const res = await client.listInstructorCourses({ pageSize: 100 });
       return res.courses || [];
     },
+    select: (courses) => (pageSize < 100 ? courses.slice(0, pageSize) : courses),
     ...options,
   });
 }

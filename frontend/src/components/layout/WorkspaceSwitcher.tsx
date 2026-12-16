@@ -54,7 +54,7 @@ export function WorkspaceSwitcher({
     staleTime: 60_000,
   });
   const { data: teachingCourses = [] } = useInstructorCoursesQuery(20, {
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isInstructorOrAdmin,
     staleTime: 60_000,
     retry: false,
   });

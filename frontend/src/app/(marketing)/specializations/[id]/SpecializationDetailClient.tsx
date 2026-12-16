@@ -548,7 +548,7 @@ export function SpecializationDetailClient({
                     aria-hidden="true"
                     className="size-4 text-primary shrink-0 mt-0.5"
                   />
-                  <span>{`Mở khóa toàn bộ ${totalCourses} khóa học thành phần ở chế độ Paid Mode.`}</span>
+                  <span>{`Mở khóa toàn bộ ${totalCourses} khóa học thành phần với quyền truy cập đầy đủ.`}</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2
@@ -572,24 +572,24 @@ export function SpecializationDetailClient({
                     <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {"Tất cả khóa học thành phần đã được mở khóa ở chế độ Paid Mode."}
+                    {"Tất cả khóa học thành phần đã được mở khóa đầy đủ."}
                   </p>
                 </div>
               ) : (
                 <Button
                   type="button"
-                  size="lg"
+                  size="md"
                   className="w-full justify-center"
                   onClick={handleCheckoutSpecialization}
                   disabled={checkoutLoading}
                 >
-                  <CreditCard aria-hidden="true" className="size-4 me-2 shrink-0" />
+                  <CreditCard aria-hidden="true" className="size-4 shrink-0" />
                   <span>
                     {checkoutLoading
                       ? "Đang chuyển đến VNPay…"
                       : isAuthenticated
-                        ? "Thanh toán Trọn Gói qua VNPay"
-                        : "Đăng nhập để Đăng ký Trọn Gói"}
+                        ? "Thanh toán trọn gói qua VNPay"
+                        : "Đăng nhập để đăng ký trọn gói"}
                   </span>
                 </Button>
               )}

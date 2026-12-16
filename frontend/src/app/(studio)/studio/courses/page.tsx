@@ -220,10 +220,10 @@ export default function InstructorCoursesPage() {
   };
 
   return (
-    <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 flex-1 space-y-5">
+    <main className="@container w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 flex-1 space-y-5">
       {/* Compact Studio Header (synced with Grading, Gradebook, Learners, Q&A) */}
-      <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1 max-w-xl">
+      <div className="bg-card rounded-2xl px-5 py-4 border border-border shadow-sm flex flex-col @5xl:flex-row @5xl:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0 max-w-xl">
           <div className="flex items-center gap-2">
             <BookOpen className="size-5 text-primary shrink-0" aria-hidden="true" />
             <h1 className="text-xl font-black text-foreground tracking-tight">
@@ -236,17 +236,17 @@ export default function InstructorCoursesPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 shrink-0">
+        <div className="flex flex-wrap @5xl:flex-nowrap items-center justify-between @5xl:justify-end gap-x-5 gap-y-3 min-w-0 @5xl:shrink-0">
           {!loading && (
-            <dl className="flex items-center gap-4 px-1">
+            <dl className="flex flex-wrap items-center gap-x-4 @sm:gap-x-5 gap-y-2">
               <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Tổng khóa</dt>
+                <dt className="text-xs text-muted-foreground whitespace-nowrap">Tổng khóa</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {statusCounts.total}
                 </dd>
               </div>
               <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Đã xuất bản</dt>
+                <dt className="text-xs text-muted-foreground whitespace-nowrap">Đã xuất bản</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -257,7 +257,7 @@ export default function InstructorCoursesPage() {
                 </dd>
               </div>
               <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Bản nháp</dt>
+                <dt className="text-xs text-muted-foreground whitespace-nowrap">Bản nháp</dt>
                 <dd
                   className={cn(
                     "text-lg font-bold tabular-nums leading-tight",
@@ -270,7 +270,9 @@ export default function InstructorCoursesPage() {
             </dl>
           )}
 
-          <div className="hidden sm:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
+          {!loading && (
+            <div className="hidden @5xl:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
+          )}
 
           <Button
             variant="filled"
@@ -278,7 +280,7 @@ export default function InstructorCoursesPage() {
             render={<Link href="/studio/courses/new" />}
             className="gap-1.5 shrink-0"
           >
-            <Plus className="size-4" aria-hidden="true" />
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
             <span>{"Soạn Khóa Học Mới"}</span>
           </Button>
         </div>
@@ -298,8 +300,8 @@ export default function InstructorCoursesPage() {
       {/* Unified Filter & Search Toolbar */}
       {!loading && courses.length > 0 && (
         <div className="bg-card p-3.5 rounded-2xl border border-border shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <Chip
                 variant="filter"
                 selected={statusFilter === "ALL"}
@@ -336,8 +338,8 @@ export default function InstructorCoursesPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
-              <div className="w-full sm:flex-1 sm:min-w-44 sm:max-w-64">
+            <div className="flex items-center gap-2 min-w-0 w-full @3xl:w-auto @3xl:flex-1 @3xl:justify-end">
+              <div className="flex-1 min-w-0 @3xl:min-w-64 @3xl:max-w-sm">
                 <Input
                   type="search"
                   value={searchQuery}
@@ -345,7 +347,7 @@ export default function InstructorCoursesPage() {
                   placeholder="Tìm theo tên khóa học, đối tác…"
                   aria-label="Tìm kiếm khóa học giảng dạy"
                   startAdornment={
-                    <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   }
                 />
               </div>
@@ -360,7 +362,7 @@ export default function InstructorCoursesPage() {
                   }}
                   className="gap-1 shrink-0"
                 >
-                  <X className="size-3.5" aria-hidden="true" />
+                  <X className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Xóa lọc</span>
                 </Button>
               )}
@@ -372,7 +374,7 @@ export default function InstructorCoursesPage() {
       {/* Courses Grid */}
       {loading ? (
         <div className="flex items-center justify-center py-20 text-muted-foreground">
-          <Progress.Circular size="sm" className="mr-3" />
+          <Progress.Circular size="sm" className="me-3 shrink-0" />
           <span aria-live="polite">{"Đang tải danh sách khóa học…"}</span>
         </div>
       ) : courses.length === 0 ? (
@@ -399,7 +401,7 @@ export default function InstructorCoursesPage() {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {filteredCourses.map((course) => {
             const isEditableDraft =
               course.status === CourseStatus.DRAFT || course.status === CourseStatus.REJECTED;
@@ -407,114 +409,109 @@ export default function InstructorCoursesPage() {
               <article
                 key={course.id}
                 className={cn(
-                  "rounded-2xl p-5 flex flex-col justify-between h-full group border transition-[border-color,box-shadow,background-color]",
+                  "min-w-0 row-span-3 grid grid-rows-subgrid gap-y-3.5 rounded-2xl p-5 group border transition-[border-color,box-shadow,background-color]",
                   getCardSurfaceClass(course.status),
                 )}
               >
-                <div>
-                  {/* Header: Partner Logo + Name + Status Badge + Context Menu */}
-                  <div className="flex items-center justify-between gap-2 mb-3.5">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                {/* Header: Partner Logo + Status Badge (wraps cleanly) + Context Menu */}
+                <header className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                    <div className="min-w-0 max-w-full">
                       <PartnerLogo
                         logoUrl={course.partnerLogoUrl}
                         partnerName={course.partnerName || "LMS AI Platform"}
                       />
                     </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {getStatusBadge(course.status)}
-
-                      <DropdownMenu.Root>
-                        <DropdownMenu.Trigger
-                          render={
-                            <IconButton
-                              variant="standard"
-                              size="xs"
-                              aria-label="Thao tác khóa học"
-                              className="text-muted-foreground hover:text-foreground -me-1"
-                            >
-                              <MoreVertical className="size-4" aria-hidden="true" />
-                            </IconButton>
-                          }
-                        />
-                        <DropdownMenu.Content align="end">
-                          <DropdownMenu.Item
-                            render={<Link href={`/studio/courses/${course.id}`} />}
-                          >
-                            <Pencil className="size-4 text-primary" aria-hidden="true" />
-                            <span>Biên soạn bài giảng</span>
-                          </DropdownMenu.Item>
-
-                          <DropdownMenu.Item
-                            render={<Link href={`/studio/courses/${course.id}/settings`} />}
-                          >
-                            <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
-                            <span>Cài đặt &amp; Thông tin khóa học</span>
-                          </DropdownMenu.Item>
-
-                          <DropdownMenu.Item
-                            render={<Link href={`/studio/courses/${course.id}/learners`} />}
-                          >
-                            <Users className="size-4 text-muted-foreground" aria-hidden="true" />
-                            <span>Danh sách học viên</span>
-                          </DropdownMenu.Item>
-
-                          <DropdownMenu.Item
-                            render={<Link href={`/studio/courses/${course.id}/announcements`} />}
-                          >
-                            <Megaphone
-                              className="size-4 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            <span>Thông báo khóa học</span>
-                          </DropdownMenu.Item>
-
-                          <DropdownMenu.Item
-                            render={<Link href={`/courses/${course.id}`} target="_blank" />}
-                          >
-                            <ExternalLink
-                              className="size-4 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            <span>Xem trang học viên</span>
-                          </DropdownMenu.Item>
-
-                          <DropdownMenu.Separator className="my-1 h-px bg-border/60" />
-
-                          <DropdownMenu.Item
-                            onClick={() =>
-                              handleDeleteCourse(course.id, course.title, course.status)
-                            }
-                            className="text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                            <span>Xóa khóa học</span>
-                          </DropdownMenu.Item>
-                        </DropdownMenu.Content>
-                      </DropdownMenu.Root>
-                    </div>
+                    {getStatusBadge(course.status)}
                   </div>
 
-                  {/* Course Title & Description */}
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger
+                      render={
+                        <IconButton
+                          variant="standard"
+                          size="xs"
+                          aria-label="Thao tác khóa học"
+                          className="text-muted-foreground hover:text-foreground shrink-0 -me-1 -mt-0.5"
+                        >
+                          <MoreVertical className="size-4" aria-hidden="true" />
+                        </IconButton>
+                      }
+                    />
+                    <DropdownMenu.Content align="end">
+                      <DropdownMenu.Item render={<Link href={`/studio/courses/${course.id}`} />}>
+                        <Pencil className="size-4 text-primary" aria-hidden="true" />
+                        <span>Biên soạn bài giảng</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        render={<Link href={`/studio/courses/${course.id}/settings`} />}
+                      >
+                        <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span>Cài đặt &amp; Thông tin khóa học</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        render={<Link href={`/studio/courses/${course.id}/learners`} />}
+                      >
+                        <Users className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span>Danh sách học viên</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        render={<Link href={`/studio/courses/${course.id}/announcements`} />}
+                      >
+                        <Megaphone className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span>Thông báo khóa học</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        render={<Link href={`/courses/${course.id}`} target="_blank" />}
+                      >
+                        <ExternalLink className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span>Xem trang học viên</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Separator className="my-1 h-px bg-border/60" />
+
+                      <DropdownMenu.Item
+                        onClick={() => handleDeleteCourse(course.id, course.title, course.status)}
+                        className="text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                        <span>Xóa khóa học</span>
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
+                </header>
+
+                {/* Course Title & Description */}
+                <div className="min-w-0">
                   <Link href={`/studio/courses/${course.id}`} className="block group/title">
                     <h3 className="font-bold text-base text-foreground mb-1.5 min-w-0 line-clamp-2 leading-snug group-hover/title:text-primary transition-colors">
                       {course.title}
                     </h3>
                   </Link>
-                  <p className="text-xs text-muted-foreground min-w-0 line-clamp-2 mb-4 leading-relaxed">
+                  <p className="text-xs text-muted-foreground min-w-0 line-clamp-2 leading-relaxed">
                     {course.description || "Chưa có mô tả khóa học."}
                   </p>
                 </div>
 
-                {/* Single Clean Footer: Metadata on left + Action on right */}
-                <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground min-w-0">
+                {/* Single Clean Footer: Wraps gracefully on narrow cards without overlapping */}
+                <footer className="self-end pt-3 border-t border-border/60 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground min-w-0">
                     <span className="inline-flex items-center gap-1 tabular-nums whitespace-nowrap">
-                      <Clock className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
+                      <Clock
+                        className="size-3.5 shrink-0 text-muted-foreground/70"
+                        aria-hidden="true"
+                      />
                       <span>{course.weekModules.length} tuần</span>
                     </span>
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <Award className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
+                      <Award
+                        className="size-3.5 shrink-0 text-muted-foreground/70"
+                        aria-hidden="true"
+                      />
                       <span
                         className={
                           course.financialAidEnabled
@@ -531,15 +528,16 @@ export default function InstructorCoursesPage() {
                     variant={isEditableDraft ? "tonal" : "outlined"}
                     size="xs"
                     render={<Link href={`/studio/courses/${course.id}`} />}
-                    className="shrink-0 gap-1"
+                    className="ms-auto shrink-0 gap-1"
                   >
                     <span>{isEditableDraft ? "Tiếp tục soạn" : "Biên soạn"}</span>
+                    <span className="sr-only"> {course.title}</span>
                     <ArrowRight
-                      className="size-3.5 group-hover:translate-x-0.5 transition-transform"
+                      className="size-3.5 shrink-0 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 transition-transform"
                       aria-hidden="true"
                     />
                   </Button>
-                </div>
+                </footer>
               </article>
             );
           })}

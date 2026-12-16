@@ -252,7 +252,7 @@ flowchart TD
   * **Xuất Báo cáo CSV (`gradebook_csv.ts`):** Hỗ trợ 2 chế độ (*Xuất toàn bộ lớp* tự động gom đủ mọi trang qua `next_page_token` và *Xuất theo bộ lọc hiện tại*), định dạng UTF-8 BOM cho Excel tiếng Việt, chống CSV Formula Injection, escape theo RFC 4180, để trống ô chưa nộp để phân biệt với điểm `0.0`.
 
 ### 2.7. Hàng Chờ Chấm Bài & Bàn Làm Việc Sư Phạm (Grading Cockpit & Workspace)
-* **Khái niệm & Luồng Nghiệp vụ:** Cung cấp không gian làm việc chuyên biệt cho Giảng viên và Trợ giảng để quản lý hàng chờ các bài nộp cần chấm thủ công (Staff Review Queue, Peer Outlier Queue, Grade Appeal Queue) và trực tiếp chấm điểm thông qua bàn làm việc sư phạm hiện đại.
+* **Khái niệm & Luồng Nghiệp vụ:** Cung cấp không gian làm việc chuyên biệt cho Giảng viên và Trợ giảng để quản lý hàng chờ các bài nộp cần chấm thủ công (Staff Review Queue, Peer Outlier Queue, Grade Appeal Queue) và trực tiếp chấm điểm thông qua bàn làm việc sư phạm hiện đại. Hỗ trợ 2 ngữ cảnh truy vấn tách biệt: theo từng khóa học cụ thể (`ListGradingQueue` với `course_id` bắt buộc) và tổng hợp toàn bộ khóa học người dùng đang phụ trách (`ListMyGradingQueue` tự suy xuất danh sách khóa học từ ngữ cảnh JWT `require_current_user()` trong 1 truy vấn gom nhóm duy nhất).
 * **Giao diện Bàn Làm Việc Sư Phạm Split-View 2 Cột (Pedagogical Dual-Pane Cockpit):**
   * **Cột trái (60% - Submission Pane):**
     * Trình diễn trực quan toàn bộ nội dung bài nộp của học viên: xem tệp đính kèm (PDF viewer), trình chạy mã nguồn có syntax highlighting (Code Runner Canvas), bài luận định dạng Rich-text / Markdown, và danh sách các liên kết sản phẩm ngoại vi.
@@ -294,22 +294,18 @@ flowchart TD
 * **Hạn nộp linh hoạt (Flexible Deadlines):** Mỗi tuần học có hạn nộp gợi ý (Suggested Deadlines) để học viên duy trì tiến độ.
 * **Tính năng "Reset My Deadlines":** Nếu học viên bận việc và quá hạn nộp bài (Overdue), màn hình khóa học sẽ xuất hiện nút **"Reset my deadlines"**. Khi bấm nút này, hệ thống sẽ tự động cập nhật lịch nộp bài sang đợt mới mà không trừ điểm thi. Đối với khóa Self-paced, hệ thống tự động gia hạn `Course_End_Date` tính từ mốc reset để phân bổ hạn nộp các tuần hợp lý mà không bị dồn cục (`BR_DEADLINE_001`).
 
-### 3.3. Trang Chi tiết Khóa học, Môn Nền tảng & Đề xuất Thông minh (Course Detail & Smart Recommendation System)
+### 3.3. Trang Chi tiết Khóa học & Đề xuất Thông minh (Course Detail & Smart Recommendation System)
 * **Tổng quan Khóa học (Course Hero & Metadata):**
   * Hiển thị đầy đủ nhãn Lĩnh vực (`subject`), Cấp độ (`level`), Đơn vị Đối tác bảo chứng (`partner_name`, `partner_logo_url`), và Giảng viên phụ trách (fallback hiển thị `Đội ngũ [Tên Đối tác]` nếu danh sách giảng viên để trống).
-* **Mục 1: Khóa học Nền tảng Khuyến nghị (Foundational Prerequisite Course):**
-  * Tự động nhận diện khóa học nền tảng dựa trên chuỗi chuyên ngành (Specialization) hoặc độ tương đồng tri thức cao nhất.
-  * Hiển thị Card tóm tắt môn nền tảng kèm huy hiệu "Khóa học Nền tảng Khuyến nghị" và nút điều hướng xem khóa học.
-  * Tuân thủ nghiêm ngặt nguyên tắc **Open Enrollment**: Khóa học nâng cao luôn mở 100%, không áp đặt khóa cứng (Hard Lock) học viên.
 * **Khám phá & Trình diễn Chuyên ngành, Thanh toán Combo VNPay & Nhận Chứng chỉ Chuyên ngành:**
   * Trang Khám phá (`/courses`) hiển thị mục **Chương trình Chuyên ngành** thông qua RPC công khai `CatalogService/ListSpecializations`, dẫn tới trang chi tiết chuyên biệt `/specializations/[id]` cũng như khu vực `#specialization-showcase` trên từng khóa học.
   * Lộ trình tuần tự các môn trong Chuyên ngành hiển thị rõ tiến độ đạt chứng chỉ từng môn (`Đã đạt chứng chỉ`), thanh tiến độ tổng hợp `K/N` môn và cột mốc **Nhận / Xem Chứng chỉ Chuyên ngành**.
   * Hỗ trợ thanh toán gói trọn bộ Chuyên ngành (Combo Bundle) qua cổng VNPay (`PAYMENT_TARGET_TYPE_SPECIALIZATION`) với ưu đãi 25%, tự động mở khóa toàn bộ môn thành phần chưa sở hữu (tự động tính giá pro-rated cho các môn còn lại nếu đã mua lẻ trước đó).
   * Tại `/my-learning`, học viên theo dõi tiến độ **Chuyên ngành của tôi** và lọc riêng **Chứng chỉ khóa học** / **Chứng chỉ chuyên ngành**; trong `CourseCompletionModal` hiển thị chúc mừng kép khi hoàn thành môn cuối cùng của Chuyên ngành.
-* **Mục 2: Khóa học Đề xuất Liên quan (Smart Recommendations Grid):**
+* **Khóa học Đề xuất Liên quan (Smart Recommendations Grid):**
   * Hiển thị lưới 6 thẻ khóa học (3 cột x 2 hàng trên desktop) chuẩn Design System đồng bộ.
-  * Ứng dụng thuật toán chấm điểm lai (Hybrid Recommendation Algorithm): $Score = 0.55 \cdot S_{\text{vector}} + 0.30 \cdot I_{\text{author}} + 0.15 \cdot R_{\text{norm}}$.
-  * **Thành phần Vector Ngữ nghĩa 55% ($S_{\text{vector}}$):** Được sinh từ chuỗi Payload tổng hợp trích xuất đầy đủ 7 trường dữ liệu: (1) Tên khóa học, (2) Đơn vị Đối tác, (3) Lĩnh vực, (4) Cấp độ, (5) Mô tả khóa học, (6) Khung sườn các Tuần học, và (7) Tên toàn bộ các bài giảng trong từng tuần. Vector được sinh qua FastEmbed (`sentence-transformers/all-MiniLM-L6-v2`, 384 chiều) và truy vấn qua pgvector HNSW Cosine Index (`BR_CATALOG_006`).
+  * Ứng dụng thuật toán chấm điểm lai v2 (Hybrid Recommendation Algorithm): $Score = 0.60 \cdot S_{\text{vector}} + 0.15 \cdot I_{\text{subject}} + 0.15 \cdot I_{\text{affiliation}} + 0.10 \cdot R_{\text{norm}}$ kết hợp bộ lọc chặn rác 2 lớp (`BR_CATALOG_006`).
+  * **Thành phần Vector Ngữ nghĩa 60% ($S_{\text{vector}}$):** Được sinh từ chuỗi Payload thuần chuyên môn trích xuất 4 thành phần: (1) Tên khóa học, (2) Lĩnh vực môn học, (3) Đề cương tuần học & bài giảng thực tế, và (4) Mô tả tóm gọn. Vector được sinh qua FastEmbed (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 chiều) và lưu trữ trên bảng `course_embeddings` với pgvector HNSW Cosine Index (`BR_CATALOG_006`).
 
 ### 3.4. Diễn đàn Thảo luận theo Bài học (Discussion Forum)
 * **Thảo luận gắn với Item (Item-level Discussion):** Dưới mỗi bài học video/bài đọc có mục "Discussion". Học viên gửi câu hỏi và nhận câu trả lời từ bạn học trên khắp thế giới.

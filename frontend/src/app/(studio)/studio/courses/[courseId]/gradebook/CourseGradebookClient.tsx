@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useReactTable, getCoreRowModel, flexRender, type ColumnDef } from "@tanstack/react-table";
@@ -38,10 +39,15 @@ import { Menu } from "@/components/ui/Menu";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useToast } from "@/components/ui/Toast";
-import {
-  InstructorStudentDetailModal,
-  type StudentDetailRecord,
-} from "@/components/dashboard/InstructorStudentDetailModal";
+import type { StudentDetailRecord } from "@/components/dashboard/InstructorStudentDetailModal";
+
+const InstructorStudentDetailModal = dynamic(
+  () =>
+    import("@/components/dashboard/InstructorStudentDetailModal").then(
+      (m) => m.InstructorStudentDetailModal,
+    ),
+  { ssr: false },
+);
 import {
   fetchAllCourseGradebookData,
   useCourseGradebookQuery,
@@ -105,6 +111,9 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
   const toast = useToast();
 
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("search") ?? "");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(
+    () => searchParams.get("search") ?? "",
+  );
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState<SortByOption>("enrolled_at");
   const [sortOrder, setSortOrder] = useState<SortOrderOption>("desc");
@@ -114,12 +123,19 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
   const [selectedStudent, setSelectedStudent] = useState<StudentDetailRecord | null>(null);
   const [nudgedStudentIds, setNudgedStudentIds] = useState<Set<string>>(() => new Set());
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const pageToken = pageIndex > 0 ? String(pageIndex * PAGE_SIZE) : "";
   const hasActiveFilters = searchQuery.trim().length > 0 || statusFilter !== "ALL";
 
   const { data, isLoading, isError, error, refetch } = useCourseGradebookQuery({
     courseId,
-    searchQuery,
+    searchQuery: debouncedSearchQuery,
     statusFilter: statusFilter === "ALL" ? "" : statusFilter,
     pageSize: PAGE_SIZE,
     pageToken,
@@ -149,6 +165,19 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     [rowsData, courseId, courseTitle],
   );
 
+  // Pre-index cells by (userId -> itemId -> GradebookCell) for O(1) cell rendering
+  const cellsMapByUserId = useMemo(() => {
+    const byUser = new Map<string, Map<string, GradebookCell>>();
+    for (const row of rowsData) {
+      const cellMap = new Map<string, GradebookCell>();
+      for (const cell of row.cells) {
+        cellMap.set(cell.itemId, cell);
+      }
+      byUser.set(row.userId, cellMap);
+    }
+    return byUser;
+  }, [rowsData]);
+
   const handleSortToggle = useCallback(
     (columnKey: SortByOption) => {
       setPageIndex(0);
@@ -164,6 +193,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
 
   const handleResetFilters = () => {
     setSearchQuery("");
+    setDebouncedSearchQuery("");
     setStatusFilter("ALL");
     setPageIndex(0);
   };
@@ -216,6 +246,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     run: (value) => {
       const q = (value ?? "").trim();
       setSearchQuery(q);
+      setDebouncedSearchQuery(q);
       setPageIndex(0);
       return q ? `Đã lọc bảng điểm theo từ khóa "${q}".` : "Đã xóa từ khóa tìm kiếm bảng điểm.";
     },
@@ -549,17 +580,17 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           </Tooltip>
         ),
         cell: ({ row }) => {
-          const cellData = row.original.cells.find(
-            (c: GradebookCell) => c.itemId === itemCol.itemId,
-          );
+          const cellData = cellsMapByUserId.get(row.original.userId)?.get(itemCol.itemId);
 
           if (!cellData || cellData.status === GradebookCellStatus.NOT_SUBMITTED) {
             return (
-              <Tooltip content="Học viên chưa nộp bài tập này">
-                <span className="inline-flex items-center text-muted-foreground/60 text-sm font-medium select-none">
-                  —
-                </span>
-              </Tooltip>
+              <span
+                title="Học viên chưa nộp bài tập này"
+                className="inline-flex items-center text-muted-foreground/60 text-sm font-medium select-none"
+              >
+                <span aria-hidden="true">—</span>
+                <span className="sr-only">Chưa nộp bài</span>
+              </span>
             );
           }
 
@@ -641,7 +672,16 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     });
 
     return cols;
-  }, [columnsData, courseId, courseTitle, handleSortToggle, sortBy, sortOrder, totalEnrolled]);
+  }, [
+    cellsMapByUserId,
+    columnsData,
+    courseId,
+    courseTitle,
+    handleSortToggle,
+    sortBy,
+    sortOrder,
+    totalEnrolled,
+  ]);
 
   const table = useReactTable({
     data: rowsData,
@@ -1063,21 +1103,23 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
           )}
         </main>
 
-        {/* Interactive Student Detail Dossier Modal */}
-        <InstructorStudentDetailModal
-          open={selectedStudent !== null}
-          onOpenChange={(open) => {
-            if (!open) setSelectedStudent(null);
-          }}
-          student={selectedStudent}
-          students={studentRecords}
-          onSelectStudent={(student) => setSelectedStudent(student)}
-          courseTitle={courseTitle}
-          courseId={courseId}
-          nudgedStudentIds={nudgedStudentIds}
-          isNudged={selectedStudent ? nudgedStudentIds.has(selectedStudent.userId) : false}
-          onSendReminder={handleSendReminder}
-        />
+        {/* Interactive Student Detail Dossier Modal (lazy-loaded on demand) */}
+        {selectedStudent !== null && (
+          <InstructorStudentDetailModal
+            open={true}
+            onOpenChange={(open) => {
+              if (!open) setSelectedStudent(null);
+            }}
+            student={selectedStudent}
+            students={studentRecords}
+            onSelectStudent={(student) => setSelectedStudent(student)}
+            courseTitle={courseTitle}
+            courseId={courseId}
+            nudgedStudentIds={nudgedStudentIds}
+            isNudged={nudgedStudentIds.has(selectedStudent.userId)}
+            onSendReminder={handleSendReminder}
+          />
+        )}
       </div>
     </Tooltip.Provider>
   );

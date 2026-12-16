@@ -209,10 +209,9 @@ async def test_handler_get_course_detail_with_recommendations():
     )
     usecase_mock.get_course_detail.return_value = mock_course
     usecase_mock.get_specialization_for_course.return_value = None
-    usecase_mock.get_course_recommendations.return_value = (
-        None,
-        [(rec_course, "⭐ Cùng Giảng viên", 0.88)],
-    )
+    usecase_mock.get_course_recommendations.return_value = [
+        (rec_course, "⭐ Cùng Giảng viên", 0.88),
+    ]
 
     handler = CatalogHandler(usecase_mock)
     request = pb.GetCourseDetailRequest(id_or_slug="c-detail")
@@ -222,7 +221,6 @@ async def test_handler_get_course_detail_with_recommendations():
     assert response is not None
     assert response.course is not None
     assert response.course.id == "c-detail"
-    assert list(response.foundational_courses) == []
     assert len(response.recommended_courses) == 1
     assert response.recommended_courses[0].course is not None
     assert response.recommended_courses[0].course.id == "c-rec"
@@ -263,7 +261,6 @@ async def test_handler_get_course_detail_fallback_on_recommendation_error():
     assert response is not None
     assert response.course is not None
     assert response.course.id == "c-fallback"
-    assert list(response.foundational_courses) == []
     assert len(response.recommended_courses) == 0
     usecase_mock.get_course_recommendations.assert_called_once_with(
         "c-fallback", target_count=DEFAULT_RECOMMENDED_COURSES_COUNT
@@ -300,7 +297,7 @@ async def test_handler_get_course_detail_with_specialization():
     )
 
     usecase_mock.get_course_detail.return_value = mock_course
-    usecase_mock.get_course_recommendations.return_value = (None, [])
+    usecase_mock.get_course_recommendations.return_value = []
     usecase_mock.get_specialization_for_course.return_value = mock_spec
 
     handler = CatalogHandler(usecase_mock)
@@ -416,7 +413,7 @@ async def test_handler_get_course_detail_fallback_on_specialization_error():
         price=500000.0,
     )
     usecase_mock.get_course_detail.return_value = mock_course
-    usecase_mock.get_course_recommendations.return_value = (None, [])
+    usecase_mock.get_course_recommendations.return_value = []
     usecase_mock.get_specialization_for_course.side_effect = RuntimeError(
         "DB Query Failure"
     )

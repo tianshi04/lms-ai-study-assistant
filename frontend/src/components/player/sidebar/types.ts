@@ -1,5 +1,6 @@
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import type { LearningProgress, PersonalNote } from "@/gen/learning/v1/learning_pb";
+import type { ResponsivePanelState } from "@/lib/player_initial_state";
 
 export type SidebarTab = "transcript" | "notes" | "forum" | "deadlines" | "ai_assistant";
 
@@ -14,7 +15,7 @@ export interface LearnSidebarWorkspaceProps {
   savingNote: boolean;
   noteError?: string;
   activeTab: SidebarTab;
-  isPanelOpen: boolean;
+  isPanelOpen: ResponsivePanelState;
   isVideoItem: boolean;
   isLectureItem: boolean;
   isPreviewMode: boolean;

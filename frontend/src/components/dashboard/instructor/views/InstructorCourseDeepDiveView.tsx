@@ -15,6 +15,7 @@ import { InstructorActionTasksCard } from "../components/InstructorActionTasksCa
 import { InstructorContentBottleneckCard } from "../components/InstructorContentBottleneckCard";
 import { InstructorActivityHeatmap } from "../components/InstructorActivityHeatmap";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { useInstructorActivityTimelineQuery } from "@/lib/queries/useCatalogQueries";
 import { formatTimelineToSplineData } from "../utils/time_labels";
@@ -45,6 +46,7 @@ export interface InstructorCourseDeepDiveViewProps {
   onSelectCohortFilter?: (c: "ALL" | "PAID" | "AUDIT") => void;
   paidStudentsCount?: number;
   auditStudentsCount?: number;
+  isLoading?: boolean;
 }
 
 const VN_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
@@ -146,6 +148,7 @@ export function InstructorCourseDeepDiveView({
   onSelectCohortFilter,
   paidStudentsCount = 0,
   auditStudentsCount = 0,
+  isLoading = false,
 }: InstructorCourseDeepDiveViewProps) {
   // Tab biểu đồ ở chế độ môn học: "bar" | "heatmap" | "funnel" | "certs"
   const [chartTab, setChartTab] = useState<"bar" | "heatmap" | "funnel" | "certs">("bar");
@@ -192,13 +195,19 @@ export function InstructorCourseDeepDiveView({
   });
 
   // Truy vấn dữ liệu chuỗi thời gian hoạt động thực tế của khóa học này
-  const { data: activityTimelineData } = useInstructorActivityTimelineQuery({
-    courseId: activeCourse?.id || "",
-    dateRange: chartDateRange,
-    startDate: customStartDate,
-    endDate: customEndDate,
-    learnerFilter: chartLearnerFilter,
-  });
+  const { data: activityTimelineData, isPending: isPendingTimeline } =
+    useInstructorActivityTimelineQuery(
+      {
+        courseId: activeCourse?.id || "",
+        dateRange: chartDateRange,
+        startDate: customStartDate,
+        endDate: customEndDate,
+        learnerFilter: chartLearnerFilter,
+      },
+      { enabled: Boolean(activeCourse?.id) },
+    );
+
+  const isTimelineLoading = isLoading || (Boolean(activeCourse?.id) && isPendingTimeline);
 
   // Dữ liệu biểu đồ từ API thực tế 100% (Zero-Fallback & No Mock Math.sin)
   const currentSplineData = useMemo(() => {
@@ -333,7 +342,9 @@ export function InstructorCourseDeepDiveView({
                       className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"
                     >
                       <TrendingDown className="size-3.5" aria-hidden="true" />
-                      <span>Theo tuần ({calculatedWeeks.length})</span>
+                      <span>
+                        {isLoading ? "Theo tuần" : `Theo tuần (${calculatedWeeks.length})`}
+                      </span>
                     </Tabs.Tab>
 
                     <Tabs.Tab
@@ -490,6 +501,7 @@ export function InstructorCourseDeepDiveView({
                   <InstructorSplineChart
                     data={currentSplineData}
                     height={270}
+                    isLoading={isTimelineLoading}
                     selectedDay={selectedDayFilter?.timestamp ?? selectedDayFilter?.day}
                     onSelectDay={(pt) => {
                       const isSame = selectedDayFilter?.timestamp
@@ -513,9 +525,15 @@ export function InstructorCourseDeepDiveView({
                       <dt className="text-xs text-muted-foreground font-medium">
                         Tổng lượt truy cập
                       </dt>
-                      <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
-                        {splineSummary.totalAccess}{" "}
-                        <span className="text-xs font-normal text-muted-foreground">lượt</span>
+                      <dd className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                        {isTimelineLoading ? (
+                          <Skeleton className="h-4 w-16" aria-hidden="true" />
+                        ) : (
+                          <span className="animate-fade-in">
+                            {splineSummary.totalAccess}{" "}
+                            <span className="text-xs font-normal text-muted-foreground">lượt</span>
+                          </span>
+                        )}
                       </dd>
                     </div>
 
@@ -523,27 +541,37 @@ export function InstructorCourseDeepDiveView({
                       <dt className="text-xs text-muted-foreground font-medium">
                         Tổng bài hoàn thành
                       </dt>
-                      <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
-                        {splineSummary.totalCompleted}{" "}
-                        <span className="text-xs font-normal text-muted-foreground">bài</span>
+                      <dd className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                        {isTimelineLoading ? (
+                          <Skeleton className="h-4 w-16" aria-hidden="true" />
+                        ) : (
+                          <span className="animate-fade-in">
+                            {splineSummary.totalCompleted}{" "}
+                            <span className="text-xs font-normal text-muted-foreground">bài</span>
+                          </span>
+                        )}
                       </dd>
                     </div>
 
                     <div className="py-2 sm:py-0 sm:pl-4 flex items-baseline justify-between sm:block min-w-0">
                       <dt className="text-xs text-muted-foreground font-medium">Ngày cao điểm</dt>
                       <dd
-                        className="text-sm font-semibold text-foreground tabular-nums truncate sm:mt-0.5"
-                        title={splineSummary.peakLabel}
+                        className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums truncate sm:mt-0.5"
+                        title={isTimelineLoading ? undefined : splineSummary.peakLabel}
                       >
-                        {splineSummary.peakCount > 0 ? (
-                          <>
+                        {isTimelineLoading ? (
+                          <Skeleton className="h-4 w-28" aria-hidden="true" />
+                        ) : splineSummary.peakCount > 0 ? (
+                          <span className="truncate animate-fade-in">
                             {splineSummary.peakLabel}{" "}
                             <span className="text-xs font-normal text-muted-foreground">
                               ({splineSummary.peakCount} học viên)
                             </span>
-                          </>
+                          </span>
                         ) : (
-                          <span className="text-muted-foreground font-normal">Chưa có dữ liệu</span>
+                          <span className="text-muted-foreground font-normal animate-fade-in">
+                            Chưa có dữ liệu
+                          </span>
                         )}
                       </dd>
                     </div>
@@ -553,7 +581,10 @@ export function InstructorCourseDeepDiveView({
 
               {/* Tab 2: Sơ đồ Mật độ Khung giờ học tập môn học */}
               {chartTab === "heatmap" && (
-                <InstructorActivityHeatmap heatmap={activityTimelineData?.heatmap || []} />
+                <InstructorActivityHeatmap
+                  heatmap={activityTimelineData?.heatmap || []}
+                  loading={isTimelineLoading}
+                />
               )}
 
               {/* Tab 3: Tiến độ hoàn thành theo tuần */}
@@ -624,6 +655,7 @@ export function InstructorCourseDeepDiveView({
         onNudgeStudent={onNudgeStudent}
         onNudgeAllBehind={onNudgeAllBehind}
         onSelectStudentForDetail={onSelectStudentForDetail}
+        loading={isLoading}
       />
     </div>
   );

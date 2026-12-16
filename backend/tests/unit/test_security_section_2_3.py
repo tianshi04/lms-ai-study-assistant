@@ -202,7 +202,7 @@ async def test_catalog_get_course_detail_hides_draft_and_masks_test_cases_for_no
     )
 
     uc_mock = AsyncMock()
-    uc_mock.get_course_recommendations.return_value = ([], [])
+    uc_mock.get_course_recommendations.return_value = []
     uc_mock.get_specialization_for_course.return_value = None
     handler = CatalogHandler(uc_mock)
 

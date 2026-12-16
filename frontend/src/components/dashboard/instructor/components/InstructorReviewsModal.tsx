@@ -4,10 +4,15 @@ import React, { useState, useMemo } from "react";
 import { Star, Search, MessageSquareQuote, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { IconButton } from "@/components/ui/IconButton";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { RatingStars } from "@/components/ui/RatingStars";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { cn } from "@/lib/utils";
 import type { OverviewReview } from "../types";
 
 interface InstructorReviewsModalProps {
@@ -47,6 +52,9 @@ export function InstructorReviewsModal({
     return { total, count5, count4, count3Below };
   }, [reviews]);
 
+  const effectiveCourseFilter =
+    courseFilter !== "ALL" && coursesList.includes(courseFilter) ? courseFilter : "ALL";
+
   // Lọc đánh giá
   const filteredReviews = useMemo(() => {
     return reviews.filter((r) => {
@@ -60,7 +68,7 @@ export function InstructorReviewsModal({
       }
 
       // Lọc theo khóa học
-      if (courseFilter !== "ALL" && r.courseTitle !== courseFilter) {
+      if (effectiveCourseFilter !== "ALL" && r.courseTitle !== effectiveCourseFilter) {
         return false;
       }
 
@@ -75,223 +83,269 @@ export function InstructorReviewsModal({
 
       return true;
     });
-  }, [reviews, ratingFilter, courseFilter, searchQuery]);
+  }, [reviews, ratingFilter, effectiveCourseFilter, searchQuery]);
 
   // Tính điểm trung bình trực tiếp từ danh sách đánh giá thực tế
   const calculatedAvg = useMemo(() => {
     if (reviews.length === 0) {
-      return typeof avgRating === "number" ? avgRating : parseFloat(avgRating) || 5.0;
+      const parsed = typeof avgRating === "number" ? avgRating : Number.parseFloat(avgRating);
+      return Number.isFinite(parsed) ? parsed : 0;
     }
     const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
     return sum / reviews.length;
   }, [reviews, avgRating]);
 
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || ratingFilter !== "ALL" || effectiveCourseFilter !== "ALL";
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setRatingFilter("ALL");
+    setCourseFilter("ALL");
+  };
+
+  const handleClose = () => {
+    handleResetFilters();
+    onClose();
+  };
+
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content size="xl" className="max-h-[85vh] flex flex-col p-6 gap-0">
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <Dialog.Content size="xl" className="max-h-[85vh] gap-0">
         {/* Header Modal */}
-        <div className="flex items-start justify-between pb-2 gap-4">
-          <div className="flex items-center gap-2">
-            <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <MessageSquareQuote className="size-4" aria-hidden="true" />
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-foreground">
-              Tất Cả Phản Hồi &amp; Đánh Giá Của Học Viên
-            </h2>
+        <div className="flex items-center gap-3 pr-10 pb-1 shrink-0">
+          <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <MessageSquareQuote
+              className="size-4.5"
+              strokeWidth={2}
+              absoluteStrokeWidth
+              aria-hidden="true"
+            />
           </div>
+          <Dialog.Title>Tất Cả Phản Hồi &amp; Đánh Giá Của Học Viên</Dialog.Title>
         </div>
 
-        {/* Tổng quan & Thống kê điểm số */}
-        <div className="py-3 px-4 bg-muted/30 rounded-2xl border border-border/60 my-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono flex items-center gap-1.5">
-              <span>{calculatedAvg.toFixed(1)}</span>
-              <Star className="size-5 fill-warning text-warning-text" aria-hidden="true" />
-            </div>
+        {/* Tổng quan & Thống kê điểm số (outer 24px = inner 12px + 12px padding) */}
+        <div className="p-3 bg-surface-container-low rounded-2xl surface-pane my-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3.5 pl-1">
+            <span className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tabular-nums leading-none">
+              {calculatedAvg.toFixed(1)}
+            </span>
+            <div className="h-8 w-px bg-outline-variant/60 shrink-0" aria-hidden="true" />
             <div>
               <RatingStars rating={calculatedAvg} size="sm" />
               <p className="text-xs text-muted-foreground mt-0.5">Điểm đánh giá trung bình</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs flex-wrap w-full sm:w-auto justify-start sm:justify-end">
-            <span className="px-3 py-1.5 rounded-xl bg-surface border border-border text-foreground font-bold text-xs flex items-center gap-1.5 shadow-xs">
-              <span className="font-mono">{stats.total}</span>
-              <span>lượt đánh giá</span>
+          <div className="flex items-center gap-2 text-xs self-end sm:self-center">
+            <span className="px-3 py-1.5 rounded-lg bg-surface-container-lowest surface-pane text-foreground font-semibold text-xs inline-flex items-center gap-1.5 tabular-nums">
+              <span className="font-mono font-bold">{stats.total}</span>
+              <span className="text-muted-foreground font-medium">lượt đánh giá</span>
             </span>
           </div>
         </div>
 
         {/* Thanh tìm kiếm và bộ lọc */}
-        <div className="space-y-2.5 pb-3">
-          <div className="relative">
-            <Search
-              className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm nội dung nhận xét, tên học viên, môn học..."
-              className="pl-9 pr-8 text-xs h-9 rounded-xl bg-surface"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
-                aria-label="Xóa tìm kiếm"
+        <div className="space-y-3 pb-3 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="flex-1 min-w-0">
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm kiếm nội dung nhận xét, tên học viên, môn học..."
+                className="h-10"
+                startAdornment={
+                  <Search
+                    className="size-4"
+                    strokeWidth={1.5}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                  />
+                }
+                endAdornment={
+                  searchQuery ? (
+                    <IconButton
+                      variant="standard"
+                      size="xs"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Xóa tìm kiếm"
+                    >
+                      <X strokeWidth={2} absoluteStrokeWidth aria-hidden="true" />
+                    </IconButton>
+                  ) : undefined
+                }
+              />
+            </div>
+
+            {coursesList.length > 1 && (
+              <Select.Root
+                value={effectiveCourseFilter}
+                onValueChange={(val) => setCourseFilter(val ?? "ALL")}
               >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
+                <Select.Trigger
+                  aria-label="Lọc theo khóa học"
+                  className="h-10 w-full sm:w-60 shrink-0"
+                >
+                  <Select.Value>
+                    {effectiveCourseFilter === "ALL" ? "Tất cả khóa học" : effectiveCourseFilter}
+                  </Select.Value>
+                </Select.Trigger>
+                <Select.Content>
+                  <Select.Item value="ALL">Tất cả khóa học</Select.Item>
+                  {coursesList.map((course) => (
+                    <Select.Item key={course} value={course}>
+                      {course}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
             )}
           </div>
 
-          {/* Quick Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
-            {/* Rating filters */}
-            <span className="text-xs font-bold text-muted-foreground shrink-0 uppercase tracking-wider">
+          {/* Rating filters */}
+          <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            <span className="text-xs font-semibold text-muted-foreground shrink-0 uppercase tracking-wider mr-1">
               Xếp hạng:
             </span>
-            <Button
-              variant={ratingFilter === "ALL" ? "filled" : "outlined"}
-              size="sm"
+            <Chip
+              variant="filter"
+              selected={ratingFilter === "ALL"}
               onClick={() => setRatingFilter("ALL")}
-              className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
             >
-              Tất cả ({stats.total})
-            </Button>
+              <span className="tabular-nums">Tất cả ({stats.total})</span>
+            </Chip>
             {stats.count5 > 0 && (
-              <Button
-                variant={ratingFilter === 5 ? "filled" : "outlined"}
-                size="sm"
+              <Chip
+                variant="filter"
+                selected={ratingFilter === 5}
                 onClick={() => setRatingFilter(5)}
-                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0 gap-1"
+                leadingIcon={
+                  <Star
+                    className="size-3.5 fill-none"
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                  />
+                }
               >
-                <Star className="size-3 fill-warning text-warning-text" aria-hidden="true" />5 sao (
-                {stats.count5})
-              </Button>
+                <span className="tabular-nums">5 sao ({stats.count5})</span>
+              </Chip>
             )}
             {stats.count4 > 0 && (
-              <Button
-                variant={ratingFilter === 4 ? "filled" : "outlined"}
-                size="sm"
+              <Chip
+                variant="filter"
+                selected={ratingFilter === 4}
                 onClick={() => setRatingFilter(4)}
-                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0 gap-1"
+                leadingIcon={
+                  <Star
+                    className="size-3.5 fill-none"
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                  />
+                }
               >
-                <Star className="size-3 fill-warning text-warning-text" aria-hidden="true" />4 sao (
-                {stats.count4})
-              </Button>
+                <span className="tabular-nums">4 sao ({stats.count4})</span>
+              </Chip>
             )}
             {stats.count3Below > 0 && (
-              <Button
-                variant={ratingFilter === 3 ? "filled" : "outlined"}
-                size="sm"
+              <Chip
+                variant="filter"
+                selected={ratingFilter === 3}
                 onClick={() => setRatingFilter(3)}
-                className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
               >
-                ≤ 3 sao ({stats.count3Below})
-              </Button>
-            )}
-
-            {/* Course Filters if multiple courses */}
-            {coursesList.length > 1 && (
-              <>
-                <span className="text-xs font-bold text-muted-foreground shrink-0 uppercase tracking-wider ml-2 border-l border-border pl-2">
-                  Khóa học:
-                </span>
-                <Button
-                  variant={courseFilter === "ALL" ? "filled" : "outlined"}
-                  size="sm"
-                  onClick={() => setCourseFilter("ALL")}
-                  className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
-                >
-                  Tất cả môn
-                </Button>
-                {coursesList.map((course) => (
-                  <Button
-                    key={course}
-                    variant={courseFilter === course ? "filled" : "outlined"}
-                    size="sm"
-                    onClick={() => setCourseFilter(course)}
-                    className="h-6.5 text-xs px-2.5 rounded-lg shrink-0"
-                    title={course}
-                  >
-                    {course}
-                  </Button>
-                ))}
-              </>
+                <span className="tabular-nums">≤ 3 sao ({stats.count3Below})</span>
+              </Chip>
             )}
           </div>
         </div>
 
-        {/* Danh sách các đánh giá (Scrollable) */}
-        <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-1 min-h-60">
+        {/* Danh sách các đánh giá (Scrollable, contained) */}
+        <div className="flex-1 overflow-y-auto overscroll-contain space-y-3 px-0.5 py-1 min-h-60">
           {filteredReviews.length === 0 ? (
-            <div className="py-12 text-center space-y-2 border border-dashed border-border rounded-2xl bg-muted/10">
-              <MessageSquareQuote
-                className="size-8 text-muted-foreground mx-auto opacity-50"
-                aria-hidden="true"
-              />
-              <p className="text-xs font-semibold text-foreground">Không tìm thấy đánh giá nào</p>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Không có phản hồi nào phù hợp với bộ lọc hiện tại. Vui lòng thử chọn lại tiêu chí
-                tìm kiếm hoặc xếp hạng.
-              </p>
-            </div>
+            <EmptyState
+              variant="standalone"
+              size="sm"
+              icon={
+                <MessageSquareQuote
+                  className="size-6"
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                />
+              }
+              title="Không tìm thấy đánh giá nào"
+              description="Không có phản hồi nào phù hợp với bộ lọc hiện tại. Vui lòng thử chọn lại tiêu chí tìm kiếm hoặc xếp hạng."
+              action={
+                hasActiveFilters ? (
+                  <Button variant="outlined" size="xs" onClick={handleResetFilters}>
+                    Đặt lại bộ lọc
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
             filteredReviews.map((rev) => {
               const isHighlighted = initialReviewId === rev.id;
               return (
-                <div
+                <article
                   key={rev.id}
-                  className={`p-4 rounded-2xl bg-surface border transition ${
+                  className={cn(
+                    "p-4 rounded-2xl transition-[box-shadow,background-color] duration-[var(--duration-fast)] ease-out space-y-3",
                     isHighlighted
-                      ? "border-primary/60 bg-primary/5 shadow-xs ring-1 ring-primary/40"
-                      : "border-border/80 hover:border-border"
-                  } space-y-2.5`}
+                      ? "border border-primary/60 bg-primary/5 ring-1 ring-primary/30"
+                      : "bg-surface-container-lowest border border-transparent [box-shadow:var(--shadow-surface-border)] hover:[box-shadow:var(--shadow-surface-border-hover)]",
+                  )}
                 >
                   {/* Top info row */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Avatar name={rev.userName} src={rev.avatarUrl} size="sm" />
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Avatar
+                        name={rev.userName}
+                        src={rev.avatarUrl}
+                        size="sm"
+                        className="mt-0.5"
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-xs sm:text-sm font-bold text-foreground">
                             {rev.userName}
                           </h4>
-                          <span className="text-xs text-muted-foreground font-mono">
+                          <span className="text-xs text-muted-foreground font-mono tabular-nums">
                             • {rev.timeAgo}
                           </span>
                         </div>
-                        <Badge
-                          variant="secondary"
-                          className="text-xs py-0 px-2 font-normal mt-0.5 inline-block"
-                        >
-                          {rev.courseTitle}
+                        <Badge variant="secondary" size="sm" className="mt-1 max-w-full">
+                          <span className="truncate">{rev.courseTitle}</span>
                         </Badge>
                       </div>
                     </div>
 
                     {/* Star Rating */}
-                    <div className="flex items-center gap-1.5 self-start sm:self-center">
+                    <div className="flex items-center gap-1.5 self-start shrink-0 tabular-nums">
                       <RatingStars rating={rev.rating} size="sm" showScore />
                     </div>
                   </div>
 
-                  {/* Comment Body */}
-                  <div className="text-xs sm:text-sm text-foreground/90 bg-muted/20 p-3 rounded-xl leading-relaxed italic border border-border/40">
+                  {/* Comment Body (concentric: outer 24px - 16px padding = 8px rounded-md) */}
+                  <div className="text-xs sm:text-sm text-foreground/90 bg-surface-container-low/80 p-3 rounded-md leading-relaxed italic border border-outline-variant/40">
                     &ldquo;{rev.comment}&rdquo;
                   </div>
-                </div>
+                </article>
               );
             })
           )}
         </div>
 
         {/* Modal Footer */}
-        <div className="pt-3 mt-3 flex items-center justify-end">
-          <Button variant="outlined" size="sm" onClick={onClose} className="text-xs px-4">
+        <div className="pt-4 mt-3 border-t border-outline-variant/50 flex items-center justify-between gap-3 shrink-0">
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {hasActiveFilters
+              ? `Hiển thị ${filteredReviews.length} / ${reviews.length} đánh giá`
+              : `Tổng cộng ${reviews.length} đánh giá`}
+          </p>
+          <Button variant="outlined" size="sm" onClick={onClose}>
             Đóng
           </Button>
         </div>

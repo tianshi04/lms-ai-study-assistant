@@ -151,7 +151,6 @@ message Course {
   string owner_id = 17;
   repeated string co_instructor_ids = 18;
   double price = 19;
-  repeated string foundational_course_ids = 20;
   repeated string ta_ids = 21;
   string issuer_partner_id = 22;
 }
@@ -275,7 +274,6 @@ message CourseRecommendationItem {
 
 message GetCourseDetailResponse {
   Course course = 1;
-  repeated Course foundational_courses = 2;
   repeated CourseRecommendationItem recommended_courses = 3;
   Specialization specialization = 4;
 }

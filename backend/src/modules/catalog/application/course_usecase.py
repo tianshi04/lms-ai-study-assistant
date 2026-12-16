@@ -185,7 +185,7 @@ class CourseUseCase:
 
     async def get_course_recommendations(
         self, course_id: str, target_count: int = DEFAULT_RECOMMENDED_COURSES_COUNT
-    ) -> tuple[list[Course], list[tuple[Course, str, float]]]:
+    ) -> list[tuple[Course, str, float]]:
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
             return await repo.get_course_recommendations(course_id, target_count)

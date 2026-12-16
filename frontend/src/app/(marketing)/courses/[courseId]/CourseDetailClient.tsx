@@ -96,7 +96,6 @@ export function CourseDetailClient({
   });
 
   const course = courseDetail?.course ?? null;
-  const foundationalCourses = courseDetail?.foundationalCourses ?? [];
   const recommendedCourses = courseDetail?.recommendedCourses ?? [];
   const specialization = courseDetail?.specialization ?? null;
 
@@ -135,15 +134,20 @@ export function CourseDetailClient({
   const [specCheckoutLoading, setSpecCheckoutLoading] = useState(false);
   const { downloadingCertId, downloadPdf } = useDownloadCertificatePdf();
   const { data: myCertificates = [], isLoading: loadingCerts } = useMyCertificatesQuery();
-  const { data: userPurchasesData } = useListUserPurchasesQuery({ enabled: isAuthenticated });
+  const { data: userPurchasesData, isLoading: loadingPurchases } = useListUserPurchasesQuery({
+    enabled: isAuthenticated,
+  });
   const { data: paymentAccess, isLoading: loadingPayment } = usePaymentAccessQuery(
     resolvedCourseId,
     {
       enabled: isAuthenticated && !!course?.id,
     },
   );
-  const loadingAccess = loadingCerts || loadingPayment;
+  const loadingAccess = loadingCerts || loadingPayment || (isAuthenticated && loadingPurchases);
   const isPaidAccess = paymentAccess?.hasPaidAccess ?? false;
+  const hasDirectPurchase = Boolean(
+    course?.id && userPurchasesData?.purchases?.some((p) => p.courseId === course.id),
+  );
   const { earnedCourseCertMap, matchingCert, earnedSpecCert } = useMemo(() => {
     const map = new Map<string, VerifiedCertificate>();
     let specCert: VerifiedCertificate | undefined;
@@ -560,75 +564,84 @@ export function CourseDetailClient({
                 {loadingAccess
                   ? "Đang tải thông tin…"
                   : hasCert
-                    ? "Hoàn Thành Xuất Sắc"
+                    ? "Đã hoàn thành khóa học"
                     : isPaidAccess
-                      ? "Đã Mở Khóa Đầy Đủ (Paid Mode)"
-                      : "Miễn Phí Tham Gia"}
+                      ? hasDirectPurchase
+                        ? "Đã mua khóa học"
+                        : "Đã mở khóa đầy đủ"
+                      : "Học thử miễn phí"}
               </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                {isPaidAccess
-                  ? "Toàn bộ bài kiểm tra Graded Quiz, bài Lab và Chứng chỉ đã sẵn sàng."
-                  : "Đã bao gồm bài giảng Video tương tác & Phụ đề cuộn"}
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                {hasCert
+                  ? "Bạn đã hoàn tất khóa học và nhận chứng chỉ xác thực."
+                  : isPaidAccess
+                    ? "Toàn bộ bài kiểm tra tính điểm, bài thực hành và chứng chỉ đã sẵn sàng."
+                    : "Đã bao gồm bài giảng video tương tác và phụ đề cuộn."}
               </p>
             </div>
 
             {loadingAccess ? (
               <div className="space-y-3 animate-pulse">
-                <div className="h-12 w-full bg-muted rounded-xl" />
-                <div className="h-10 w-full bg-muted rounded-xl" />
+                <div className="h-11 w-full bg-muted rounded-full" />
+                <div className="h-11 w-full bg-muted rounded-full" />
               </div>
             ) : hasCert ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <Button
                   variant="filled"
-                  size="lg"
+                  size="md"
                   render={<Link href={`/verify/${certId}`} />}
-                  className="w-full bg-warning hover:bg-warning-hover text-warning-foreground font-bold text-sm shadow-lg"
+                  className="w-full justify-center bg-warning hover:bg-warning-hover text-warning-foreground font-bold shadow-lg"
                 >
-                  <CheckCircle2 aria-hidden="true" className="size-4 text-warning-foreground" />
-                  <span>{"Xem Chứng Chỉ"}</span>
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-warning-foreground"
+                  />
+                  <span>{"Xem chứng chỉ"}</span>
                 </Button>
                 <Button
                   variant="tonal"
-                  size="lg"
+                  size="md"
                   render={<Link href={`/learn/${course.id}`} />}
-                  className="w-full text-sm font-semibold"
+                  className="w-full justify-center"
                 >
-                  <span>{"Vào Học Lại"}</span>
+                  <span>{"Vào học lại"}</span>
                 </Button>
               </div>
             ) : isPaidAccess ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <Button
                   variant="filled"
-                  size="lg"
+                  size="md"
                   render={<Link href={`/learn/${course.id}`} />}
-                  className="w-full font-bold text-sm shadow-lg"
+                  className="w-full justify-center"
                 >
-                  <span>{"Vào Học Ngay (Paid Mode)"}</span>
-                  <ArrowRight aria-hidden="true" className="size-4" />
+                  <span>
+                    {hasDirectPurchase ? "Vào học ngay (Đã mua)" : "Vào học ngay (Đầy đủ)"}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                 </Button>
               </div>
             ) : (
               <div className="space-y-2.5">
                 <Button
                   variant="filled"
-                  size="lg"
+                  size="md"
                   render={<Link href={`/learn/${course.id}`} />}
                   className="w-full justify-center"
                 >
-                  <span>{"Vào Học Ngay (Audit Mode)"}</span>
+                  <span>{"Vào học ngay (Học thử)"}</span>
                   <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                 </Button>
                 <Button
                   type="button"
                   variant="outlined"
-                  size="lg"
+                  size="md"
                   onClick={() => setIsPaymentModalOpen(true)}
                   className="w-full justify-center"
                 >
                   <CreditCard aria-hidden="true" className="size-4 shrink-0" />
-                  <span>{"Nâng cấp / Mua khóa học"}</span>
+                  <span>{"Mua khóa học / Nâng cấp"}</span>
                 </Button>
               </div>
             )}
@@ -665,12 +678,12 @@ export function CourseDetailClient({
 
             <ul className="space-y-3 text-xs text-muted-foreground border-t border-border pt-4">
               <li className="flex items-center gap-2">
-                <Check aria-hidden="true" className="size-4 text-primary" />
-                {"Hạn nộp linh hoạt (Flexible Deadlines)"}
+                <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                {"Hạn nộp linh hoạt theo tiến độ cá nhân"}
               </li>
               <li className="flex items-center gap-2">
-                <Check aria-hidden="true" className="size-4 text-primary" />
-                {"Chứng chỉ Xác thực Đã đăng ký"}
+                <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                {"Chứng chỉ xác thực khi hoàn thành"}
               </li>
               {course.financialAidEnabled && (
                 <li className="flex items-center gap-2 pt-1 border-t border-border">
@@ -697,154 +710,6 @@ export function CourseDetailClient({
 
       {/* Course Syllabus Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
-        {/* Section 1: Khóa học Nền tảng Khuyến nghị */}
-        {foundationalCourses.length > 0 && (
-          <section aria-labelledby="foundational-course-heading" className="mb-12">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide">
-                <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-                <span id="foundational-course-heading">{"Khóa học Nền tảng Khuyến nghị"}</span>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {foundationalCourses.length > 1
-                  ? `Khuyến nghị học trước ${foundationalCourses.length} môn nền tảng (Không bắt buộc)`
-                  : "Khuyến nghị học trước (Không bắt buộc)"}
-              </span>
-            </div>
-
-            {foundationalCourses.length === 1 ? (
-              <Link href={`/courses/${foundationalCourses[0].id}`} className="block group">
-                <Surface
-                  variant="low"
-                  shape="2xl"
-                  className="p-6 border border-border bg-card group-hover:border-outline/70 transition-colors"
-                >
-                  <div className="space-y-2 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
-                      <span className="font-semibold text-foreground">
-                        {foundationalCourses[0].partnerName}
-                      </span>
-                      {foundationalCourses[0].subject && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {subjectMap.get(foundationalCourses[0].subject) ||
-                              foundationalCourses[0].subject}
-                          </span>
-                        </>
-                      )}
-                      {foundationalCourses[0].level && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="px-2 py-0.5 rounded-full bg-muted border border-border/80 text-muted-foreground text-xs font-medium">
-                            {levelMap.get(foundationalCourses[0].level) ||
-                              foundationalCourses[0].level}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    <h2 className="text-lg md:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-                      {foundationalCourses[0].title}
-                    </h2>
-
-                    <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                      {foundationalCourses[0].description}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground pt-1 tabular-nums">
-                      {(foundationalCourses[0].instructorNames ?? []).length > 0 && (
-                        <span>{(foundationalCourses[0].instructorNames ?? []).join(", ")}</span>
-                      )}
-                      {(foundationalCourses[0].weekModules ?? []).length > 0 && (
-                        <>
-                          {(foundationalCourses[0].instructorNames ?? []).length > 0 && (
-                            <span aria-hidden="true">·</span>
-                          )}
-                          <span>
-                            {(foundationalCourses[0].weekModules ?? []).length} {"tuần học"}
-                          </span>
-                        </>
-                      )}
-                      {foundationalCourses[0].averageRating > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-warning-text font-semibold">
-                            <Star
-                              className="size-3.5 fill-amber-400 text-amber-400 shrink-0"
-                              aria-hidden="true"
-                            />
-                            {foundationalCourses[0].averageRating.toFixed(1)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </Surface>
-              </Link>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {foundationalCourses.map((fc) => (
-                  <Link key={fc.id} href={`/courses/${fc.id}`} className="block group">
-                    <Surface
-                      variant="low"
-                      shape="2xl"
-                      className="h-full p-5 border border-border bg-card group-hover:border-outline/70 transition-colors flex flex-col justify-between gap-3"
-                    >
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-medium">
-                          <span className="font-semibold text-foreground">{fc.partnerName}</span>
-                          {fc.subject && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="truncate">
-                                {subjectMap.get(fc.subject) || fc.subject}
-                              </span>
-                            </>
-                          )}
-                          {fc.level && (
-                            <span className="px-2 py-0.5 rounded-full bg-muted border border-border/80 text-muted-foreground text-xs font-medium shrink-0">
-                              {levelMap.get(fc.level) || fc.level}
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
-                          {fc.title}
-                        </h3>
-
-                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                          {fc.description}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground min-w-0 pt-1 tabular-nums">
-                        {(fc.instructorNames ?? []).length > 0 && (
-                          <span className="truncate">{(fc.instructorNames ?? []).join(", ")}</span>
-                        )}
-                        {fc.averageRating > 0 && (
-                          <>
-                            {(fc.instructorNames ?? []).length > 0 && (
-                              <span aria-hidden="true">·</span>
-                            )}
-                            <span className="inline-flex items-center gap-1 text-warning-text font-semibold shrink-0">
-                              <Star
-                                className="size-3 fill-amber-400 text-amber-400 shrink-0"
-                                aria-hidden="true"
-                              />
-                              {fc.averageRating.toFixed(1)}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </Surface>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
         <h2 className="text-2xl font-extrabold text-foreground mb-6">
           {"Nội Dung Chương Trình Học"}
         </h2>
@@ -1327,7 +1192,7 @@ export function CourseDetailClient({
                           <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {"Toàn bộ các khóa học thành phần đã được mở khóa Paid Mode."}
+                          {"Toàn bộ các khóa học thành phần đã được mở khóa đầy đủ."}
                         </p>
                       </div>
                     ) : (
@@ -1335,12 +1200,12 @@ export function CourseDetailClient({
                         <Button
                           type="button"
                           variant="filled"
-                          size="lg"
+                          size="md"
                           onClick={() => setIsSpecializationModalOpen(true)}
                           className="w-full justify-center"
                         >
                           <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                          <span>{"Đăng Ký Trọn Gói Chuyên Ngành"}</span>
+                          <span>{"Đăng ký trọn gói chuyên ngành"}</span>
                         </Button>
                         <p className="text-xs text-center text-muted-foreground">
                           {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
@@ -1506,7 +1371,7 @@ export function CourseDetailClient({
           )}
         </div>
 
-        {/* Section 2: Khóa học Đề xuất Liên quan */}
+        {/* Khóa học Đề xuất Liên quan */}
         {recommendedCourses.length > 0 && (
           <section
             aria-labelledby="recommended-courses-heading"

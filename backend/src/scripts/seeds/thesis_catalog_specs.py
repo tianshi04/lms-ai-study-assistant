@@ -58,7 +58,6 @@ class CourseSpec:
     lab_title: str
     lab_starter: str
     lab_tests: tuple[tuple[str, str, bool], ...]
-    foundational_ids: tuple[str, ...] = ()
     rejection_reason: str = ""
 
 
@@ -540,7 +539,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("0.0, 1.5, 1.0, 4", "6.0", False),
                 ("10.0, -1.0, 0.5, 4", "8.0", True),
             ),
-            foundational_ids=("course-ptit-bas1203-giai-tich-1",),
         ),
         CourseSpec(
             id="course-ptit-bas1226-xac-suat-thong-ke",
@@ -693,7 +691,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ('"   tran   THU ha  "', '"Tran Thu Ha"', False),
                 ('"pTIT"', '"Ptit"', True),
             ),
-            foundational_ids=("course-ptit-int1154-tin-hoc-co-so-1",),
         ),
         CourseSpec(
             id="course-ptit-int1339-cpp-stl-code-ptit",
@@ -732,7 +729,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("[5, 5, 2, 2]", "2", False),
                 ("[9]", "9", True),
             ),
-            foundational_ids=("course-ptit-int1155-tin-hoc-co-so-2",),
         ),
         CourseSpec(
             id="course-ptit-int13162-python-ptit",
@@ -809,7 +805,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("[5.0, 5.0, 6.0]", "[6.0, 5.0, 5.0]", False),
                 ("[10.0]", "[10.0]", True),
             ),
-            foundational_ids=("course-ptit-int1155-tin-hoc-co-so-2",),
         ),
         CourseSpec(
             id="course-ptit-int1358-toan-roi-rac-1",
@@ -848,7 +843,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("6, 0", "1", False),
                 ("10, 3", "120", True),
             ),
-            foundational_ids=("course-ptit-int1154-tin-hoc-co-so-1",),
         ),
         CourseSpec(
             id="course-ptit-int1359-toan-roi-rac-2",
@@ -887,7 +881,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("[3, 3, 2, 2]", "2", False),
                 ("[1, 1, 1, 1]", "4", True),
             ),
-            foundational_ids=("course-ptit-int1358-toan-roi-rac-1",),
         ),
         CourseSpec(
             id="course-ptit-int1306-ctdl-giai-thuat",
@@ -926,7 +919,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("[2, 4, 6, 8], 5", "-1", False),
                 ("[10], 10", "0", True),
             ),
-            foundational_ids=("course-ptit-int1339-cpp-stl-code-ptit",),
         ),
         CourseSpec(
             id="course-ptit-int13145-kien-truc-may-tinh",
@@ -1003,7 +995,6 @@ def _build_courses_spec() -> tuple[CourseSpec, ...]:
                 ("[10, 5, 8]", "8.333333333333334", False),
                 ("[5]", "0.0", True),
             ),
-            foundational_ids=("course-ptit-int13145-kien-truc-may-tinh",),
         ),
         CourseSpec(
             id="course-ptit-int1313-co-so-du-lieu-mang-ptit",

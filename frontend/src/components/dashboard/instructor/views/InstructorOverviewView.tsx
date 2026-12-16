@@ -12,6 +12,7 @@ import { InstructorRecentReviewsCard } from "../components/InstructorRecentRevie
 import { InstructorActionTasksCard } from "../components/InstructorActionTasksCard";
 import { InstructorActivityHeatmap } from "../components/InstructorActivityHeatmap";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { useInstructorActivityTimelineQuery } from "@/lib/queries/useCatalogQueries";
 import { formatTimelineToSplineData } from "../utils/time_labels";
@@ -51,6 +52,10 @@ export interface InstructorOverviewViewProps {
   };
   onOpenPacingModal: (category?: "ALL" | "AHEAD" | "ON_TRACK" | "BEHIND") => void;
   enrichedCoursesForComparison: EnrichedCourseComparisonItem[];
+  isLoadingAnalytics?: boolean;
+  isLoadingReviews?: boolean;
+  isLoadingGrading?: boolean;
+  isLoadingQa?: boolean;
 }
 
 export function InstructorOverviewView({
@@ -74,6 +79,10 @@ export function InstructorOverviewView({
   pacingCohortSummary,
   onOpenPacingModal,
   enrichedCoursesForComparison,
+  isLoadingAnalytics = false,
+  isLoadingReviews = false,
+  isLoadingGrading = false,
+  isLoadingQa = false,
 }: InstructorOverviewViewProps) {
   // Tab biểu đồ ở chế độ tất cả môn: "trend" | "heatmap" | "compare" | "certs"
   const [allChartTab, setAllChartTab] = useState<"trend" | "heatmap" | "compare" | "certs">(
@@ -99,13 +108,14 @@ export function InstructorOverviewView({
   });
 
   // Truy vấn dữ liệu chuỗi thời gian hoạt động thực tế từ database
-  const { data: activityTimelineData } = useInstructorActivityTimelineQuery({
-    courseId: "",
-    dateRange: chartDateRange,
-    startDate: customStartDate,
-    endDate: customEndDate,
-    learnerFilter: chartLearnerFilter,
-  });
+  const { data: activityTimelineData, isPending: isPendingTimeline } =
+    useInstructorActivityTimelineQuery({
+      courseId: "",
+      dateRange: chartDateRange,
+      startDate: customStartDate,
+      endDate: customEndDate,
+      learnerFilter: chartLearnerFilter,
+    });
 
   // Dữ liệu biểu đồ từ API thực tế 100% (Zero-Fallback & No Mock Math.sin)
   const allCoursesWeekDaysData = useMemo(() => {
@@ -336,6 +346,7 @@ export function InstructorOverviewView({
                 <InstructorSplineChart
                   data={allCoursesWeekDaysData}
                   height={270}
+                  isLoading={isPendingTimeline}
                   selectedDay={selectedDayFilter?.day}
                   onSelectDay={(pt) =>
                     setSelectedDayFilter(
@@ -350,9 +361,15 @@ export function InstructorOverviewView({
                     <dt className="text-xs text-muted-foreground font-medium">
                       Tổng lượt truy cập
                     </dt>
-                    <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
-                      {splineSummary.totalAccess}{" "}
-                      <span className="text-xs font-normal text-muted-foreground">lượt</span>
+                    <dd className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                      {isPendingTimeline ? (
+                        <Skeleton className="h-4 w-16" aria-hidden="true" />
+                      ) : (
+                        <span className="animate-fade-in">
+                          {splineSummary.totalAccess}{" "}
+                          <span className="text-xs font-normal text-muted-foreground">lượt</span>
+                        </span>
+                      )}
                     </dd>
                   </div>
 
@@ -360,27 +377,37 @@ export function InstructorOverviewView({
                     <dt className="text-xs text-muted-foreground font-medium">
                       Tổng bài hoàn thành
                     </dt>
-                    <dd className="text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
-                      {splineSummary.totalCompleted}{" "}
-                      <span className="text-xs font-normal text-muted-foreground">bài</span>
+                    <dd className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums sm:mt-0.5">
+                      {isPendingTimeline ? (
+                        <Skeleton className="h-4 w-16" aria-hidden="true" />
+                      ) : (
+                        <span className="animate-fade-in">
+                          {splineSummary.totalCompleted}{" "}
+                          <span className="text-xs font-normal text-muted-foreground">bài</span>
+                        </span>
+                      )}
                     </dd>
                   </div>
 
                   <div className="py-2 sm:py-0 sm:pl-4 flex items-baseline justify-between sm:block min-w-0">
                     <dt className="text-xs text-muted-foreground font-medium">Ngày cao điểm</dt>
                     <dd
-                      className="text-sm font-semibold text-foreground tabular-nums truncate sm:mt-0.5"
-                      title={splineSummary.peakLabel}
+                      className="min-h-5 flex items-center text-sm font-semibold text-foreground tabular-nums truncate sm:mt-0.5"
+                      title={isPendingTimeline ? undefined : splineSummary.peakLabel}
                     >
-                      {splineSummary.peakCount > 0 ? (
-                        <>
+                      {isPendingTimeline ? (
+                        <Skeleton className="h-4 w-28" aria-hidden="true" />
+                      ) : splineSummary.peakCount > 0 ? (
+                        <span className="truncate animate-fade-in">
                           {splineSummary.peakLabel}{" "}
                           <span className="text-xs font-normal text-muted-foreground">
                             ({splineSummary.peakCount} học viên)
                           </span>
-                        </>
+                        </span>
                       ) : (
-                        <span className="text-muted-foreground font-normal">Chưa có dữ liệu</span>
+                        <span className="text-muted-foreground font-normal animate-fade-in">
+                          Chưa có dữ liệu
+                        </span>
                       )}
                     </dd>
                   </div>
@@ -390,7 +417,10 @@ export function InstructorOverviewView({
 
             {/* Tab 2: Sơ đồ Mật độ Khung giờ học tập toàn sàn */}
             {allChartTab === "heatmap" && (
-              <InstructorActivityHeatmap heatmap={activityTimelineData?.heatmap || []} />
+              <InstructorActivityHeatmap
+                heatmap={activityTimelineData?.heatmap || []}
+                loading={isPendingTimeline}
+              />
             )}
 
             {/* Tab 3: So sánh tỷ lệ hoàn thành & hiệu suất giữa các môn */}
@@ -424,6 +454,7 @@ export function InstructorOverviewView({
           behindCount={pacingCohortSummary.behindCount}
           behindPercent={pacingCohortSummary.behindPercent}
           onOpenModal={onOpenPacingModal}
+          loading={isLoadingAnalytics}
         />
       </div>
 
@@ -436,12 +467,15 @@ export function InstructorOverviewView({
           totalGradingCount={totalPendingGradingCount}
           totalQaCount={totalPendingQaCount}
           totalOverdueCount={totalOverdueTasksCount}
+          loadingGrading={isLoadingGrading}
+          loadingQa={isLoadingQa}
         />
 
         {/* Box 2: Phản Hồi Sinh Viên */}
         <InstructorRecentReviewsCard
           reviews={overviewReviews}
           avgRating={avgRatingAllCourses || "0.0"}
+          loading={isLoadingReviews}
         />
       </div>
     </div>

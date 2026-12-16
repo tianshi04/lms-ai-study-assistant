@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/Spinner";
 export const ButtonPrimitive = BaseButton;
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
+  "inline-flex items-center justify-center text-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
   {
     variants: {
       variant: {
@@ -26,11 +26,11 @@ export const buttonVariants = cva(
           "bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active",
       },
       size: {
-        xs: "h-8 px-3 text-xs gap-1.5 [&_svg]:size-3.5 active:rounded-md",
-        sm: "h-9 px-3.5 text-[13px] font-medium gap-1.5 [&_svg]:size-4 active:rounded-md",
-        md: "h-10 px-4 text-sm font-semibold gap-2 [&_svg]:size-4 active:rounded-lg",
-        lg: "h-12 px-6 text-[15px] font-semibold gap-2 [&_svg]:size-5 active:rounded-xl",
-        xl: "h-14 px-8 text-base font-bold gap-2.5 [&_svg]:size-5 active:rounded-xl",
+        xs: "min-h-8 px-3 py-1.5 text-xs gap-1.5 [&_svg]:size-3.5 active:rounded-md",
+        sm: "min-h-9 px-3.5 py-1.5 text-[13px] font-medium gap-1.5 [&_svg]:size-4 active:rounded-md",
+        md: "min-h-10 px-4 py-2 text-sm font-semibold gap-2 [&_svg]:size-4 active:rounded-lg",
+        lg: "min-h-12 px-5 py-2.5 text-sm sm:text-[15px] font-semibold gap-2 [&_svg]:size-5 active:rounded-xl",
+        xl: "min-h-14 px-7 py-3 text-base font-bold gap-2.5 [&_svg]:size-5 active:rounded-xl",
       },
     },
     defaultVariants: {
@@ -94,11 +94,11 @@ const toggleStyles: Record<
 };
 
 const iconOnlySizeMap = {
-  xs: "w-8 p-0 shrink-0",
-  sm: "w-9 p-0 shrink-0",
-  md: "w-10 p-0 shrink-0",
-  lg: "w-12 p-0 shrink-0",
-  xl: "w-14 p-0 shrink-0",
+  xs: "size-8 p-0 shrink-0",
+  sm: "size-9 p-0 shrink-0",
+  md: "size-10 p-0 shrink-0",
+  lg: "size-12 p-0 shrink-0",
+  xl: "size-14 p-0 shrink-0",
 };
 
 const loadingSpinnerSizeMap = {

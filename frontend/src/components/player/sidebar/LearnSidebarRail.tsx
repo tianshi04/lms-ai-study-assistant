@@ -1,15 +1,36 @@
 "use client";
 
 import { AlignLeft, FileText, MessageSquare, Clock } from "lucide-react";
+import type { ResponsivePanelState } from "@/lib/player_initial_state";
 import type { SidebarTab } from "./types";
 
 interface LearnSidebarRailProps {
   activeTab: SidebarTab;
-  isPanelOpen: boolean;
+  isPanelOpen: ResponsivePanelState;
   isVideoItem: boolean;
   isLectureItem: boolean;
   isPreviewMode: boolean;
   onTabClick: (tab: SidebarTab) => void;
+}
+
+function getTabIconClasses(isPanelOpen: ResponsivePanelState, isCurrentTab: boolean): string {
+  if (!isCurrentTab || isPanelOpen === false) {
+    return "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface";
+  }
+  if (isPanelOpen === "auto") {
+    return "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface min-[1440px]:bg-primary-container min-[1440px]:text-on-primary-container min-[1440px]:font-bold";
+  }
+  return "bg-primary-container text-on-primary-container font-bold";
+}
+
+function getTabLabelClasses(isPanelOpen: ResponsivePanelState, isCurrentTab: boolean): string {
+  if (!isCurrentTab || isPanelOpen === false) {
+    return "text-on-surface-variant group-hover:text-on-surface";
+  }
+  if (isPanelOpen === "auto") {
+    return "text-on-surface-variant group-hover:text-on-surface min-[1440px]:text-primary min-[1440px]:font-bold";
+  }
+  return "text-primary font-bold";
 }
 
 export function LearnSidebarRail({
@@ -36,20 +57,12 @@ export function LearnSidebarRail({
           aria-label="Xem Phụ đề Tương tác"
         >
           <div
-            className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${
-              isPanelOpen && activeTab === "transcript"
-                ? "bg-primary-container text-on-primary-container font-bold"
-                : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
-            }`}
+            className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${getTabIconClasses(isPanelOpen, activeTab === "transcript")}`}
           >
             <AlignLeft className="size-4" aria-hidden="true" />
           </div>
           <span
-            className={`text-xs tracking-tight leading-none transition-colors ${
-              isPanelOpen && activeTab === "transcript"
-                ? "text-primary font-bold"
-                : "text-on-surface-variant group-hover:text-on-surface"
-            }`}
+            className={`text-xs tracking-tight leading-none transition-colors ${getTabLabelClasses(isPanelOpen, activeTab === "transcript")}`}
           >
             Phụ đề
           </span>
@@ -68,20 +81,12 @@ export function LearnSidebarRail({
               aria-label="Xem Ghi chú Cá nhân"
             >
               <div
-                className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                  isPanelOpen && activeTab === "notes"
-                    ? "bg-primary-container text-on-primary-container font-bold"
-                    : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
-                }`}
+                className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${getTabIconClasses(isPanelOpen, activeTab === "notes")}`}
               >
                 <FileText className="size-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-xs tracking-tight leading-none transition-colors ${
-                  isPanelOpen && activeTab === "notes"
-                    ? "text-primary font-bold"
-                    : "text-on-surface-variant group-hover:text-on-surface"
-                }`}
+                className={`text-xs tracking-tight leading-none transition-colors ${getTabLabelClasses(isPanelOpen, activeTab === "notes")}`}
               >
                 Ghi chú
               </span>
@@ -98,20 +103,12 @@ export function LearnSidebarRail({
               aria-label="Mở Thảo luận Bài học"
             >
               <div
-                className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                  isPanelOpen && activeTab === "forum"
-                    ? "bg-primary-container text-on-primary-container font-bold"
-                    : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
-                }`}
+                className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${getTabIconClasses(isPanelOpen, activeTab === "forum")}`}
               >
                 <MessageSquare className="size-4" aria-hidden="true" />
               </div>
               <span
-                className={`text-xs tracking-tight leading-none transition-colors ${
-                  isPanelOpen && activeTab === "forum"
-                    ? "text-primary font-bold"
-                    : "text-on-surface-variant group-hover:text-on-surface"
-                }`}
+                className={`text-xs tracking-tight leading-none transition-colors ${getTabLabelClasses(isPanelOpen, activeTab === "forum")}`}
               >
                 Thảo luận
               </span>
@@ -127,20 +124,12 @@ export function LearnSidebarRail({
             aria-label="Xem Thời hạn & Tiến độ"
           >
             <div
-              className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                isPanelOpen && activeTab === "deadlines"
-                  ? "bg-primary-container text-on-primary-container font-bold"
-                  : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface"
-              }`}
+              className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${getTabIconClasses(isPanelOpen, activeTab === "deadlines")}`}
             >
               <Clock className="size-4" aria-hidden="true" />
             </div>
             <span
-              className={`text-xs tracking-tight leading-none transition-colors ${
-                isPanelOpen && activeTab === "deadlines"
-                  ? "text-primary font-bold"
-                  : "text-on-surface-variant group-hover:text-on-surface"
-              }`}
+              className={`text-xs tracking-tight leading-none transition-colors ${getTabLabelClasses(isPanelOpen, activeTab === "deadlines")}`}
             >
               Thời hạn
             </span>
