@@ -18,6 +18,7 @@ interface InstructorExecutiveToolbarProps {
   onSelectCourse: (id: string) => void;
   onOpenOrgModal: () => void;
   courseStudentCounts?: Record<string, number>;
+  loadingCourses?: boolean;
 }
 
 function getDynamicGreeting(): string {
@@ -36,8 +37,9 @@ export function InstructorExecutiveToolbar({
   onSelectCourse,
   onOpenOrgModal,
   courseStudentCounts,
+  loadingCourses = false,
 }: InstructorExecutiveToolbarProps) {
-  const hasNoCourses = courses.length === 0;
+  const hasNoCourses = !loadingCourses && courses.length === 0;
   const greeting = getDynamicGreeting();
 
   return (
@@ -97,7 +99,7 @@ export function InstructorExecutiveToolbar({
             selected={viewMode === "all"}
             onClick={() => onSelectViewMode("all")}
           >
-            Tất cả môn ({courses.length})
+            {loadingCourses ? "Tất cả môn" : `Tất cả môn (${courses.length})`}
           </Chip>
           <Chip
             variant="filter"

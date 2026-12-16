@@ -4,17 +4,20 @@ import React, { useState } from "react";
 import { Star, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { InstructorReviewsModal } from "./InstructorReviewsModal";
 import type { OverviewReview } from "../types";
 
 interface InstructorRecentReviewsCardProps {
   reviews: OverviewReview[];
   avgRating: string | number;
+  loading?: boolean;
 }
 
 export function InstructorRecentReviewsCard({
   reviews,
   avgRating,
+  loading = false,
 }: InstructorRecentReviewsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -23,9 +26,10 @@ export function InstructorRecentReviewsCard({
   const calculatedAvg =
     reviews.length > 0
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-      : typeof avgRating === "number"
-        ? avgRating
-        : parseFloat(avgRating) || 5.0;
+      : (() => {
+          const parsed = typeof avgRating === "number" ? avgRating : Number.parseFloat(avgRating);
+          return Number.isFinite(parsed) ? parsed : 0;
+        })();
 
   return (
     <>
@@ -33,18 +37,38 @@ export function InstructorRecentReviewsCard({
         {/* Header */}
         <div className="px-4 py-3.5 border-b border-border/70 flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground">Phản hồi học viên</h3>
-          <div
-            className="text-xs tabular-nums font-semibold text-foreground flex items-center gap-1 shrink-0"
-            title="Điểm đánh giá trung bình"
-          >
-            <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-            <span>{calculatedAvg.toFixed(1)}</span>
-            <span className="text-muted-foreground font-normal">({reviews.length})</span>
-          </div>
+          {loading ? (
+            <Skeleton className="h-4 w-14 shrink-0" aria-hidden="true" />
+          ) : (
+            <div
+              className="text-xs tabular-nums font-semibold text-foreground flex items-center gap-1 shrink-0 animate-fade-in"
+              title="Điểm đánh giá trung bình"
+            >
+              <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              <span>{calculatedAvg.toFixed(1)}</span>
+              <span className="text-muted-foreground font-normal">({reviews.length})</span>
+            </div>
+          )}
         </div>
 
         {/* Danh sách tối đa 3 đánh giá phẳng (không lồng card) */}
-        {reviews.length === 0 ? (
+        {loading ? (
+          <div className="divide-y divide-border/70">
+            {[0, 1].map((idx) => (
+              <div key={idx} className="px-4 py-3.5 space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <Skeleton shape="full" className="size-8 shrink-0" aria-hidden="true" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5 w-28" aria-hidden="true" />
+                    <Skeleton className="h-3 w-40" aria-hidden="true" />
+                  </div>
+                </div>
+                <Skeleton className="h-3 w-full" aria-hidden="true" />
+                <Skeleton className="h-3 w-3/4" aria-hidden="true" />
+              </div>
+            ))}
+          </div>
+        ) : reviews.length === 0 ? (
           <div className="px-4 py-6 text-center space-y-1">
             <p className="text-xs font-medium text-foreground">Chưa có đánh giá mới</p>
             <p className="text-xs text-muted-foreground">
@@ -85,7 +109,7 @@ export function InstructorRecentReviewsCard({
         )}
 
         {/* Footer Xem tất cả đánh giá */}
-        {reviews.length > 0 && (
+        {!loading && reviews.length > 0 && (
           <div className="px-3 py-2 border-t border-border/70 bg-surface-container-low/40">
             <Button
               type="button"

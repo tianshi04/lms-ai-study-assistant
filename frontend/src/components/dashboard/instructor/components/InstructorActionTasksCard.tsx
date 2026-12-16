@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckSquare, MessageSquare, ChevronRight, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonPrimitive } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import type { OverviewActionTask } from "../types";
 import { useGradingQueueQuery } from "@/lib/query_hooks";
@@ -22,6 +23,8 @@ interface InstructorActionTasksCardProps {
   courseTitle?: string;
   behindCount?: number;
   onFilterBehind?: () => void;
+  loadingGrading?: boolean;
+  loadingQa?: boolean;
 }
 
 export function InstructorActionTasksCard({
@@ -35,6 +38,8 @@ export function InstructorActionTasksCard({
   courseTitle = "Khóa học",
   behindCount = 0,
   onFilterBehind,
+  loadingGrading: loadingGradingProp = false,
+  loadingQa: loadingQaProp = false,
 }: InstructorActionTasksCardProps) {
   const isOverview = !courseId;
 
@@ -106,8 +111,8 @@ export function InstructorActionTasksCard({
   const effectiveQaCount = isOverview ? overviewQaCount : coursePendingQaCount;
   const effectiveBehindCount = behindCount;
 
-  const isLoadingGrading = !isOverview && loadingGrading;
-  const isLoadingQa = !isOverview && totalQaCount === undefined && loadingThreads;
+  const isLoadingGrading = isOverview ? loadingGradingProp : loadingGrading;
+  const isLoadingQa = isOverview ? loadingQaProp : totalQaCount === undefined && loadingThreads;
 
   return (
     <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
@@ -142,7 +147,9 @@ export function InstructorActionTasksCard({
             <CheckSquare
               className={cn(
                 "size-4 mt-0.5 shrink-0",
-                effectiveGradingCount > 0 ? "text-primary" : "text-muted-foreground",
+                !isLoadingGrading && effectiveGradingCount > 0
+                  ? "text-primary"
+                  : "text-muted-foreground",
               )}
               aria-hidden="true"
             />
@@ -151,27 +158,36 @@ export function InstructorActionTasksCard({
                 <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
                   Hàng chờ chấm bài
                 </span>
-                {effectiveGradingCount > 0 && (
-                  <Badge variant="primary" size="sm">
-                    {effectiveGradingCount}
-                  </Badge>
+                {!isLoadingGrading && effectiveGradingCount > 0 && (
+                  <span className="inline-flex animate-fade-in">
+                    <Badge variant="primary" size="sm">
+                      {effectiveGradingCount}
+                    </Badge>
+                  </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {isLoadingGrading
-                  ? "Đang tải dữ liệu bài nộp…"
-                  : effectiveGradingCount > 0
+              {isLoadingGrading ? (
+                <Skeleton className="h-3.5 w-36 mt-1" aria-hidden="true" />
+              ) : (
+                <p className="text-xs text-muted-foreground mt-0.5 animate-fade-in">
+                  {effectiveGradingCount > 0
                     ? courseId
                       ? `${effectiveGradingCount} bài tập cần chấm trong lớp`
                       : `${effectiveGradingCount} bài tập cần chấm trên các lớp`
                     : "Không có bài nộp nào cần chấm"}
-              </p>
-              {isOverview && topGradingTask?.courseTitle && effectiveGradingCount > 0 && (
-                <p className="text-xs text-muted-foreground mt-1 truncate">
-                  Ưu tiên:{" "}
-                  <span className="font-medium text-foreground">{topGradingTask.courseTitle}</span>
                 </p>
               )}
+              {!isLoadingGrading &&
+                isOverview &&
+                topGradingTask?.courseTitle &&
+                effectiveGradingCount > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1 truncate">
+                    Ưu tiên:{" "}
+                    <span className="font-medium text-foreground">
+                      {topGradingTask.courseTitle}
+                    </span>
+                  </p>
+                )}
             </div>
           </div>
           <ChevronRight
@@ -198,7 +214,7 @@ export function InstructorActionTasksCard({
             <MessageSquare
               className={cn(
                 "size-4 mt-0.5 shrink-0",
-                effectiveQaCount > 0 ? "text-primary" : "text-muted-foreground",
+                !isLoadingQa && effectiveQaCount > 0 ? "text-primary" : "text-muted-foreground",
               )}
               aria-hidden="true"
             />
@@ -207,22 +223,26 @@ export function InstructorActionTasksCard({
                 <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
                   Hỏi đáp &amp; Thảo luận
                 </span>
-                {effectiveQaCount > 0 && (
-                  <Badge variant="primary" size="sm">
-                    {effectiveQaCount}
-                  </Badge>
+                {!isLoadingQa && effectiveQaCount > 0 && (
+                  <span className="inline-flex animate-fade-in">
+                    <Badge variant="primary" size="sm">
+                      {effectiveQaCount}
+                    </Badge>
+                  </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {isLoadingQa
-                  ? "Đang tải dữ liệu thảo luận…"
-                  : effectiveQaCount > 0
+              {isLoadingQa ? (
+                <Skeleton className="h-3.5 w-40 mt-1" aria-hidden="true" />
+              ) : (
+                <p className="text-xs text-muted-foreground mt-0.5 animate-fade-in">
+                  {effectiveQaCount > 0
                     ? courseId
                       ? `${effectiveQaCount} câu hỏi chờ phản hồi trong lớp`
                       : `${effectiveQaCount} câu hỏi chờ phản hồi trên các lớp`
                     : "Không có câu hỏi nào cần giải đáp"}
-              </p>
-              {isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
+                </p>
+              )}
+              {!isLoadingQa && isOverview && topQaTask?.courseTitle && effectiveQaCount > 0 && (
                 <p className="text-xs text-muted-foreground mt-1 truncate">
                   Ưu tiên:{" "}
                   <span className="font-medium text-foreground">{topQaTask.courseTitle}</span>

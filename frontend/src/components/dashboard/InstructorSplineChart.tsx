@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useId, memo } from "react";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export interface SplineDataPoint {
   day: string; // Tên ngắn hiển thị trục X (ví dụ: "T2", "01/11", "04h")
@@ -192,10 +193,21 @@ function InstructorSplineChartComponent({
 
   const isDenseData = activePoints.length > 12;
 
+  if (isLoading) {
+    return (
+      <div
+        role="status"
+        className="relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none"
+        aria-busy="true"
+        aria-label="Đang tải biểu đồ xu hướng học tập"
+      >
+        <Skeleton shape="lg" className="w-full" style={{ height }} aria-hidden="true" />
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={`relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none ${isLoading ? "opacity-60 pointer-events-none transition-opacity" : ""}`}
-    >
+    <div className="relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none animate-fade-in">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}

@@ -45,7 +45,7 @@ const InstructorBulkReminderModal = dynamic(
 
 export function InstructorDashboard({ userName }: { userName: string }) {
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
-  const { data: courses = [] } = useInstructorCoursesQuery(50);
+  const { data: courses = [], isPending: isLoadingCourses } = useInstructorCoursesQuery(50);
 
   // Chế độ hiển thị: "all" (Toàn bộ môn học) | "specific" (Từng môn cụ thể)
   const [viewMode, setViewMode] = useState<"all" | "specific">("all");
@@ -73,7 +73,7 @@ export function InstructorDashboard({ userName }: { userName: string }) {
   }, [courses, effectiveSelectedCourseId]);
 
   // Analytics của môn học đang chọn
-  const { data: analytics, isLoading: loadingAnalytics } = useInstructorAnalyticsQuery(
+  const { data: analytics, isPending: isPendingAnalytics } = useInstructorAnalyticsQuery(
     effectiveSelectedCourseId,
     { enabled: !!effectiveSelectedCourseId },
   );
@@ -83,7 +83,17 @@ export function InstructorDashboard({ userName }: { userName: string }) {
     courses,
     enabled: viewMode === "all",
     currentTimeMs,
+    isLoadingCourses,
   });
+
+  const isLoadingSpecificAnalytics =
+    isLoadingCourses || (Boolean(effectiveSelectedCourseId) && isPendingAnalytics);
+  const isKpiLoading =
+    viewMode === "all" ? overviewData.isLoadingAnalytics : isLoadingSpecificAnalytics;
+  const isKpiRatingLoading =
+    viewMode === "all"
+      ? overviewData.isLoadingAnalytics || overviewData.isLoadingReviews
+      : isLoadingSpecificAnalytics;
 
   // Hook dữ liệu cho Chế độ 2: Chi tiết khóa học được chọn
   const courseData = useInstructorCourseData({
@@ -251,6 +261,7 @@ export function InstructorDashboard({ userName }: { userName: string }) {
           onSelectCourse={handleSelectCourse}
           onOpenOrgModal={() => setIsOrgModalOpen(true)}
           courseStudentCounts={overviewData.courseStudentCounts}
+          loadingCourses={isLoadingCourses}
         />
 
         {/* TẦNG 2: KPI RIBBON */}
@@ -305,7 +316,8 @@ export function InstructorDashboard({ userName }: { userName: string }) {
               ? overviewData.auditLearningHoursAllCourses
               : courseData.auditLearningHours
           }
-          loading={loadingAnalytics}
+          loading={isKpiLoading}
+          ratingLoading={isKpiRatingLoading}
         />
 
         {/* TẦNG 3: BỐ CỤC 2 CỘT CHUYÊN BIỆT (PHÂN RÃ SẠCH THEO VIEW) */}
@@ -335,6 +347,10 @@ export function InstructorDashboard({ userName }: { userName: string }) {
                 setIsPacingModalOpen(true);
               }}
               enrichedCoursesForComparison={overviewData.enrichedCoursesForComparison}
+              isLoadingAnalytics={overviewData.isLoadingAnalytics}
+              isLoadingReviews={overviewData.isLoadingReviews}
+              isLoadingGrading={overviewData.isLoadingGrading}
+              isLoadingQa={overviewData.isLoadingQa}
             />
           ) : (
             <InstructorCourseDeepDiveView
@@ -366,6 +382,7 @@ export function InstructorDashboard({ userName }: { userName: string }) {
                 setSelectedStudentForDetail(record);
                 setIsStudentDetailModalOpen(true);
               }}
+              isLoading={isLoadingSpecificAnalytics}
             />
           )}
         </div>

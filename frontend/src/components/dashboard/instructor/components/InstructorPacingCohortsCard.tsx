@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowRight, ChevronRight, Info } from "lucide-react";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/utils";
 import { PACING_CRITERIA_EXPLANATION } from "../utils/pacing";
@@ -16,6 +17,7 @@ interface InstructorPacingCohortsCardProps {
   behindCount: number;
   behindPercent: number;
   onOpenModal: (category?: "ALL" | "AHEAD" | "ON_TRACK" | "BEHIND") => void;
+  loading?: boolean;
 }
 
 export function InstructorPacingCohortsCard({
@@ -27,6 +29,7 @@ export function InstructorPacingCohortsCard({
   behindCount,
   behindPercent,
   onOpenModal,
+  loading = false,
 }: InstructorPacingCohortsCardProps) {
   return (
     <section className="p-5 rounded-2xl bg-card border border-border/80 space-y-4">
@@ -34,9 +37,13 @@ export function InstructorPacingCohortsCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-sm font-semibold text-foreground">Nhịp độ học tập toàn hệ thống</h2>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            · {totalStudents} học viên
-          </span>
+          {loading ? (
+            <Skeleton className="h-4 w-20" aria-hidden="true" />
+          ) : (
+            <span className="text-xs text-muted-foreground tabular-nums animate-fade-in">
+              · {totalStudents} học viên
+            </span>
+          )}
           <Tooltip
             side="bottom"
             content={
@@ -78,35 +85,41 @@ export function InstructorPacingCohortsCard({
 
       {/* 1. Thanh Phân Phối Tỷ Trọng Liền Mạch */}
       <div className="w-full h-2.5 rounded-full bg-muted/70 p-0.5 flex gap-1 overflow-hidden">
-        {aheadPercent > 0 && (
-          <ButtonPrimitive
-            type="button"
-            style={{ width: `${aheadPercent}%` }}
-            className="h-full rounded-full bg-success transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
-            aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
-            onClick={() => onOpenModal("AHEAD")}
-          />
-        )}
-        {onTrackPercent > 0 && (
-          <ButtonPrimitive
-            type="button"
-            style={{ width: `${onTrackPercent}%` }}
-            className="h-full rounded-full bg-primary transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
-            aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
-            onClick={() => onOpenModal("ON_TRACK")}
-          />
-        )}
-        {behindPercent > 0 && (
-          <ButtonPrimitive
-            type="button"
-            style={{ width: `${behindPercent}%` }}
-            className="h-full rounded-full bg-warning transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
-            aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
-            onClick={() => onOpenModal("BEHIND")}
-          />
+        {loading ? (
+          <Skeleton shape="full" className="size-full" aria-hidden="true" />
+        ) : (
+          <>
+            {aheadPercent > 0 && (
+              <ButtonPrimitive
+                type="button"
+                style={{ width: `${aheadPercent}%` }}
+                className="h-full rounded-full bg-success transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={`Vượt tiến độ: ${aheadCount} học viên (${aheadPercent}%)`}
+                aria-label={`Vượt tiến độ: ${aheadCount} học viên`}
+                onClick={() => onOpenModal("AHEAD")}
+              />
+            )}
+            {onTrackPercent > 0 && (
+              <ButtonPrimitive
+                type="button"
+                style={{ width: `${onTrackPercent}%` }}
+                className="h-full rounded-full bg-primary transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={`Đúng tiến độ: ${onTrackCount} học viên (${onTrackPercent}%)`}
+                aria-label={`Đúng tiến độ: ${onTrackCount} học viên`}
+                onClick={() => onOpenModal("ON_TRACK")}
+              />
+            )}
+            {behindPercent > 0 && (
+              <ButtonPrimitive
+                type="button"
+                style={{ width: `${behindPercent}%` }}
+                className="h-full rounded-full bg-warning transition-[width,opacity] duration-500 hover:opacity-85 cursor-pointer border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={`Cần hỗ trợ: ${behindCount} học viên (${behindPercent}%)`}
+                aria-label={`Cần hỗ trợ: ${behindCount} học viên`}
+                onClick={() => onOpenModal("BEHIND")}
+              />
+            )}
+          </>
         )}
       </div>
 
@@ -128,10 +141,23 @@ export function InstructorPacingCohortsCard({
               aria-hidden="true"
             />
           </div>
-          <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-xl font-bold text-foreground">{aheadCount}</span>
-            <span className="text-xs text-muted-foreground">học viên</span>
-            <span className="text-xs font-medium text-success ml-auto">{aheadPercent}%</span>
+          <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+            {loading ? (
+              <>
+                <Skeleton className="h-6 w-10" aria-hidden="true" />
+                <Skeleton className="h-4 w-8 ml-auto" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                <span className="text-xl font-bold text-foreground animate-fade-in">
+                  {aheadCount}
+                </span>
+                <span className="text-xs text-muted-foreground animate-fade-in">học viên</span>
+                <span className="text-xs font-medium text-success ml-auto animate-fade-in">
+                  {aheadPercent}%
+                </span>
+              </>
+            )}
           </div>
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             Hoàn thành bài học sớm hơn lộ trình đề xuất.
@@ -154,10 +180,23 @@ export function InstructorPacingCohortsCard({
               aria-hidden="true"
             />
           </div>
-          <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-xl font-bold text-foreground">{onTrackCount}</span>
-            <span className="text-xs text-muted-foreground">học viên</span>
-            <span className="text-xs font-medium text-primary ml-auto">{onTrackPercent}%</span>
+          <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+            {loading ? (
+              <>
+                <Skeleton className="h-6 w-10" aria-hidden="true" />
+                <Skeleton className="h-4 w-8 ml-auto" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                <span className="text-xl font-bold text-foreground animate-fade-in">
+                  {onTrackCount}
+                </span>
+                <span className="text-xs text-muted-foreground animate-fade-in">học viên</span>
+                <span className="text-xs font-medium text-primary ml-auto animate-fade-in">
+                  {onTrackPercent}%
+                </span>
+              </>
+            )}
           </div>
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             Bám sát lịch học hàng tuần và nộp bài đúng hạn.
@@ -186,17 +225,28 @@ export function InstructorPacingCohortsCard({
               aria-hidden="true"
             />
           </div>
-          <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-xl font-bold text-foreground">{behindCount}</span>
-            <span className="text-xs text-muted-foreground">học viên</span>
-            <span
-              className={cn(
-                "text-xs font-medium ml-auto",
-                behindCount > 0 ? "text-warning-text" : "text-muted-foreground",
-              )}
-            >
-              {behindPercent}%
-            </span>
+          <div className="min-h-7 flex items-baseline gap-1.5 tabular-nums">
+            {loading ? (
+              <>
+                <Skeleton className="h-6 w-10" aria-hidden="true" />
+                <Skeleton className="h-4 w-8 ml-auto" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                <span className="text-xl font-bold text-foreground animate-fade-in">
+                  {behindCount}
+                </span>
+                <span className="text-xs text-muted-foreground animate-fade-in">học viên</span>
+                <span
+                  className={cn(
+                    "text-xs font-medium ml-auto animate-fade-in",
+                    behindCount > 0 ? "text-warning-text" : "text-muted-foreground",
+                  )}
+                >
+                  {behindPercent}%
+                </span>
+              </>
+            )}
           </div>
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             Vắng mặt ≥ 7 ngày, chậm lộ trình hoặc quá hạn bài đánh giá.

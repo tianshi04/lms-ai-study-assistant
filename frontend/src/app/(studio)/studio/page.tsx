@@ -7,7 +7,7 @@ import { useInstructorCoursesQuery } from "@/lib/query_hooks";
 
 function DashboardContent() {
   const { userName, isAuthenticated, isInstructorOrAdmin } = useAuth();
-  const { data: courses = [], isLoading } = useInstructorCoursesQuery(5, {
+  const { data: courses = [], isLoading } = useInstructorCoursesQuery(50, {
     enabled: isAuthenticated,
     retry: false,
   });

@@ -1,6 +1,5 @@
 import {
   useQuery,
-  useQueries,
   useMutation,
   useQueryClient,
   type UseQueryOptions,
@@ -22,6 +21,7 @@ import {
   GradingQueueStatus,
   type GradingProvenance,
   type ListGradingQueueResponse,
+  type ListMyGradingQueueResponse,
   type GetGradingSubmissionDetailResponse,
   type ClaimGradingTaskResponse,
   type RenewGradingTaskLockResponse,
@@ -558,31 +558,33 @@ export function useGradingQueueQuery(
   });
 }
 
+export interface MyGradingQueueQueryParams {
+  status?: GradingQueueStatus;
+  pageSize?: number;
+  pageToken?: string;
+  searchQuery?: string;
+}
+
 /**
- * Hook truy vấn hàng đợi chấm bài của toàn bộ các khóa học của giảng viên (Multi-Course Grading Queue)
+ * Hook truy vấn hàng đợi chấm bài của toàn bộ các khóa học của giảng viên/TA trong 1 RPC duy nhất.
  */
-export function useAllGradingQueueQueries(
-  courses: { id: string }[],
-  options?: { enabled?: boolean },
+export function useMyGradingQueueQuery(
+  params: MyGradingQueueQueryParams = {},
+  options?: Partial<UseQueryOptions<ListMyGradingQueueResponse, Error>>,
 ) {
-  return useQueries({
-    queries: courses.map((c) => ({
-      queryKey: ["gradingQueue", { courseId: c.id, status: GradingQueueStatus.ALL }],
-      queryFn: async () => {
-        if (!c.id) return { items: [], nextPageToken: "", totalCount: 0 };
-        const client = getRpcClient(AssessmentService);
-        return await client.listGradingQueue({
-          courseId: c.id,
-          itemId: "",
-          status: GradingQueueStatus.ALL,
-          pageSize: 50,
-          pageToken: "",
-          searchQuery: "",
-        });
-      },
-      enabled: (options?.enabled ?? true) && !!c.id,
-      staleTime: 60 * 1000,
-    })),
+  return useQuery<ListMyGradingQueueResponse, Error>({
+    queryKey: ["gradingQueue", "my", params],
+    queryFn: async () => {
+      const client = getRpcClient(AssessmentService);
+      return await client.listMyGradingQueue({
+        status: params.status ?? GradingQueueStatus.ALL,
+        pageSize: params.pageSize || 200,
+        pageToken: params.pageToken || "",
+        searchQuery: params.searchQuery || "",
+      });
+    },
+    staleTime: 60 * 1000,
+    ...options,
   });
 }
 
