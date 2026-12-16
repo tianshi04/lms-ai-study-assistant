@@ -1,7 +1,7 @@
 """drop_foundational_course_ids_from_courses
 
 Revision ID: c1c6d4f9c1eb
-Revises: a2d178e3b233
+Revises: a3356add4433
 Create Date: 2026-12-16 12:38:59.747765
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c1c6d4f9c1eb"
-down_revision: str | Sequence[str] | None = "a2d178e3b233"
+down_revision: str | Sequence[str] | None = "a3356add4433"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

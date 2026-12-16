@@ -168,7 +168,7 @@ export function AIChatHistoryPopover({
         <History className="size-4" aria-hidden="true" />
       </Popover.Trigger>
 
-      <Popover.Content align="end" sideOffset={8} className="w-76 sm:w-80">
+      <Popover.Content data-ai-ignore="true" align="end" sideOffset={8} className="w-76 sm:w-80">
         <div className="bg-surface-container-lowest flex flex-col">
           {/* Top Quick-Search Header */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-outline-variant/30">

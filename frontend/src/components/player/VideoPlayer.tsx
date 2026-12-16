@@ -197,7 +197,7 @@ export function VideoPlayer({
 
   if (!activeItem) {
     return (
-      <div className="size-full flex items-center justify-center text-muted-foreground bg-surface-container-low">
+      <div className="size-full flex items-center justify-center text-muted-foreground bg-surface-container-lowest">
         {"Chọn bài học từ danh sách bên trái để bắt đầu."}
       </div>
     );

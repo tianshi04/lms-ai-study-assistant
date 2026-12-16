@@ -1,7 +1,7 @@
 "use client";
 
 import { X, MessageSquarePlus, Maximize2, Minimize2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import type { SidebarTab } from "./types";
 
 interface LearnSidebarHeaderProps {
@@ -24,29 +24,30 @@ export function LearnSidebarHeader({
   const isAiActive = activeTab === "ai_assistant";
 
   return (
-    <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1">
+    <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1">
       {/* New Chat & Expand Buttons: Smoothly appear in AI mode only */}
       {isAiSupported && isAiActive && (
-        <>
-          <Button
+        <div className="flex items-center gap-1 animate-fade-in">
+          <IconButton
             type="button"
-            variant="text"
-            iconOnly
+            variant="standard"
+            size="xs"
             onClick={onNewChat}
-            className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full animate-fade-in"
             title="Tạo cuộc trò chuyện mới"
             aria-label="Tạo cuộc trò chuyện mới"
           >
             <MessageSquarePlus className="size-4" aria-hidden="true" />
-          </Button>
+          </IconButton>
+
+          <span className="h-4 w-px bg-outline-variant/45 mx-0.5 shrink-0" aria-hidden="true" />
 
           {/* Expand / Collapse AI 50/50 Focus Mode Toggle (Desktop only) */}
-          <Button
+          <IconButton
             type="button"
-            variant="text"
-            iconOnly
+            variant="standard"
+            size="xs"
             onClick={onToggleExpand}
-            className="hidden lg:inline-flex size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full animate-fade-in"
+            className="hidden lg:inline-flex"
             title={isExpanded ? "Thu gọn khung Trợ lý AI" : "Mở rộng khung Trợ lý AI"}
             aria-label={isExpanded ? "Thu gọn khung Trợ lý AI" : "Mở rộng khung Trợ lý AI"}
             aria-pressed={isExpanded}
@@ -56,22 +57,21 @@ export function LearnSidebarHeader({
             ) : (
               <Maximize2 className="size-4" aria-hidden="true" />
             )}
-          </Button>
-        </>
+          </IconButton>
+        </div>
       )}
 
       {/* Morphing Gliding Close (X) Button */}
-      <Button
+      <IconButton
         type="button"
-        variant="text"
-        iconOnly
+        variant="standard"
+        size="xs"
         onClick={onClose}
-        className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full"
         title={isAiActive ? "Đóng Trợ lý AI" : "Đóng bảng công cụ"}
         aria-label={isAiActive ? "Đóng Trợ lý AI" : "Đóng bảng công cụ"}
       >
         <X className="size-4" aria-hidden="true" />
-      </Button>
+      </IconButton>
     </div>
   );
 }

@@ -83,7 +83,7 @@ export function LearnSidebarWorkspace({
       <aside
         id="learn-sidebar-panel"
         inert={isPanelOpen === false}
-        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
+        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-[right,transform,opacity,width] duration-300 ease-m3-emphasized ${
           isPanelOpen === false
             ? "hidden lg:flex opacity-0 pointer-events-none invisible lg:right-23"
             : isPanelOpen === "auto"

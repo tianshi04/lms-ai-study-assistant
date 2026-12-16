@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
 
 export type PageActionPolicy = "auto" | "confirm";
 
@@ -321,9 +322,15 @@ export async function executePageAction(
     }
   }
 
+  const currentPath =
+    typeof window !== "undefined"
+      ? sanitizeUrlForContext(`${window.location.pathname}${window.location.search}`)
+      : "";
   return {
     ok: false,
     actionId: trimmedId,
-    message: `Không tìm thấy hành động "${trimmedId}" trên màn hình hiện tại. Hãy gọi readCurrentScreen để xem danh sách hành động khả dụng.`,
+    message: currentPath
+      ? `Hành động "${trimmedId}" không khả dụng trên trang hiện tại (${currentPath}).`
+      : `Hành động "${trimmedId}" không khả dụng trên màn hình hiện tại.`,
   };
 }

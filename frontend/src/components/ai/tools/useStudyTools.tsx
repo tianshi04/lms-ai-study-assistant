@@ -26,24 +26,20 @@ export function useStudyTools({
   agentId,
   allowQuiz = true,
   lessonTitle,
-  isAgentRunning = false,
   onFollowUp,
 }: {
   agentId?: string;
   allowQuiz?: boolean;
   lessonTitle?: string;
-  isAgentRunning?: boolean;
   onFollowUp?: (prompt: string) => void;
 }) {
   const onFollowUpRef = useRef(onFollowUp);
-  const isRunningRef = useRef(isAgentRunning);
   const lessonTitleRef = useRef(lessonTitle);
 
   useEffect(() => {
     onFollowUpRef.current = onFollowUp;
-    isRunningRef.current = isAgentRunning;
     lessonTitleRef.current = lessonTitle;
-  }, [onFollowUp, isAgentRunning, lessonTitle]);
+  }, [onFollowUp, lessonTitle]);
 
   useFrontendTool(
     {
@@ -61,8 +57,8 @@ export function useStudyTools({
         return (
           <PracticeQuizCard
             args={args}
+            agentId={agentId}
             lessonTitle={lessonTitleRef.current}
-            isAgentRunning={isRunningRef.current}
             onFollowUp={(prompt) => onFollowUpRef.current?.(prompt)}
           />
         );

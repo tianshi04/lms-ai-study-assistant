@@ -30,6 +30,8 @@
     "@copilotkit/runtime": "^1.76.0",
     "@dicebear/avataaars": "^9.4.2",
     "@dicebear/core": "^9.4.3",
+    "@json-render/core": "^0.24.0",
+    "@json-render/react": "^0.24.0",
     "@openobserve/browser-logs": "^0.4.3",
     "@openobserve/browser-rum": "^0.4.3",
     "@streamdown/code": "^1.1.1",
