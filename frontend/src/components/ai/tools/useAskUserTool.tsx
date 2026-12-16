@@ -5,7 +5,7 @@ import { AskUserCard, askUserSchema } from "@/components/ai/AskUserCard";
 
 /**
  * Registers the domain-agnostic `askUser` HITL tool.
- * Reusable across any CopilotKit v2 agent (`default`, `learnAgent`, etc.).
+ * Reusable across any CopilotKit v2 agent surface (`default`).
  */
 export function useAskUserTool({ agentId }: { agentId?: string } = {}) {
   useHumanInTheLoop(

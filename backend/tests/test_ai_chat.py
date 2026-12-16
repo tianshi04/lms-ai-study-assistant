@@ -161,21 +161,21 @@ async def test_context_key_and_ownership_isolation(db_session: AsyncSession) -> 
 
     t_course_a, _, _ = await use_case.save_turn(
         user_id=uid_1,
-        agent_id="learnAgent",
+        agent_id="default",
         context_key="course-a",
         user_message="Giải thích khái niệm A",
         assistant_message="Khái niệm A là...",
     )
     await use_case.save_turn(
         user_id=uid_1,
-        agent_id="learnAgent",
+        agent_id="default",
         context_key="course-b",
         user_message="Giải thích khái niệm B",
         assistant_message="Khái niệm B là...",
     )
 
     course_a_threads, _ = await use_case.list_threads(
-        user_id=uid_1, agent_id="learnAgent", context_key="course-a"
+        user_id=uid_1, agent_id="default", context_key="course-a"
     )
     assert [t.id for t in course_a_threads] == [t_course_a.id]
 
@@ -185,7 +185,7 @@ async def test_context_key_and_ownership_isolation(db_session: AsyncSession) -> 
     with pytest.raises(PermissionError):
         await use_case.save_turn(
             user_id=uid_2,
-            agent_id="learnAgent",
+            agent_id="default",
             thread_id=t_course_a.id,
             user_message="Hack",
             assistant_message="Nope",
@@ -196,7 +196,7 @@ async def test_context_key_and_ownership_isolation(db_session: AsyncSession) -> 
     # Validation checks
     with pytest.raises(ValueError, match="không hợp lệ"):
         await use_case.list_threads(user_id=uid_1, agent_id="unknownAgent")
-    with pytest.raises(ValueError, match="không thuộc trợ lý"):
+    with pytest.raises(ValueError, match="không hợp lệ"):
         await use_case.save_turn(
             user_id=uid_1,
             agent_id="studioAgent",

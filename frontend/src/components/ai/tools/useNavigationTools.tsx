@@ -1,22 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import { useComponent, useFrontendTool } from "@copilotkit/react-core/v2";
+import { useEffect, useRef } from "react";
+import { useFrontendTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import {
-  NavigationActionCards,
-  navigationActionCardsSchema,
-  type NavigationActionCardsInput,
-} from "@/components/ai/NavigationActionCards";
 
 export type NavigationValidationResult =
   | { allowed: true; safePath: string }
   | { allowed: false; reason: string };
 
 /**
- * Registers domain-agnostic client-side Navigation Tools:
- * 1. `showNavigationCards` (`useComponent`, `followUp: false`): inline shortcut cards.
- * 2. `navigateTo` (`useFrontendTool`): validated client-side route navigation.
+ * Registers the domain-agnostic client-side `navigateTo` tool with
+ * caller-supplied path & permission validation.
  */
 export function useNavigationTools({
   agentId,
@@ -34,37 +28,6 @@ export function useNavigationTools({
     onNavigateRef.current = onNavigate;
     validateRef.current = validateNavigationPath;
   }, [onNavigate, validateNavigationPath]);
-
-  const isAllowedPath = useCallback((path: string) => validateRef.current(path).allowed, []);
-
-  const handleNavigate = useCallback((path: string) => {
-    onNavigateRef.current(path);
-  }, []);
-
-  const renderNavigationCards = useCallback(
-    (props: Partial<NavigationActionCardsInput>) => (
-      <NavigationActionCards
-        heading={props.heading}
-        items={props.items}
-        onNavigate={handleNavigate}
-        isAllowedPath={isAllowedPath}
-      />
-    ),
-    [handleNavigate, isAllowedPath],
-  );
-
-  useComponent(
-    {
-      agentId,
-      name: "showNavigationCards",
-      description:
-        "Hiển thị danh sách thẻ lối tắt điều hướng trực quan (icon, mô tả ngắn, badge, nút mở trang) ngay trong khung chat khi hướng dẫn người dùng tìm chức năng hoặc chọn giữa nhiều trang.",
-      parameters: navigationActionCardsSchema,
-      followUp: false,
-      render: renderNavigationCards,
-    },
-    [agentId],
-  );
 
   useFrontendTool(
     {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { renderMarkdown } from "./AIChatMarkdownRenderer";
+import { JsonRenderBlock, parseMixedJsonRenderMessage } from "./json_render_registry";
 
 /**
  * Smooths bursty LLM chunks (e.g. Gemini 50-150 word chunks) into a fluid 60fps reading flow.
@@ -85,6 +86,7 @@ export function AssistantMessageItem({
   const [copied, setCopied] = useState(false);
   const { displayedText, isCatchingUp } = useSmoothedText(text, isStreaming);
   const activeStreaming = isStreaming || isCatchingUp;
+  const parts = useMemo(() => parseMixedJsonRenderMessage(displayedText), [displayedText]);
 
   const handleCopy = async () => {
     try {
@@ -99,7 +101,19 @@ export function AssistantMessageItem({
   return (
     <div className="flex flex-col items-start w-full py-1 group">
       <div className="w-full text-sm text-on-surface leading-relaxed">
-        {renderMarkdown(displayedText, activeStreaming)}
+        {parts.map((part, idx) =>
+          part.kind === "spec" ? (
+            <JsonRenderBlock
+              key={`spec-${idx}`}
+              spec={part.spec}
+              isStreaming={activeStreaming && idx === parts.length - 1}
+            />
+          ) : (
+            <div key={`md-${idx}`}>
+              {renderMarkdown(part.text, activeStreaming && idx === parts.length - 1)}
+            </div>
+          ),
+        )}
       </div>
       {!activeStreaming && (
         <IconButton

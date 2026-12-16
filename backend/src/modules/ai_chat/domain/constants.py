@@ -1,14 +1,6 @@
 """Domain constants for AI Chat History module."""
 
-ALLOWED_AGENT_IDS: frozenset[str] = frozenset(
-    {
-        "default",
-        "learnAgent",
-        "studioAgent",
-        "orgAgent",
-        "adminAgent",
-    }
-)
+ALLOWED_AGENT_IDS: frozenset[str] = frozenset({"default"})
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 50

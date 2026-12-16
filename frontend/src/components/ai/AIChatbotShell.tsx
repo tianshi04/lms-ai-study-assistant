@@ -115,8 +115,8 @@ export interface AIChatbotShellProps {
 }
 
 /**
- * Shared floating-bubble + dockable right-sidebar chat UI shell for
- * Platform (`default`), Studio (`studioAgent`), Org (`orgAgent`), and Admin (`adminAgent`).
+ * Unified floating-bubble + dockable right-sidebar chat UI shell for the `default` agent
+ * across Consumer, Studio, Org, and Admin workspaces.
  */
 export function AIChatbotShell(props: AIChatbotShellProps) {
   return (

@@ -42,6 +42,7 @@ import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStat
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { useStudyTools } from "@/components/ai/tools/useStudyTools";
+import { WORKSPACE_SYSTEM_PROMPTS } from "@/components/ai/workspace_prompts";
 import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -79,7 +80,7 @@ interface LearnPageAIChatbotProps {
 export const LearnPageAIChatbot = forwardRef<LearnPageAIChatbotRef, LearnPageAIChatbotProps>(
   function LearnPageAIChatbot(props, ref) {
     return (
-      <CopilotChatConfigurationProvider agentId="learnAgent">
+      <CopilotChatConfigurationProvider agentId="default">
         <LearnPageAIChatbotInner {...props} ref={ref} />
       </CopilotChatConfigurationProvider>
     );
@@ -138,7 +139,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       handleEdgeFadeScroll();
     }, [handleEdgeFadeScroll]);
 
-    const { agent } = useAgent({ agentId: "learnAgent" });
+    const { agent } = useAgent({ agentId: "default" });
     const { copilotkit } = useCopilotKit();
     const { renderActivityMessage } = useRenderActivityMessage();
 
@@ -235,7 +236,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       resetHistorySession,
       handleDeletedThread,
     } = useAIChatHistory({
-      agentId: "learnAgent",
+      agentId: "default",
       contextKey: courseId,
       agent,
       onBeforeAbortRun: () => {
@@ -537,23 +538,30 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
     useAgentContext({
       description:
+        "Hướng dẫn nghiệp vụ và nguyên tắc sư phạm Socratic cho không gian trình phát bài học (Workspace System Prompt)",
+      value: WORKSPACE_SYSTEM_PROMPTS.learn,
+    });
+
+    useAgentContext({
+      description:
         "Ngữ cảnh bài học 4 tầng (Khóa học, Module, chế độ đánh giá, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
       value: learningContext,
     });
 
-    // Layer 1: Domain-agnostic General Study & HITL Micro-Hooks
-    useAskUserTool({ agentId: "learnAgent" });
+    // Layer 1: General HITL Micro-Hook
+    useAskUserTool({ agentId: "default" });
+
+    // Layer 2: Learn Workspace-Scoped Tools (Study Widgets + Player Controls)
     useStudyTools({
-      agentId: "learnAgent",
+      agentId: "default",
       allowQuiz: assessmentMode !== "graded",
       lessonTitle: activeItem?.title,
       isAgentRunning: Boolean(agent?.isRunning),
       onFollowUp: sendMessage,
     });
 
-    // Layer 2: Player-specific Domain Tools
     usePlayerDomainTools({
-      agentId: "learnAgent",
+      agentId: "default",
       courseId,
       activeItemId: activeItem?.id,
       isVideoItem: resolvedIsVideoItem,
@@ -576,7 +584,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <AIChatHistoryPopover
-              agentId="learnAgent"
+              agentId="default"
               contextKey={courseId}
               activeThreadId={activeThreadId}
               isLoadingThread={isLoadingThread}

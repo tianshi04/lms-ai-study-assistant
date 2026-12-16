@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { CopilotProvider } from "@/components/providers/CopilotProvider";
-import { LEARN_VISUALIZATION_DESIGN_SKILL } from "@/components/player/ai/open_genui_design_skill";
+import { DYNAMIC_UI_DESIGN_SKILL } from "@/components/ai/dynamic_ui_design_skill";
 
 // (player) only hosts /learn, which proxy.ts protects, so the user is always
 // authenticated here and the CopilotKit runtime is reachable.
@@ -9,7 +9,7 @@ import { LEARN_VISUALIZATION_DESIGN_SKILL } from "@/components/player/ai/open_ge
 export default function PlayerLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <CopilotProvider openGenerativeUI={{ designSkill: LEARN_VISUALIZATION_DESIGN_SKILL }}>
+      <CopilotProvider openGenerativeUI={{ designSkill: DYNAMIC_UI_DESIGN_SKILL }}>
         {children}
       </CopilotProvider>
     </Suspense>

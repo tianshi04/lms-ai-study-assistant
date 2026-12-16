@@ -1,21 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ToolCallStatus, useFrontendTool } from "@copilotkit/react-core/v2";
+import { useFrontendTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import {
-  CourseSearchLoadingCard,
-  CourseSearchResultCards,
-  isCourseSearchResultPayload,
-  type CourseSearchCardItem,
-  type CourseSearchResultPayload,
-} from "@/components/ai/CourseSearchResultCards";
-import {
-  MyLearningOverviewCard,
-  MyLearningOverviewLoadingCard,
-  isMyLearningOverviewPayload,
-  type MyLearningOverviewPayload,
-} from "@/components/ai/MyLearningOverviewCard";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService, type Category, type Course } from "@/gen/catalog/v1/catalog_pb";
 import { LearningService } from "@/gen/learning/v1/learning_pb";
@@ -99,14 +85,15 @@ function resolveCategoryId(
   return partial ? partial.id : "";
 }
 
-function toCourseSearchCardItem(
+function toCourseSearchSummary(
   course: Course,
   subjectNameMap: Map<string, string>,
   levelNameMap: Map<string, string>,
-): CourseSearchCardItem {
+) {
   return {
     id: course.id,
     slug: course.slug,
+    url: `/courses/${encodeURIComponent(course.slug || course.id)}`,
     title: course.title,
     partnerName: course.partnerName,
     subject: subjectNameMap.get(course.subject) ?? course.subject,
@@ -115,32 +102,6 @@ function toCourseSearchCardItem(
     reviewCount: course.reviewCount,
     price: course.price,
   };
-}
-
-function parseCourseSearchResult(raw: unknown): CourseSearchResultPayload | null {
-  if (isCourseSearchResultPayload(raw)) return raw;
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (isCourseSearchResultPayload(parsed)) return parsed;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-function parseMyLearningOverview(raw: unknown): MyLearningOverviewPayload | null {
-  if (isMyLearningOverviewPayload(raw)) return raw;
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (isMyLearningOverviewPayload(parsed)) return parsed;
-    } catch {
-      return null;
-    }
-  }
-  return null;
 }
 
 const findCoursesParameters = z.object({
@@ -178,31 +139,22 @@ function buildSearchLabel(args: Partial<FindCoursesInput> | undefined): string {
 }
 
 /**
- * Registers LMS-specific Domain Tools bound to ConnectRPC backend services:
- * 1. `findCourses`: queries `CatalogService.ListCourses` with combined filters
- *    (`query`, `category`, `level`, `sortBy`) and renders `CourseSearchResultCards`.
+ * Registers consumer-workspace LMS data tools bound to ConnectRPC backend services:
+ * 1. `findCourses`: queries `CatalogService.ListCourses` and returns structured JSON.
  * 2. `getMyLearningOverview`: queries `LearningService.ListMyEnrolledCourses` and
- *    `CertificateService.ListMyCertificates` and renders `MyLearningOverviewCard`
- *    with direct resume (`/learn/[courseId]`) and certificate verify links.
+ *    `CertificateService.ListMyCertificates` and returns structured JSON.
+ *
+ * Results are rendered by the AI via Markdown links or inline `json-render` (`spec` blocks),
+ * keeping the client free of bespoke domain-card UI components.
  */
-export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const onNavigateRef = useRef(onNavigate);
-  useEffect(() => {
-    onNavigateRef.current = onNavigate;
-  }, [onNavigate]);
-
+export function useLmsDomainTools() {
   useFrontendTool(
     {
       name: "findCourses",
       description:
-        "Tìm kiếm và lọc khóa học thực tế trong danh mục LMS theo từ khóa, chủ đề/lĩnh vực, cấp độ và sắp xếp; tự động hiển thị thẻ khóa học gợi ý trong khung chat.",
+        "Tìm kiếm và lọc khóa học thực tế trong danh mục LMS theo từ khóa, chủ đề/lĩnh vực, cấp độ và sắp xếp; trả về danh sách dữ liệu khóa học kèm đường dẫn chi tiết.",
       parameters: findCoursesParameters,
-      handler: async ({
-        query,
-        category,
-        level,
-        sortBy,
-      }: FindCoursesInput): Promise<CourseSearchResultPayload> => {
+      handler: async ({ query, category, level, sortBy }: FindCoursesInput) => {
         const cleanQuery = (query || "").trim();
         const cleanCategory = (category || "").trim();
         const cleanLevel = (level || "").trim();
@@ -237,7 +189,6 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
             pageSize: 5,
           });
 
-          // If strict subject + level filter yielded 0 courses, relax level first
           if (res.courses.length === 0 && levelId && (subjectId || cleanQuery)) {
             res = await client.listCourses({
               searchQuery: cleanQuery || (!subjectId ? cleanCategory : ""),
@@ -247,7 +198,6 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
             });
           }
 
-          // Final fallback: search by category text as keyword
           if (res.courses.length === 0 && cleanCategory && !cleanQuery) {
             res = await client.listCourses({
               searchQuery: cleanCategory,
@@ -257,34 +207,19 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
           }
 
           return {
-            type: "course_search_results",
             label: label || "danh mục LMS",
             searchUrl,
             courses: res.courses
               .slice(0, 5)
-              .map((course) => toCourseSearchCardItem(course, subjectNameMap, levelNameMap)),
+              .map((course) => toCourseSearchSummary(course, subjectNameMap, levelNameMap)),
           };
         } catch {
           return {
-            type: "course_search_results",
             label: label || "danh mục LMS",
             searchUrl: "/courses",
             courses: [],
           };
         }
-      },
-      render: ({ args, status, result }) => {
-        if (status === ToolCallStatus.InProgress || status === ToolCallStatus.Executing) {
-          return <CourseSearchLoadingCard label={buildSearchLabel(args)} />;
-        }
-        const payload = parseCourseSearchResult(result);
-        if (!payload) return null;
-        return (
-          <CourseSearchResultCards
-            payload={payload}
-            onNavigate={(path) => onNavigateRef.current(path)}
-          />
-        );
       },
     },
     [],
@@ -294,7 +229,7 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
     {
       name: "getMyLearningOverview",
       description:
-        "Tra cứu các khóa học đang học, khóa đã hoàn thành, tiến độ phần trăm và chứng chỉ cá nhân của người dùng hiện tại, kèm thẻ bấm Tiếp tục học trực tiếp vào trình phát bài học.",
+        "Tra cứu các khóa học đang học, khóa đã hoàn thành, tiến độ phần trăm và chứng chỉ cá nhân của người dùng hiện tại.",
       parameters: z.object({
         filter: z
           .enum(["all", "in-progress", "completed", "certificates"])
@@ -307,7 +242,7 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
         filter = "all",
       }: {
         filter?: "all" | "in-progress" | "completed" | "certificates";
-      }): Promise<MyLearningOverviewPayload> => {
+      }) => {
         try {
           const learningClient = getRpcClient(LearningService);
           const certClient = getRpcClient(CertificateService);
@@ -339,7 +274,6 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
             filter === "certificates" || filter === "all" ? allCerts.slice(0, 3) : [];
 
           return {
-            type: "my_learning_overview",
             filter,
             totalInProgress: inProgress.length,
             totalCompleted: completed.length,
@@ -363,7 +297,6 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
           };
         } catch {
           return {
-            type: "my_learning_overview",
             filter,
             totalInProgress: 0,
             totalCompleted: 0,
@@ -372,19 +305,6 @@ export function useLmsDomainTools({ onNavigate }: { onNavigate: (path: string) =
             certificates: [],
           };
         }
-      },
-      render: ({ status, result }) => {
-        if (status === ToolCallStatus.InProgress || status === ToolCallStatus.Executing) {
-          return <MyLearningOverviewLoadingCard />;
-        }
-        const payload = parseMyLearningOverview(result);
-        if (!payload) return null;
-        return (
-          <MyLearningOverviewCard
-            payload={payload}
-            onNavigate={(path) => onNavigateRef.current(path)}
-          />
-        );
       },
     },
     [],
