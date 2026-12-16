@@ -308,7 +308,8 @@ class S3StorageService:
                 Key=object_key,
             )
             content_length = response.get("ContentLength")
-            async with response["Body"] as stream:
+            body = response["Body"]
+            async with body:
                 if (
                     max_bytes is not None
                     and isinstance(content_length, int)
@@ -320,7 +321,7 @@ class S3StorageService:
                 try:
                     with dest_path.open("wb") as fp:
                         while True:
-                            chunk = await stream.read(chunk_size)
+                            chunk = await body.read(chunk_size)
                             if not chunk:
                                 break
                             total_written += len(chunk)
