@@ -37,10 +37,9 @@ interface AgentLike {
 const TOOL_SUMMARY_LABELS: Record<string, string> = {
   showQuizCard: "Đã tạo bộ câu hỏi thực hành tương tác.",
   showFlashcards: "Đã tạo bộ thẻ ghi nhớ ôn tập.",
-  showNavigationCards: "Đã hiển thị thẻ điều hướng nhanh.",
   generateSandboxedUi: "Đã tạo trực quan hóa tương tác.",
-  findCourses: "Đã hiển thị danh sách khóa học phù hợp.",
-  getMyLearningOverview: "Đã hiển thị tổng quan tiến độ học tập.",
+  findCourses: "Đã tìm kiếm khóa học phù hợp.",
+  getMyLearningOverview: "Đã tra cứu tổng quan tiến độ học tập.",
   recommendVideoTimestamp: "Đã gợi ý mốc thời gian quan trọng trong video.",
   recommendSaveToNotes: "Đã đề xuất lưu ghi chú bài học.",
 };

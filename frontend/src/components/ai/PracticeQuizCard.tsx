@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useAgent } from "@copilotkit/react-core/v2";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -77,15 +78,17 @@ export function PracticeQuizLoadingCard({ title }: { title?: string }) {
 
 export function PracticeQuizCard({
   args,
+  agentId = "default",
   lessonTitle,
-  isAgentRunning = false,
   onFollowUp,
 }: {
   args?: Partial<PracticeQuizCardArgs>;
+  agentId?: string;
   lessonTitle?: string;
-  isAgentRunning?: boolean;
   onFollowUp?: (prompt: string) => void;
 }) {
+  const { agent } = useAgent({ agentId });
+  const isAgentRunning = Boolean(agent?.isRunning);
   const questionHeadingId = useId();
   const validQuestions = (args?.questions ?? []).filter(
     (q) =>

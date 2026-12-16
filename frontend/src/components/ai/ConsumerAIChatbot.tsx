@@ -8,9 +8,9 @@ const AIChatbot = dynamic(() => import("@/components/ai/AIChatbot").then((mod) =
   ssr: false,
 });
 
-const HIDDEN_ROUTE_PREFIXES = ["/learn", "/auth", "/studio", "/org", "/admin"] as const;
+const HIDDEN_ROUTE_PREFIXES = ["/learn", "/auth"] as const;
 
-function shouldHideConsumerChatbot(pathname: string | null): boolean {
+function shouldHideFloatingChatbot(pathname: string | null): boolean {
   if (!pathname) return false;
   return HIDDEN_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -18,18 +18,18 @@ function shouldHideConsumerChatbot(pathname: string | null): boolean {
 }
 
 /**
- * Mounted once at the root layout so the floating AI Assistant keeps its conversation
- * state seamlessly while navigating across discovery, learner, and account pages
- * (`/`, `/courses`, `/my-learning`, `/billing`, `/forum`, `/settings`, `/notifications`, `/verify`, `/partners`).
+ * Mounted once at the root layout so the unified floating/dockable AI Assistant
+ * keeps its conversation state seamlessly while navigating across all platform
+ * workspaces (Consumer, Studio, Org, and Admin).
  *
- * Unmounts on operational/player routes (`/learn`, `/auth`, `/studio`, `/org`, `/admin`)
- * and never mounts for unauthenticated guests.
+ * Unmounts only on `/learn` (which renders the embedded split-pane LearnPageAIChatbot
+ * on the same `default` agent) and `/auth`, and never mounts for unauthenticated guests.
  */
 export function ConsumerAIChatbot() {
   const { isAuthenticated } = useAuth();
   const pathname = usePathname();
 
-  if (!isAuthenticated || shouldHideConsumerChatbot(pathname)) {
+  if (!isAuthenticated || shouldHideFloatingChatbot(pathname)) {
     return null;
   }
 

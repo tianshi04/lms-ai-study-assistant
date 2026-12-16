@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { Suspense, useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   CopilotChatConfigurationProvider,
   CopilotChatToolCallsView,
@@ -34,6 +35,14 @@ import { AIThinkingIndicator, isAgentThinking } from "@/components/ai/AIChatStat
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
+import {
+  buildPageContextBlock,
+  clearUserActivityEvents,
+  drainUserActivityEvents,
+  getCurrentFullUrl,
+  prependPageContextBlock,
+  useTrackUserActivity,
+} from "@/lib/ai_activity_buffer";
 import { setAutoApproveWrites, useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
 import { useAIChatHistory } from "@/hooks/useAIChatHistory";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
@@ -80,6 +89,19 @@ function readStoredSidebarWidth(): number {
   return DEFAULT_SIDEBAR_WIDTH_PX;
 }
 
+/**
+ * Isolated `<Suspense>` child using `useSearchParams()` so same-pathname query transitions
+ * (e.g. `/billing?tab=orders` → `/billing?tab=financial-aid`) are tracked reliably without
+ * blocking SSR/PPR on the parent shell.
+ */
+function UrlActivityTracker({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  const search = searchParams?.toString() ?? "";
+  const fullUrl = search ? `${pathname}?${search}` : pathname;
+  useTrackUserActivity(fullUrl);
+  return null;
+}
+
 export interface AIChatbotShellProps {
   agentId: string;
   title: string;
@@ -87,13 +109,14 @@ export interface AIChatbotShellProps {
   welcomeDescription: string;
   suggestions: readonly string[];
   contextChip?: string | null;
+  dynamicPageContext?: unknown;
   placeholder?: string;
   tooltipLabel?: string;
 }
 
 /**
- * Shared floating-bubble + dockable right-sidebar chat UI shell for
- * Platform (`default`), Studio (`studioAgent`), Org (`orgAgent`), and Admin (`adminAgent`).
+ * Unified floating-bubble + dockable right-sidebar chat UI shell for the `default` agent
+ * across Consumer, Studio, Org, and Admin workspaces.
  */
 export function AIChatbotShell(props: AIChatbotShellProps) {
   return (
@@ -110,9 +133,11 @@ function AIChatbotShellInner({
   welcomeDescription,
   suggestions,
   contextChip,
+  dynamicPageContext,
   placeholder = "Hỏi tôi bất cứ điều gì…",
   tooltipLabel,
 }: AIChatbotShellProps) {
+  const pathname = usePathname() || "/";
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ChatViewMode>(() => readStoredViewMode());
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
@@ -137,6 +162,8 @@ function AIChatbotShellInner({
   const lastUserMessageRef = useRef<HTMLDivElement>(null);
   const wasAbortedRef = useRef(false);
   const scrollModeRef = useRef<"pin-user" | "bottom-instant">("pin-user");
+  const lastSentUrlRef = useRef<string | null>(null);
+  const lastSentPageDataSigRef = useRef<string>("");
 
   const handleMessagesScroll = useCallback(() => {
     handleEdgeFadeScroll();
@@ -159,6 +186,9 @@ function AIChatbotShellInner({
   const handleThreadHydrated = useCallback(() => {
     scrollModeRef.current = "bottom-instant";
     setHasSentInSession(false);
+    lastSentUrlRef.current = null;
+    lastSentPageDataSigRef.current = "";
+    clearUserActivityEvents();
     clearChatUiState();
   }, [clearChatUiState]);
 
@@ -188,6 +218,10 @@ function AIChatbotShellInner({
           (agentRec.reset as () => void)();
         }
       }
+      setHasSentInSession(false);
+      lastSentUrlRef.current = null;
+      lastSentPageDataSigRef.current = "";
+      clearUserActivityEvents();
       clearChatUiState();
       setAutoApproveWrites(agentId, false);
     },
@@ -267,7 +301,33 @@ function AIChatbotShellInner({
       const trimmed = text.trim();
       if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
-      const content = buildUserMessageContent(trimmed, files);
+      const currentUrl = getCurrentFullUrl() || pathname;
+      const recentEvents = drainUserActivityEvents();
+      let pageDataSig = "";
+      if (dynamicPageContext !== undefined && dynamicPageContext !== null) {
+        try {
+          pageDataSig = JSON.stringify(dynamicPageContext);
+        } catch {
+          pageDataSig = "";
+        }
+      }
+
+      const urlChanged = lastSentUrlRef.current !== currentUrl;
+      const pageDataChanged = pageDataSig !== lastSentPageDataSigRef.current;
+      let textForAgent = trimmed;
+
+      if (urlChanged || recentEvents.length > 0 || pageDataChanged) {
+        const block = buildPageContextBlock({
+          currentUrl,
+          recentEvents,
+          pageData: pageDataChanged ? dynamicPageContext : undefined,
+        });
+        textForAgent = prependPageContextBlock(trimmed, block);
+        lastSentUrlRef.current = currentUrl;
+        lastSentPageDataSigRef.current = pageDataSig;
+      }
+
+      const content = buildUserMessageContent(textForAgent, files);
       scrollModeRef.current = "pin-user";
       setHasSentInSession(true);
       markPendingTurn(trimmed, files);
@@ -282,7 +342,15 @@ function AIChatbotShellInner({
 
       await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
     },
-    [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
+    [
+      agent,
+      clearFollowUpSuggestions,
+      copilotkit,
+      dynamicPageContext,
+      markPendingTurn,
+      pathname,
+      runAgentSafely,
+    ],
   );
 
   const handleStop = useCallback(() => {
@@ -318,6 +386,9 @@ function AIChatbotShellInner({
     }
     resetHistorySession();
     setHasSentInSession(false);
+    lastSentUrlRef.current = null;
+    lastSentPageDataSigRef.current = "";
+    clearUserActivityEvents();
     clearChatUiState();
     setAutoApproveWrites(agentId, false);
   }, [agent, agentId, clearChatUiState, resetHistorySession]);
@@ -474,6 +545,9 @@ function AIChatbotShellInner({
           : "fixed bottom-6 right-6 z-widget flex flex-col items-end pointer-events-auto"
       }
     >
+      <Suspense fallback={null}>
+        <UrlActivityTracker pathname={pathname} />
+      </Suspense>
       {/* Chat Panel (Floating Popup or Docked Right Sidebar — single tree preserves session) */}
       {isOpen && (
         <section
@@ -481,8 +555,8 @@ function AIChatbotShellInner({
           style={isDockedOpen ? { width: `min(100vw, ${sidebarWidth}px)` } : undefined}
           className={
             isDockedOpen
-              ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
-              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized"
+              ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized animate-slide-in-right"
+              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized origin-bottom-right animate-scale-up"
           }
         >
           {/* Left-edge Resize Handle (Desktop Docked Mode) */}
@@ -765,7 +839,7 @@ function AIChatbotShellInner({
           if (!open) setExpandedActivityId(null);
         }}
       >
-        <Dialog.Content size="2xl" className="max-h-[85dvh] flex flex-col">
+        <Dialog.Content data-ai-ignore="true" size="2xl" className="max-h-[85dvh] flex flex-col">
           <Dialog.Header>
             <Dialog.Title>Trực quan hóa tương tác</Dialog.Title>
           </Dialog.Header>

@@ -2,6 +2,7 @@
 
 import { FileText } from "lucide-react";
 import { getMessageText } from "@/components/ai/utils";
+import { stripPageContextBlock } from "@/lib/ai_activity_buffer";
 
 interface AttachmentPartLike {
   type?: string;
@@ -19,7 +20,7 @@ interface AttachmentPartLike {
  * Renders text and multimodal attachments (image thumbnails & PDF chips) inside a user chat bubble.
  */
 export function UserMessageContent({ content }: { content: unknown }) {
-  const text = getMessageText(content);
+  const text = stripPageContextBlock(getMessageText(content));
   const parts = Array.isArray(content) ? (content as AttachmentPartLike[]) : [];
   const attachments = parts.filter((p) => p?.type === "image" || p?.type === "document");
 
