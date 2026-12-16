@@ -655,13 +655,16 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       );
     }
 
+    const isInternalAsset =
+      Boolean(videoUrl) && (videoUrl.startsWith("/") || videoUrl.includes("/coursera-assets/"));
+
     return (
       /* oxlint-disable-next-line jsx-a11y/media-has-caption */
       <video
         ref={htmlVideoRef}
         src={videoUrl || undefined}
         controls
-        crossOrigin="anonymous"
+        crossOrigin={isInternalAsset ? "use-credentials" : "anonymous"}
         onLoadedMetadata={applyHtmlInitialSeek}
         onTimeUpdate={() => {
           if (htmlVideoRef.current) {
