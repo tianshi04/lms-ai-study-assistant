@@ -237,7 +237,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       handleDeletedThread,
     } = useAIChatHistory({
       agentId: "default",
-      contextKey: courseId,
       agent,
       onBeforeAbortRun: () => {
         wasAbortedRef.current = true;
@@ -556,7 +555,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       agentId: "default",
       allowQuiz: assessmentMode !== "graded",
       lessonTitle: activeItem?.title,
-      isAgentRunning: Boolean(agent?.isRunning),
       onFollowUp: sendMessage,
     });
 
@@ -576,8 +574,8 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         aria-label="Trợ lý AI Học Tập"
         className="flex flex-col size-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
       >
-        {/* Drawer Header */}
-        <div className="h-12 px-4 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
+        {/* Drawer Header (right padding reserves space for floating LearnSidebarHeader controls) */}
+        <div className="h-12 pl-4 pr-20 lg:pr-28 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" aria-hidden="true" />
             <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
@@ -585,7 +583,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           <div className="flex items-center gap-1 shrink-0">
             <AIChatHistoryPopover
               agentId="default"
-              contextKey={courseId}
               activeThreadId={activeThreadId}
               isLoadingThread={isLoadingThread}
               onSelectThread={(thread) => void selectThread(thread)}

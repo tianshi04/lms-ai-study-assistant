@@ -372,13 +372,100 @@ export function compactPromptMessages(
   return [...leadingSystems, recapMessage, ...flatKept];
 }
 
+const MAX_FOLDED_TOOL_RESULT_CHARS = 400;
+
+/**
+ * When a user switches workspaces mid-conversation (e.g. from `consumer` to `studio`),
+ * workspace-scoped tools from the previous workspace are no longer declared in `params.tools`.
+ * Strict providers (Claude/Gemini) may reject orphaned `tool-call`/`tool-result` blocks
+ * or imitate retired tool names. This pass folds unavailable historical tool pairs into
+ * compact assistant text notes while keeping active tools and the UI 100% untouched.
+ */
+export function foldUnavailableToolCalls(
+  prompt: PromptMessages,
+  availableToolNames: ReadonlySet<string>,
+): PromptMessages {
+  let hasOrphanedTool = false;
+  for (const msg of prompt) {
+    if (msg.role === "assistant" && Array.isArray(msg.content)) {
+      if (msg.content.some((p) => p.type === "tool-call" && !availableToolNames.has(p.toolName))) {
+        hasOrphanedTool = true;
+        break;
+      }
+    } else if (msg.role === "tool" && Array.isArray(msg.content)) {
+      if (
+        msg.content.some((p) => p.type === "tool-result" && !availableToolNames.has(p.toolName))
+      ) {
+        hasOrphanedTool = true;
+        break;
+      }
+    }
+  }
+  if (!hasOrphanedTool) {
+    return prompt;
+  }
+
+  const orphanedResultByCallId = new Map<string, string>();
+  for (const msg of prompt) {
+    if (msg.role !== "tool" || !Array.isArray(msg.content)) continue;
+    for (const part of msg.content) {
+      if (part.type === "tool-result" && !availableToolNames.has(part.toolName)) {
+        const snippet = serializeToolOutputSnippet(part.output, MAX_FOLDED_TOOL_RESULT_CHARS);
+        orphanedResultByCallId.set(part.toolCallId, snippet);
+      }
+    }
+  }
+
+  const folded: PromptMessage[] = [];
+  for (const msg of prompt) {
+    if (msg.role === "tool" && Array.isArray(msg.content)) {
+      const remaining = msg.content.filter(
+        (p) => p.type !== "tool-result" || availableToolNames.has(p.toolName),
+      );
+      if (remaining.length > 0) {
+        folded.push({ ...msg, content: remaining });
+      }
+      continue;
+    }
+
+    if (msg.role === "assistant" && Array.isArray(msg.content)) {
+      const nextParts = msg.content.map((part) => {
+        if (part.type === "tool-call" && !availableToolNames.has(part.toolName)) {
+          const snippet = orphanedResultByCallId.get(part.toolCallId);
+          return {
+            type: "text" as const,
+            text: snippet
+              ? `[Công cụ từ không gian làm việc trước — ${part.toolName}: ${snippet}]`
+              : `[Công cụ từ không gian làm việc trước — ${part.toolName} đã thực thi]`,
+          };
+        }
+        return part;
+      });
+
+      const prev = folded[folded.length - 1];
+      if (prev && prev.role === "assistant") {
+        folded[folded.length - 1] = { ...prev, content: [...prev.content, ...nextParts] };
+      } else {
+        folded.push({ ...msg, content: nextParts });
+      }
+      continue;
+    }
+
+    folded.push(msg);
+  }
+
+  return folded;
+}
+
 export function createContextManagementMiddleware(
   options?: ContextManagementOptions,
 ): LanguageModelMiddleware {
   return {
     specificationVersion: "v3",
     transformParams: async ({ params }) => {
-      const compactedPrompt = compactPromptMessages(params.prompt, options);
+      const availableToolNames = new Set((params.tools ?? []).map((t) => t.name));
+      const sanitizedPrompt = foldUnavailableToolCalls(params.prompt, availableToolNames);
+      const compactedPrompt = compactPromptMessages(sanitizedPrompt, options);
       if (compactedPrompt === params.prompt) {
         return params;
       }
