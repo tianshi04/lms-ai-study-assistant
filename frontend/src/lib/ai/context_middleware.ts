@@ -34,8 +34,9 @@ const DEFAULT_OPTIONS: Required<ContextManagementOptions> = {
 };
 
 const COMPACT_PLACEHOLDERS: Record<string, string> = {
-  readCurrentScreen:
-    "[Đã thu gọn nội dung màn hình cũ — hãy gọi lại readCurrentScreen nếu cần xem màn hình hiện tại]",
+  read_file: "[Đã thu gọn nội dung file ảo ở lượt trước — hãy gọi lại read_file nếu cần xem lại]",
+  grep_search:
+    "[Đã thu gọn kết quả tìm kiếm ở lượt trước — hãy gọi lại grep_search nếu cần tra cứu lại]",
   generateSandboxedUi:
     "[Đã thu gọn mã HTML/JS của mô phỏng tương tác đã hiển thị cho học viên ở lượt trước]",
 };

@@ -34,9 +34,7 @@ export const pageActionPreviewItemSchema = z.object({
 });
 
 export const requestPageActionSchema = z.object({
-  actionId: z
-    .string()
-    .describe("Mã hành động (id) lấy từ danh sách availableActions của readCurrentScreen"),
+  actionId: z.string().describe("Action id from availableActions in `/live/screen.md`"),
   label: z
     .string()
     .optional()

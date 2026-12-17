@@ -109,7 +109,7 @@ export function registerPageAction(input: RegisterPageActionInput): () => void {
 }
 
 /**
- * Registers a page-scoped action that the AI agent can discover via `readCurrentScreen`
+ * Registers a page-scoped action that the AI agent can discover via `read_file("/live/screen.md")`
  * and execute via `runSafePageAction` (policy: "auto") or `requestPageAction` (policy: "confirm").
  */
 export function usePageAction(input: RegisterPageActionInput): void {

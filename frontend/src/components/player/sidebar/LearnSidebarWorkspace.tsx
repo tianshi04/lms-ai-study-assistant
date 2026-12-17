@@ -16,6 +16,8 @@ export function LearnSidebarWorkspace({
   activeItem,
   progress,
   notes,
+  allCourseNotes,
+  isItemLockedById,
   highlightText,
   noteComment,
   savingNote,
@@ -109,11 +111,17 @@ export function LearnSidebarWorkspace({
             }`}
           >
             <LearnPageAIChatbot
+              key={courseId}
               ref={chatbotRef}
               courseId={courseId}
+              course={course}
               courseTitle={course?.title || "Khóa học"}
               moduleTitle={activeModule?.title || "Module bài học"}
               activeItem={activeItem}
+              progress={progress}
+              notes={allCourseNotes ?? notes}
+              isItemLockedById={isItemLockedById}
+              isPreviewMode={isPreviewMode}
               isVideoItem={isVideoItem}
               hasNextLesson={Boolean(nextItem)}
               readingMarkdown={activeItem?.readingMarkdown}

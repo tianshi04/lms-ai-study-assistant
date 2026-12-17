@@ -1,18 +1,23 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { useAgentContext } from "@copilotkit/react-core/v2";
 import { usePathname, useRouter } from "next/navigation";
 import { AIChatbotShell } from "@/components/ai/AIChatbotShell";
 import { DYNAMIC_UI_DESIGN_SKILL } from "@/components/ai/dynamic_ui_design_skill";
 import { WORKSPACE_SYSTEM_PROMPTS, type ActiveWorkspace } from "@/components/ai/workspace_prompts";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
+import { useVfsTools } from "@/components/ai/tools/useVfsTools";
 import { useScreenTools } from "@/components/ai/tools/useScreenTools";
 import {
   useNavigationTools,
   type NavigationValidationResult,
 } from "@/components/ai/tools/useNavigationTools";
-import { useLmsDomainTools } from "@/components/ai/tools/useLmsDomainTools";
+import { VfsRouter } from "@/lib/ai/vfs/router";
+import { createScreenMountProvider } from "@/lib/ai/vfs/providers/screen_provider";
+import { createMeMountProvider } from "@/lib/ai/vfs/providers/me_provider";
+import { createCatalogMountProvider } from "@/lib/ai/vfs/providers/catalog_provider";
+import { createGuideMountProvider } from "@/lib/ai/vfs/providers/guide_provider";
 import { sanitizeAiNavigationPath } from "@/lib/safe_redirect";
 import { useActivePageContext } from "@/lib/ai_page_context_store";
 import { useStudioActiveContext } from "@/lib/studio_ai_context_store";
@@ -162,16 +167,6 @@ const WORKSPACE_COPY: Record<
   },
 };
 
-/**
- * Workspace-scoped tool registrar for the `consumer` workspace.
- * Unmounts cleanly when switching to `/studio`, `/org`, or `/admin` so
- * consumer-only catalog/learning tools never clutter operational workspaces.
- */
-function ConsumerWorkspaceTools() {
-  useLmsDomainTools();
-  return null;
-}
-
 export function AIChatbot() {
   return (
     <CopilotProvider openGenerativeUI={{ designSkill: DYNAMIC_UI_DESIGN_SKILL }}>
@@ -237,7 +232,17 @@ function AIChatbotPanel() {
     [router],
   );
 
-  // Layer 1b: Static user session permissions (stable across page transitions)
+  const [vfsRouter] = useState(
+    () =>
+      new VfsRouter([
+        createScreenMountProvider(),
+        createGuideMountProvider(),
+        createMeMountProvider(),
+        createCatalogMountProvider(),
+      ]),
+  );
+
+  // Layer 1b: Static user session permissions + L0 mounted VFS roots (stable across page transitions)
   const platformContext = useMemo(
     () => ({
       role: (userRole || "USER_ROLE_LEARNER").replace(/^USER_ROLE_/, ""),
@@ -248,8 +253,17 @@ function AIChatbotPanel() {
         admin: canAccessAdmin,
       },
       primaryOrgPath,
+      mountedVirtualRoots: vfsRouter.getMountedRootsSummary(),
     }),
-    [userRole, activeWorkspace, canAccessStudio, canAccessOrg, canAccessAdmin, primaryOrgPath],
+    [
+      userRole,
+      activeWorkspace,
+      canAccessStudio,
+      canAccessOrg,
+      canAccessAdmin,
+      primaryOrgPath,
+      vfsRouter,
+    ],
   );
 
   useAgentContext({
@@ -314,8 +328,9 @@ function AIChatbotPanel() {
     [canAccessAdmin, canAccessStudio, canAccessOrg],
   );
 
-  // Layer 1: General cross-workspace tools
+  // Layer 1: General cross-workspace tools (Unified VFS + HITL + Page Actions + Navigation)
   useAskUserTool();
+  useVfsTools({ router: vfsRouter });
   useScreenTools();
   useNavigationTools({
     onNavigate: handleSafeNavigate,
@@ -334,18 +349,15 @@ function AIChatbotPanel() {
   const copy = WORKSPACE_COPY[activeWorkspace];
 
   return (
-    <>
-      {activeWorkspace === "consumer" && <ConsumerWorkspaceTools />}
-      <AIChatbotShell
-        agentId="default"
-        title="Trợ lý AI"
-        contextChip={contextChip}
-        welcomeTitle={copy.welcomeTitle}
-        welcomeDescription={copy.welcomeDescription}
-        placeholder={copy.placeholder}
-        suggestions={suggestions}
-        dynamicPageContext={dynamicPageContext}
-      />
-    </>
+    <AIChatbotShell
+      agentId="default"
+      title="Trợ lý AI"
+      contextChip={contextChip}
+      welcomeTitle={copy.welcomeTitle}
+      welcomeDescription={copy.welcomeDescription}
+      placeholder={copy.placeholder}
+      suggestions={suggestions}
+      dynamicPageContext={dynamicPageContext}
+    />
   );
 }

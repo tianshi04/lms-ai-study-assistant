@@ -20,20 +20,38 @@ import {
   type AssistantMessage,
 } from "@copilotkit/react-core/v2";
 import { Sparkles, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
-import type { PersonalNote } from "@/gen/learning/v1/learning_pb";
-import type { LearningItem } from "@/gen/catalog/v1/catalog_pb";
+import type { LearningProgress, PersonalNote } from "@/gen/learning/v1/learning_pb";
+import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import {
   PLAYBACK_CONTEXT_BUCKET_SECONDS,
   READING_CONTEXT_MAX_CHARS,
+  buildCourseOutlineSummary,
+  buildProgressSummary,
+  buildReadingOutline,
   buildTranscriptContextWindow,
   formatTime,
   getItemTypeName,
   truncateAtBoundary,
 } from "./utils";
+import {
+  createCourseMountProvider,
+  getVirtualLessonPath,
+  type VfsTranscriptCue,
+} from "@/lib/ai/vfs/providers/course_provider";
+import { createMeMountProvider } from "@/lib/ai/vfs/providers/me_provider";
+import { createCatalogMountProvider } from "@/lib/ai/vfs/providers/catalog_provider";
+import { createGuideMountProvider } from "@/lib/ai/vfs/providers/guide_provider";
+import { VfsRouter } from "@/lib/ai/vfs/router";
+import { useVfsTools } from "@/components/ai/tools/useVfsTools";
 import { usePlaybackTime } from "@/lib/playback_time_store";
 import { parseVTT } from "@/lib/vtt_parser";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
+import {
+  buildPageContextBlock,
+  getCurrentFullUrl,
+  prependPageContextBlock,
+} from "@/lib/ai_activity_buffer";
 import { AssistantMessageItem } from "@/components/ai/AssistantMessageItem";
 import { AIChatComposer } from "@/components/ai/AIChatComposer";
 import { AIChatHistoryPopover } from "@/components/ai/AIChatHistoryPopover";
@@ -62,9 +80,14 @@ export interface LearnPageAIChatbotRef {
 
 interface LearnPageAIChatbotProps {
   courseId: string;
+  course?: Course | null;
   courseTitle: string;
   moduleTitle?: string;
   activeItem: LearningItem | null;
+  progress?: LearningProgress | null;
+  notes?: readonly PersonalNote[];
+  isItemLockedById?: (itemId: string) => boolean;
+  isPreviewMode?: boolean;
   isVideoItem?: boolean;
   hasNextLesson?: boolean;
   transcriptText?: string;
@@ -91,9 +114,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
   function LearnPageAIChatbotInner(
     {
       courseId,
+      course,
       courseTitle,
       moduleTitle = "Bài học hiện tại",
       activeItem,
+      progress,
+      notes = [],
+      isItemLockedById,
+      isPreviewMode = false,
       isVideoItem,
       hasNextLesson,
       transcriptText = "",
@@ -128,6 +156,44 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const [trackedItemId, setTrackedItemId] = useState<string | undefined>(activeItem?.id);
     const lastUserMessageRef = useRef<HTMLDivElement>(null);
     const wasAbortedRef = useRef(false);
+    const lastSentContextSigRef = useRef<string>("");
+    const dynamicLearningContextRef = useRef<Record<string, unknown>>({});
+    const [vttCache] = useState(() => new Map<string, VfsTranscriptCue[]>());
+
+    const courseRef = useRef(course);
+    const progressRef = useRef(progress);
+    const notesRef = useRef<readonly PersonalNote[]>(notes);
+    const isItemLockedByIdRef = useRef(isItemLockedById);
+    const isPreviewModeRef = useRef(isPreviewMode);
+
+    useEffect(() => {
+      courseRef.current = course;
+      progressRef.current = progress;
+      notesRef.current = notes;
+      isItemLockedByIdRef.current = isItemLockedById;
+      isPreviewModeRef.current = isPreviewMode;
+    }, [course, progress, notes, isItemLockedById, isPreviewMode]);
+
+    useEffect(() => {
+      vttCache.clear();
+    }, [courseId, vttCache]);
+
+    const [vfsRouter] = useState(
+      () =>
+        new VfsRouter([
+          createCourseMountProvider({
+            getCourse: () => courseRef.current,
+            getProgress: () => progressRef.current,
+            getNotes: () => notesRef.current,
+            isItemLocked: (itemId) => isItemLockedByIdRef.current?.(itemId) ?? false,
+            isPreviewMode: () => isPreviewModeRef.current,
+            vttCache,
+          }),
+          createGuideMountProvider(),
+          createMeMountProvider(),
+          createCatalogMountProvider(),
+        ]),
+    );
     const {
       scrollRef: messagesContainerRef,
       canScrollUp,
@@ -217,6 +283,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       setInputValue("");
       setAttachments([]);
       setExpandedActivityId(null);
+      lastSentContextSigRef.current = "";
       clearFollowUpSuggestions();
     }, [clearFollowUpSuggestions]);
 
@@ -308,7 +375,28 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         const trimmed = text.trim();
         if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
-        const content = buildUserMessageContent(trimmed, files);
+        // Append dynamic learning context as `<page_context>` only when changed
+        // to preserve 100% KV-Cache prefix on the static System Prompt.
+        const currentUrl = getCurrentFullUrl() || `/learn/${courseId}`;
+        const dynamicCtx = dynamicLearningContextRef.current;
+        let ctxSig = "";
+        try {
+          ctxSig = `${currentUrl}|${JSON.stringify(dynamicCtx)}`;
+        } catch {
+          ctxSig = currentUrl;
+        }
+
+        let textForAgent = trimmed;
+        if (ctxSig !== lastSentContextSigRef.current) {
+          const block = buildPageContextBlock({
+            currentUrl,
+            pageData: dynamicCtx,
+          });
+          textForAgent = prependPageContextBlock(trimmed, block);
+          lastSentContextSigRef.current = ctxSig;
+        }
+
+        const content = buildUserMessageContent(textForAgent, files);
         scrollModeRef.current = "pin-user";
         setHasSentInSession(true);
         markPendingTurn(trimmed, files);
@@ -323,7 +411,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
         await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
-      [agent, clearFollowUpSuggestions, copilotkit, markPendingTurn, runAgentSafely],
+      [agent, clearFollowUpSuggestions, copilotkit, courseId, markPendingTurn, runAgentSafely],
     );
 
     const handleStop = useCallback(() => {
@@ -476,13 +564,16 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             timestampSeconds: cue.startTime,
             text: cue.text,
           }));
+          if (activeItem?.id && parsed.length > 0) {
+            vttCache.set(activeItem.id, parsed);
+          }
           setVttTranscriptState({ url: defaultSubtitleUrl, cues: parsed });
         })
         .catch(() => {
           // Ignore aborts/fetch errors and fall back to interactiveTranscripts / transcriptText
         });
       return () => controller.abort();
-    }, [defaultSubtitleUrl]);
+    }, [activeItem?.id, defaultSubtitleUrl, vttCache]);
 
     // Build transcript context: full transcript if within limit, otherwise sliding window around playback time
     const activeTranscriptSegment = useMemo(() => {
@@ -501,50 +592,91 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       currentTimeBucket,
     ]);
 
-    const activeReadingContent = useMemo(() => {
-      const raw = readingMarkdown || activeItem?.readingMarkdown || "";
-      return truncateAtBoundary(raw, READING_CONTEXT_MAX_CHARS);
-    }, [readingMarkdown, activeItem?.readingMarkdown]);
+    const activeReadingRaw = readingMarkdown || activeItem?.readingMarkdown || "";
+    const activeReadingContent = useMemo(
+      () => truncateAtBoundary(activeReadingRaw, READING_CONTEXT_MAX_CHARS),
+      [activeReadingRaw],
+    );
+    const activeReadingOutline = useMemo(
+      () => buildReadingOutline(activeReadingRaw),
+      [activeReadingRaw],
+    );
+    const activeVirtualPath = useMemo(
+      () => (activeItem ? getVirtualLessonPath(activeItem) : null),
+      [activeItem],
+    );
 
-    const learningContext = useMemo(
+    const courseOutline = useMemo(
+      () => buildCourseOutlineSummary(course, isItemLockedById),
+      [course, isItemLockedById],
+    );
+    const progressSummary = useMemo(
+      () => buildProgressSummary(course, progress),
+      [course, progress],
+    );
+
+    const staticCourseContext = useMemo(
       () => ({
         courseTitle,
+        mountedVirtualRoots: vfsRouter.getMountedRootsSummary(),
+        ...(courseOutline ? { courseOutline } : {}),
+      }),
+      [courseTitle, courseOutline, vfsRouter],
+    );
+
+    const dynamicLearningContext = useMemo(
+      () => ({
         moduleTitle,
         assessmentMode,
+        isGradedAssessment: assessmentMode === "graded",
         activeItem: activeItem
           ? {
               id: activeItem.id,
               title: activeItem.title,
               type: getItemTypeName(activeItem.type),
               estimatedMinutes: activeItem.estimatedMinutes,
+              ...(activeVirtualPath ? { virtualPath: activeVirtualPath } : {}),
             }
           : null,
-        currentTimeSeconds: currentTimeBucket,
-        currentTimeFormatted: formatTime(currentTimeBucket),
-        transcriptSnippet: activeTranscriptSegment,
-        readingSnippet: activeReadingContent,
+        ...(progressSummary ? { progress: progressSummary } : {}),
+        ...(resolvedIsVideoItem
+          ? {
+              currentTimeSeconds: currentTimeBucket,
+              currentTimeFormatted: formatTime(currentTimeBucket),
+            }
+          : {}),
+        ...(activeTranscriptSegment ? { transcriptSnippet: activeTranscriptSegment } : {}),
+        ...(activeReadingOutline ? { readingOutline: activeReadingOutline } : {}),
+        ...(activeReadingContent ? { readingSnippet: activeReadingContent } : {}),
       }),
       [
-        courseTitle,
         moduleTitle,
         assessmentMode,
         activeItem,
+        activeVirtualPath,
+        progressSummary,
+        resolvedIsVideoItem,
         currentTimeBucket,
         activeTranscriptSegment,
+        activeReadingOutline,
         activeReadingContent,
       ],
     );
 
+    useEffect(() => {
+      dynamicLearningContextRef.current = dynamicLearningContext;
+    }, [dynamicLearningContext]);
+
     useAgentContext({
       description:
-        "Hướng dẫn nghiệp vụ và nguyên tắc sư phạm Socratic cho không gian trình phát bài học (Workspace System Prompt)",
+        "Hướng dẫn nghiệp vụ và giao thức sư phạm tổng quát 5 pha cho không gian trình phát bài học (Workspace System Prompt)",
       value: WORKSPACE_SYSTEM_PROMPTS.learn,
     });
 
     useAgentContext({
       description:
-        "Ngữ cảnh bài học 4 tầng (Khóa học, Module, chế độ đánh giá, Bài học hiện tại, Mốc thời gian Video & Nội dung Bài đọc)",
-      value: learningContext,
+        "Ngữ cảnh tĩnh của khóa học (tên khóa học và đề cương các tuần/bài học — ổn định suốt phiên để tối ưu KV-Cache)",
+      value: staticCourseContext,
     });
 
     // Layer 1: General HITL Micro-Hook
@@ -567,6 +699,11 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       onSeek,
       onNextLesson,
       onNoteCreated,
+    });
+
+    useVfsTools({
+      agentId: "default",
+      router: vfsRouter,
     });
 
     return (
