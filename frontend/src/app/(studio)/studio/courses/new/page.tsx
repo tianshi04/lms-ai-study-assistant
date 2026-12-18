@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
@@ -14,7 +14,7 @@ import {
   useMyOrganizationsQuery,
   usePartnersQuery,
 } from "@/lib/query_hooks";
-import { ArrowLeft, Building2, Check, Globe, Rocket } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Check, Globe, Rocket } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -25,15 +25,18 @@ import { Switch } from "@/components/ui/Switch";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { PartnerLogo } from "@/components/course/PartnerLogo";
+import { Progress } from "@/components/ui/Progress";
 import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
+import { canCreateCourseInOrg } from "@/lib/org_permissions";
 
-const ALLOWED_COURSE_CREATOR_ROLES = new Set(["OWNER", "INSTRUCTOR"]);
-
-export default function NewCoursePage() {
+function NewCourseContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedOrgParam = (searchParams.get("org") || "").trim();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { isAuthenticated, isSuperAdmin } = useAuth();
+  const { isAuthenticated, isSuperAdmin, isInstructorOrAdmin } = useAuth();
+  const canCreateCommunityCourse = isInstructorOrAdmin;
 
   // User details
   const [userName, setUserName] = useState("Giảng viên cá nhân");
@@ -63,14 +66,7 @@ export default function NewCoursePage() {
         }));
     }
     return myOrgs
-      .filter((o) => {
-        if (o.id === "partner_community") return false;
-        const role = (o.roleInOrg || "").toUpperCase();
-        const status = (o.status || "ACTIVE").toUpperCase();
-        return (
-          ALLOWED_COURSE_CREATOR_ROLES.has(role) && status !== "SUSPENDED" && status !== "REVOKED"
-        );
-      })
+      .filter((o) => canCreateCourseInOrg(o))
       .map((o) => ({
         id: o.id,
         name: o.name,
@@ -83,7 +79,7 @@ export default function NewCoursePage() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
-  const [selectedOrgId, setSelectedOrgId] = useState("partner_community");
+  const [selectedOrgId, setSelectedOrgId] = useState("");
   const [subject, setSubject] = useState("Khoa học Máy tính");
   const [level, setLevel] = useState("Sơ cấp");
   const [tags, setTags] = useState<string[]>(["Python", "Machine Learning"]);
@@ -136,8 +132,33 @@ export default function NewCoursePage() {
     setSlug(generatedSlug);
   };
 
-  const selectedPartner = eligibleOrganizations.find((p) => p.id === selectedOrgId);
-  const partnerDisplayName = selectedPartner ? selectedPartner.name : "LMS AI Platform";
+  const effectiveOrgId = useMemo(() => {
+    if (selectedOrgId) {
+      if (selectedOrgId === "partner_community" && canCreateCommunityCourse) {
+        return selectedOrgId;
+      }
+      if (eligibleOrganizations.some((p) => p.id === selectedOrgId)) {
+        return selectedOrgId;
+      }
+    }
+    if (requestedOrgParam) {
+      const matched = eligibleOrganizations.find(
+        (p) => p.id === requestedOrgParam || p.slug === requestedOrgParam,
+      );
+      if (matched) return matched.id;
+    }
+    if (!canCreateCommunityCourse && eligibleOrganizations.length > 0) {
+      return eligibleOrganizations[0].id;
+    }
+    return canCreateCommunityCourse ? "partner_community" : "";
+  }, [selectedOrgId, requestedOrgParam, canCreateCommunityCourse, eligibleOrganizations]);
+
+  const selectedPartner = eligibleOrganizations.find((p) => p.id === effectiveOrgId);
+  const partnerDisplayName = selectedPartner
+    ? selectedPartner.name
+    : canCreateCommunityCourse
+      ? "LMS AI Platform"
+      : "Chưa có tổ chức bảo chứng";
 
   usePageAction({
     id: "fill-new-course-form",
@@ -175,6 +196,9 @@ export default function NewCoursePage() {
     if (e?.preventDefault) {
       e.preventDefault();
     }
+    if (loadingOrgs) {
+      return;
+    }
     if (!title.trim()) {
       toast.error("Vui lòng nhập tên khóa học.");
       return;
@@ -195,6 +219,11 @@ export default function NewCoursePage() {
       return;
     }
 
+    if (!effectiveOrgId) {
+      toast.error("Tài khoản chưa có tổ chức đối tác hoặc quyền giảng viên để tạo khóa học.");
+      return;
+    }
+
     try {
       setSubmitting(true);
       const catalogClient = getRpcClient(CatalogService);
@@ -207,7 +236,7 @@ export default function NewCoursePage() {
         subject,
         level,
         financialAidEnabled,
-        organizationId: selectedOrgId,
+        organizationId: effectiveOrgId,
       });
 
       toast.success("Khởi tạo khóa học mới thành công!");
@@ -227,7 +256,7 @@ export default function NewCoursePage() {
   };
 
   return (
-    <main className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8 transition-colors">
+    <main className="min-h-dvh bg-background py-8 px-4 sm:px-6 lg:px-8 transition-colors">
       <div className="max-w-4xl mx-auto space-y-5">
         {/* Header Breadcrumbs & Title */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -299,9 +328,20 @@ export default function NewCoursePage() {
               </label>
               {loadingOrgs ? (
                 <div className="h-10 bg-muted rounded-xl animate-pulse" />
+              ) : !canCreateCommunityCourse && eligibleOrganizations.length === 0 ? (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 text-warning-text text-xs flex items-start gap-2.5"
+                >
+                  <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="leading-relaxed">
+                    Tài khoản của bạn hiện chưa có quyền Giảng viên hệ thống và chưa giữ vai trò Chủ
+                    sở hữu hoặc Giảng viên tại bất kỳ tổ chức đối tác nào để khởi tạo khóa học mới.
+                  </p>
+                </div>
               ) : (
                 <Select
-                  value={selectedOrgId}
+                  value={effectiveOrgId}
                   onValueChange={(val) => {
                     if (val) setSelectedOrgId(val as string);
                   }}
@@ -312,14 +352,16 @@ export default function NewCoursePage() {
                     className="w-full"
                   >
                     <Select.Value placeholder="Chọn tổ chức hoặc đối tác">
-                      {selectedOrgId === "partner_community" ? (
+                      {effectiveOrgId === "partner_community" ? (
                         <span className="inline-flex items-center gap-2">
                           <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                           <span>LMS AI Platform (mặc định cho giảng viên tự do)</span>
                         </span>
                       ) : (
                         (() => {
-                          const p = eligibleOrganizations.find((item) => item.id === selectedOrgId);
+                          const p = eligibleOrganizations.find(
+                            (item) => item.id === effectiveOrgId,
+                          );
                           return p ? (
                             <span className="inline-flex items-center gap-2">
                               <Building2
@@ -329,19 +371,21 @@ export default function NewCoursePage() {
                               <span>{`${p.name} (${p.slug})`}</span>
                             </span>
                           ) : (
-                            selectedOrgId
+                            effectiveOrgId || "Chọn tổ chức hoặc đối tác"
                           );
                         })()
                       )}
                     </Select.Value>
                   </Select.Trigger>
                   <Select.Content>
-                    <Select.Item value="partner_community">
-                      <span className="inline-flex items-center gap-2">
-                        <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        <span>LMS AI Platform (mặc định cho giảng viên tự do)</span>
-                      </span>
-                    </Select.Item>
+                    {canCreateCommunityCourse && (
+                      <Select.Item value="partner_community">
+                        <span className="inline-flex items-center gap-2">
+                          <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          <span>LMS AI Platform (mặc định cho giảng viên tự do)</span>
+                        </span>
+                      </Select.Item>
+                    )}
                     {eligibleOrganizations.map((p) => (
                       <Select.Item key={p.id} value={p.id}>
                         <span className="inline-flex items-center gap-2">
@@ -357,8 +401,18 @@ export default function NewCoursePage() {
                 </Select>
               )}
               <p className="text-xs text-muted-foreground">
-                Mọi khóa học cần gắn với một tổ chức bảo chứng. Giảng viên tự do mặc định dùng{" "}
-                <strong className="font-medium text-foreground">LMS AI Platform</strong>.
+                {canCreateCommunityCourse ? (
+                  <>
+                    Mọi khóa học cần gắn với một tổ chức bảo chứng. Giảng viên tự do mặc định dùng{" "}
+                    <strong className="font-medium text-foreground">LMS AI Platform</strong>.
+                  </>
+                ) : (
+                  <>
+                    Khóa học tạo mới sẽ thuộc tổ chức đối tác nơi bạn giữ vai trò{" "}
+                    <strong className="font-medium text-foreground">Giảng viên</strong> hoặc{" "}
+                    <strong className="font-medium text-foreground">Chủ sở hữu</strong>.
+                  </>
+                )}
               </p>
             </div>
 
@@ -548,7 +602,7 @@ export default function NewCoursePage() {
               type="submit"
               variant="filled"
               size="sm"
-              disabled={submitting}
+              disabled={submitting || loadingOrgs || !effectiveOrgId}
               className="gap-1.5"
             >
               <Rocket className="size-3.5 shrink-0" aria-hidden="true" />
@@ -558,5 +612,19 @@ export default function NewCoursePage() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function NewCoursePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-background flex items-center justify-center">
+          <Progress.Circular size="md" />
+        </div>
+      }
+    >
+      <NewCourseContent />
+    </Suspense>
   );
 }

@@ -4,6 +4,7 @@ import { createClient } from "@connectrpc/connect";
 import { IdentityService, UserRole } from "@/gen/identity/v1/identity_pb";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { decodeJwtPayload } from "@/lib/jwt";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 import { getInternalApiUrl } from "@/lib/server_connect_client";
 
 interface VerifiedTokenEntry {
@@ -108,9 +109,9 @@ export async function verifyAccessTokenWithBackend(
       const realOrgs = orgs.filter(
         (org) => org.id !== "partner_community" && org.slug !== "partner_community",
       );
-      const isOrgTA = orgs.some((org) => (org.roleInOrg || "").toUpperCase() === "TA");
+      const canTeachInOrg = hasOrgTeachingRole(orgs);
       if (!canAccessStudio) {
-        canAccessStudio = isOrgTA || (coursesRes.courses?.length ?? 0) > 0;
+        canAccessStudio = canTeachInOrg || (coursesRes.courses?.length ?? 0) > 0;
       }
       if (!canAccessOrg) {
         canAccessOrg = realOrgs.length > 0;

@@ -22,6 +22,7 @@ import { sanitizeAiNavigationPath } from "@/lib/safe_redirect";
 import { useActivePageContext } from "@/lib/ai_page_context_store";
 import { useStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   useInstructorCoursesQuery,
@@ -209,12 +210,9 @@ function AIChatbotPanel() {
     [realOrgs],
   );
 
-  const isOrgTA = useMemo(
-    () => myOrgs.some((org) => (org.roleInOrg || "").toUpperCase() === "TA"),
-    [myOrgs],
-  );
+  const canTeachInOrg = useMemo(() => hasOrgTeachingRole(myOrgs), [myOrgs]);
 
-  const canAccessStudio = isInstructorOrAdmin || isOrgTA || teachingCourses.length > 0;
+  const canAccessStudio = isInstructorOrAdmin || canTeachInOrg || teachingCourses.length > 0;
   const canAccessOrg = isSuperAdmin || realOrgs.length > 0 || pendingInvites.length > 0;
   const canAccessAdmin = isSuperAdmin;
   const primaryOrgPath = primaryOwnedOrg?.slug

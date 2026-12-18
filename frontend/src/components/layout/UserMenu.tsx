@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Menu } from "@/components/ui/Menu";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
 import { getAvatarDataUri } from "@/lib/avatar";
+import { isOrgInstructor, isOrgTA } from "@/lib/org_permissions";
 import { getRpcClient } from "@/lib/connect_client";
 import { normalizeUserRole } from "@/lib/jwt";
 import { useListUserPurchasesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
@@ -64,10 +65,8 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
     [myOrgs],
   );
 
-  const isOrgTA = React.useMemo(
-    () => myOrgs.some((org) => (org.roleInOrg || "").toUpperCase() === "TA"),
-    [myOrgs],
-  );
+  const hasOrgInstructorRole = React.useMemo(() => isOrgInstructor(myOrgs), [myOrgs]);
+  const hasOrgTARole = React.useMemo(() => isOrgTA(myOrgs), [myOrgs]);
 
   const { daysRemaining, isPlusActive, formattedExpDate } = React.useMemo(
     () => computeSubscriptionStatus(purchasesData?.activeSubscription, purchasesData?.orders),
@@ -121,9 +120,10 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
     const r = String(userRole || "").toUpperCase();
     if (r === "2" || r.includes("INSTRUCTOR")) return "Giảng viên";
     if (ownedOrg) return "Quản trị viên Tổ chức";
-    if (isOrgTA || r === "TA" || r.includes("TA")) return "Trợ giảng";
+    if (hasOrgInstructorRole) return "Giảng viên Tổ chức";
+    if (hasOrgTARole || r === "TA" || r.includes("TA")) return "Trợ giảng";
     return "Học viên";
-  }, [userRole, isSuperAdmin, ownedOrg, isOrgTA]);
+  }, [userRole, isSuperAdmin, ownedOrg, hasOrgInstructorRole, hasOrgTARole]);
 
   return (
     <Menu open={open} onOpenChange={setOpen}>

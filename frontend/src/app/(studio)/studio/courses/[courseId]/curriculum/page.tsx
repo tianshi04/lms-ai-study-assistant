@@ -44,7 +44,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const resolvedParams = use(params);
   const courseId = resolvedParams.courseId;
 
-  const { isInstructorOrAdmin } = useAuth();
+  const { userId, isInstructorOrAdmin } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -52,6 +52,14 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
   const builder = useCourseBuilder(courseId);
   const scorm = useScormActions(courseId);
   const isPublished = builder.course?.status === CourseStatus.PUBLISHED;
+  const canEditCourseCurriculum = Boolean(
+    isInstructorOrAdmin ||
+    (userId &&
+      builder.course &&
+      (builder.course.ownerId === userId ||
+        (builder.course.coInstructorIds || []).includes(userId) ||
+        (builder.course.taIds || []).includes(userId))),
+  );
   const {
     data: courseRevisions = [],
     isLoading: loadingRevisions,
@@ -169,7 +177,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
 
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({
-    isInstructorOrAdmin: isInstructorOrAdmin && !isPublished,
+    isInstructorOrAdmin: canEditCourseCurriculum && !isPublished,
     onReorderWeeks: builder.handleReorderWeeks,
     onReorderLessons: builder.handleReorderLessons,
     onReorderItems: builder.handleReorderItems,
@@ -296,7 +304,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
         {/* Syllabus Tree View */}
         <SyllabusTree
           course={builder.course}
-          isInstructorOrAdmin={isInstructorOrAdmin}
+          isInstructorOrAdmin={canEditCourseCurriculum}
           isPublished={isPublished}
           revisionsByItemId={revisionsByItemId}
           onCancelRevision={handleCancelRevision}

@@ -21,11 +21,16 @@ import { ShellTopbar } from "@/components/layout/ShellTopbar";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
 import { useInstructorCoursesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { hasOrgTeachingRole, isOrgCourseCreator } from "@/lib/org_permissions";
 
 function StudioSidebarBody() {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
-  const { isInstructorOrAdmin } = useAuth();
+  const { isAuthenticated, isInstructorOrAdmin } = useAuth();
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
+  const canAuthorCourses = isInstructorOrAdmin || isOrgCourseCreator(myOrgs);
 
   const isActive = (href: string, exact = false) => {
     if (!pathname) return false;
@@ -75,7 +80,7 @@ function StudioSidebarBody() {
             icon={BookOpen}
             active={isActive("/studio/courses")}
           />
-          {isInstructorOrAdmin && (
+          {canAuthorCourses && (
             <Sidebar.Item
               href="/studio/specializations"
               label="Chuyên ngành"
@@ -93,7 +98,7 @@ function StudioSidebarBody() {
             icon={ClipboardCheck}
             active={isActive("/studio/grading")}
           />
-          {isInstructorOrAdmin && (
+          {canAuthorCourses && (
             <Sidebar.Item
               href="/studio/financial-aid"
               label="Duyệt học bổng"
@@ -109,7 +114,7 @@ function StudioSidebarBody() {
           />
         </Sidebar.Group>
 
-        {isInstructorOrAdmin && (
+        {canAuthorCourses && (
           <Sidebar.Group>
             <Sidebar.GroupLabel>Hồ sơ giảng viên</Sidebar.GroupLabel>
             <Sidebar.Item
@@ -123,7 +128,7 @@ function StudioSidebarBody() {
       </Sidebar.Content>
 
       <Sidebar.Footer>
-        {isInstructorOrAdmin && !collapsed && (
+        {canAuthorCourses && !collapsed && (
           <Button
             variant="tonal"
             size="sm"
@@ -182,8 +187,7 @@ export function StudioAccessBanner() {
     return null;
   }
 
-  const isOrgTA = myOrgs.some((o) => (o.roleInOrg || "").toUpperCase() === "TA");
-  if (isOrgTA || teachingCourses.length > 0) {
+  if (hasOrgTeachingRole(myOrgs) || teachingCourses.length > 0) {
     return null;
   }
 

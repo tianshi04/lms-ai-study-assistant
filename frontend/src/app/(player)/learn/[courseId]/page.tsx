@@ -42,7 +42,15 @@ async function CoursePlayerWrapper({
     session.userRole === "USER_ROLE_ADMIN" ||
     session.userRole === "USER_ROLE_SUPER_ADMIN" ||
     session.userRole === "USER_ROLE_INSTRUCTOR";
-  const isPreviewMode = isInstructorOrAdmin && resolvedSearchParams.preview === "true";
+  const isCourseStaff = Boolean(
+    session.userId &&
+    course &&
+    (course.ownerId === session.userId ||
+      (course.coInstructorIds || []).includes(session.userId) ||
+      (course.taIds || []).includes(session.userId)),
+  );
+  const isPreviewMode =
+    (isInstructorOrAdmin || isCourseStaff) && resolvedSearchParams.preview === "true";
   const requestedItemId = resolvedSearchParams.itemId || resolvedSearchParams.item || null;
 
   let initialProgress: LearningProgress | null = null;

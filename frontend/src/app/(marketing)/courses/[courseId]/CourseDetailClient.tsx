@@ -498,7 +498,13 @@ export function CourseDetailClient({
                   <span>{levelMap.get(course.level) || course.level}</span>
                 </div>
               )}
-              {isInstructorOrAdmin && (
+              {(isInstructorOrAdmin ||
+                Boolean(
+                  userId &&
+                  (course.ownerId === userId ||
+                    (course.coInstructorIds || []).includes(userId) ||
+                    (course.taIds || []).includes(userId)),
+                )) && (
                 <Chip
                   variant="assist"
                   leadingIcon={<Pencil aria-hidden="true" className="size-3.5" />}

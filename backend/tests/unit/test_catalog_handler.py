@@ -336,9 +336,11 @@ async def test_handler_create_specialization():
     )
     usecase_mock.create_specialization.return_value = mock_spec
 
+    from src.shared.auth import set_current_user
+
     handler = CatalogHandler(usecase_mock)
     instructor_user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
-    handler._verify_instructor_permission = MagicMock(return_value=instructor_user)
+    set_current_user(instructor_user)
 
     req = pb.CreateSpecializationRequest(
         title="AI Engineering Track",
@@ -347,7 +349,10 @@ async def test_handler_create_specialization():
         course_ids=["c-1", "c-2"],
     )
     ctx = MagicMock()
-    res = await handler.create_specialization(req, ctx)
+    try:
+        res = await handler.create_specialization(req, ctx)
+    finally:
+        set_current_user(None)
 
     assert res.specialization is not None
     assert res.specialization.id == "spec-new-01"
@@ -368,13 +373,18 @@ async def test_handler_list_instructor_specializations():
     )
     usecase_mock.list_instructor_specializations.return_value = ([mock_spec], "")
 
+    from src.shared.auth import set_current_user
+
     handler = CatalogHandler(usecase_mock)
     instructor_user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
-    handler._verify_instructor_permission = MagicMock(return_value=instructor_user)
+    set_current_user(instructor_user)
 
     req = pb.ListInstructorSpecializationsRequest(page_size=20)
     ctx = MagicMock()
-    res = await handler.list_instructor_specializations(req, ctx)
+    try:
+        res = await handler.list_instructor_specializations(req, ctx)
+    finally:
+        set_current_user(None)
 
     assert len(res.specializations) == 1
     assert res.specializations[0].id == "spec-1"
@@ -386,13 +396,18 @@ async def test_handler_delete_specialization():
     usecase_mock = AsyncMock()
     usecase_mock.delete_specialization.return_value = True
 
+    from src.shared.auth import set_current_user
+
     handler = CatalogHandler(usecase_mock)
     instructor_user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
-    handler._verify_instructor_permission = MagicMock(return_value=instructor_user)
+    set_current_user(instructor_user)
 
     req = pb.DeleteSpecializationRequest(id="spec-1")
     ctx = MagicMock()
-    res = await handler.delete_specialization(req, ctx)
+    try:
+        res = await handler.delete_specialization(req, ctx)
+    finally:
+        set_current_user(None)
 
     assert res.success is True
     usecase_mock.delete_specialization.assert_called_once_with(
@@ -440,9 +455,11 @@ async def test_handler_create_course_maps_value_error_to_invalid_argument():
         "Dữ liệu khóa học không hợp lệ."
     )
 
+    from src.shared.auth import set_current_user
+
     handler = CatalogHandler(usecase_mock)
     instructor_user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
-    handler._verify_instructor_permission = MagicMock(return_value=instructor_user)
+    set_current_user(instructor_user)
 
     req = pb.CreateCourseRequest(
         title="ML",
@@ -450,8 +467,11 @@ async def test_handler_create_course_maps_value_error_to_invalid_argument():
     )
     ctx = MagicMock()
 
-    with pytest.raises(ConnectError) as exc_info:
-        await handler.create_course(req, ctx)
+    try:
+        with pytest.raises(ConnectError) as exc_info:
+            await handler.create_course(req, ctx)
+    finally:
+        set_current_user(None)
 
     assert exc_info.value.code == Code.INVALID_ARGUMENT
     assert "không hợp lệ" in exc_info.value.message
@@ -467,9 +487,11 @@ async def test_handler_update_course_maps_value_error_to_invalid_argument():
         "Thông tin cập nhật khóa học không hợp lệ."
     )
 
+    from src.shared.auth import set_current_user
+
     handler = CatalogHandler(usecase_mock)
     instructor_user = CurrentUser(id="inst-1", email="inst@test.com", role="INSTRUCTOR")
-    handler._verify_instructor_permission = MagicMock(return_value=instructor_user)
+    set_current_user(instructor_user)
 
     req = pb.UpdateCourseRequest(
         id="c-1",
@@ -477,8 +499,11 @@ async def test_handler_update_course_maps_value_error_to_invalid_argument():
     )
     ctx = MagicMock()
 
-    with pytest.raises(ConnectError) as exc_info:
-        await handler.update_course(req, ctx)
+    try:
+        with pytest.raises(ConnectError) as exc_info:
+            await handler.update_course(req, ctx)
+    finally:
+        set_current_user(None)
 
     assert exc_info.value.code == Code.INVALID_ARGUMENT
     assert "không hợp lệ" in exc_info.value.message
@@ -545,6 +570,9 @@ async def test_get_instructor_activity_timeline_unauthorized():
     from src.shared.auth import CurrentUser, set_current_user
 
     usecase_mock = AsyncMock()
+    usecase_mock.get_instructor_activity_timeline.side_effect = PermissionError(
+        "Bạn không có quyền xem thống kê hoạt động này"
+    )
     handler = CatalogHandler(usecase_mock)
     learner = CurrentUser(id="learner-1", email="learner@test.com", role="LEARNER")
     set_current_user(learner)
@@ -554,6 +582,38 @@ async def test_get_instructor_activity_timeline_unauthorized():
         with pytest.raises(ConnectError) as exc_info:
             await handler.get_instructor_activity_timeline(req, ctx)
         assert exc_info.value.code == Code.PERMISSION_DENIED
+    finally:
+        set_current_user(None)
+
+
+@pytest.mark.asyncio
+async def test_handler_create_course_allows_partner_org_instructor_with_learner_global_role():
+    from src.modules.catalog.domain import Course
+    from src.shared.auth import CurrentUser, set_current_user
+
+    usecase_mock = AsyncMock()
+    usecase_mock.create_course.return_value = Course(
+        id="c-org-1",
+        title="Partner AI Course",
+        slug="partner-ai-course",
+        owner_id="partner-inst-1",
+        organization_id="org-uit-ai",
+    )
+    handler = CatalogHandler(usecase_mock)
+    partner_inst = CurrentUser(
+        id="partner-inst-1", email="partner@uit.edu.vn", role="LEARNER"
+    )
+    set_current_user(partner_inst)
+    try:
+        req = pb.CreateCourseRequest(
+            title="Partner AI Course",
+            slug="partner-ai-course",
+            organization_id="org-uit-ai",
+        )
+        res = await handler.create_course(req, MagicMock())
+        assert res.course is not None
+        assert res.course.id == "c-org-1"
+        usecase_mock.create_course.assert_called_once()
     finally:
         set_current_user(None)
 
@@ -767,5 +827,105 @@ async def test_get_instructor_analytics_with_students_and_pacing():
         assert res.analytics.students[0].user_id == "user_learner_08"
         assert res.analytics.students[0].progress_percent == 55.6
         assert res.analytics.students[0].enrolled_at == "2026-08-08T00:00:00Z"
+    finally:
+        set_current_user(None)
+
+
+@pytest.mark.asyncio
+async def test_generate_upload_url_allows_partner_org_learner_and_denies_plain_learner():
+    from contextlib import asynccontextmanager
+    from unittest.mock import patch
+
+    from src.shared.auth import CurrentUser, set_current_user
+
+    @asynccontextmanager
+    async def fake_session_scope():
+        yield AsyncMock()
+
+    usecase_mock = AsyncMock()
+    usecase_mock.generate_upload_url.return_value = (
+        "https://minio.local/presigned",
+        "/coursera-assets/videos/demo.mp4",
+        "videos/demo.mp4",
+    )
+    handler = CatalogHandler(usecase_mock)
+    req = pb.GenerateUploadUrlRequest(
+        filename="demo.mp4", content_type="video/mp4", folder="videos"
+    )
+
+    partner_inst = CurrentUser(
+        id="partner-inst-1", email="partner@uit.edu.vn", role="LEARNER"
+    )
+    set_current_user(partner_inst)
+    try:
+        with (
+            patch(
+                "src.shared.infrastructure.database.async_session_scope",
+                fake_session_scope,
+            ),
+            patch(
+                "src.shared.permissions.enforce_studio_teaching_permission",
+                new=AsyncMock(return_value=None),
+            ) as mock_enforce_ok,
+        ):
+            res = await handler.generate_upload_url(req, MagicMock())
+            assert res.upload_url == "https://minio.local/presigned"
+            assert res.object_key == "videos/demo.mp4"
+            mock_enforce_ok.assert_awaited_once()
+    finally:
+        set_current_user(None)
+
+    plain_learner = CurrentUser(
+        id="learner-plain-1", email="learner@test.com", role="LEARNER"
+    )
+    set_current_user(plain_learner)
+    try:
+        with (
+            patch(
+                "src.shared.infrastructure.database.async_session_scope",
+                fake_session_scope,
+            ),
+            patch(
+                "src.shared.permissions.enforce_studio_teaching_permission",
+                new=AsyncMock(side_effect=PermissionError("Không có quyền Studio")),
+            ),
+        ):
+            with pytest.raises(ConnectError) as exc_info:
+                await handler.generate_upload_url(req, MagicMock())
+            assert exc_info.value.code == Code.PERMISSION_DENIED
+    finally:
+        set_current_user(None)
+
+
+@pytest.mark.asyncio
+async def test_create_course_announcement_and_analytics_map_permission_error():
+    from src.shared.auth import CurrentUser, set_current_user
+
+    usecase_mock = AsyncMock()
+    usecase_mock.create_course_announcement.side_effect = PermissionError(
+        "Bạn không có quyền đăng thông báo"
+    )
+    usecase_mock.get_instructor_analytics.side_effect = PermissionError(
+        "Bạn không có quyền xem thống kê"
+    )
+    handler = CatalogHandler(usecase_mock)
+    learner = CurrentUser(id="learner-1", email="learner@test.com", role="LEARNER")
+    set_current_user(learner)
+    try:
+        with pytest.raises(ConnectError) as ann_exc:
+            await handler.create_course_announcement(
+                pb.CreateCourseAnnouncementRequest(
+                    course_id="c-1", title="Hi", content="Body"
+                ),
+                MagicMock(),
+            )
+        assert ann_exc.value.code == Code.PERMISSION_DENIED
+
+        with pytest.raises(ConnectError) as ana_exc:
+            await handler.get_instructor_analytics(
+                pb.GetInstructorAnalyticsRequest(course_id="c-1"),
+                MagicMock(),
+            )
+        assert ana_exc.value.code == Code.PERMISSION_DENIED
     finally:
         set_current_user(None)

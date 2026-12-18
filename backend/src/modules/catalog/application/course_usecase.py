@@ -21,7 +21,10 @@ from src.modules.catalog.domain.constants import (
     MAX_SPECIALIZATION_TITLE_LENGTH,
 )
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
-from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+from src.modules.identity.domain import (
+    INTERNAL_SYSTEM_ORG_ID,
+    INTERNAL_SYSTEM_ORG_SLUG,
+)
 from src.shared.auth import CurrentUser
 from src.shared.infrastructure.database import async_session_scope
 from src.shared.permissions import (
@@ -273,9 +276,13 @@ class CourseUseCase:
             )
 
         async with async_session_scope() as session:
-            target_org_id = organization_id or INTERNAL_SYSTEM_ORG_ID
+            target_org_id = (organization_id or "").strip() or INTERNAL_SYSTEM_ORG_ID
+            is_system_org = target_org_id in {
+                INTERNAL_SYSTEM_ORG_ID,
+                INTERNAL_SYSTEM_ORG_SLUG,
+            }
             if current_user:
-                if target_org_id == INTERNAL_SYSTEM_ORG_ID:
+                if is_system_org:
                     if not (current_user.is_instructor or current_user.is_admin):
                         raise PermissionError(
                             "Chỉ Giảng viên hoặc Quản trị viên mới có quyền tạo khóa học cộng đồng."
@@ -313,7 +320,9 @@ class CourseUseCase:
                 partner_logo_url=partner_logo_url.strip(),
                 course_ids=course_ids,
                 owner_id=owner_id,
-                organization_id=organization_id or "partner_community",
+                organization_id=(
+                    INTERNAL_SYSTEM_ORG_ID if is_system_org else target_org_id
+                ),
                 slug=slug.strip(),
             )
 
@@ -328,11 +337,20 @@ class CourseUseCase:
             raise PermissionError("Yêu cầu xác thực tài khoản giảng viên.")
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
-            return await repo.list_instructor_specializations(
+            specializations, next_token = await repo.list_instructor_specializations(
                 owner_id=owner_id,
                 page_size=page_size,
                 page_token=page_token,
             )
+            if (
+                not specializations
+                and current_user is not None
+                and not (current_user.is_admin or current_user.is_instructor)
+            ):
+                from src.shared.permissions import enforce_studio_teaching_permission
+
+                await enforce_studio_teaching_permission(session, current_user)
+            return specializations, next_token
 
     async def update_specialization(
         self,
@@ -436,9 +454,13 @@ class CourseUseCase:
         current_user: CurrentUser | None = None,
     ) -> Course:
         async with async_session_scope() as session:
-            target_org_id = organization_id or INTERNAL_SYSTEM_ORG_ID
+            target_org_id = (organization_id or "").strip() or INTERNAL_SYSTEM_ORG_ID
+            is_system_org = target_org_id in {
+                INTERNAL_SYSTEM_ORG_ID,
+                INTERNAL_SYSTEM_ORG_SLUG,
+            }
             if current_user:
-                if target_org_id == INTERNAL_SYSTEM_ORG_ID:
+                if is_system_org:
                     if not (current_user.is_instructor or current_user.is_admin):
                         raise PermissionError(
                             "Chỉ Giảng viên hoặc Quản trị viên mới có quyền tạo khóa học cộng đồng."
@@ -461,7 +483,9 @@ class CourseUseCase:
                 level=level,
                 owner_id=owner_id,
                 financial_aid_enabled=financial_aid_enabled,
-                organization_id=organization_id or "partner_community",
+                organization_id=(
+                    INTERNAL_SYSTEM_ORG_ID if is_system_org else target_org_id
+                ),
             )
             logger.info(
                 "Created course %s by owner %s",
@@ -540,6 +564,16 @@ class CourseUseCase:
                     instructor_id=instructor_id, page_size=200
                 )
                 course_ids = [c.id for c in courses]
+                if (
+                    not course_ids
+                    and current_user is not None
+                    and not (current_user.is_admin or current_user.is_instructor)
+                ):
+                    from src.shared.permissions import (
+                        enforce_studio_teaching_permission,
+                    )
+
+                    await enforce_studio_teaching_permission(session, current_user)
 
             return await repo.get_instructor_activity_timeline(
                 course_ids=course_ids,

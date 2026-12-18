@@ -220,6 +220,9 @@ async def test_upload_stream_uses_multipart_and_aborts_on_size_limit():
 
 @pytest.mark.asyncio
 async def test_media_upload_endpoint_auth_and_streaming_flow():
+    from contextlib import asynccontextmanager
+    from unittest.mock import patch
+
     from starlette.applications import Starlette
     from starlette.routing import Route
     from starlette.testclient import TestClient
@@ -228,6 +231,10 @@ async def test_media_upload_endpoint_auth_and_streaming_flow():
         make_media_upload_endpoint,
     )
     from src.shared.auth import create_access_token
+
+    @asynccontextmanager
+    async def fake_session_scope():
+        yield AsyncMock()
 
     mock_usecase = MagicMock()
     mock_usecase.upload_media_stream = AsyncMock(
@@ -248,32 +255,80 @@ async def test_media_upload_endpoint_auth_and_streaming_flow():
     resp = client.post("/api/v1/media/upload?filename=test.mp4", content=b"abc")
     assert resp.status_code == 401
 
-    # 2. Learner -> 403
+    # 2. Plain Learner (no studio teaching permission) -> 403 without hitting real DB
     learner_token = create_access_token(
         user_id="u1", email="l@x.com", full_name="L", role="USER_ROLE_LEARNER"
     )
-    resp = client.post(
-        "/api/v1/media/upload?filename=test.mp4",
-        headers={"Authorization": f"Bearer {learner_token}"},
-        content=b"abc",
-    )
-    assert resp.status_code == 403
+    with (
+        patch(
+            "src.modules.catalog.presentation.media_upload_handler.async_session_scope",
+            fake_session_scope,
+        ),
+        patch(
+            "src.modules.catalog.presentation.media_upload_handler.has_studio_teaching_permission",
+            new=AsyncMock(return_value=False),
+        ) as mock_has_perm,
+    ):
+        resp = client.post(
+            "/api/v1/media/upload?filename=test.mp4",
+            headers={"Authorization": f"Bearer {learner_token}"},
+            content=b"abc",
+        )
+        assert resp.status_code == 403
+        mock_has_perm.assert_awaited_once()
 
-    # 3. Instructor -> 200
+    # 3. Partner Org Instructor (global LEARNER with studio teaching permission) -> 200
+    partner_inst_token = create_access_token(
+        user_id="u_partner_inst",
+        email="partner@uit.edu.vn",
+        full_name="Partner Instructor",
+        role="USER_ROLE_LEARNER",
+    )
+    with (
+        patch(
+            "src.modules.catalog.presentation.media_upload_handler.async_session_scope",
+            fake_session_scope,
+        ),
+        patch(
+            "src.modules.catalog.presentation.media_upload_handler.has_studio_teaching_permission",
+            new=AsyncMock(return_value=True),
+        ) as mock_has_perm_ok,
+    ):
+        resp = client.post(
+            "/api/v1/media/upload?filename=partner_lecture.mp4&folder=videos",
+            headers={
+                "Authorization": f"Bearer {partner_inst_token}",
+                "Content-Type": "video/mp4",
+            },
+            content=b"partner-video-stream",
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "file_url": "/coursera-assets/videos/abc.mp4",
+            "object_key": "videos/abc.mp4",
+        }
+        mock_has_perm_ok.assert_awaited_once()
+
+    # 4. Global Instructor -> 200 (fast path without DB check)
     inst_token = create_access_token(
         user_id="u2", email="i@x.com", full_name="I", role="USER_ROLE_INSTRUCTOR"
     )
-    resp = client.post(
-        "/api/v1/media/upload?filename=lecture.mp4&folder=videos",
-        headers={
-            "Authorization": f"Bearer {inst_token}",
-            "Content-Type": "video/mp4",
-        },
-        content=b"fake-video-stream",
-    )
-    assert resp.status_code == 200
-    assert resp.json() == {
-        "file_url": "/coursera-assets/videos/abc.mp4",
-        "object_key": "videos/abc.mp4",
-    }
-    mock_usecase.upload_media_stream.assert_awaited_once()
+    with patch(
+        "src.modules.catalog.presentation.media_upload_handler.has_studio_teaching_permission",
+        new=AsyncMock(return_value=False),
+    ) as mock_has_perm_unused:
+        resp = client.post(
+            "/api/v1/media/upload?filename=lecture.mp4&folder=videos",
+            headers={
+                "Authorization": f"Bearer {inst_token}",
+                "Content-Type": "video/mp4",
+            },
+            content=b"fake-video-stream",
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "file_url": "/coursera-assets/videos/abc.mp4",
+            "object_key": "videos/abc.mp4",
+        }
+        mock_has_perm_unused.assert_not_awaited()
+    assert mock_usecase.upload_media_stream.await_count == 2

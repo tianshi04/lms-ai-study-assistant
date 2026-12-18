@@ -26,7 +26,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { UserMenu } from "@/components/layout/UserMenu";
 import { CourseCompletionModal } from "@/components/course/CourseCompletionModal";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { usePaymentAccessQuery } from "@/lib/query_hooks";
+import { useMyOrganizationsQuery, usePaymentAccessQuery } from "@/lib/query_hooks";
 import { playbackTimeStore } from "@/lib/playback_time_store";
 import { CourseSyllabusDrawer } from "@/components/player/sidebar/CourseSyllabusDrawer";
 import { CourseSyllabusMiniRail } from "@/components/player/sidebar/CourseSyllabusMiniRail";
@@ -69,6 +69,31 @@ interface CoursePlayerClientProps {
   initialFetchedAt?: number;
 }
 
+function isCourseStaffMember(targetCourse: Course | null, userId: string | null): boolean {
+  if (!userId || !targetCourse) return false;
+  return (
+    targetCourse.ownerId === userId ||
+    (targetCourse.coInstructorIds || []).includes(userId) ||
+    (targetCourse.taIds || []).includes(userId)
+  );
+}
+
+function isOrgOwnerForCourse(
+  orgs: ReadonlyArray<{ id?: string; slug?: string; roleInOrg?: string; status?: string }>,
+  organizationId?: string,
+): boolean {
+  if (!organizationId || organizationId === "partner_community") return false;
+  return orgs.some((org) => {
+    if (org.id !== organizationId && org.slug !== organizationId) return false;
+    const status = (org.status || "ACTIVE").trim().toUpperCase();
+    if (status !== "ACTIVE") return false;
+    const tokens = new Set(
+      (org.roleInOrg || "").trim().toUpperCase().replace(/-/g, "_").split("_").filter(Boolean),
+    );
+    return tokens.has("OWNER");
+  });
+}
+
 function CoursePlayerContent({
   initialCourse,
   initialProgress,
@@ -85,12 +110,10 @@ function CoursePlayerContent({
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const { isInstructorOrAdmin, userId: authUserId } = useAuth();
+  const { isAuthenticated, isInstructorOrAdmin, userId: authUserId } = useAuth();
   const searchParams = useSearchParams();
   const previewItemId = searchParams?.get("itemId") || searchParams?.get("item") || null;
-  const isPreviewMode = isInstructorOrAdmin && searchParams?.get("preview") === "true";
-  const urlTab = searchParams?.get("tab");
-  const urlThreadId = searchParams?.get("threadId");
+  const isPreviewRequested = searchParams?.get("preview") === "true";
 
   const resolvedInitialItem = useMemo(
     () => findLearningItemById(initialCourse ?? null, initialActiveItemId)?.item ?? null,
@@ -100,6 +123,15 @@ function CoursePlayerContent({
   const [userId, setUserId] = useState<string>("");
 
   const [course, setCourse] = useState<Course | null>(initialCourse ?? null);
+  const isCourseStaff = isCourseStaffMember(course, authUserId);
+  const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && isPreviewRequested && !isInstructorOrAdmin && !isCourseStaff,
+  });
+  const isOrgOwnerReviewer = isOrgOwnerForCourse(myOrgs, course?.organizationId);
+  const isPreviewMode =
+    isPreviewRequested && (isInstructorOrAdmin || isCourseStaff || isOrgOwnerReviewer);
+  const urlTab = searchParams?.get("tab");
+  const urlThreadId = searchParams?.get("threadId");
   const [activeItem, setActiveItem] = useState<LearningItem | null>(resolvedInitialItem);
   const [progress, setProgress] = useState<LearningProgress | null>(initialProgress ?? null);
   const [videoPositionsMap, setVideoPositionsMap] = useState<Record<string, VideoPositionEntry>>(
@@ -218,7 +250,7 @@ function CoursePlayerContent({
   const { data: paymentAccess, isLoading: loadingPaymentAccess } = usePaymentAccessQuery(
     resolvedCourseId,
     {
-      enabled: !!resolvedCourseId && !isPreviewMode,
+      enabled: Boolean(course && !isPreviewMode && !(isPreviewRequested && orgsLoading)),
       initialData: initialPaymentAccess ?? undefined,
       initialDataUpdatedAt: initialFetchedAt,
     },
@@ -581,6 +613,7 @@ function CoursePlayerContent({
   // Load Course & Progress (skip redundant fetch when server already hydrated the exact route state)
   useEffect(() => {
     if (!courseId) return;
+    if (isPreviewRequested && !isInstructorOrAdmin && orgsLoading) return;
 
     let cancelled = false;
     const storedUserId = typeof window !== "undefined" ? localStorage.getItem("user_id") : null;
@@ -684,9 +717,15 @@ function CoursePlayerContent({
         const courseRes = { course: courseData };
         setCourse(courseRes.course ?? null);
 
+        const effectiveIsPreview =
+          isPreviewRequested &&
+          (isInstructorOrAdmin ||
+            isCourseStaffMember(courseData, authUserId) ||
+            isOrgOwnerForCourse(myOrgs, courseData?.organizationId));
+
         let finalItem: LearningItem | null = null;
 
-        if (isPreviewMode) {
+        if (effectiveIsPreview) {
           if (previewItemId && courseRes.course?.weekModules) {
             for (const wm of courseRes.course.weekModules) {
               for (const l of wm.lessons) {
@@ -840,7 +879,7 @@ function CoursePlayerContent({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, previewItemId, isPreviewMode]);
+  }, [courseId, previewItemId, isPreviewMode, orgsLoading]);
 
   // Adjust active item if currently active item is locked (Audit Mode or Locked Week)
   useEffect(() => {

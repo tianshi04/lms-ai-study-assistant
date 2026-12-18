@@ -11,17 +11,19 @@ from src.shared.infrastructure.auth import (
     CookieTokenResolver,
     TokenResolverChain,
 )
+from src.shared.infrastructure.database import async_session_scope
 from src.shared.infrastructure.s3_storage import PayloadTooLargeError
+from src.shared.permissions import has_studio_teaching_permission
 
 logger = logging.getLogger(__name__)
 
 _TOKEN_RESOLVER = TokenResolverChain([BearerTokenResolver(), CookieTokenResolver()])
 
 
-def _authenticate_instructor(
+async def _authenticate_instructor(
     request: Request,
 ) -> tuple[CurrentUser | None, Response | None]:
-    """Authenticate JWT from Authorization header or HttpOnly cookie and enforce instructor/admin role."""
+    """Authenticate JWT from Authorization header or HttpOnly cookie and enforce Studio teaching role."""
     token = _TOKEN_RESOLVER.resolve(dict(request.headers))
     if not token:
         return None, JSONResponse(
@@ -43,12 +45,15 @@ def _authenticate_instructor(
         role=str(payload.get("role", "")),
     )
     if not user.is_instructor and not user.is_admin:
-        return None, JSONResponse(
-            {
-                "detail": "Chỉ tài khoản Giảng viên (Instructor) hoặc Quản trị viên mới có quyền tải lên học liệu."
-            },
-            status_code=403,
-        )
+        async with async_session_scope() as session:
+            can_upload = await has_studio_teaching_permission(session, user)
+        if not can_upload:
+            return None, JSONResponse(
+                {
+                    "detail": "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức đối tác mới có quyền tải lên học liệu."
+                },
+                status_code=403,
+            )
     return user, None
 
 
@@ -56,7 +61,7 @@ def make_media_upload_endpoint(use_case: CatalogUseCase):
     """Build Starlette streaming HTTP endpoint (POST /api/v1/media/upload) backed by S3 Multipart Upload."""
 
     async def upload_media_stream_endpoint(request: Request) -> Response:
-        _, auth_error = _authenticate_instructor(request)
+        _, auth_error = await _authenticate_instructor(request)
         if auth_error is not None:
             return auth_error
 

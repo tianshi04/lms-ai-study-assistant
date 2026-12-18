@@ -2,6 +2,7 @@ import { getRpcClient } from "@/lib/connect_client";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
 import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
 import { normalizeUserRole } from "@/lib/jwt";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
 /**
@@ -50,10 +51,8 @@ export async function resolvePostLoginDestination(
       return ownedOrg.slug ? `/org/${ownedOrg.slug}` : "/org";
     }
 
-    const isOrgTA = (orgsRes.organizations || []).some(
-      (o) => (o.roleInOrg || "").toUpperCase() === "TA",
-    );
-    if (isOrgTA || (teachingRes.courses && teachingRes.courses.length > 0)) {
+    const hasOrgTeaching = hasOrgTeachingRole(orgsRes.organizations || []);
+    if (hasOrgTeaching || (teachingRes.courses && teachingRes.courses.length > 0)) {
       return "/studio";
     }
   } catch {

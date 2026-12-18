@@ -169,3 +169,123 @@ async def test_enforce_organization_permission_slug_success():
     await enforce_organization_permission(
         session, user, "stanford", required_permission=OrgPermission.MANAGE_MEMBERS
     )
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_partner_org_instructor():
+    from src.shared.permissions import (
+        enforce_studio_teaching_permission,
+        has_studio_teaching_permission,
+    )
+
+    session = AsyncMock()
+    org_result = MagicMock()
+    org_result.all.return_value = [("org_uit_ai", "INSTRUCTOR")]
+    session.execute.return_value = org_result
+
+    partner_instructor = CurrentUserContext(id="user_partner_inst", role="LEARNER")
+    assert await has_studio_teaching_permission(session, partner_instructor) is True
+    await enforce_studio_teaching_permission(session, partner_instructor)
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_rejects_plain_learner():
+    from src.shared.permissions import (
+        enforce_studio_teaching_permission,
+        has_studio_teaching_permission,
+    )
+
+    session = AsyncMock()
+    org_result = MagicMock()
+    org_result.all.return_value = [("org_uit_ai", "MEMBER")]
+    empty_scalar = MagicMock()
+    empty_scalar.scalar_one_or_none.return_value = None
+    session.execute.side_effect = [org_result, empty_scalar, empty_scalar]
+
+    learner = CurrentUserContext(id="user_plain_learner", role="LEARNER")
+    assert await has_studio_teaching_permission(session, learner) is False
+
+    session.execute.side_effect = [org_result, empty_scalar, empty_scalar]
+    with pytest.raises(PermissionError):
+        await enforce_studio_teaching_permission(session, learner)
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_course_owner_learner():
+    from src.shared.permissions import has_studio_teaching_permission
+
+    session = AsyncMock()
+    org_result = MagicMock()
+    org_result.all.return_value = []
+    owned_course_result = MagicMock()
+    owned_course_result.scalar_one_or_none.return_value = "course_123"
+    session.execute.side_effect = [org_result, owned_course_result]
+
+    owner_learner = CurrentUserContext(id="user_course_owner", role="LEARNER")
+    assert await has_studio_teaching_permission(session, owner_learner) is True
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_none_or_empty_user_id():
+    from src.shared.permissions import has_studio_teaching_permission
+
+    session = AsyncMock()
+    assert await has_studio_teaching_permission(session, None) is False
+    assert (
+        await has_studio_teaching_permission(
+            session, CurrentUserContext(id="", role="LEARNER")
+        )
+        is False
+    )
+    session.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_global_admin_and_instructor_fast_path():
+    from src.shared.permissions import has_studio_teaching_permission
+
+    session = AsyncMock()
+    admin = CurrentUserContext(id="admin_1", role="ADMIN")
+    instructor = CurrentUserContext(id="inst_1", role="INSTRUCTOR")
+
+    assert await has_studio_teaching_permission(session, admin) is True
+    assert await has_studio_teaching_permission(session, instructor) is True
+    session.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_ignores_internal_system_org():
+    from src.shared.permissions import (
+        INTERNAL_SYSTEM_ORG_ID,
+        has_studio_teaching_permission,
+    )
+
+    session = AsyncMock()
+    org_result = MagicMock()
+    org_result.all.return_value = [
+        (INTERNAL_SYSTEM_ORG_ID, "OWNER"),
+        (INTERNAL_SYSTEM_ORG_ID, "INSTRUCTOR"),
+    ]
+    empty_scalar = MagicMock()
+    empty_scalar.scalar_one_or_none.return_value = None
+    session.execute.side_effect = [org_result, empty_scalar, empty_scalar]
+
+    learner = CurrentUserContext(id="user_community_only", role="LEARNER")
+    assert await has_studio_teaching_permission(session, learner) is False
+
+
+@pytest.mark.asyncio
+async def test_has_studio_teaching_permission_course_collaborator_learner():
+    from src.shared.permissions import has_studio_teaching_permission
+
+    session = AsyncMock()
+    org_result = MagicMock()
+    org_result.all.return_value = []
+    no_owned_course = MagicMock()
+    no_owned_course.scalar_one_or_none.return_value = None
+    collab_result = MagicMock()
+    collab_result.scalar_one_or_none.return_value = "collab_1"
+    session.execute.side_effect = [org_result, no_owned_course, collab_result]
+
+    ta_learner = CurrentUserContext(id="user_course_ta", role="LEARNER")
+    assert await has_studio_teaching_permission(session, ta_learner) is True
