@@ -551,7 +551,7 @@ class CatalogHandler(CatalogService):
             pb.SubmitCourseForLaunchRequest, pb.SubmitCourseForLaunchResponse
         ],
     ) -> pb.SubmitCourseForLaunchResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             course = await self.use_case.submit_course_for_launch(
                 course_id=request.course_id, current_user=user
@@ -731,7 +731,7 @@ class CatalogHandler(CatalogService):
             pb.CreateSpecializationRequest, pb.CreateSpecializationResponse
         ],
     ) -> pb.CreateSpecializationResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             spec = await self.use_case.create_specialization(
                 title=request.title,
@@ -759,7 +759,7 @@ class CatalogHandler(CatalogService):
             pb.ListInstructorSpecializationsResponse,
         ],
     ) -> pb.ListInstructorSpecializationsResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             (
                 specializations,
@@ -783,7 +783,7 @@ class CatalogHandler(CatalogService):
             pb.UpdateSpecializationRequest, pb.UpdateSpecializationResponse
         ],
     ) -> pb.UpdateSpecializationResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             spec = await self.use_case.update_specialization(
                 specialization_id=request.id,
@@ -809,7 +809,7 @@ class CatalogHandler(CatalogService):
             pb.DeleteSpecializationRequest, pb.DeleteSpecializationResponse
         ],
     ) -> pb.DeleteSpecializationResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             success = await self.use_case.delete_specialization(
                 specialization_id=request.id,
@@ -819,13 +819,18 @@ class CatalogHandler(CatalogService):
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e))
 
-    def _verify_instructor_permission(self) -> CurrentUser:
+    async def _verify_studio_permission(self) -> CurrentUser:
         user = require_current_user()
-        if not user.is_instructor and not user.is_admin:
-            raise ConnectError(
-                Code.PERMISSION_DENIED,
-                "Chỉ tài khoản Giảng viên (Instructor) hoặc Quản trị viên mới có quyền tạo và chỉnh sửa khóa học.",
-            )
+        if user.is_instructor or user.is_admin:
+            return user
+        from src.shared.infrastructure.database import async_session_scope
+        from src.shared.permissions import enforce_studio_teaching_permission
+
+        try:
+            async with async_session_scope() as session:
+                await enforce_studio_teaching_permission(session, user)
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         return user
 
     async def create_course(
@@ -833,7 +838,7 @@ class CatalogHandler(CatalogService):
         request: pb.CreateCourseRequest,
         ctx: RequestContext[pb.CreateCourseRequest, pb.CreateCourseResponse],
     ) -> pb.CreateCourseResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             course = await self.use_case.create_course(
                 title=request.title,
@@ -859,7 +864,7 @@ class CatalogHandler(CatalogService):
         request: pb.UpdateCourseRequest,
         ctx: RequestContext[pb.UpdateCourseRequest, pb.UpdateCourseResponse],
     ) -> pb.UpdateCourseResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             course = await self.use_case.update_course(
                 course_id=request.id,
@@ -1111,7 +1116,7 @@ class CatalogHandler(CatalogService):
         request: pb.DeleteCourseRequest,
         ctx: RequestContext[pb.DeleteCourseRequest, pb.DeleteCourseResponse],
     ) -> pb.DeleteCourseResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             success = await self.use_case.delete_course(
                 course_id=request.id, current_user=user
@@ -1288,18 +1293,23 @@ class CatalogHandler(CatalogService):
             pb.CreateCourseAnnouncementRequest, pb.CreateCourseAnnouncementResponse
         ],
     ) -> pb.CreateCourseAnnouncementResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         author_name = user.full_name or (
             user.email.split("@")[0] if user.email else user.id
         )
-        ann = await self.use_case.create_course_announcement(
-            course_id=request.course_id,
-            author_id=user.id,
-            author_name=author_name,
-            title=request.title,
-            content=request.content,
-            current_user=user,
-        )
+        try:
+            ann = await self.use_case.create_course_announcement(
+                course_id=request.course_id,
+                author_id=user.id,
+                author_name=author_name,
+                title=request.title,
+                content=request.content,
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.CreateCourseAnnouncementResponse(
             announcement=pb.CourseAnnouncement(
                 id=ann.id,
@@ -1344,7 +1354,7 @@ class CatalogHandler(CatalogService):
             pb.SendStudentReminderRequest, pb.SendStudentReminderResponse
         ],
     ) -> pb.SendStudentReminderResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         course_id = request.course_id.strip() if request.course_id else ""
         if not course_id:
             raise ConnectError(Code.INVALID_ARGUMENT, "Mã khóa học không được để trống")
@@ -1381,7 +1391,7 @@ class CatalogHandler(CatalogService):
             pb.ListStudentRemindersRequest, pb.ListStudentRemindersResponse
         ],
     ) -> pb.ListStudentRemindersResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         course_id = request.course_id.strip() if request.course_id else ""
         if not course_id:
             raise ConnectError(Code.INVALID_ARGUMENT, "Mã khóa học không được để trống")
@@ -1420,7 +1430,7 @@ class CatalogHandler(CatalogService):
             pb.GetInstructorActivityTimelineResponse,
         ],
     ) -> pb.GetInstructorActivityTimelineResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             res = await self.use_case.get_instructor_activity_timeline(
                 course_id=request.course_id,
@@ -1464,10 +1474,15 @@ class CatalogHandler(CatalogService):
             pb.GetInstructorAnalyticsRequest, pb.GetInstructorAnalyticsResponse
         ],
     ) -> pb.GetInstructorAnalyticsResponse:
-        user = self._verify_instructor_permission()
-        analytics = await self.use_case.get_instructor_analytics(
-            course_id=request.course_id, current_user=user
-        )
+        user = require_current_user()
+        try:
+            analytics = await self.use_case.get_instructor_analytics(
+                course_id=request.course_id, current_user=user
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         return pb.GetInstructorAnalyticsResponse(
             analytics=pb.InstructorAnalytics(
                 course_id=analytics.course_id,
@@ -1584,7 +1599,7 @@ class CatalogHandler(CatalogService):
         request: pb.GenerateUploadUrlRequest,
         ctx: RequestContext[pb.GenerateUploadUrlRequest, pb.GenerateUploadUrlResponse],
     ) -> pb.GenerateUploadUrlResponse:
-        self._verify_instructor_permission()
+        await self._verify_studio_permission()
         upload_url, file_url, object_key = await self.use_case.generate_upload_url(
             filename=request.filename,
             content_type=request.content_type,
@@ -1599,7 +1614,7 @@ class CatalogHandler(CatalogService):
         request: pb.UploadMediaFileRequest,
         ctx: RequestContext[pb.UploadMediaFileRequest, pb.UploadMediaFileResponse],
     ) -> pb.UploadMediaFileResponse:
-        self._verify_instructor_permission()
+        await self._verify_studio_permission()
         try:
             file_url, object_key = await self.use_case.upload_media_file(
                 filename=request.filename,
@@ -1619,7 +1634,7 @@ class CatalogHandler(CatalogService):
             pb.ImportDocumentToMarkdownResponse,
         ],
     ) -> pb.ImportDocumentToMarkdownResponse:
-        user = self._verify_instructor_permission()
+        user = require_current_user()
         try:
             result = await self.use_case.import_document_to_markdown(
                 course_id=request.course_id,
@@ -1803,7 +1818,7 @@ class CatalogHandler(CatalogService):
         request: pb.ParseScormPackageRequest,
         ctx: RequestContext[pb.ParseScormPackageRequest, pb.ParseScormPackageResponse],
     ) -> pb.ParseScormPackageResponse:
-        self._verify_instructor_permission()
+        await self._verify_studio_permission()
         (
             course_preview,
             is_single_item,

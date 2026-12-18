@@ -10,6 +10,8 @@ import { ThemeToggle } from "@/components/providers/ThemeToggle";
 import { NotificationBell } from "@/components/notification/NotificationBell";
 import { WorkspaceSwitcher } from "@/components/layout/WorkspaceSwitcher";
 import { UserMenu } from "@/components/layout/UserMenu";
+import { useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 import { cn } from "@/lib/utils";
 
 const ACCOUNT_NAV = [
@@ -18,7 +20,11 @@ const ACCOUNT_NAV = [
 ];
 
 export function AccountHeader() {
-  const { isSuperAdmin, isInstructorOrAdmin } = useAuth();
+  const { isAuthenticated, isSuperAdmin, isInstructorOrAdmin } = useAuth();
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
+  const canAccessStudio = isInstructorOrAdmin || hasOrgTeachingRole(myOrgs);
   const [isScrolled, setIsScrolled] = React.useState(false);
 
   React.useEffect(() => {
@@ -30,9 +36,9 @@ export function AccountHeader() {
 
   const returnTarget = React.useMemo(() => {
     if (isSuperAdmin) return { href: "/admin", label: "Quay lại Quản trị" };
-    if (isInstructorOrAdmin) return { href: "/studio", label: "Quay lại Studio" };
+    if (canAccessStudio) return { href: "/studio", label: "Quay lại Studio" };
     return { href: "/my-learning", label: "Quay lại Việc học" };
-  }, [isSuperAdmin, isInstructorOrAdmin]);
+  }, [isSuperAdmin, canAccessStudio]);
 
   return (
     <header
@@ -60,7 +66,7 @@ export function AccountHeader() {
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <WorkspaceSwitcher
-            currentPlane={isSuperAdmin ? "admin" : isInstructorOrAdmin ? "studio" : "learner"}
+            currentPlane={isSuperAdmin ? "admin" : canAccessStudio ? "studio" : "learner"}
           />
           <ThemeToggle />
           <NotificationBell />

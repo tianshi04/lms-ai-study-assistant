@@ -11,6 +11,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Surface } from "@/components/ui/Surface";
 import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { canCreateCourseInOrg } from "@/lib/org_permissions";
 import {
   useInstructorCoursesQuery,
   useCreateSpecializationMutation,
@@ -33,6 +36,10 @@ export function SpecializationFormModal({
   onSuccess,
 }: SpecializationFormModalProps) {
   const toast = useToast();
+  const { isAuthenticated, isInstructorOrAdmin } = useAuth();
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
   const isEdit = Boolean(initialData);
 
   // Form Fields
@@ -165,11 +172,24 @@ export function SpecializationFormModal({
         });
         toast.success(`Đã cập nhật Chuyên ngành "${title.trim()}" thành công!`);
       } else {
+        const eligibleOrgIds = new Set(
+          myOrgs.filter((org) => canCreateCourseInOrg(org)).map((org) => org.id),
+        );
+        const selectedOrgIds = selectedCourseIds
+          .map((id) => coursesMap.get(id)?.organizationId || "")
+          .filter(Boolean);
+        const primaryCourseOrgId = isInstructorOrAdmin
+          ? selectedOrgIds[0] || "partner_community"
+          : selectedOrgIds.find((orgId) => eligibleOrgIds.has(orgId)) ||
+            selectedOrgIds[0] ||
+            Array.from(eligibleOrgIds)[0] ||
+            "partner_community";
         await createMutation.mutateAsync({
           title: title.trim(),
           description: description.trim(),
           partnerName: partnerName.trim() || "Hệ thống LMS",
           courseIds: selectedCourseIds,
+          organizationId: primaryCourseOrgId,
         });
         toast.success(`Đã tạo Chuyên ngành "${title.trim()}" thành công!`);
       }

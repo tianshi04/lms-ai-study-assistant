@@ -932,9 +932,23 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
                         "USER_ROLE_ADMIN",
                     ):
                         return False
-                    # Also protect locks held by Course TAs / Co-Instructors whose global role may be LEARNER
+                    # Also protect locks held by Course Owners / Co-Instructors / TAs whose global role may be LEARNER
                     course_id = await self.get_course_id_by_item_id(sub.item_id)
                     if course_id:
+                        from src.modules.catalog.infrastructure.models import (
+                            CourseModel,
+                        )
+
+                        owner_match = (
+                            await self.session.execute(
+                                select(CourseModel.id).where(
+                                    CourseModel.id == course_id,
+                                    CourseModel.owner_id == sub.locked_by_user_id,
+                                )
+                            )
+                        ).scalar_one_or_none()
+                        if owner_match is not None:
+                            return False
                         collab = (
                             await self.session.execute(
                                 select(CourseCollaboratorModel.id).where(
@@ -2081,7 +2095,17 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             if row_course_ids:
                 from src.modules.catalog.infrastructure.models import (
                     CourseCollaboratorModel,
+                    CourseModel,
                 )
+
+                owner_stmt = select(CourseModel.owner_id).where(
+                    CourseModel.id.in_(row_course_ids),
+                    CourseModel.owner_id.in_(locked_user_ids),
+                )
+                o_res = await self.session.execute(owner_stmt)
+                for (uid,) in o_res.all():
+                    if uid:
+                        staff_user_ids.add(uid)
 
                 collab_stmt = select(CourseCollaboratorModel.user_id).where(
                     CourseCollaboratorModel.course_id.in_(row_course_ids),

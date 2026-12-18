@@ -9,9 +9,11 @@ import { create } from "@bufbuild/protobuf";
 import { NotificationPreferencesSchema } from "@/gen/notification/v1/notification_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
+  useMyOrganizationsQuery,
   useNotificationPreferencesQuery,
   useUpdateNotificationPreferencesMutation,
 } from "@/lib/query_hooks";
+import { isOrgCourseCreator, isOrgInstructor, isOrgTA } from "@/lib/org_permissions";
 import { getAvatarDataUri } from "@/lib/avatar";
 import { Tabs } from "@/components/ui/Tabs";
 import { Surface } from "@/components/ui/Surface";
@@ -136,14 +138,33 @@ function AccountSettingsContent() {
   const rawTab = searchParams.get("tab") || "profile";
   const activeTab = VALID_SETTINGS_TABS.has(rawTab) ? rawTab : "profile";
 
-  const { userName, userEmail, userAvatar, isInstructorOrAdmin, isSuperAdmin } = useAuth();
+  const { isAuthenticated, userName, userEmail, userAvatar, isInstructorOrAdmin, isSuperAdmin } =
+    useAuth();
+  const { data: myOrgs = [] } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
+  const canConfigureInstructorProfile = isInstructorOrAdmin || isOrgCourseCreator(myOrgs);
   const avatarSrc = userAvatar || getAvatarDataUri(userEmail || "user");
+
+  const hasOwnedOrg = myOrgs.some((org) => {
+    if (org.id === "partner_community" || org.slug === "partner_community") return false;
+    const status = (org.status || "ACTIVE").trim().toUpperCase();
+    if (status !== "ACTIVE") return false;
+    const r = (org.roleInOrg || "").toUpperCase();
+    return r.includes("OWNER") || r.includes("ADMIN");
+  });
 
   const roleLabel = isSuperAdmin
     ? "Quản trị viên hệ thống"
     : isInstructorOrAdmin
       ? "Giảng viên"
-      : "Học viên";
+      : hasOwnedOrg
+        ? "Quản trị viên Tổ chức"
+        : isOrgInstructor(myOrgs)
+          ? "Giảng viên Tổ chức"
+          : isOrgTA(myOrgs)
+            ? "Trợ giảng"
+            : "Học viên";
 
   const handleTabChange = (value: string) => {
     const next = VALID_SETTINGS_TABS.has(value) ? value : "profile";
@@ -222,7 +243,7 @@ function AccountSettingsContent() {
             </div>
 
             <div className="pt-4 border-t border-border flex flex-wrap items-center gap-3">
-              {isInstructorOrAdmin && (
+              {canConfigureInstructorProfile && (
                 <Button variant="tonal" size="sm" render={<Link href="/studio/settings" />}>
                   Cấu hình Học hàm &amp; Chữ ký Giảng viên
                 </Button>

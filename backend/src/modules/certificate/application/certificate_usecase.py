@@ -350,12 +350,6 @@ class CertificateUseCase:
         status: str | None = None,
         current_user: CurrentUser | None = None,
     ) -> list[FinancialAidApplication]:
-        if current_user is not None and not (
-            current_user.is_admin or current_user.is_instructor
-        ):
-            raise PermissionError(
-                "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xem danh sách hỗ trợ tài chính."
-            )
         async with async_session_scope() as session:
             repo = self._get_repo(session)
             owned_course_ids: set[str] | None = None
@@ -364,7 +358,19 @@ class CertificateUseCase:
                 owned_courses, _ = await catalog_repo.list_instructor_courses(
                     current_user.id, page_size=200
                 )
-                owned_course_ids = {c.id for c in owned_courses}
+                owned_course_ids = {
+                    c.id
+                    for c in owned_courses
+                    if c.owner_id == current_user.id
+                    or current_user.id in (c.co_instructor_ids or [])
+                }
+                if not current_user.is_instructor and not owned_course_ids:
+                    from src.shared.permissions import has_studio_teaching_permission
+
+                    if not await has_studio_teaching_permission(session, current_user):
+                        raise PermissionError(
+                            "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xem danh sách hỗ trợ tài chính."
+                        )
                 if course_id and course_id not in owned_course_ids:
                     raise PermissionError(
                         "Bạn không có quyền xem đơn hỗ trợ tài chính của khóa học này."
@@ -386,16 +392,19 @@ class CertificateUseCase:
         is_approved: bool,
         current_user: CurrentUser | None = None,
     ) -> tuple[FinancialAidApplication | None, str]:
-        if current_user is not None and not (
-            current_user.is_admin or current_user.is_instructor
-        ):
-            raise PermissionError(
-                "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xét duyệt hỗ trợ tài chính."
-            )
         async with async_session_scope() as session:
             repo = self._get_repo(session)
             app = await repo.get_financial_aid_by_id(application_id)
             if not app:
+                if current_user is not None and not (
+                    current_user.is_admin or current_user.is_instructor
+                ):
+                    from src.shared.permissions import has_studio_teaching_permission
+
+                    if not await has_studio_teaching_permission(session, current_user):
+                        raise PermissionError(
+                            "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xét duyệt hỗ trợ tài chính."
+                        )
                 return None, "Không tìm thấy đơn nộp Hỗ trợ tài chính"
 
             if current_user is not None and not current_user.is_admin:

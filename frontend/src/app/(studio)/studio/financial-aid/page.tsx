@@ -9,7 +9,8 @@ import {
   type FinancialAidApplication,
 } from "@/gen/certificate/v1/certificate_pb";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useCoursesQuery } from "@/lib/query_hooks";
+import { useCoursesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { isOrgCourseCreator } from "@/lib/org_permissions";
 import { Check, X, AlertTriangle, FileText, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -25,7 +26,11 @@ const emptySubscribe = () => () => {};
 export default function InstructorFinancialAidPage() {
   const pathname = usePathname();
   const isAdminContext = Boolean(pathname?.startsWith("/admin"));
-  const { isStaff: isInstructorOrAdmin } = useAuth();
+  const { isAuthenticated, isStaff } = useAuth();
+  const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isStaff,
+  });
+  const isInstructorOrAdmin = isStaff || isOrgCourseCreator(myOrgs);
   const { data: courses = [] } = useCoursesQuery();
   const toast = useToast();
   const toastRef = useRef(toast);
@@ -72,7 +77,7 @@ export default function InstructorFinancialAidPage() {
   useEffect(() => {
     let ignore = false;
 
-    if (!isMounted) return;
+    if (!isMounted || (!isStaff && orgsLoading)) return;
 
     async function fetchApplications() {
       if (!isInstructorOrAdmin) {
@@ -111,7 +116,7 @@ export default function InstructorFinancialAidPage() {
     return () => {
       ignore = true;
     };
-  }, [activeTab, isMounted, isInstructorOrAdmin]);
+  }, [activeTab, isMounted, isStaff, orgsLoading, isInstructorOrAdmin]);
 
   const handleReview = async (appId: string, isApproved: boolean) => {
     setProcessingId(appId);
@@ -181,7 +186,7 @@ export default function InstructorFinancialAidPage() {
         </div>
 
         {/* Role Access Guard Alert */}
-        {isMounted && !isInstructorOrAdmin && (
+        {isMounted && (isStaff || !orgsLoading) && !isInstructorOrAdmin && (
           <div className="p-5 rounded-2xl bg-warning/10 border border-warning/30 text-warning-text">
             <h2 className="font-bold text-sm flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />

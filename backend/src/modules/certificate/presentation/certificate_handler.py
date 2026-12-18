@@ -120,11 +120,6 @@ class CertificateHandler(CertificateService):
         ],
     ) -> pb.ListFinancialAidApplicationsResponse:
         current_user = require_current_user()
-        if not (current_user.is_admin or current_user.is_instructor):
-            raise ConnectError(
-                Code.PERMISSION_DENIED,
-                "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xem danh sách hỗ trợ tài chính.",
-            )
 
         try:
             apps = await self._use_case.list_financial_aid_applications(
@@ -147,11 +142,6 @@ class CertificateHandler(CertificateService):
         ],
     ) -> pb.ReviewFinancialAidApplicationResponse:
         current_user = require_current_user()
-        if not (current_user.is_admin or current_user.is_instructor):
-            raise ConnectError(
-                Code.PERMISSION_DENIED,
-                "Yêu cầu quyền Giảng viên hoặc Quản trị viên để xét duyệt hỗ trợ tài chính.",
-            )
 
         try:
             app, err = await self._use_case.review_financial_aid_application(

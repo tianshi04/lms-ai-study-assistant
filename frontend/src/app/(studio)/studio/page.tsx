@@ -3,16 +3,22 @@
 import { Suspense } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { InstructorDashboard } from "@/components/dashboard/InstructorDashboard";
-import { useInstructorCoursesQuery } from "@/lib/query_hooks";
+import { useInstructorCoursesQuery, useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 
 function DashboardContent() {
   const { userName, isAuthenticated, isInstructorOrAdmin } = useAuth();
+  const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
   const { data: courses = [], isLoading } = useInstructorCoursesQuery(50, {
     enabled: isAuthenticated,
     retry: false,
   });
 
-  if (!isInstructorOrAdmin && !isLoading && courses.length === 0) {
+  const canAccessStudio = isInstructorOrAdmin || hasOrgTeachingRole(myOrgs) || courses.length > 0;
+
+  if (!canAccessStudio && !isLoading && !orgsLoading) {
     return null;
   }
 

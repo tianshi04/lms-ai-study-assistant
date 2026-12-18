@@ -4,7 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { UserRole } from "@/gen/identity/v1/identity_pb";
-import { useUserProfileQuery, useUpdateInstructorProfileMutation } from "@/lib/query_hooks";
+import {
+  useMyOrganizationsQuery,
+  useUserProfileQuery,
+  useUpdateInstructorProfileMutation,
+} from "@/lib/query_hooks";
+import { isOrgCourseCreator } from "@/lib/org_permissions";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import { Input } from "@/components/ui/Input";
@@ -21,8 +26,12 @@ import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 export default function InstructorProfilePage() {
   const router = useRouter();
   const toast = useToast();
-  const { userId: authUserId, isInstructorOrAdmin } = useAuth();
+  const { isAuthenticated, userId: authUserId, isInstructorOrAdmin } = useAuth();
   const userId = authUserId || "";
+  const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
+  const canManageInstructorProfile = isInstructorOrAdmin || isOrgCourseCreator(myOrgs);
 
   const {
     data: userProfile,
@@ -44,7 +53,7 @@ export default function InstructorProfilePage() {
     label: "Cập nhật học hàm / chức danh giảng viên",
     policy: "confirm",
     paramsHint: "fields: [{ key: 'title', label: 'Học hàm / Chức danh' }]",
-    enabled: Boolean(isInstructorOrAdmin && !profileLoading && !updateMutation.isPending),
+    enabled: Boolean(canManageInstructorProfile && !profileLoading && !updateMutation.isPending),
     run: async (value) => {
       const parsed = parsePageActionPayload(value);
       const nextTitle = (parsed.fields.title ?? parsed.raw).trim();
@@ -60,7 +69,7 @@ export default function InstructorProfilePage() {
     },
   });
 
-  if (profileLoading) {
+  if (profileLoading || (!isInstructorOrAdmin && orgsLoading)) {
     return (
       <main className="flex items-center justify-center min-h-[60vh]">
         <div className="flex items-center space-x-3 text-muted-foreground">
@@ -71,7 +80,7 @@ export default function InstructorProfilePage() {
     );
   }
 
-  if (!isInstructorOrAdmin) {
+  if (!canManageInstructorProfile) {
     return (
       <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Surface

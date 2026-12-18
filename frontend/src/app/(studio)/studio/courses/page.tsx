@@ -18,7 +18,8 @@ import { PartnerLogo } from "@/components/course/PartnerLogo";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { invalidateCourseCatalogCaches } from "@/lib/query_hooks";
+import { invalidateCourseCatalogCaches, useMyOrganizationsQuery } from "@/lib/query_hooks";
+import { hasOrgTeachingRole, isOrgCourseCreator } from "@/lib/org_permissions";
 import { useRouter } from "next/navigation";
 import { usePageAction } from "@/lib/ai_page_actions";
 
@@ -93,7 +94,12 @@ function getCardSurfaceClass(status: CourseStatus): string {
 }
 
 export default function InstructorCoursesPage() {
-  const { userRole, isInstructorOrAdmin } = useAuth();
+  const { isAuthenticated, userId, userRole, isInstructorOrAdmin } = useAuth();
+  const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
+    enabled: isAuthenticated && !isInstructorOrAdmin,
+  });
+  const canAuthorCourses = isInstructorOrAdmin || isOrgCourseCreator(myOrgs);
+  const hasStudioTeachingRole = canAuthorCourses || hasOrgTeachingRole(myOrgs);
   const queryClient = useQueryClient();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -152,7 +158,7 @@ export default function InstructorCoursesPage() {
     id: "open-create-course-modal",
     label: "Mở trang tạo khóa học mới",
     policy: "auto",
-    enabled: isInstructorOrAdmin,
+    enabled: canAuthorCourses,
     run: () => {
       router.push("/studio/courses/new");
       return "Đã chuyển tới trang tạo khóa học mới.";
@@ -189,8 +195,14 @@ export default function InstructorCoursesPage() {
     }
   };
 
-  const handleDeleteCourse = (courseId: string, courseTitle: string, status?: CourseStatus) => {
-    if (!isInstructorOrAdmin) {
+  const handleDeleteCourse = (
+    courseId: string,
+    courseTitle: string,
+    status?: CourseStatus,
+    ownerId?: string,
+  ) => {
+    const isCourseOwner = Boolean(userId && ownerId && ownerId === userId);
+    if (!canAuthorCourses && !isCourseOwner) {
       toast.error("Tài khoản Học viên không có quyền xóa khóa học.");
       return;
     }
@@ -270,32 +282,39 @@ export default function InstructorCoursesPage() {
             </dl>
           )}
 
-          {!loading && (
+          {!loading && canAuthorCourses && (
             <div className="hidden @5xl:block h-8 w-px bg-border/80 shrink-0" aria-hidden="true" />
           )}
 
-          <Button
-            variant="filled"
-            size="sm"
-            render={<Link href="/studio/courses/new" />}
-            className="gap-1.5 shrink-0"
-          >
-            <Plus className="size-4 shrink-0" aria-hidden="true" />
-            <span>{"Soạn Khóa Học Mới"}</span>
-          </Button>
+          {canAuthorCourses && (
+            <Button
+              variant="filled"
+              size="sm"
+              render={<Link href="/studio/courses/new" />}
+              className="gap-1.5 shrink-0"
+            >
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <span>{"Soạn Khóa Học Mới"}</span>
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Role Warning Banner if user is Learner */}
-      {isMounted && userRole && !isInstructorOrAdmin && (
-        <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs flex items-center gap-2.5">
-          <AlertTriangle className="size-4 text-warning-text shrink-0" aria-hidden="true" />
-          <span className="text-muted-foreground">
-            <strong className="text-foreground">Lưu ý phân quyền:</strong> Bạn đang xem ở chế độ đọc
-            với tài khoản Học viên. Chỉ Giảng viên mới có quyền tạo và chỉnh sửa khóa học.
-          </span>
-        </div>
-      )}
+      {/* Role Warning Banner if user is Learner without org teaching role */}
+      {isMounted &&
+        userRole &&
+        !loading &&
+        !orgsLoading &&
+        !hasStudioTeachingRole &&
+        courses.length === 0 && (
+          <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs flex items-center gap-2.5">
+            <AlertTriangle className="size-4 text-warning-text shrink-0" aria-hidden="true" />
+            <span className="text-muted-foreground">
+              <strong className="text-foreground">Lưu ý phân quyền:</strong> Bạn đang xem ở chế độ
+              đọc với tài khoản Học viên. Chỉ Giảng viên mới có quyền tạo và chỉnh sửa khóa học.
+            </span>
+          </div>
+        )}
 
       {/* Unified Filter & Search Toolbar */}
       {!loading && courses.length > 0 && (
@@ -383,7 +402,7 @@ export default function InstructorCoursesPage() {
           title="Chưa có khóa học nào được tạo"
           description="Bắt đầu xây dựng khóa học đầu tiên của bạn với cấu trúc tuần học, video, bài đọc, ngân hàng câu hỏi và bài tập đánh giá."
           action={
-            isInstructorOrAdmin ? (
+            canAuthorCourses ? (
               <Button variant="filled" size="sm" render={<Link href="/studio/courses/new" />}>
                 <Plus className="size-4" aria-hidden="true" />
                 <span>{"Tạo khóa học đầu tiên"}</span>
@@ -475,7 +494,9 @@ export default function InstructorCoursesPage() {
                       <DropdownMenu.Separator className="my-1 h-px bg-border/60" />
 
                       <DropdownMenu.Item
-                        onClick={() => handleDeleteCourse(course.id, course.title, course.status)}
+                        onClick={() =>
+                          handleDeleteCourse(course.id, course.title, course.status, course.ownerId)
+                        }
                         className="text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />

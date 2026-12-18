@@ -284,3 +284,65 @@ def enforce_course_ownership(
             raise PermissionError(
                 f"Tài khoản của bạn không có quyền '{required_permission.value}' đối với khóa học này"
             )
+
+
+async def has_studio_teaching_permission(
+    session: AsyncSession,
+    user: CurrentUserContext | None,
+) -> bool:
+    """Returns True if user is a global Instructor/Admin, an active Partner Org
+    OWNER/INSTRUCTOR/TA, or an owner/collaborator on at least one course.
+    """
+    if not user or not user.id:
+        return False
+    if user.is_admin or user.is_instructor:
+        return True
+
+    from src.modules.catalog.infrastructure.models import (
+        CourseCollaboratorModel,
+        CourseModel,
+    )
+    from src.modules.identity.infrastructure.models import OrganizationMemberModel
+
+    org_stmt = select(
+        OrganizationMemberModel.organization_id,
+        OrganizationMemberModel.role_id,
+    ).where(
+        OrganizationMemberModel.user_id == user.id,
+        OrganizationMemberModel.status == "ACTIVE",
+    )
+    org_rows = (await session.execute(org_stmt)).all()
+    for org_id, role_id in org_rows:
+        if org_id == INTERNAL_SYSTEM_ORG_ID:
+            continue
+        role_str = str(role_id or "").upper()
+        role_tokens = {tok for tok in role_str.replace("-", "_").split("_") if tok}
+        if role_tokens & {"OWNER", "INSTRUCTOR", "TA"}:
+            return True
+
+    owned_course_id = (
+        await session.execute(
+            select(CourseModel.id).where(CourseModel.owner_id == user.id).limit(1)
+        )
+    ).scalar_one_or_none()
+    if owned_course_id is not None:
+        return True
+
+    collab_id = (
+        await session.execute(
+            select(CourseCollaboratorModel.id)
+            .where(CourseCollaboratorModel.user_id == user.id)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return collab_id is not None
+
+
+async def enforce_studio_teaching_permission(
+    session: AsyncSession,
+    user: CurrentUserContext | None,
+    detail: str = "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức đối tác mới có quyền thực hiện thao tác này.",
+) -> None:
+    """Enforces that the user holds Studio teaching/authoring permission."""
+    if not await has_studio_teaching_permission(session, user):
+        raise PermissionError(detail)

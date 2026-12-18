@@ -20,6 +20,7 @@ import {
   useMyOrganizationsQuery,
 } from "@/lib/query_hooks";
 import { InvitationStatus } from "@/gen/identity/v1/identity_pb";
+import { hasOrgTeachingRole } from "@/lib/org_permissions";
 import { cn } from "@/lib/utils";
 
 export type WorkspacePlane = "learner" | "studio" | "org" | "admin";
@@ -82,12 +83,9 @@ export function WorkspaceSwitcher({
     [realOrgs],
   );
 
-  const isOrgTA = React.useMemo(
-    () => myOrgs.some((org) => (org.roleInOrg || "").toUpperCase() === "TA"),
-    [myOrgs],
-  );
+  const canTeachInOrg = React.useMemo(() => hasOrgTeachingRole(myOrgs), [myOrgs]);
 
-  const canAccessStudio = isInstructorOrAdmin || isOrgTA || teachingCourses.length > 0;
+  const canAccessStudio = isInstructorOrAdmin || canTeachInOrg || teachingCourses.length > 0;
   const canAccessOrg = isSuperAdmin || realOrgs.length > 0 || pendingInvites.length > 0;
 
   const workspaces = React.useMemo<WorkspaceOption[]>(() => {

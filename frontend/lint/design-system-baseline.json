@@ -246,7 +246,6 @@
     "src/app/(studio)/studio/courses/[courseId]/gradebook/CourseGradebookClient.tsx": 1,
     "src/app/(studio)/studio/courses/[courseId]/gradebook/page.tsx": 1,
     "src/app/(studio)/studio/courses/[courseId]/question-bank/import/page.tsx": 1,
-    "src/app/(studio)/studio/courses/new/page.tsx": 1,
     "src/app/(studio)/studio/page.tsx": 1,
     "src/app/dev/design-system/DesignSystemShowcaseClient.tsx": 1,
     "src/app/error.tsx": 1,

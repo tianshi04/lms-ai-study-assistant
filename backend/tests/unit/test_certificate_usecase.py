@@ -489,3 +489,132 @@ async def test_issue_specialization_certificate_blocks_revoked(
     assert cert is None
     assert "thu hồi" in err
     assert "Gian lận thi cử" in err
+
+
+@pytest.mark.asyncio
+@patch("src.modules.certificate.application.certificate_usecase.CertificateRepository")
+@patch("src.modules.certificate.application.certificate_usecase.async_session_scope")
+async def test_list_financial_aid_applications_partner_org_owner_allowed_and_plain_learner_denied(
+    mock_session_scope, mock_repo_class
+):
+    from unittest.mock import MagicMock
+
+    from src.shared.auth import CurrentUser
+
+    mock_session = AsyncMock()
+    mock_session_scope.return_value.__aenter__.return_value = mock_session
+    mock_repo = mock_repo_class.return_value
+
+    owned_course = MagicMock(
+        id="c_partner", owner_id="u_partner_owner", co_instructor_ids=[]
+    )
+    app_owned = FinancialAidApplication(
+        id="fa_owned",
+        user_id="u_student",
+        course_id="c_partner",
+        essay_150_words="word " * 150,
+        status=FinancialAidStatus.PENDING,
+        review_deadline_days_left=10,
+    )
+    app_other = FinancialAidApplication(
+        id="fa_other",
+        user_id="u_student2",
+        course_id="c_foreign",
+        essay_150_words="word " * 150,
+        status=FinancialAidStatus.PENDING,
+        review_deadline_days_left=10,
+    )
+    mock_repo.list_financial_aids = AsyncMock(return_value=[app_owned, app_other])
+
+    catalog_repo = MagicMock()
+    catalog_repo.list_instructor_courses = AsyncMock(return_value=([owned_course], ""))
+    uc = CertificateUseCase(catalog_repo=catalog_repo)
+
+    partner_owner = CurrentUser(
+        id="u_partner_owner", email="owner@uit.edu.vn", role="USER_ROLE_LEARNER"
+    )
+    apps = await uc.list_financial_aid_applications(current_user=partner_owner)
+    assert [a.id for a in apps] == ["fa_owned"]
+
+    # Plain learner with no owned courses and no studio teaching permission -> PermissionError
+    catalog_repo.list_instructor_courses = AsyncMock(return_value=([], ""))
+    plain_learner = CurrentUser(
+        id="u_plain", email="plain@test.com", role="USER_ROLE_LEARNER"
+    )
+    with (
+        patch(
+            "src.shared.permissions.has_studio_teaching_permission",
+            new=AsyncMock(return_value=False),
+        ),
+        pytest.raises(PermissionError),
+    ):
+        await uc.list_financial_aid_applications(current_user=plain_learner)
+
+
+@pytest.mark.asyncio
+@patch(
+    "src.modules.certificate.application.certificate_usecase.EventBus.publish",
+    new_callable=AsyncMock,
+)
+@patch("src.modules.certificate.application.certificate_usecase.CertificateRepository")
+@patch("src.modules.certificate.application.certificate_usecase.async_session_scope")
+async def test_review_financial_aid_application_partner_org_owner_and_plain_learner_guards(
+    mock_session_scope, mock_repo_class, mock_publish
+):
+    from unittest.mock import MagicMock
+
+    from src.shared.auth import CurrentUser
+
+    mock_session = AsyncMock()
+    mock_session_scope.return_value.__aenter__.return_value = mock_session
+    mock_repo = mock_repo_class.return_value
+
+    app1 = FinancialAidApplication(
+        id="fa_partner_1",
+        user_id="u_student",
+        course_id="c_partner",
+        essay_150_words="word " * 150,
+        status=FinancialAidStatus.PENDING,
+    )
+    course_detail = MagicMock(
+        id="c_partner", owner_id="u_partner_owner", co_instructor_ids=[]
+    )
+    catalog_repo = MagicMock()
+    catalog_repo.get_course_detail = AsyncMock(return_value=course_detail)
+    uc = CertificateUseCase(catalog_repo=catalog_repo)
+
+    # 1. Partner org course owner (global LEARNER) can approve their course's application
+    mock_repo.get_financial_aid_by_id = AsyncMock(return_value=app1)
+    mock_repo.save_financial_aid = AsyncMock(side_effect=lambda a: a)
+    partner_owner = CurrentUser(
+        id="u_partner_owner", email="owner@uit.edu.vn", role="USER_ROLE_LEARNER"
+    )
+    updated, err = await uc.review_financial_aid_application(
+        "fa_partner_1", True, current_user=partner_owner
+    )
+    assert err == ""
+    assert updated is not None
+    assert updated.status == FinancialAidStatus.APPROVED
+    mock_publish.assert_awaited_once()
+
+    # 2. Plain learner cannot review existing application on another course
+    plain_learner = CurrentUser(
+        id="u_plain", email="plain@test.com", role="USER_ROLE_LEARNER"
+    )
+    with pytest.raises(PermissionError):
+        await uc.review_financial_aid_application(
+            "fa_partner_1", False, current_user=plain_learner
+        )
+
+    # 3. Plain learner also gets PermissionError on non-existent application_id (no existence leak)
+    mock_repo.get_financial_aid_by_id = AsyncMock(return_value=None)
+    with (
+        patch(
+            "src.shared.permissions.has_studio_teaching_permission",
+            new=AsyncMock(return_value=False),
+        ),
+        pytest.raises(PermissionError),
+    ):
+        await uc.review_financial_aid_application(
+            "fa_does_not_exist", True, current_user=plain_learner
+        )

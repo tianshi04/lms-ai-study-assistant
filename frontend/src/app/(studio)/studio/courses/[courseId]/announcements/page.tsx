@@ -66,7 +66,7 @@ function formatViDateTime(iso?: string): string {
 }
 
 function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId: string }> }) {
-  const { isInstructorOrAdmin } = useAuth();
+  const { userId, isInstructorOrAdmin } = useAuth();
   const toast = useToast();
   const resolvedParams = use(params);
   const courseId = resolvedParams.courseId;
@@ -103,6 +103,14 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
   });
 
   const { data: courseRes } = useCourseDetailQuery(courseId, { enabled: Boolean(courseId) });
+  const canManageCourseAnnouncements = Boolean(
+    isInstructorOrAdmin ||
+    (userId &&
+      courseRes?.course &&
+      (courseRes.course.ownerId === userId ||
+        (courseRes.course.coInstructorIds || []).includes(userId) ||
+        (courseRes.course.taIds || []).includes(userId))),
+  );
   const { data: analytics } = useInstructorAnalyticsQuery(courseId, { enabled: Boolean(courseId) });
   const courseData = useInstructorCourseData({
     activeCourse: courseRes?.course ?? null,
@@ -239,7 +247,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
     policy: "confirm",
     paramsHint:
       "fields: [{ key: 'title', label: 'Tiêu đề' }, { key: 'content', label: 'Nội dung' }]",
-    enabled: isInstructorOrAdmin && !submitting,
+    enabled: canManageCourseAnnouncements && !submitting,
     run: async (value) => {
       const parsed = parsePageActionPayload(value);
       const nextTitle = (parsed.fields.title ?? "").trim();
@@ -437,7 +445,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
 
           {/* TAB 1: BROADCAST ANNOUNCEMENTS */}
           <Tabs.Content value="broadcast" className="space-y-5">
-            {isInstructorOrAdmin && (
+            {canManageCourseAnnouncements && (
               <Surface variant="container" shape="2xl" padding="md" className="space-y-4">
                 <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                   <Plus className="size-4 text-primary" aria-hidden="true" />
@@ -535,7 +543,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
           {/* TAB 2: TARGETED STUDENT REMINDERS HISTORY & SENDER */}
           <Tabs.Content value="reminders" className="space-y-5">
             {/* Targeted Reminder Composer */}
-            {isInstructorOrAdmin && (
+            {canManageCourseAnnouncements && (
               <Surface variant="container" shape="2xl" padding="md" className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h2 className="text-base font-bold text-foreground flex items-center gap-2">
