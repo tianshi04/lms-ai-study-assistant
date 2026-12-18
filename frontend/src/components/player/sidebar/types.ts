@@ -10,6 +10,8 @@ export interface LearnSidebarWorkspaceProps {
   activeItem: LearningItem | null;
   progress: LearningProgress | null;
   notes: PersonalNote[];
+  allCourseNotes?: PersonalNote[];
+  isItemLockedById?: (itemId: string) => boolean;
   highlightText: string;
   noteComment: string;
   savingNote: boolean;

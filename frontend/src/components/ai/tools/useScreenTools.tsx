@@ -1,33 +1,23 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Eye, Zap } from "lucide-react";
+import { AlertCircle, CheckCircle2, Zap } from "lucide-react";
 import { ToolCallStatus, useFrontendTool, useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Surface } from "@/components/ui/Surface";
-import { captureCurrentScreenSnapshot } from "@/lib/ai_screen_snapshot";
 import { executePageAction, type ExecutePageActionResult } from "@/lib/ai_page_actions";
 import {
   PageActionConfirmCard,
   requestPageActionSchema,
 } from "@/components/ai/PageActionConfirmCard";
 
-const readCurrentScreenSchema = z.object({
-  focus: z
-    .string()
-    .optional()
-    .describe("Phần nội dung hoặc thao tác cụ thể trên màn hình cần chú ý (tùy chọn)"),
-});
-
 const runSafePageActionSchema = z.object({
   actionId: z
     .string()
-    .describe(
-      "Mã hành động (id) có policy='auto' lấy từ danh sách availableActions của readCurrentScreen",
-    ),
+    .describe("Action id with policy='auto' from availableActions in `/live/screen.md`"),
   value: z
     .string()
     .optional()
-    .describe("Giá trị tham số truyền vào hành động nếu action hỗ trợ (theo paramsHint)"),
+    .describe("Optional parameter value matching the action's paramsHint"),
 });
 
 function parseExecuteResult(raw: string | undefined): ExecutePageActionResult | null {
@@ -44,56 +34,30 @@ function parseExecuteResult(raw: string | undefined): ExecutePageActionResult | 
 }
 
 /**
- * Registers the 3 general, KV-cache-friendly screen & page-action tools:
- * 1. `readCurrentScreen`: on-demand Semantic DOM snapshot + opt-in availableActions list.
- * 2. `runSafePageAction`: immediate execution for `policy: "auto"` page actions only.
- * 3. `requestPageAction`: HITL approval card for `policy: "confirm"` page actions.
+ * Registers the 2 page-action execution tools (live screen reading is handled via VFS `/live/screen.md`):
+ * 1. `runSafePageAction`: immediate execution for `policy: "auto"` page actions only.
+ * 2. `requestPageAction`: HITL approval card for `policy: "confirm"` page actions.
  */
 export function useScreenTools({ agentId }: { agentId?: string } = {}) {
   useFrontendTool(
     {
       agentId,
-      name: "readCurrentScreen",
-      description:
-        "Đọc nội dung đang hiển thị trên màn hình hiện tại (tiêu đề, bảng, danh sách, thẻ) và lấy danh sách các hành động (availableActions) mà trang hiện tại hỗ trợ. Hãy gọi tool này khi người dùng hỏi về 'trang này', 'danh sách đang xem', 'bảng trên', hoặc muốn thao tác trực tiếp trên giao diện hiện tại.",
-      parameters: readCurrentScreenSchema,
-      followUp: true,
-      handler: async () => {
-        const snapshot = captureCurrentScreenSnapshot();
-        return JSON.stringify(snapshot);
-      },
-      render: ({ status }) => {
-        const isDone = status === ToolCallStatus.Complete;
-        return (
-          <Surface
-            variant="low"
-            shape="xl"
-            border="default"
-            padding="sm"
-            className="my-1 inline-flex items-center gap-2"
-          >
-            <Eye className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-xs text-on-surface-variant">
-              {isDone ? "Đã đọc nội dung màn hình hiện tại" : "Đang đọc nội dung màn hình…"}
-            </span>
-          </Surface>
-        );
-      },
-    },
-    [agentId],
-  );
-
-  useFrontendTool(
-    {
-      agentId,
       name: "runSafePageAction",
       description:
-        "Thực thi ngay một hành động an toàn (policy='auto') trên trang hiện tại (ví dụ: tìm kiếm, lọc, sắp xếp, xóa bộ lọc, chuyển tab). Chỉ dùng actionId lấy từ availableActions của readCurrentScreen.",
+        "Execute a safe UI action (`policy='auto'`) on the active page (search, filter, sort, reset filters, switch tab, open drawer, export CSV). Always read `/live/screen.md` via `read_file` first to get valid `actionId`s.",
       parameters: runSafePageActionSchema,
       followUp: true,
       handler: async ({ actionId, value }) => {
         const res = await executePageAction(actionId, value, { expectedPolicy: "auto" });
-        return JSON.stringify(res);
+        return JSON.stringify({
+          ...res,
+          ...(res.ok
+            ? {
+                screenHint:
+                  "UI updated. Re-read /live/screen.md if you need the refreshed screen state.",
+              }
+            : {}),
+        });
       },
       render: ({ args, status, result }) => {
         if (status !== ToolCallStatus.Complete) {
@@ -143,7 +107,7 @@ export function useScreenTools({ agentId }: { agentId?: string } = {}) {
       agentId,
       name: "requestPageAction",
       description:
-        "Hiển thị thẻ xác nhận HITL tổng quát cho người dùng xem trước, sửa trực tiếp (fields), chọn lọc mục (items) hoặc hủy kèm góp ý trước khi thực hiện một hành động có policy='confirm' trên trang hiện tại. Luôn lấy actionId từ availableActions của readCurrentScreen.",
+        "Show a human-in-the-loop confirmation card for a state-changing page action (`policy='confirm'`) with editable fields/items before executing. Always get `actionId` from `availableActions` in `/live/screen.md`.",
       parameters: requestPageActionSchema,
       render: ({ args, status, result, respond }) => (
         <PageActionConfirmCard

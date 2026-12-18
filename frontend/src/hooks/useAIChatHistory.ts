@@ -38,10 +38,11 @@ const TOOL_SUMMARY_LABELS: Record<string, string> = {
   showQuizCard: "Đã tạo bộ câu hỏi thực hành tương tác.",
   showFlashcards: "Đã tạo bộ thẻ ghi nhớ ôn tập.",
   generateSandboxedUi: "Đã tạo trực quan hóa tương tác.",
-  findCourses: "Đã tìm kiếm khóa học phù hợp.",
-  getMyLearningOverview: "Đã tra cứu tổng quan tiến độ học tập.",
   recommendVideoTimestamp: "Đã gợi ý mốc thời gian quan trọng trong video.",
   recommendSaveToNotes: "Đã đề xuất lưu ghi chú bài học.",
+  list_dir: "Đã kiểm tra danh mục tài nguyên.",
+  read_file: "Đã đọc tài liệu và dữ liệu liên quan.",
+  grep_search: "Đã tìm kiếm thông tin trong hệ thống.",
 };
 
 function summarizeToolOnlyTurn(tailMessages: AgentMessageLike[]): string {

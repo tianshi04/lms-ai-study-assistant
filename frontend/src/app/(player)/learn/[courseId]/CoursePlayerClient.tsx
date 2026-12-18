@@ -243,6 +243,24 @@ function CoursePlayerContent({
     [course, progress, isPreviewMode, isPaidAccess],
   );
 
+  const isItemLockedById = useCallback(
+    (itemId: string): boolean => {
+      if (isPreviewMode || !course) return false;
+      for (let wIdx = 0; wIdx < course.weekModules.length; wIdx += 1) {
+        const mod = course.weekModules[wIdx];
+        for (const lesson of mod?.lessons ?? []) {
+          for (const item of lesson.items ?? []) {
+            if (item.id === itemId) {
+              return isItemLocked(item, wIdx);
+            }
+          }
+        }
+      }
+      return false;
+    },
+    [course, isPreviewMode, isItemLocked],
+  );
+
   useEffect(() => {
     if (course && activeItem && activeItem.id !== prevActiveItemIdRef.current) {
       prevActiveItemIdRef.current = activeItem.id;
@@ -1465,6 +1483,8 @@ function CoursePlayerContent({
               activeItem={activeItem}
               progress={progress}
               notes={activeItemNotes}
+              allCourseNotes={notes}
+              isItemLockedById={isItemLockedById}
               highlightText={highlightText}
               noteComment={noteComment}
               savingNote={savingNote}

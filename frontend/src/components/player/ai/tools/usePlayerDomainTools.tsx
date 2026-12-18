@@ -73,7 +73,7 @@ export function usePlayerDomainTools({
       available: isVideoItem,
       name: "recommendVideoTimestamp",
       description:
-        "Đề xuất học viên tua đến mốc thời gian quan trọng trong Video bài giảng hiện tại (chỉ dùng khi bài học là Video).",
+        "Đề xuất học viên tua đến mốc thời gian quan trọng trong Video bài giảng hiện tại (chỉ dùng khi bài học là Video). Gọi tối đa 1 mốc mỗi lượt và luôn viết lời giải thích/đồng cảm ngắn gọn bằng chữ kèm theo.",
       parameters: z.object({
         timestampSeconds: z.number().describe("Mốc thời gian tính bằng giây"),
         timestampLabel: z.string().optional().describe("Nhãn hiển thị mốc thời gian dạng MM:SS"),
