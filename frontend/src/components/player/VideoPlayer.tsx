@@ -50,7 +50,6 @@ import {
   type UniversalVideoRef,
 } from "@/components/player/UniversalVideoPlayer";
 import { Check, Eye, ArrowRight, Sparkles, ChevronUp, ChevronDown, Lock } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Surface } from "@/components/ui/Surface";
@@ -466,17 +465,6 @@ export function VideoPlayer({
           >
             {activeItem.title}
           </h1>
-          {restrictForwardSeek && (
-            <Badge
-              variant="muted"
-              size="sm"
-              className="gap-1 shrink-0"
-              title="Bạn chỉ có thể tua lại đoạn đã xem cho đến khi hoàn thành video này."
-            >
-              <Lock className="size-3 shrink-0" aria-hidden="true" />
-              <span>Chặn tua nhanh</span>
-            </Badge>
-          )}
         </div>
 
         {/* Coursera-style AI Learning Prompts Surface ("Tìm hiểu sâu hơn về chủ đề này") - Only for Video Items */}
