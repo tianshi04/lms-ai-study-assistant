@@ -210,7 +210,7 @@ export function SubtitleVerificationDrawer({
   if (!track) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} allowCopilot={false} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Content size="2xl" className="max-w-7xl w-[96vw] h-[90dvh]">
         <Dialog.Header className="shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-10">

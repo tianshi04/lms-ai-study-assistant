@@ -21,8 +21,8 @@ export class TAGradingPage {
     this.gradedTab = page.locator('button:has-text("Đã hoàn tất")').first();
     this.firstGradeButton = page.locator('button:has-text("Tiếp nhận & Chấm"), button:has-text("Chấm sớm"), button:has-text("Chấm quá hạn"), button:has-text("Xử lý khiếu nại"), button:has-text("Xử lý lệch điểm"), button:has-text("Chấm lại"), button:has-text("Tiếp tục chấm")').filter({ visible: true }).first();
     this.gradeModalTitle = page.getByRole('heading', { name: /Đề bài|Nội dung bài làm của học viên/i }).first();
-    this.scoreInput = page.locator('[role="dialog"] textarea, [role="dialog"] [role="slider"]').first();
-    this.submitGradeButton = page.locator('[role="dialog"] button:has-text("Chấm điểm")').last();
+    this.scoreInput = page.locator('textarea, [role="slider"]').first();
+    this.submitGradeButton = page.locator('button:has-text("Chấm điểm")').last();
   }
 
   async goto() {

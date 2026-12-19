@@ -98,33 +98,7 @@ function emitChange() {
 }
 
 export function setStudioActiveContext(next: StudioActiveContext): void {
-  if (
-    next &&
-    next.pageType === "studio_grading" &&
-    next.activeSubmission === undefined &&
-    currentStudioContext?.pageType === "studio_grading" &&
-    currentStudioContext.activeSubmission
-  ) {
-    currentStudioContext = {
-      ...next,
-      activeSubmission: currentStudioContext.activeSubmission,
-    };
-  } else {
-    currentStudioContext = next;
-  }
-  emitChange();
-}
-
-export function patchStudioGradingActiveSubmission(
-  activeSubmission: StudioGradingActiveSubmission | null,
-): void {
-  if (!currentStudioContext || currentStudioContext.pageType !== "studio_grading") {
-    return;
-  }
-  currentStudioContext = {
-    ...currentStudioContext,
-    activeSubmission,
-  };
+  currentStudioContext = next;
   emitChange();
 }
 
