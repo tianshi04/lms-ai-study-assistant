@@ -21,21 +21,26 @@ export interface UseVideoPositionTrackerOptions {
   isPreviewMode?: boolean;
   isItemLocked?: boolean;
   initialPositionSeconds?: number;
+  initialMaxWatchedSeconds?: number;
   initialDurationSeconds?: number;
   onPositionPersisted?: (
     itemId: string,
     positionSeconds: number,
     durationSeconds: number,
+    maxWatchedSeconds: number,
     updatedAt: string,
   ) => void;
 }
 
 interface ItemTrackerState {
   pos: number;
+  maxWatched: number;
   duration: number;
   lastSavedPos: number;
+  lastSavedMaxWatched: number;
   lastSavedDuration: number;
   lastCachedPos: number;
+  lastCachedMaxWatched: number;
   inFlightPos: number | null;
 }
 
@@ -47,23 +52,32 @@ function getPersistableSnapshot(
   state: ItemTrackerState,
   minDiffSeconds: number,
   force: boolean,
-): { positionSeconds: number; durationSeconds: number } | null {
-  const normalized = normalizeVideoPositionClient(state.pos, state.duration);
+): { positionSeconds: number; durationSeconds: number; maxWatchedSeconds: number } | null {
+  const normalized = normalizeVideoPositionClient(state.pos, state.duration, state.maxWatched);
   const effectiveDuration =
     normalized.durationSeconds > 0 ? normalized.durationSeconds : state.lastSavedDuration;
+  const effectiveMaxWatched = Math.max(normalized.maxWatchedSeconds, state.lastSavedMaxWatched);
 
   const diff = Math.abs(normalized.positionSeconds - state.lastSavedPos);
+  const maxWatchedIncreased = effectiveMaxWatched > state.lastSavedMaxWatched;
   const isResetToZero = normalized.positionSeconds === 0 && state.lastSavedPos > 0;
   const needsDurationBackfill =
     effectiveDuration > 0 && state.lastSavedDuration === 0 && normalized.positionSeconds > 0;
 
-  if (!force && diff < minDiffSeconds && !isResetToZero && !needsDurationBackfill) {
+  if (
+    !force &&
+    diff < minDiffSeconds &&
+    !maxWatchedIncreased &&
+    !isResetToZero &&
+    !needsDurationBackfill
+  ) {
     return null;
   }
 
   return {
     positionSeconds: normalized.positionSeconds,
     durationSeconds: effectiveDuration,
+    maxWatchedSeconds: effectiveMaxWatched,
   };
 }
 
@@ -72,6 +86,7 @@ export function flushVideoPositionKeepalive(payload: {
   itemId: string;
   positionSeconds: number;
   durationSeconds: number;
+  maxWatchedSeconds: number;
 }) {
   if (!payload.courseId || !payload.itemId) return;
 
@@ -88,6 +103,7 @@ export function flushVideoPositionKeepalive(payload: {
       itemId: payload.itemId,
       positionSeconds: clampNonNegativeFloor(payload.positionSeconds),
       durationSeconds: clampNonNegativeFloor(payload.durationSeconds),
+      maxWatchedSeconds: clampNonNegativeFloor(payload.maxWatchedSeconds),
     }),
   }).catch(() => {
     // Ignore background flush error on unload
@@ -103,6 +119,7 @@ export function useVideoPositionTracker({
   isPreviewMode = false,
   isItemLocked = false,
   initialPositionSeconds = 0,
+  initialMaxWatchedSeconds = 0,
   initialDurationSeconds = 0,
   onPositionPersisted,
 }: UseVideoPositionTrackerOptions) {
@@ -120,6 +137,7 @@ export function useVideoPositionTracker({
     itemId,
     enabled,
     initialPositionSeconds,
+    initialMaxWatchedSeconds,
     initialDurationSeconds,
   });
 
@@ -132,24 +150,29 @@ export function useVideoPositionTracker({
       itemId,
       enabled,
       initialPositionSeconds,
+      initialMaxWatchedSeconds,
       initialDurationSeconds,
     };
   });
 
   const getOrInitItemState = useCallback(
-    (targetItemId: string, seedPos = 0, seedDuration = 0): ItemTrackerState => {
+    (targetItemId: string, seedPos = 0, seedDuration = 0, seedMaxWatched = 0): ItemTrackerState => {
       const existing = stateByItemRef.current[targetItemId];
       if (existing) {
         return existing;
       }
       const floorPos = clampNonNegativeFloor(seedPos);
       const floorDur = clampNonNegativeFloor(seedDuration);
+      const floorMax = Math.max(floorPos, clampNonNegativeFloor(seedMaxWatched));
       const created: ItemTrackerState = {
         pos: floorPos,
+        maxWatched: floorMax,
         duration: floorDur,
         lastSavedPos: floorPos,
+        lastSavedMaxWatched: floorMax,
         lastSavedDuration: floorDur,
         lastCachedPos: floorPos,
+        lastCachedMaxWatched: floorMax,
         inFlightPos: null,
       };
       stateByItemRef.current[targetItemId] = created;
@@ -182,6 +205,9 @@ export function useVideoPositionTracker({
       if (snapshot.durationSeconds > state.duration) {
         state.duration = snapshot.durationSeconds;
       }
+      if (snapshot.maxWatchedSeconds > state.maxWatched) {
+        state.maxWatched = snapshot.maxWatchedSeconds;
+      }
 
       try {
         const res = await mutateAsyncRef.current({
@@ -189,28 +215,41 @@ export function useVideoPositionTracker({
           itemId: targetItemId,
           positionSeconds: snapshot.positionSeconds,
           durationSeconds: snapshot.durationSeconds,
+          maxWatchedSeconds: snapshot.maxWatchedSeconds,
         });
 
         const savedPos = res.savedPositionSeconds ?? snapshot.positionSeconds;
+        const serverConfirmedMax = Math.max(
+          state.lastSavedMaxWatched,
+          snapshot.maxWatchedSeconds,
+          res.savedMaxWatchedSeconds ?? 0,
+        );
         state.lastSavedPos = savedPos;
+        state.lastSavedMaxWatched = serverConfirmedMax;
+        state.maxWatched = Math.max(state.maxWatched, serverConfirmedMax);
         if (snapshot.durationSeconds > 0) {
           state.lastSavedDuration = snapshot.durationSeconds;
         }
         state.inFlightPos = null;
 
         const serverMs = res.updatedAt ? Date.parse(res.updatedAt) : NaN;
-        if (Math.abs(state.pos - snapshot.positionSeconds) < 2) {
+        const isPosSynced = Math.abs(state.pos - snapshot.positionSeconds) < 2;
+        const isMaxSynced = state.maxWatched <= serverConfirmedMax;
+        if (isPosSynced && isMaxSynced) {
           setCachedVideoPosition(targetUserId, targetItemId, savedPos, snapshot.durationSeconds, {
             updatedAtMs: Number.isFinite(serverMs) ? serverMs : Date.now(),
             synced: true,
+            maxWatchedSeconds: serverConfirmedMax,
           });
           state.lastCachedPos = savedPos;
+          state.lastCachedMaxWatched = serverConfirmedMax;
         }
 
         onPositionPersistedRef.current?.(
           targetItemId,
           savedPos,
           snapshot.durationSeconds,
+          serverConfirmedMax,
           res.updatedAt || new Date().toISOString(),
         );
       } catch {
@@ -230,16 +269,19 @@ export function useVideoPositionTracker({
       if (!snapshot) return;
 
       state.lastSavedPos = snapshot.positionSeconds;
+      state.lastSavedMaxWatched = Math.max(state.lastSavedMaxWatched, snapshot.maxWatchedSeconds);
       if (snapshot.durationSeconds > 0) {
         state.lastSavedDuration = snapshot.durationSeconds;
       }
       state.lastCachedPos = snapshot.positionSeconds;
+      state.lastCachedMaxWatched = state.lastSavedMaxWatched;
 
       setCachedVideoPosition(
         targetUserId,
         targetItemId,
         snapshot.positionSeconds,
         snapshot.durationSeconds,
+        { maxWatchedSeconds: snapshot.maxWatchedSeconds },
       );
 
       flushVideoPositionKeepalive({
@@ -247,12 +289,14 @@ export function useVideoPositionTracker({
         itemId: targetItemId,
         positionSeconds: snapshot.positionSeconds,
         durationSeconds: snapshot.durationSeconds,
+        maxWatchedSeconds: snapshot.maxWatchedSeconds,
       });
 
       onPositionPersistedRef.current?.(
         targetItemId,
         snapshot.positionSeconds,
         snapshot.durationSeconds,
+        snapshot.maxWatchedSeconds,
         new Date().toISOString(),
       );
     },
@@ -267,13 +311,20 @@ export function useVideoPositionTracker({
     const currentUserId = contextRef.current.userId;
     const initPos = clampNonNegativeFloor(contextRef.current.initialPositionSeconds);
     const initDur = clampNonNegativeFloor(contextRef.current.initialDurationSeconds);
+    const initMax = Math.max(
+      initPos,
+      clampNonNegativeFloor(contextRef.current.initialMaxWatchedSeconds),
+    );
 
     stateByItemRef.current[currentItemId] = {
       pos: initPos,
+      maxWatched: initMax,
       duration: initDur,
       lastSavedPos: initPos,
+      lastSavedMaxWatched: initMax,
       lastSavedDuration: initDur,
       lastCachedPos: initPos,
+      lastCachedMaxWatched: initMax,
       inFlightPos: null,
     };
 
@@ -286,6 +337,19 @@ export function useVideoPositionTracker({
       );
     };
   }, [enabled, courseId, itemId, clearSeekTimer, flushKeepaliveForCurrentItem]);
+
+  useEffect(() => {
+    if (!enabled || !itemId) return;
+    const state = stateByItemRef.current[itemId];
+    if (!state) return;
+    const floorMax = Math.max(
+      clampNonNegativeFloor(initialPositionSeconds),
+      clampNonNegativeFloor(initialMaxWatchedSeconds),
+    );
+    if (floorMax > state.maxWatched) {
+      state.maxWatched = floorMax;
+    }
+  }, [enabled, itemId, initialPositionSeconds, initialMaxWatchedSeconds]);
 
   useEffect(() => {
     if (!enabled || !itemId) return;
@@ -335,64 +399,96 @@ export function useVideoPositionTracker({
       targetUserId: string | null | undefined,
       positionSeconds: number,
       durationSeconds: number,
+      maxWatchedSeconds?: number,
     ): ItemTrackerState => {
       const state = getOrInitItemState(targetItemId);
       const floorPos = clampNonNegativeFloor(positionSeconds);
       const floorDur = clampNonNegativeFloor(durationSeconds);
+      const floorMax = Math.max(
+        state.maxWatched,
+        floorPos,
+        clampNonNegativeFloor(maxWatchedSeconds ?? 0),
+      );
       state.pos = floorPos;
+      state.maxWatched = floorMax;
       if (floorDur > 0) {
         state.duration = floorDur;
       }
       state.lastCachedPos = floorPos;
-      setCachedVideoPosition(targetUserId, targetItemId, floorPos, state.duration);
+      state.lastCachedMaxWatched = floorMax;
+      setCachedVideoPosition(targetUserId, targetItemId, floorPos, state.duration, {
+        maxWatchedSeconds: floorMax,
+      });
       return state;
     },
     [getOrInitItemState],
   );
 
   const reportTimeUpdate = useCallback(
-    (positionSeconds: number, durationSeconds: number) => {
+    (positionSeconds: number, durationSeconds: number, maxWatchedSeconds?: number) => {
       const ctx = contextRef.current;
       if (!ctx.enabled || !ctx.itemId) return;
 
       const floorPos = clampNonNegativeFloor(positionSeconds);
       const floorDur = clampNonNegativeFloor(durationSeconds);
       const state = getOrInitItemState(ctx.itemId);
+      const floorMax = Math.max(
+        state.maxWatched,
+        floorPos,
+        clampNonNegativeFloor(maxWatchedSeconds ?? 0),
+      );
       state.pos = floorPos;
+      state.maxWatched = floorMax;
       if (floorDur > 0) {
         state.duration = floorDur;
       }
 
       if (
         Math.abs(floorPos - state.lastCachedPos) >= 1 ||
+        floorMax > state.lastCachedMaxWatched ||
         (floorPos === 0 && state.lastCachedPos > 0)
       ) {
         state.lastCachedPos = floorPos;
-        setCachedVideoPosition(ctx.userId, ctx.itemId, floorPos, state.duration);
+        state.lastCachedMaxWatched = floorMax;
+        setCachedVideoPosition(ctx.userId, ctx.itemId, floorPos, state.duration, {
+          maxWatchedSeconds: floorMax,
+        });
       }
     },
     [getOrInitItemState],
   );
 
   const reportPause = useCallback(
-    (positionSeconds: number, durationSeconds: number) => {
+    (positionSeconds: number, durationSeconds: number, maxWatchedSeconds?: number) => {
       const ctx = contextRef.current;
       if (!ctx.enabled || !ctx.itemId) return;
 
       clearSeekTimer();
-      updateStateAndCache(ctx.itemId, ctx.userId, positionSeconds, durationSeconds);
+      updateStateAndCache(
+        ctx.itemId,
+        ctx.userId,
+        positionSeconds,
+        durationSeconds,
+        maxWatchedSeconds,
+      );
       void persistItemPosition(ctx.courseId, ctx.itemId, ctx.userId, 1);
     },
     [clearSeekTimer, updateStateAndCache, persistItemPosition],
   );
 
   const reportSeeked = useCallback(
-    (positionSeconds: number, durationSeconds: number) => {
+    (positionSeconds: number, durationSeconds: number, maxWatchedSeconds?: number) => {
       const ctx = contextRef.current;
       if (!ctx.enabled || !ctx.itemId) return;
 
       const { courseId: targetCourseId, itemId: targetItemId, userId: targetUserId } = ctx;
-      updateStateAndCache(targetItemId, targetUserId, positionSeconds, durationSeconds);
+      updateStateAndCache(
+        targetItemId,
+        targetUserId,
+        positionSeconds,
+        durationSeconds,
+        maxWatchedSeconds,
+      );
 
       clearSeekTimer();
       seekDebounceRef.current = setTimeout(() => {
@@ -404,7 +500,7 @@ export function useVideoPositionTracker({
   );
 
   const resetPositionToZero = useCallback(
-    (durationSeconds: number, onlyIfPreviouslyNonZero: boolean) => {
+    (durationSeconds: number, onlyIfPreviouslyNonZero: boolean, maxWatchedSeconds?: number) => {
       const ctx = contextRef.current;
       if (!ctx.enabled || !ctx.itemId) return;
 
@@ -415,8 +511,20 @@ export function useVideoPositionTracker({
         state.lastSavedPos > 0 ||
         (getCachedVideoPosition(ctx.userId, ctx.itemId)?.positionSeconds ?? 0) > 0;
 
-      updateStateAndCache(ctx.itemId, ctx.userId, 0, durationSeconds);
-      onPositionPersistedRef.current?.(ctx.itemId, 0, state.duration, new Date().toISOString());
+      const updatedState = updateStateAndCache(
+        ctx.itemId,
+        ctx.userId,
+        0,
+        durationSeconds,
+        maxWatchedSeconds,
+      );
+      onPositionPersistedRef.current?.(
+        ctx.itemId,
+        0,
+        updatedState.duration,
+        updatedState.maxWatched,
+        new Date().toISOString(),
+      );
 
       if (!onlyIfPreviouslyNonZero || hadNonZero) {
         void persistItemPosition(ctx.courseId, ctx.itemId, ctx.userId, 0, true);
@@ -426,12 +534,14 @@ export function useVideoPositionTracker({
   );
 
   const reportEnded = useCallback(
-    (durationSeconds: number) => resetPositionToZero(durationSeconds, true),
+    (durationSeconds: number, maxWatchedSeconds?: number) =>
+      resetPositionToZero(durationSeconds, true, maxWatchedSeconds),
     [resetPositionToZero],
   );
 
   const resetToZero = useCallback(
-    (durationSeconds: number) => resetPositionToZero(durationSeconds, false),
+    (durationSeconds: number, maxWatchedSeconds?: number) =>
+      resetPositionToZero(durationSeconds, false, maxWatchedSeconds),
     [resetPositionToZero],
   );
 

@@ -148,15 +148,19 @@ class ILearningRepository(ABC):
         item_id: str,
         position_seconds: int,
         duration_seconds: int,
+        max_watched_seconds: int,
         now_iso: str,
-    ) -> tuple[int, str]:
-        """Upsert video playback position and return (saved_position_seconds, updated_at)."""
+    ) -> tuple[int, int, str]:
+        """Upsert video playback position and monotonic max_watched_seconds.
+
+        Returns (saved_position_seconds, saved_max_watched_seconds, updated_at).
+        """
 
     @abstractmethod
     async def list_course_video_positions(
         self, user_id: str, course_id: str
     ) -> list[LearningItemProgress]:
-        """Return video item progress rows with last_position_seconds > 0 for the course."""
+        """Return video item progress rows with playback or max_watched progress > 0."""
 
     @abstractmethod
     async def get_user_progress_summaries(

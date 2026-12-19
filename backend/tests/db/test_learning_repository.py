@@ -904,44 +904,58 @@ async def test_save_video_position_repository_preserves_duration_when_zero(
     repository, mock_session
 ):
     mock_row_1 = MagicMock(
-        last_position_seconds=120, position_updated_at="2026-11-17T10:00:00Z"
+        last_position_seconds=120,
+        max_watched_seconds=120,
+        position_updated_at="2026-11-17T10:00:00Z",
     )
     mock_res_1 = MagicMock()
     mock_res_1.one.return_value = mock_row_1
 
     mock_row_2 = MagicMock(
-        last_position_seconds=150, position_updated_at="2026-11-17T10:01:00Z"
+        last_position_seconds=30,
+        max_watched_seconds=120,
+        position_updated_at="2026-11-17T10:01:00Z",
     )
     mock_res_2 = MagicMock()
     mock_res_2.one.return_value = mock_row_2
 
     mock_session.execute.side_effect = [mock_res_1, mock_res_2]
 
-    pos1, ts1 = await repository.save_video_position(
+    pos1, max1, ts1 = await repository.save_video_position(
         user_id="u1",
         course_id="c1",
         item_id="i1",
         position_seconds=120,
         duration_seconds=600,
+        max_watched_seconds=120,
         now_iso="2026-11-17T10:00:00Z",
     )
-    assert (pos1, ts1) == (120, "2026-11-17T10:00:00Z")
+    assert (pos1, max1, ts1) == (120, 120, "2026-11-17T10:00:00Z")
     stmt1 = mock_session.execute.call_args_list[0][0][0]
     sql1 = str(stmt1.compile())
+    sql1_update_part = sql1.split("DO UPDATE SET")[-1]
     assert "video_duration_seconds" in sql1
+    assert "max_watched_seconds" in sql1_update_part
+    assert "greatest(" in sql1_update_part.lower()
+    assert "least(" in sql1_update_part.lower()
 
-    pos2, ts2 = await repository.save_video_position(
+    pos2, max2, ts2 = await repository.save_video_position(
         user_id="u1",
         course_id="c1",
         item_id="i1",
-        position_seconds=150,
+        position_seconds=30,
         duration_seconds=0,
+        max_watched_seconds=30,
         now_iso="2026-11-17T10:01:00Z",
     )
-    assert (pos2, ts2) == (150, "2026-11-17T10:01:00Z")
+    assert (pos2, max2, ts2) == (30, 120, "2026-11-17T10:01:00Z")
     stmt2 = mock_session.execute.call_args_list[1][0][0]
     sql2_update_part = str(stmt2.compile()).split("DO UPDATE SET")[-1]
-    assert "video_duration_seconds" not in sql2_update_part
+    assert "video_duration_seconds =" not in sql2_update_part
+    assert "max_watched_seconds" in sql2_update_part
+    assert "greatest(" in sql2_update_part.lower()
+    assert "least(" in sql2_update_part.lower()
+    assert "learning_item_progresses.video_duration_seconds" in sql2_update_part
     assert mock_session.commit.await_count == 2
 
 
@@ -953,7 +967,8 @@ async def test_list_course_video_positions_repository(repository, mock_session):
         course_id="c1",
         time_spent_seconds=90,
         last_studied_at="2026-11-17T09:50:00Z",
-        last_position_seconds=84,
+        last_position_seconds=0,
+        max_watched_seconds=184,
         video_duration_seconds=320,
         position_updated_at="2026-11-17T10:00:00Z",
     )
@@ -962,8 +977,13 @@ async def test_list_course_video_positions_repository(repository, mock_session):
     mock_session.execute.return_value = mock_res
 
     items = await repository.list_course_video_positions("u1", "c1")
+    stmt = mock_session.execute.call_args[0][0]
+    sql = str(stmt.compile())
+    assert "last_position_seconds >" in sql
+    assert "max_watched_seconds >" in sql
     assert len(items) == 1
     assert items[0].item_id == "vid-1"
-    assert items[0].last_position_seconds == 84
+    assert items[0].last_position_seconds == 0
+    assert items[0].max_watched_seconds == 184
     assert items[0].video_duration_seconds == 320
     assert items[0].position_updated_at == "2026-11-17T10:00:00Z"

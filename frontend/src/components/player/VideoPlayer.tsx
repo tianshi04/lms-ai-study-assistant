@@ -3,10 +3,10 @@
 import { RefObject, useState, useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { renderMarkdown } from "@/components/ai/AIChatMarkdownRenderer";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import type { LearningItem, InVideoQuiz } from "@/gen/catalog/v1/catalog_pb";
 import { ItemType } from "@/gen/catalog/v1/catalog_pb";
+import { ReadingLessonView } from "@/components/player/ReadingLessonView";
 
 const GradedQuizRunner = dynamic(
   () => import("@/components/assessment/GradedQuizRunner").then((m) => m.GradedQuizRunner),
@@ -49,16 +49,8 @@ import {
   UniversalVideoPlayer,
   type UniversalVideoRef,
 } from "@/components/player/UniversalVideoPlayer";
-import {
-  FileText,
-  Check,
-  Eye,
-  ArrowRight,
-  Sparkles,
-  ChevronUp,
-  ChevronDown,
-  Lock,
-} from "lucide-react";
+import { Check, Eye, ArrowRight, Sparkles, ChevronUp, ChevronDown, Lock } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Surface } from "@/components/ui/Surface";
@@ -68,6 +60,11 @@ interface VideoPlayerProps {
   activeItem: LearningItem | null;
   userId?: string;
   initialTime?: number;
+  initialMaxWatchedTime?: number;
+  restrictForwardSeek?: boolean;
+  onForwardSeekBlocked?: (maxWatchedSeconds: number) => void;
+  pauseOnHidden?: boolean;
+  onPausedByVisibility?: () => void;
   activeQuiz: InVideoQuiz | null;
   selectedOption: number | null;
   quizSubmitted: boolean;
@@ -81,7 +78,7 @@ interface VideoPlayerProps {
   onSelectOption: (index: number) => void;
   onSubmitQuiz: () => void;
   onContinueVideo: () => void;
-  onMarkComplete?: (itemId: string) => void;
+  onMarkComplete?: (itemId: string) => void | Promise<boolean | void>;
   isPreviewMode?: boolean;
   isPaidAccess?: boolean;
   onSelectAiPrompt?: (promptText: string) => void;
@@ -95,6 +92,11 @@ export function VideoPlayer({
   activeItem,
   userId,
   initialTime = 0,
+  initialMaxWatchedTime = 0,
+  restrictForwardSeek = false,
+  onForwardSeekBlocked,
+  pauseOnHidden = false,
+  onPausedByVisibility,
   activeQuiz,
   selectedOption,
   quizSubmitted,
@@ -252,49 +254,14 @@ export function VideoPlayer({
     // 1. Reading Item
     if (activeItem.type === 2) {
       return (
-        <div className="w-full p-4 sm:p-6 text-on-surface transition-colors duration-[200ms] ease-m3-emphasized">
-          <div className="max-w-3xl mx-auto space-y-6">
-            {/* Reading Header */}
-            <div className="pb-4 border-b border-border">
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-start gap-3">
-                <FileText
-                  className="size-6 sm:size-7 text-success shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0">{activeItem.title}</span>
-                {isPreviewMode && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-text border border-warning/30 shrink-0">
-                    {"Xem trước"}
-                  </span>
-                )}
-              </h2>
-            </div>
-
-            {/* Reading Markdown Content */}
-            <div className="max-w-none leading-relaxed text-sm space-y-4">
-              {renderMarkdown(activeItem.readingMarkdown || "*Không có nội dung bài đọc.*")}
-            </div>
-
-            {/* Coursera-Style Bottom Mark as Complete Action Banner */}
-            {!isPreviewMode && (
-              <div className="pt-8 border-t border-border flex justify-end">
-                <Button
-                  type="button"
-                  onClick={() => onMarkComplete?.(activeItem.id)}
-                  disabled={isCompleted}
-                  className={`px-6 py-3 rounded-full text-xs font-bold ${
-                    isCompleted
-                      ? "bg-success/10 text-success border border-success/30 cursor-default"
-                      : "bg-success hover:bg-success-hover text-success-foreground shadow-md"
-                  }`}
-                >
-                  <Check className="size-4" aria-hidden="true" />
-                  {isCompleted ? "Đã Hoàn Thành Bài Đọc" : "Đánh dấu Hoàn Thành Bài Đọc này"}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        <ReadingLessonView
+          key={`${activeItem.id}:${userId || "anon"}`}
+          item={activeItem}
+          userId={userId}
+          isCompleted={isCompleted}
+          isPreviewMode={isPreviewMode}
+          onMarkComplete={onMarkComplete}
+        />
       );
     }
 
@@ -368,6 +335,11 @@ export function VideoPlayer({
             ref={videoRef}
             videoUrl={activeItem.videoUrl || ""}
             initialTime={initialTime}
+            initialMaxWatchedTime={initialMaxWatchedTime}
+            restrictForwardSeek={restrictForwardSeek}
+            onForwardSeekBlocked={onForwardSeekBlocked}
+            pauseOnHidden={pauseOnHidden}
+            onPausedByVisibility={onPausedByVisibility}
             onTimeUpdate={onTimeUpdate}
             onSeeking={onSeeking}
             onSeeked={onSeeked}
@@ -494,6 +466,17 @@ export function VideoPlayer({
           >
             {activeItem.title}
           </h1>
+          {restrictForwardSeek && (
+            <Badge
+              variant="muted"
+              size="sm"
+              className="gap-1 shrink-0"
+              title="Bạn chỉ có thể tua lại đoạn đã xem cho đến khi hoàn thành video này."
+            >
+              <Lock className="size-3 shrink-0" aria-hidden="true" />
+              <span>Chặn tua nhanh</span>
+            </Badge>
+          )}
         </div>
 
         {/* Coursera-style AI Learning Prompts Surface ("Tìm hiểu sâu hơn về chủ đề này") - Only for Video Items */}

@@ -150,7 +150,8 @@ async def test_learning_handler_get_progress_and_save_video_position():
                     user_id="u1",
                     item_id="i1",
                     course_id="c1",
-                    last_position_seconds=95,
+                    last_position_seconds=25,
+                    max_watched_seconds=140,
                     video_duration_seconds=300,
                     position_updated_at="2026-11-17T10:00:00Z",
                 )
@@ -158,16 +159,18 @@ async def test_learning_handler_get_progress_and_save_video_position():
         )
     )
     learning_uc.save_video_position = AsyncMock(
-        return_value=(95, "2026-11-17T10:00:00Z")
+        return_value=(25, 140, "2026-11-17T10:00:00Z")
     )
     handler = LearningHandler(use_case=learning_uc)
 
     class MockUser:
         id = "u1"
 
+    mock_user = MockUser()
+
     with patch(
         "src.modules.learning.presentation.learning_handler.require_current_user",
-        return_value=MockUser(),
+        return_value=mock_user,
     ):
         ctx = AsyncMock()
         progress_res = await handler.get_progress(
@@ -175,20 +178,32 @@ async def test_learning_handler_get_progress_and_save_video_position():
         )
         assert len(progress_res.video_positions) == 1
         assert progress_res.video_positions[0].item_id == "i1"
-        assert progress_res.video_positions[0].position_seconds == 95
+        assert progress_res.video_positions[0].position_seconds == 25
+        assert progress_res.video_positions[0].max_watched_seconds == 140
         assert progress_res.video_positions[0].duration_seconds == 300
 
         save_res = await handler.save_video_position(
             pb.SaveVideoPositionRequest(
                 course_id="c1",
                 item_id="i1",
-                position_seconds=95,
+                position_seconds=25,
                 duration_seconds=300,
+                max_watched_seconds=140,
             ),
             ctx,
         )
         assert save_res.success is True
-        assert save_res.saved_position_seconds == 95
+        assert save_res.saved_position_seconds == 25
+        assert save_res.saved_max_watched_seconds == 140
+        learning_uc.save_video_position.assert_awaited_once_with(
+            user_id="u1",
+            course_id="c1",
+            item_id="i1",
+            position_seconds=25,
+            duration_seconds=300,
+            max_watched_seconds=140,
+            current_user=mock_user,
+        )
 
         learning_uc.save_video_position = AsyncMock(
             side_effect=ValueError("bad argument")

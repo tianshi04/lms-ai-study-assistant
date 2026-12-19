@@ -46,6 +46,7 @@ message VideoPositionRecord {
   int32 position_seconds = 2;
   int32 duration_seconds = 3;
   string updated_at = 4;
+  int32 max_watched_seconds = 5;
 }
 
 message GetProgressRequest {
@@ -63,12 +64,14 @@ message SaveVideoPositionRequest {
   string item_id = 2;
   int32 position_seconds = 3;
   int32 duration_seconds = 4;
+  int32 max_watched_seconds = 5;
 }
 
 message SaveVideoPositionResponse {
   bool success = 1;
   int32 saved_position_seconds = 2;
   string updated_at = 3;
+  int32 saved_max_watched_seconds = 4;
 }
 
 message ResetDeadlinesRequest {

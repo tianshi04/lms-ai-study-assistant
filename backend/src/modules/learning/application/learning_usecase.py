@@ -513,10 +513,13 @@ class LearningUseCase:
         item_id: str,
         position_seconds: int,
         duration_seconds: int = 0,
-    ) -> tuple[int, str]:
-        normalized_pos, safe_duration = normalize_video_position(
+        max_watched_seconds: int = 0,
+        current_user: CurrentUser | None = None,
+    ) -> tuple[int, int, str]:
+        normalized_pos, safe_duration, safe_max_watched = normalize_video_position(
             position_seconds=position_seconds,
             duration_seconds=duration_seconds,
+            max_watched_seconds=max_watched_seconds,
         )
 
         async with async_session_scope() as session:
@@ -535,6 +538,9 @@ class LearningUseCase:
         now_iso = datetime.now(UTC).isoformat()
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
+            await self._ensure_not_course_staff(
+                session, repo, user_id, resolved_course_id, current_user
+            )
             enrolled = await repo.is_enrolled(user_id, resolved_course_id)
             if not enrolled:
                 raise PermissionError(
@@ -546,5 +552,6 @@ class LearningUseCase:
                 item_id=item_id,
                 position_seconds=normalized_pos,
                 duration_seconds=safe_duration,
+                max_watched_seconds=safe_max_watched,
                 now_iso=now_iso,
             )

@@ -182,6 +182,9 @@ function CoursePlayerContent({
       ? `${courseId}::${previewItemId ?? ""}::${isPreviewMode}`
       : null,
   );
+  const lastInitializedItemIdRef = useRef<string | null>(null);
+  const prevToastItemIdRef = useRef<string | null>(null);
+  const lastForwardSeekBlockedAtRef = useRef<number>(0);
 
   const resolvedCourseId = course?.id || courseId;
 
@@ -412,6 +415,11 @@ function CoursePlayerContent({
   const [externalAiPrompt, setExternalAiPrompt] = useState<string | null>(null);
   const isVideoItem = activeItem?.type === 1 || Boolean(activeItem?.videoUrl);
   const isLectureItem = isVideoItem || activeItem?.type === 2;
+  const isActiveItemCompleted = Boolean(
+    activeItem && progress?.completedItemIds.includes(activeItem.id),
+  );
+  const restrictForwardSeek = Boolean(isVideoItem && !isPreviewMode && !isActiveItemCompleted);
+  const pauseVideoOnHidden = Boolean(isVideoItem && !isPreviewMode);
   const effectiveUserId = userId || authUserId || progress?.userId || "";
 
   const activeWeekIndex = useMemo(() => {
@@ -430,16 +438,45 @@ function CoursePlayerContent({
     activeItem && activeResumeSnapshot && activeResumeSnapshot.itemId === activeItem.id
       ? activeResumeSnapshot.positionSeconds
       : 0;
+  const initialVideoMaxWatched =
+    activeItem && activeResumeSnapshot && activeResumeSnapshot.itemId === activeItem.id
+      ? Math.max(
+          activeResumeSnapshot.maxWatchedSeconds,
+          activeResumeSnapshot.positionSeconds,
+          videoPositionsMap[activeItem.id]?.maxWatchedSeconds ?? 0,
+        )
+      : activeItem
+        ? Math.max(
+            videoPositionsMap[activeItem.id]?.maxWatchedSeconds ?? 0,
+            videoPositionsMap[activeItem.id]?.positionSeconds ?? 0,
+          )
+        : 0;
   const initialVideoDuration =
     activeItem && activeResumeSnapshot && activeResumeSnapshot.itemId === activeItem.id
       ? activeResumeSnapshot.durationSeconds
       : 0;
 
   const handlePositionPersisted = useCallback(
-    (itemId: string, positionSeconds: number, durationSeconds: number, updatedAt: string) => {
+    (
+      itemId: string,
+      positionSeconds: number,
+      durationSeconds: number,
+      maxWatchedSeconds: number,
+      updatedAt: string,
+    ) => {
       setVideoPositionsMap((prev) => ({
         ...prev,
-        [itemId]: { positionSeconds, durationSeconds, updatedAt },
+        [itemId]: {
+          positionSeconds,
+          durationSeconds,
+          maxWatchedSeconds: Math.max(
+            prev[itemId]?.maxWatchedSeconds ?? 0,
+            prev[itemId]?.positionSeconds ?? 0,
+            maxWatchedSeconds,
+            positionSeconds,
+          ),
+          updatedAt,
+        },
       }));
     },
     [],
@@ -454,6 +491,7 @@ function CoursePlayerContent({
     isPreviewMode,
     isItemLocked: isActiveItemLocked,
     initialPositionSeconds: initialVideoTime,
+    initialMaxWatchedSeconds: initialVideoMaxWatched,
     initialDurationSeconds: initialVideoDuration,
     onPositionPersisted: handlePositionPersisted,
   });
@@ -470,7 +508,13 @@ function CoursePlayerContent({
 
   const handleRestartVideoFromBeginning = useCallback(() => {
     if (!activeItem) return;
-    maxTimeRef.current = 0;
+    const player = videoRef.current as UniversalVideoRef | null;
+    const preservedMaxWatched = Math.max(
+      maxTimeRef.current,
+      player?.getMaxWatchedTime?.() ?? 0,
+      initialVideoMaxWatched,
+    );
+    maxTimeRef.current = preservedMaxWatched;
     pendingSeekRef.current = { target: 0, expiresAt: Date.now() + 2000 };
     playbackTimeStore.set(0);
     setAnsweredQuizTimestamps(new Set());
@@ -480,11 +524,12 @@ function CoursePlayerContent({
 
     const { durationSeconds } = readPlayerMetrics();
     setActiveResumeSnapshot((prev) =>
-      prev && prev.itemId === activeItem.id ? { ...prev, positionSeconds: 0 } : prev,
+      prev && prev.itemId === activeItem.id
+        ? { ...prev, positionSeconds: 0, maxWatchedSeconds: preservedMaxWatched }
+        : prev,
     );
-    videoTracker.resetToZero(durationSeconds);
+    videoTracker.resetToZero(durationSeconds, preservedMaxWatched);
 
-    const player = videoRef.current as UniversalVideoRef | null;
     if (player) {
       if (typeof player.seekTo === "function") {
         player.seekTo(0);
@@ -492,7 +537,7 @@ function CoursePlayerContent({
         player.currentTime = 0;
       }
     }
-  }, [activeItem, readPlayerMetrics, videoTracker]);
+  }, [activeItem, initialVideoMaxWatched, readPlayerMetrics, videoTracker]);
 
   const selectLearningItem = useCallback(
     (
@@ -578,12 +623,12 @@ function CoursePlayerContent({
 
   // Mark Item as Complete
   const handleMarkItemComplete = useCallback(
-    async (itemId: string) => {
+    async (itemId: string): Promise<boolean> => {
       if (isPreviewMode) {
         console.log("Preview mode: skipping mark item complete logic");
-        return;
+        return false;
       }
-      if (!course || !progress || isMarkingRef.current) return;
+      if (!course || !progress || isMarkingRef.current) return false;
       isMarkingRef.current = true;
       try {
         const learningClient = getRpcClient(LearningService);
@@ -600,9 +645,12 @@ function CoursePlayerContent({
             setCertificateId("");
             setShowCompletionModal(true);
           }
+          return true;
         }
+        return Boolean(res.success);
       } catch (err) {
         console.error("Failed to mark item complete:", err);
+        return false;
       } finally {
         isMarkingRef.current = false;
       }
@@ -643,6 +691,7 @@ function CoursePlayerContent({
                   merged &&
                   (!dbEntry ||
                     merged.positionSeconds !== dbEntry.positionSeconds ||
+                    (merged.maxWatchedSeconds ?? 0) !== (dbEntry.maxWatchedSeconds ?? 0) ||
                     merged.durationSeconds !== dbEntry.durationSeconds)
                 ) {
                   mergedPositionsMap[it.id] = merged;
@@ -775,6 +824,7 @@ function CoursePlayerContent({
             for (const vp of progressRes.videoPositions || []) {
               dbByItemId[vp.itemId] = {
                 positionSeconds: vp.positionSeconds,
+                maxWatchedSeconds: Math.max(vp.maxWatchedSeconds ?? 0, vp.positionSeconds),
                 durationSeconds: vp.durationSeconds,
                 updatedAt: vp.updatedAt,
               };
@@ -931,9 +981,6 @@ function CoursePlayerContent({
     toastRef.current = toast;
   });
 
-  const lastInitializedItemIdRef = useRef<string | null>(null);
-  const prevToastItemIdRef = useRef<string | null>(null);
-
   useEffect(() => {
     if (!activeItemId) return;
     if (lastInitializedItemIdRef.current === activeItemId) return;
@@ -947,10 +994,14 @@ function CoursePlayerContent({
       activeResumeSnapshot && activeResumeSnapshot.itemId === activeItemId
         ? activeResumeSnapshot.positionSeconds
         : 0;
+    const resumeMaxWatched =
+      activeResumeSnapshot && activeResumeSnapshot.itemId === activeItemId
+        ? Math.max(activeResumeSnapshot.maxWatchedSeconds, resumeSec)
+        : resumeSec;
 
     /* eslint-disable react-hooks/set-state-in-effect */
     playbackTimeStore.set(resumeSec);
-    maxTimeRef.current = resumeSec;
+    maxTimeRef.current = resumeMaxWatched;
     pendingSeekRef.current = null;
     setActiveQuiz(null);
     setSelectedOption(null);
@@ -986,13 +1037,38 @@ function CoursePlayerContent({
     }
   }, [activeItemId, activeItem, activeResumeSnapshot]);
 
-  // Dismiss any active video resume toast if user navigates away from the player
+  // Dismiss any active video player toasts if user navigates away from the player
   useEffect(() => {
     return () => {
       if (prevToastItemIdRef.current) {
         toastRef.current.dismiss(`video-resume-${prevToastItemIdRef.current}`);
       }
+      toastRef.current.dismiss("video-seek-blocked");
+      toastRef.current.dismiss("video-visibility-paused");
     };
+  }, []);
+
+  const handleForwardSeekBlocked = useCallback((maxWatchedSeconds: number) => {
+    const now = Date.now();
+    if (now - lastForwardSeekBlockedAtRef.current < 2500) {
+      return;
+    }
+    lastForwardSeekBlockedAtRef.current = now;
+    const formattedMax = formatTime(Math.floor(Math.max(0, maxWatchedSeconds)));
+    toastRef.current.warning(
+      `Không thể tua nhanh qua phần chưa xem. Bạn chỉ có thể tua lại tối đa đến mốc ${formattedMax}.`,
+      {
+        id: "video-seek-blocked",
+        timeout: 3500,
+      },
+    );
+  }, []);
+
+  const handlePausedByVisibility = useCallback(() => {
+    toastRef.current.info("Video đã tự động tạm dừng khi bạn chuyển sang trang khác.", {
+      id: "video-visibility-paused",
+      timeout: 3500,
+    });
   }, []);
 
   // Track last accessed learning item in database (only after initial load completes)
@@ -1039,8 +1115,20 @@ function CoursePlayerContent({
       return;
     }
 
-    if (currentSeconds > maxTimeRef.current) {
-      maxTimeRef.current = currentSeconds;
+    if (!restrictForwardSeek) {
+      if (currentSeconds > maxTimeRef.current) {
+        maxTimeRef.current = currentSeconds;
+      }
+    } else {
+      const playerMax = (videoRef.current as UniversalVideoRef | null)?.getMaxWatchedTime?.();
+      if (typeof playerMax === "number" && Number.isFinite(playerMax)) {
+        maxTimeRef.current = Math.max(maxTimeRef.current, playerMax);
+      } else if (
+        currentSeconds > maxTimeRef.current &&
+        currentSeconds <= maxTimeRef.current + 3.0
+      ) {
+        maxTimeRef.current = currentSeconds;
+      }
     }
 
     // Keep exact float precision for the playback time to prevent clipping end words in transcripts
@@ -1054,12 +1142,13 @@ function CoursePlayerContent({
     const videoDuration =
       (videoRef.current as any)?.getDuration?.() || (videoRef.current as any)?.duration || 0;
     const safeDuration = Number.isFinite(videoDuration) ? videoDuration : 0;
-    videoTracker.reportTimeUpdate(currentSeconds, safeDuration);
+    videoTracker.reportTimeUpdate(currentSeconds, safeDuration, maxTimeRef.current);
 
     // Auto mark as completed if watched >= 80% of video duration
+    const completionProgressSeconds = restrictForwardSeek ? maxTimeRef.current : currentSeconds;
     if (
       safeDuration > 0 &&
-      currentSeconds >= safeDuration * 0.8 &&
+      completionProgressSeconds >= safeDuration * 0.8 &&
       !progress?.completedItemIds.includes(activeItem.id) &&
       !markedItemIdsRef.current.has(activeItem.id)
     ) {
@@ -1094,24 +1183,33 @@ function CoursePlayerContent({
 
   const handleVideoSeeked = useCallback(
     (seekedTime: number) => {
-      if (seekedTime === 0) {
-        maxTimeRef.current = 0;
-      }
       const rounded = Math.round(seekedTime * 100) / 100;
       playbackTimeStore.set(rounded);
       const { durationSeconds } = readPlayerMetrics();
-      videoTracker.reportSeeked(seekedTime, durationSeconds);
+      const playerMax = (videoRef.current as UniversalVideoRef | null)?.getMaxWatchedTime?.() ?? 0;
+      const effectiveMax = Math.max(maxTimeRef.current, playerMax);
+      maxTimeRef.current = effectiveMax;
+      videoTracker.reportSeeked(seekedTime, durationSeconds, effectiveMax);
     },
     [readPlayerMetrics, videoTracker],
   );
 
-  // Jump to video timestamp from transcript
+  // Jump to video timestamp from transcript / notes / AI assistant
   const handleSeekVideo = (timestampSeconds: number) => {
+    if (restrictForwardSeek) {
+      const playerMax = (videoRef.current as UniversalVideoRef | null)?.getMaxWatchedTime?.();
+      const maxAllowed =
+        typeof playerMax === "number" && Number.isFinite(playerMax)
+          ? playerMax
+          : maxTimeRef.current;
+      if (timestampSeconds > maxAllowed + 0.5) {
+        handleForwardSeekBlocked(maxAllowed);
+        return;
+      }
+    }
+
     // Optimistic update: highlight the target cue immediately instead of waiting for the player to report back
     pendingSeekRef.current = { target: timestampSeconds, expiresAt: Date.now() + 2000 };
-    if (timestampSeconds === 0) {
-      maxTimeRef.current = 0;
-    }
     playbackTimeStore.set(timestampSeconds);
     if (videoRef.current) {
       videoRef.current.currentTime = timestampSeconds;
@@ -1462,6 +1560,11 @@ function CoursePlayerContent({
                 activeItem={activeItem}
                 userId={effectiveUserId}
                 initialTime={initialVideoTime}
+                initialMaxWatchedTime={initialVideoMaxWatched}
+                restrictForwardSeek={restrictForwardSeek}
+                onForwardSeekBlocked={handleForwardSeekBlocked}
+                pauseOnHidden={pauseVideoOnHidden}
+                onPausedByVisibility={handlePausedByVisibility}
                 activeQuiz={activeQuiz}
                 selectedOption={selectedOption}
                 quizSubmitted={quizSubmitted}
@@ -1473,12 +1576,20 @@ function CoursePlayerContent({
                 onPause={() => {
                   setIsVideoPlaying(false);
                   const { positionSeconds, durationSeconds } = readPlayerMetrics();
-                  videoTracker.reportPause(positionSeconds, durationSeconds);
+                  const playerMax =
+                    (videoRef.current as UniversalVideoRef | null)?.getMaxWatchedTime?.() ?? 0;
+                  const effectiveMax = Math.max(maxTimeRef.current, playerMax);
+                  maxTimeRef.current = effectiveMax;
+                  videoTracker.reportPause(positionSeconds, durationSeconds, effectiveMax);
                 }}
                 onEnded={() => {
                   setIsVideoPlaying(false);
                   const { durationSeconds } = readPlayerMetrics();
-                  videoTracker.reportEnded(durationSeconds);
+                  const playerMax =
+                    (videoRef.current as UniversalVideoRef | null)?.getMaxWatchedTime?.() ?? 0;
+                  const effectiveMax = Math.max(maxTimeRef.current, playerMax, durationSeconds);
+                  maxTimeRef.current = effectiveMax;
+                  videoTracker.reportEnded(durationSeconds, effectiveMax);
                 }}
                 onSelectOption={setSelectedOption}
                 onSubmitQuiz={handleQuizSubmit}

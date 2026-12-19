@@ -110,6 +110,7 @@ async function CoursePlayerWrapper({
         for (const vp of progressRes.videoPositions || []) {
           positionsMap[vp.itemId] = {
             positionSeconds: vp.positionSeconds,
+            maxWatchedSeconds: Math.max(vp.maxWatchedSeconds ?? 0, vp.positionSeconds),
             durationSeconds: vp.durationSeconds,
             updatedAt: vp.updatedAt,
           };
