@@ -83,7 +83,7 @@ function StudioSidebarBody() {
           {canAuthorCourses && (
             <Sidebar.Item
               href="/studio/specializations"
-              label="Chuyên ngành"
+              label="Lộ trình"
               icon={Layers}
               active={isActive("/studio/specializations")}
             />

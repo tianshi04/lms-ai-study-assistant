@@ -154,9 +154,9 @@ export function VerifyDetailClient({
 
   const handleShareCertificate = () => {
     if (!cert) return;
-    const programLabel = isSpec ? "chương trình chuyên ngành" : "khóa học";
+    const programLabel = isSpec ? "lộ trình chuyên sâu" : "khóa học";
     shareContent({
-      title: `${isSpec ? "Chứng chỉ Chuyên ngành" : "Chứng chỉ xác thực"}: ${cert.courseTitle}`,
+      title: `${isSpec ? "Chứng chỉ Lộ trình" : "Chứng chỉ xác thực"}: ${cert.courseTitle}`,
       text: `Chứng chỉ hoàn thành ${programLabel} "${cert.courseTitle}" cấp bởi ${cert.partnerName} cho học viên ${cert.learnerName}.`,
       url: typeof window !== "undefined" ? window.location.href : "",
       onFallbackCopy: handleFallbackCopy,
@@ -268,7 +268,7 @@ export function VerifyDetailClient({
                 >
                   {isSpec && <Award aria-hidden="true" className="size-3.5 shrink-0" />}
                   <span>
-                    {isSpec ? "CHỨNG CHỈ CHUYÊN NGÀNH CHÍNH THỨC" : "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"}
+                    {isSpec ? "CHỨNG CHỈ LỘ TRÌNH CHÍNH THỨC" : "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"}
                   </span>
                 </Badge>
                 <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight mt-1 break-words">
@@ -305,7 +305,7 @@ export function VerifyDetailClient({
 
               <div>
                 <span className="text-xs text-muted-foreground uppercase font-semibold tracking-wider block mb-1">
-                  {isSpec ? "Chương trình chuyên ngành hoàn thành" : "Khóa học hoàn thành"}
+                  {isSpec ? "Lộ trình chuyên sâu hoàn thành" : "Khóa học hoàn thành"}
                 </span>
                 <h4 className="text-xl font-bold text-foreground leading-snug">
                   {cert.courseTitle}
@@ -315,7 +315,7 @@ export function VerifyDetailClient({
                     href={`/specializations/${cert.specializationId}`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mt-1.5"
                   >
-                    <span>{"Xem chương trình chuyên ngành"}</span>
+                    <span>{"Xem lộ trình chuyên sâu"}</span>
                     <ExternalLink aria-hidden="true" className="size-3.5" />
                   </Link>
                 )}

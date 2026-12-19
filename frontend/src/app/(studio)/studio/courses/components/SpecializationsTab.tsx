@@ -42,7 +42,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
   const handleOpenCreate = () => {
     if (!isInstructorOrAdmin) {
-      toast.error("Chỉ tài khoản giảng viên mới có quyền tạo chuyên ngành.");
+      toast.error("Chỉ tài khoản giảng viên mới có quyền tạo lộ trình.");
       return;
     }
     setEditingSpec(null);
@@ -51,28 +51,28 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
 
   usePageAction({
     id: "open-create-specialization-modal",
-    label: "Mở hộp thoại tạo Lộ trình Chuyên ngành mới",
+    label: "Mở hộp thoại tạo Lộ trình mới",
     policy: "auto",
     enabled: isInstructorOrAdmin,
     run: () => {
       handleOpenCreate();
-      return "Đã mở hộp thoại tạo chuyên ngành mới.";
+      return "Đã mở hộp thoại tạo lộ trình mới.";
     },
   });
 
   usePageAction({
     id: "refresh-specializations",
-    label: "Làm mới danh sách Chuyên ngành",
+    label: "Làm mới danh sách Lộ trình",
     policy: "auto",
     run: () => {
       void refetch();
-      return "Đã làm mới danh sách chuyên ngành.";
+      return "Đã làm mới danh sách lộ trình.";
     },
   });
 
   const handleOpenEdit = (spec: Specialization) => {
     if (!isInstructorOrAdmin) {
-      toast.error("Chỉ tài khoản giảng viên mới có quyền chỉnh sửa chuyên ngành.");
+      toast.error("Chỉ tài khoản giảng viên mới có quyền chỉnh sửa lộ trình.");
       return;
     }
     setEditingSpec(spec);
@@ -83,11 +83,11 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
     if (!deletingTarget) return;
     try {
       await deleteMutation.mutateAsync({ id: deletingTarget.id });
-      toast.success(`Đã xóa chuyên ngành "${deletingTarget.title}" thành công.`);
+      toast.success(`Đã xóa lộ trình "${deletingTarget.title}" thành công.`);
       setDeletingTarget(null);
       void refetch();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Xóa chuyên ngành thất bại.";
+      const msg = err instanceof Error ? err.message : "Xóa lộ trình thất bại.";
       toast.error(msg);
     }
   };
@@ -99,13 +99,11 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
         <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2">
             <Layers className="size-5 text-primary shrink-0" aria-hidden="true" />
-            <h1 className="text-xl font-bold text-foreground tracking-tight">
-              Quản lý chuyên ngành
-            </h1>
+            <h1 className="text-xl font-bold text-foreground tracking-tight">Quản lý lộ trình</h1>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Gộp từ 2 khóa học đơn lẻ trở lên thành lộ trình chuyên sâu và cấp chứng chỉ chuyên ngành
-            cho học viên.
+            Gộp từ 2 khóa học trở lên thành lộ trình chuyên sâu và cấp chứng chỉ lộ trình cho học
+            viên.
           </p>
         </div>
 
@@ -113,7 +111,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
           {!isLoading && (
             <dl className="flex items-center gap-4 px-1">
               <div className="min-w-0 flex flex-col-reverse">
-                <dt className="text-xs text-muted-foreground">Chuyên ngành</dt>
+                <dt className="text-xs text-muted-foreground">Lộ trình</dt>
                 <dd className="text-lg font-bold text-foreground tabular-nums leading-tight">
                   {specializations.length}
                 </dd>
@@ -136,7 +134,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
             className="gap-1.5 shrink-0"
           >
             <Plus className="size-4" aria-hidden="true" />
-            <span>Tạo chuyên ngành</span>
+            <span>Tạo lộ trình</span>
           </Button>
         </div>
       </div>
@@ -146,19 +144,19 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <Progress.Circular size="md" className="mb-3" />
           <span aria-live="polite" className="text-xs">
-            Đang tải danh sách chuyên ngành…
+            Đang tải danh sách lộ trình…
           </span>
         </div>
       ) : specializations.length === 0 ? (
         <div className="rounded-2xl bg-card border border-border/80 py-10 px-4">
           <EmptyState
             icon={<Layers className="size-6 text-muted-foreground" aria-hidden="true" />}
-            title="Chưa có chuyên ngành nào"
-            description="Kết nối các khóa học của bạn thành một lộ trình học tập chuyên sâu để học viên phát triển kỹ năng bài bản và nhận chứng chỉ chuyên ngành."
+            title="Chưa có lộ trình nào"
+            description="Kết nối các khóa học của bạn thành một lộ trình chuyên sâu để học viên phát triển kỹ năng bài bản và nhận chứng chỉ lộ trình."
             action={
               <Button onClick={handleOpenCreate} variant="filled" size="sm" className="gap-1.5">
                 <Plus className="size-4" aria-hidden="true" />
-                <span>Tạo chuyên ngành đầu tiên</span>
+                <span>Tạo lộ trình đầu tiên</span>
               </Button>
             }
           />
@@ -192,7 +190,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                         logoUrl={spec.partnerLogoUrl}
                       />
                       <Badge variant="secondary" size="sm">
-                        Chuyên ngành
+                        Lộ trình
                       </Badge>
                       {computedDiscount > 0 && (
                         <Badge variant="success" size="sm">
@@ -250,7 +248,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                   {/* Right Column: Pricing & Action Controls */}
                   <div className="flex flex-col justify-between items-start lg:items-end gap-4 shrink-0 lg:w-64 lg:border-l lg:border-border/70 lg:pl-5 pt-4 lg:pt-0 border-t border-border/70 lg:border-t-0">
                     <div className="lg:text-right space-y-1">
-                      <p className="text-xs text-muted-foreground">Giá trọn gói chuyên ngành</p>
+                      <p className="text-xs text-muted-foreground">Giá trọn gói lộ trình</p>
                       <div className="flex items-baseline gap-2 lg:justify-end tabular-nums">
                         <span className="text-xl font-bold text-foreground">
                           {spec.bundlePrice > 0
@@ -282,8 +280,8 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                             rel="noopener noreferrer"
                           />
                         }
-                        aria-label={`Xem trang chuyên ngành ${spec.title}`}
-                        title="Xem trang chuyên ngành"
+                        aria-label={`Xem trang lộ trình ${spec.title}`}
+                        title="Xem trang lộ trình"
                       >
                         <ExternalLink className="size-4" aria-hidden="true" />
                       </IconButton>
@@ -304,8 +302,8 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                         variant="outlined"
                         size="sm"
                         onClick={() => setDeletingTarget({ id: spec.id, title: spec.title })}
-                        aria-label={`Xóa chuyên ngành ${spec.title}`}
-                        title="Xóa chuyên ngành"
+                        aria-label={`Xóa lộ trình ${spec.title}`}
+                        title="Xóa lộ trình"
                         className="text-destructive"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
@@ -339,18 +337,17 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                 <AlertTriangle className="size-5" aria-hidden="true" />
               </div>
               <div>
-                <Dialog.Title>Xác nhận xóa chuyên ngành</Dialog.Title>
+                <Dialog.Title>Xác nhận xóa lộ trình</Dialog.Title>
                 <Dialog.Description className="mt-1">
-                  Thao tác này sẽ gỡ bỏ gói chuyên ngành khỏi hệ thống.
+                  Thao tác này sẽ gỡ bỏ gói lộ trình khỏi hệ thống.
                 </Dialog.Description>
               </div>
             </div>
           </Dialog.Header>
 
           <div className="py-4 text-sm text-foreground">
-            Bạn có chắc chắn muốn xóa chuyên ngành{" "}
-            <strong>&quot;{deletingTarget?.title}&quot;</strong>? Các khóa học đơn lẻ bên trong vẫn
-            được giữ nguyên.
+            Bạn có chắc chắn muốn xóa lộ trình <strong>&quot;{deletingTarget?.title}&quot;</strong>?
+            Các khóa học đơn lẻ bên trong vẫn được giữ nguyên.
           </div>
 
           <Dialog.Footer className="pt-4 border-t border-border/70">
@@ -379,7 +376,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
               ) : (
                 <>
                   <Trash2 className="size-4" aria-hidden="true" />
-                  <span>Xóa chuyên ngành</span>
+                  <span>Xóa lộ trình</span>
                 </>
               )}
             </Button>

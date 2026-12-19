@@ -119,9 +119,9 @@ export function MyLearningClient({
         setCertFilter("COURSE");
         return "Đã lọc chứng chỉ theo Khóa học.";
       }
-      if (normalized === "specialization" || normalized === "chuyên ngành") {
+      if (normalized === "specialization" || normalized === "lộ trình") {
         setCertFilter("SPECIALIZATION");
-        return "Đã lọc chứng chỉ theo Chuyên ngành.";
+        return "Đã lọc chứng chỉ theo Lộ trình.";
       }
       setCertFilter("ALL");
       return "Đã hiển thị tất cả chứng chỉ.";
@@ -396,7 +396,7 @@ export function MyLearningClient({
             <section className="space-y-4">
               <div className="flex items-center gap-2">
                 <Award className="size-4 text-warning-text" aria-hidden="true" />
-                <h3 className="text-base font-bold text-foreground">Chuyên ngành của tôi</h3>
+                <h3 className="text-base font-bold text-foreground">Lộ trình của tôi</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {activeSpecializations.map(
@@ -418,7 +418,7 @@ export function MyLearningClient({
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <Badge variant="secondary" size="sm">
-                                Chuyên ngành
+                                Lộ trình
                               </Badge>
                               {earnedSpecCert ? (
                                 <Badge variant="success" size="sm">
@@ -597,7 +597,7 @@ export function MyLearningClient({
                   onClick={() => setCertFilter("SPECIALIZATION")}
                   className="shrink-0"
                 >
-                  {`Chứng chỉ chuyên ngành (${specCertCount})`}
+                  {`Chứng chỉ lộ trình (${specCertCount})`}
                 </Chip>
               </div>
 
@@ -636,7 +636,7 @@ export function MyLearningClient({
 
                           <div className="space-y-1.5">
                             <Badge variant={isSpec ? "warning" : "secondary"} size="sm">
-                              {isSpec ? "Chuyên ngành" : "Khóa học"}
+                              {isSpec ? "Lộ trình" : "Khóa học"}
                             </Badge>
 
                             <h3 className="text-base font-bold text-foreground leading-snug min-w-0 line-clamp-2 group-hover:text-primary transition-colors">

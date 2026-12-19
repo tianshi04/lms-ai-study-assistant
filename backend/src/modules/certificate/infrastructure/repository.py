@@ -623,7 +623,7 @@ class CertificateRepository(ICertificateRepository):
             if owner_user and owner_user.signature_image_url:
                 return (
                     owner_user.full_name or spec.partner_name or "Giảng viên",
-                    owner_user.title or "Giảng viên chủ trì chuyên ngành",
+                    owner_user.title or "Giảng viên chủ trì lộ trình",
                     owner_user.signature_image_url,
                 )
 

@@ -430,12 +430,12 @@ async def handle_certificate_issued(event: CertificateIssuedDomainEvent) -> None
     course_title_text = f' "{event.course_title}"' if event.course_title else ""
     verify_path = f"/verify/{event.certificate_id}"
     notif_title = (
-        "Chúc mừng! Chứng chỉ Chuyên ngành của bạn đã được cấp"
+        "Chúc mừng! Chứng chỉ Lộ trình của bạn đã được cấp"
         if is_spec
         else "Chúc mừng! Chứng chỉ xác minh của bạn đã được cấp"
     )
     notif_content = (
-        f"Bạn đã hoàn thành toàn bộ chương trình chuyên ngành{course_title_text}. Bấm để xem và chia sẻ chứng chỉ chuyên ngành."
+        f"Bạn đã hoàn thành toàn bộ lộ trình chuyên sâu{course_title_text}. Bấm để xem và chia sẻ chứng chỉ lộ trình."
         if is_spec
         else f"Bạn đã hoàn thành 100% khóa học{course_title_text}. Bấm để xem và chia sẻ chứng chỉ."
     )

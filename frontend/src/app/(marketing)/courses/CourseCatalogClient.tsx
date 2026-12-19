@@ -667,10 +667,11 @@ export function CourseCatalogClient({
                 id="catalog-specializations-heading"
                 className="text-lg sm:text-xl font-bold text-foreground tracking-tight"
               >
-                Chương trình chuyên ngành
+                Lộ trình chuyên sâu
               </h2>
               <p className="text-xs text-muted-foreground">
-                Học theo lộ trình bài bản, tiết kiệm học phí combo và nhận chứng chỉ chuyên ngành.
+                Học theo chuỗi khóa học liên kết bài bản, ưu đãi học phí trọn bộ và nhận chứng chỉ
+                lộ trình.
               </p>
             </div>
           </div>
@@ -694,10 +695,10 @@ export function CourseCatalogClient({
               id="catalog-courses-heading"
               className="text-lg sm:text-xl font-bold text-foreground tracking-tight"
             >
-              Khóa học đơn lẻ
+              Danh mục khóa học
             </h2>
             <p className="text-xs text-muted-foreground">
-              Khám phá từng khóa học độc lập theo chủ đề và cấp độ phù hợp với mục tiêu của bạn.
+              Lựa chọn từng khóa học phù hợp với lĩnh vực, trình độ và mục tiêu kỹ năng của bạn.
             </p>
           </div>
         </div>

@@ -302,7 +302,7 @@ class PaymentHandler(PaymentService):
             if o.target_type == PaymentTargetType.COURSE:
                 title = titles_map.get(o.target_id, f"Khóa học #{o.target_id[:8]}")
             elif o.target_type == PaymentTargetType.SPECIALIZATION:
-                title = titles_map.get(o.target_id, f"Chuyên ngành #{o.target_id[:8]}")
+                title = titles_map.get(o.target_id, f"Lộ trình #{o.target_id[:8]}")
             elif o.target_type == PaymentTargetType.SYSTEM_SUBSCRIPTION:
                 title = (
                     "Gói LMS AI Plus (Năm)"

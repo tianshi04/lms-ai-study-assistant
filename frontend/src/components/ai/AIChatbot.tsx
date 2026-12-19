@@ -92,7 +92,7 @@ function getWorkspaceSuggestions(
     return [
       "Tóm tắt các mục đang hiển thị trên trang quản trị này",
       "Mở hàng đợi kiểm duyệt khóa học chờ duyệt",
-      "Mở trang quản lý danh mục & chuyên ngành (Taxonomy)",
+      "Mở trang quản lý danh mục & cấp độ (Taxonomy)",
     ];
   }
 

@@ -356,7 +356,7 @@ class PaymentRepository(IPaymentRepository):
             SpecializationModel.id.in_(spec_ids)
         )
         res = await self.session.execute(stmt)
-        return {r[0]: f"Chuyên ngành: {r[1]}" for r in res.all() if r[1]}
+        return {r[0]: f"Lộ trình: {r[1]}" for r in res.all() if r[1]}
 
     async def get_specialization_course_ids(self, spec_id: str) -> list[str]:
         if not spec_id:
