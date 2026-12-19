@@ -1595,6 +1595,7 @@ class AssessmentHandler(AssessmentService):
                     section_heading=b.section_heading,
                     text=b.text,
                     block_kind=b.block_kind,
+                    image_data_uri=b.image_data_uri,
                 )
                 for b in parsed.blocks
             ],

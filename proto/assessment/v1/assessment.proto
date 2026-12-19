@@ -782,11 +782,12 @@ message ParsedDocumentBlock {
   string source_ref = 2;
   string section_heading = 3;
   string text = 4;
-  string block_kind = 5; // 'PARAGRAPH', 'TABLE_ROW', 'HEADING'
+  string block_kind = 5; // 'PARAGRAPH', 'TABLE_ROW', 'HEADING', 'IMAGE_PAGE'
+  string image_data_uri = 6; // Optional compressed data:image/jpeg;base64,... for IMAGE_PAGE blocks
 }
 
 message ParseQuestionDocumentResponse {
-  string detected_format = 1; // 'docx', 'xlsx', 'csv', 'pdf'
+  string detected_format = 1; // 'docx', 'xlsx', 'csv', 'pdf', 'pdf_scan', 'image'
   repeated string sheet_names = 2;
   repeated string active_sheets = 3;
   string header_row = 4;
