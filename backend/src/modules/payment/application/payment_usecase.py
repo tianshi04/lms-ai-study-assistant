@@ -84,7 +84,7 @@ class PaymentUseCase:
                     return spec_titles[target_id]
             except Exception as exc:  # noqa: BLE001
                 logger.debug("Fallback specialization title for %s: %s", target_id, exc)
-            return f"Chuyên ngành {target_id}"
+            return f"Lộ trình {target_id}"
         if self._catalog_repo_factory is None:
             return f"Khóa học {target_id}"
         try:
@@ -371,7 +371,7 @@ class PaymentUseCase:
                 if not spec or not spec_courses:
                     return (
                         False,
-                        "Không tìm thấy chuyên ngành cần thanh toán.",
+                        "Không tìm thấy lộ trình cần thanh toán.",
                         "",
                         "",
                         "",
@@ -385,7 +385,7 @@ class PaymentUseCase:
                 if not unowned_courses:
                     return (
                         False,
-                        "Bạn đã sở hữu toàn bộ các khóa học trong chuyên ngành này.",
+                        "Bạn đã sở hữu toàn bộ các khóa học trong lộ trình này.",
                         "",
                         "",
                         "",

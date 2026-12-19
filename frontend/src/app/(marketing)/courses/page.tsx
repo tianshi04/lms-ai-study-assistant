@@ -153,9 +153,7 @@ export default function CoursesPage({
     <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 min-h-[65vh] bg-background text-foreground">
       {/* 🟢 KHUNG TĨNH TẦNG 1: Render ngay lập tức 0ms */}
       <div className="mb-8 max-w-3xl space-y-2">
-        <p className="text-xs font-semibold text-primary">
-          Danh mục khóa học và lộ trình chuyên ngành
-        </p>
+        <p className="text-xs font-semibold text-primary">Danh mục khóa học và lộ trình học tập</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground text-balance">
           Khám phá khóa học và lộ trình học tập
         </h1>

@@ -34,7 +34,7 @@ export function SpecializationCard({ specialization }: SpecializationCardProps) 
           <div className="flex items-center gap-1.5 shrink-0">
             <Badge variant="tertiary" size="sm" className="gap-1">
               <Layers aria-hidden="true" className="size-3 shrink-0" />
-              <span>Chuyên ngành</span>
+              <span>Lộ trình</span>
             </Badge>
             {hasDiscount && (
               <Badge variant="success" size="sm">

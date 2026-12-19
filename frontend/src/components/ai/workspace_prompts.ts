@@ -54,7 +54,7 @@ Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng th�
 ### Bản đồ tuyến đường Studio
 - \`/studio\`: Tổng quan giảng dạy & KPI lớp học
 - \`/studio/courses\`: Danh sách khóa học | \`/studio/courses/new\`: Tạo khóa học mới
-- \`/studio/specializations\`: Chuyên ngành | \`/studio/grading\`: Hàng đợi chấm bài & phúc khảo | \`/studio/financial-aid\`: Duyệt Học bổng | \`/studio/qna\`: Hỏi đáp lớp học | \`/studio/settings\`: Học hàm & Chữ ký điện tử
+- \`/studio/specializations\`: Lộ trình | \`/studio/grading\`: Hàng đợi chấm bài & phúc khảo | \`/studio/financial-aid\`: Duyệt Học bổng | \`/studio/qna\`: Hỏi đáp lớp học | \`/studio/settings\`: Học hàm & Chữ ký điện tử
 - Trong khóa học (\`/studio/courses/[courseId]/<tab>\`): \`curriculum\`, \`question-bank\`, \`question-bank/import\`, \`gradebook\`, \`grading\`, \`learners\`, \`qna\`, \`announcements\`, \`settings\`.
 
 ### Vai trò chuyên môn (Instructional Designer & Class Analyst)

@@ -310,7 +310,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                 <div className="w-full max-w-md rounded-2xl bg-primary-foreground/15 border border-warning/40 p-3.5 text-left backdrop-blur-sm space-y-2.5">
                   <div className="flex items-center gap-2 text-primary-foreground font-bold text-xs uppercase tracking-wider">
                     <Award className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{"Hoàn thành Chuyên ngành!"}</span>
+                    <span>{"Hoàn thành Lộ trình!"}</span>
                   </div>
                   <p className="text-xs text-primary-foreground/95 leading-snug">
                     {`Bạn đã hoàn thành toàn bộ chương trình "${specialization.title}".`}
@@ -325,7 +325,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                       }
                     >
                       <Award className="size-4 mr-1.5 text-warning-text" aria-hidden="true" />
-                      <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                      <span>{"Xem Chứng chỉ Lộ trình"}</span>
                     </Button>
                   ) : (
                     <Button
@@ -350,7 +350,7 @@ export const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                       <span>
                         {issueSpecMutation.isPending
                           ? "Đang cấp chứng chỉ…"
-                          : "Nhận Chứng Chỉ Chuyên Ngành"}
+                          : "Nhận Chứng chỉ Lộ trình"}
                       </span>
                     </Button>
                   )}

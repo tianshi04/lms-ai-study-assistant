@@ -929,6 +929,7 @@ async def _seed_all_remaining_tables(session: AsyncSession) -> None:
                 time_spent_seconds=secs,
                 last_studied_at=ts,
                 last_position_seconds=640,
+                max_watched_seconds=640,
                 video_duration_seconds=900,
                 position_updated_at=ts,
             )

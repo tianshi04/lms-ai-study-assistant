@@ -505,7 +505,7 @@ function MyPurchasesContent() {
                       {order.targetType === PaymentTargetType.SPECIALIZATION && (
                         <span className="flex items-center gap-1 text-warning-text font-semibold">
                           <Sparkles className="size-3.5" aria-hidden="true" />
-                          <span>{"Gói Combo Chuyên ngành"}</span>
+                          <span>{"Gói Combo Lộ trình"}</span>
                         </span>
                       )}
                     </div>
@@ -532,7 +532,7 @@ function MyPurchasesContent() {
                         <BookOpen className="size-4" aria-hidden="true" />
                         <span>
                           {order.targetType === PaymentTargetType.SPECIALIZATION
-                            ? "Vào Chuyên ngành"
+                            ? "Vào Lộ trình"
                             : "Vào học ngay"}
                         </span>
                       </Link>

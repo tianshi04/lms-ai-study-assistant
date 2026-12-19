@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -882,11 +882,43 @@ class SQLAlchemyLearningRepository(ILearningRepository):
         item_id: str,
         position_seconds: int,
         duration_seconds: int,
+        max_watched_seconds: int,
         now_iso: str,
-    ) -> tuple[int, str]:
+    ) -> tuple[int, int, str]:
+        raw_monotonic_max = func.greatest(
+            LearningItemProgressModel.max_watched_seconds,
+            LearningItemProgressModel.last_position_seconds,
+            max_watched_seconds,
+        )
+        if duration_seconds > 0:
+            clamped_position: Any = position_seconds
+            clamped_max_watched: Any = func.least(raw_monotonic_max, duration_seconds)
+        else:
+            clamped_position = case(
+                (
+                    LearningItemProgressModel.video_duration_seconds > 0,
+                    func.least(
+                        position_seconds,
+                        LearningItemProgressModel.video_duration_seconds,
+                    ),
+                ),
+                else_=position_seconds,
+            )
+            clamped_max_watched = case(
+                (
+                    LearningItemProgressModel.video_duration_seconds > 0,
+                    func.least(
+                        raw_monotonic_max,
+                        LearningItemProgressModel.video_duration_seconds,
+                    ),
+                ),
+                else_=raw_monotonic_max,
+            )
+
         update_values: dict[str, Any] = {
             "course_id": course_id,
-            "last_position_seconds": position_seconds,
+            "last_position_seconds": clamped_position,
+            "max_watched_seconds": clamped_max_watched,
             "position_updated_at": now_iso,
         }
         if duration_seconds > 0:
@@ -901,6 +933,7 @@ class SQLAlchemyLearningRepository(ILearningRepository):
                 time_spent_seconds=0,
                 last_studied_at="",
                 last_position_seconds=position_seconds,
+                max_watched_seconds=max_watched_seconds,
                 video_duration_seconds=duration_seconds,
                 position_updated_at=now_iso,
             )
@@ -913,13 +946,18 @@ class SQLAlchemyLearningRepository(ILearningRepository):
             )
             .returning(
                 LearningItemProgressModel.last_position_seconds,
+                LearningItemProgressModel.max_watched_seconds,
                 LearningItemProgressModel.position_updated_at,
             )
         )
         res = await self.session.execute(stmt)
         row = res.one()
         await self.session.commit()
-        return int(row.last_position_seconds), str(row.position_updated_at)
+        return (
+            int(row.last_position_seconds),
+            int(row.max_watched_seconds),
+            str(row.position_updated_at),
+        )
 
     async def list_course_video_positions(
         self, user_id: str, course_id: str
@@ -929,7 +967,10 @@ class SQLAlchemyLearningRepository(ILearningRepository):
             .where(
                 LearningItemProgressModel.user_id == user_id,
                 LearningItemProgressModel.course_id == course_id,
-                LearningItemProgressModel.last_position_seconds > 0,
+                or_(
+                    LearningItemProgressModel.last_position_seconds > 0,
+                    LearningItemProgressModel.max_watched_seconds > 0,
+                ),
             )
             .order_by(LearningItemProgressModel.position_updated_at.desc())
         )
@@ -943,6 +984,7 @@ class SQLAlchemyLearningRepository(ILearningRepository):
                 time_spent_seconds=m.time_spent_seconds,
                 last_studied_at=m.last_studied_at,
                 last_position_seconds=m.last_position_seconds,
+                max_watched_seconds=max(m.max_watched_seconds, m.last_position_seconds),
                 video_duration_seconds=m.video_duration_seconds,
                 position_updated_at=m.position_updated_at,
             )

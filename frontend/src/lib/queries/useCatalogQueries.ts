@@ -652,7 +652,7 @@ export function useInstructorCoursesQuery(
 }
 
 /**
- * Hook danh sách chuyên ngành do giảng viên phụ trách (Instructor Specializations)
+ * Hook danh sách lộ trình do giảng viên phụ trách (Instructor Specializations)
  */
 /**
  * Hook thống kê chi tiết khóa học cho giảng viên (Instructor Analytics & Student Roster)
@@ -790,7 +790,7 @@ export interface CreateSpecializationInput {
 }
 
 /**
- * Hook tạo chuyên ngành mới
+ * Hook tạo lộ trình mới
  */
 export function useCreateSpecializationMutation(
   options?: Partial<UseMutationOptions<Specialization, Error, CreateSpecializationInput>>,
@@ -808,7 +808,7 @@ export function useCreateSpecializationMutation(
         courseIds: input.courseIds,
         organizationId: input.organizationId || "",
       });
-      if (!res.specialization) throw new Error("Tạo chuyên ngành thất bại.");
+      if (!res.specialization) throw new Error("Tạo lộ trình thất bại.");
       return res.specialization;
     },
     ...options,
@@ -840,7 +840,7 @@ export interface UpdateSpecializationInput {
 }
 
 /**
- * Hook cập nhật thông tin chuyên ngành
+ * Hook cập nhật thông tin lộ trình
  */
 export function useUpdateSpecializationMutation(
   options?: Partial<UseMutationOptions<Specialization, Error, UpdateSpecializationInput>>,
@@ -857,7 +857,7 @@ export function useUpdateSpecializationMutation(
         partnerLogoUrl: input.partnerLogoUrl || "",
         courseIds: input.courseIds,
       });
-      if (!res.specialization) throw new Error("Cập nhật chuyên ngành thất bại.");
+      if (!res.specialization) throw new Error("Cập nhật lộ trình thất bại.");
       return res.specialization;
     },
     ...options,
@@ -880,7 +880,7 @@ export function useUpdateSpecializationMutation(
 }
 
 /**
- * Hook xóa chuyên ngành
+ * Hook xóa lộ trình
  */
 export function useDeleteSpecializationMutation(
   options?: Partial<UseMutationOptions<boolean, Error, { id: string }>>,

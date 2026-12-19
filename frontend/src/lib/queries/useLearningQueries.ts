@@ -225,19 +225,36 @@ export interface SaveVideoPositionInput {
   itemId: string;
   positionSeconds: number;
   durationSeconds?: number;
+  maxWatchedSeconds?: number;
 }
 
 export function useSaveVideoPositionMutation(
   options?: Partial<UseMutationOptions<SaveVideoPositionResponse, Error, SaveVideoPositionInput>>,
 ) {
   return useMutation<SaveVideoPositionResponse, Error, SaveVideoPositionInput>({
-    mutationFn: async ({ courseId, itemId, positionSeconds, durationSeconds = 0 }) => {
+    mutationFn: async ({
+      courseId,
+      itemId,
+      positionSeconds,
+      durationSeconds = 0,
+      maxWatchedSeconds = 0,
+    }) => {
       const client = getRpcClient(LearningService);
       return await client.saveVideoPosition({
         courseId,
         itemId,
-        positionSeconds: Math.max(0, Math.floor(positionSeconds)),
-        durationSeconds: Math.max(0, Math.floor(durationSeconds)),
+        positionSeconds: Math.max(
+          0,
+          Math.floor(Number.isFinite(positionSeconds) ? positionSeconds : 0),
+        ),
+        durationSeconds: Math.max(
+          0,
+          Math.floor(Number.isFinite(durationSeconds) ? durationSeconds : 0),
+        ),
+        maxWatchedSeconds: Math.max(
+          0,
+          Math.floor(Number.isFinite(maxWatchedSeconds) ? maxWatchedSeconds : 0),
+        ),
       });
     },
     ...options,

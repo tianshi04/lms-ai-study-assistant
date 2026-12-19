@@ -295,7 +295,7 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
         content_right: float,
     ) -> float:
         badge_label = (
-            "CHỨNG CHỈ CHUYÊN NGÀNH" if is_spec else "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"
+            "CHỨNG CHỈ LỘ TRÌNH" if is_spec else "CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC"
         )
         header_top_y = page_h - inset - 36.0
         canvas.setFont(_FONT_BOLD, 10)
@@ -376,7 +376,7 @@ class ReportLabCertificatePdfRenderer(ICertificatePdfRenderer):
 
         subtitle_y = learner_bottom - (14.0 if has_spec_courses else 18.0)
         completion_subtitle = (
-            "Đã hoàn thành xuất sắc toàn bộ các khóa học trong chuyên ngành"
+            "Đã hoàn thành xuất sắc toàn bộ các khóa học trong lộ trình"
             if is_spec
             else "Đã hoàn thành xuất sắc toàn bộ yêu cầu của khóa học"
         )

@@ -214,7 +214,11 @@ async def test_list_enrolled_courses_preserves_timestamps(
     mock_catalog_repo = AsyncMock()
     mock_catalog_repo.get_course_detail = AsyncMock(
         return_value=Course(
-            id="c1", title="Python 101", slug="python-101", partner_name="Google"
+            id="c1",
+            title="Python 101",
+            slug="python-101",
+            partner_name="Google",
+            partner_logo_url="https://cdn.example.com/google.svg",
         )
     )
     progress = LearningProgress(
@@ -237,6 +241,8 @@ async def test_list_enrolled_courses_preserves_timestamps(
     assert len(summaries) == 1
     s = summaries[0]
     assert s.course_id == "c1"
+    assert s.partner_name == "Google"
+    assert s.partner_logo_url == "https://cdn.example.com/google.svg"
     assert s.status == "COMPLETED"
     assert s.last_accessed_at == "2026-11-03T19:00:00Z"
     assert s.last_accessed_item_id == "i1"
@@ -378,20 +384,28 @@ async def test_mark_item_complete_verifies_graded_item_eligibility(
 
 
 def test_normalize_video_position_rules():
-    assert normalize_video_position(125, 600) == (125, 600)
-    assert normalize_video_position(595, 600) == (0, 600)
-    assert normalize_video_position(750, 600) == (0, 600)
+    assert normalize_video_position(125, 600) == (125, 600, 125)
+    assert normalize_video_position(30, 600, 180) == (30, 600, 180)
+    # Restart from 0 preserves monotonic max_watched_seconds
+    assert normalize_video_position(0, 600, 180) == (0, 600, 180)
+    assert normalize_video_position(595, 600, 595) == (0, 600, 595)
+    assert normalize_video_position(750, 600, 750) == (0, 600, 600)
     # Short clips (<= 15s) are not prematurely reset at duration - 5
-    assert normalize_video_position(10, 12) == (10, 12)
+    assert normalize_video_position(10, 12) == (10, 12, 10)
     # Unknown duration preserves positive position up to MAX_VIDEO_POSITION_SECONDS
-    assert normalize_video_position(245, 0) == (245, 0)
-    assert normalize_video_position(100000, 0) == (86400, 0)
+    assert normalize_video_position(245, 0) == (245, 0, 245)
+    assert normalize_video_position(40, 0, 300) == (40, 0, 300)
+    assert normalize_video_position(100000, 0) == (86400, 0, 86400)
+    assert normalize_video_position(10, 0, 100000) == (10, 0, 86400)
 
     with pytest.raises(ValueError, match="Vị trí video"):
         normalize_video_position(-1, 600)
 
     with pytest.raises(ValueError, match="Thời lượng video"):
         normalize_video_position(10, -5)
+
+    with pytest.raises(ValueError, match="Mốc xem tối đa"):
+        normalize_video_position(10, 600, -3)
 
 
 @pytest.mark.asyncio
@@ -447,21 +461,45 @@ async def test_save_video_position_validation_and_success(
     with pytest.raises(ValueError, match="không phải học liệu video"):
         await use_case.save_video_position("u1", "slug-1", "reading-1", 45, 300)
 
-    # 3. Unenrolled user rejected without auto-enrolling
+    # 3. Unpublished course & course staff rejected
     mock_catalog_repo.resolve_course_video_item.return_value = ("c1", True)
+    mock_catalog_repo.get_course_detail.return_value = Course(
+        id="c1",
+        title="Draft Course",
+        slug="slug-1",
+        owner_id="inst-1",
+        status=CourseStatus.DRAFT,
+    )
+    with pytest.raises(PermissionError, match="chưa được xuất bản"):
+        await use_case.save_video_position("u1", "slug-1", "vid-1", 45, 300)
+
+    published_course = Course(
+        id="c1",
+        title="Published Course",
+        slug="slug-1",
+        owner_id="inst-1",
+        status=CourseStatus.PUBLISHED,
+    )
+    mock_catalog_repo.get_course_detail.return_value = published_course
+    with pytest.raises(PermissionError):
+        await use_case.save_video_position("inst-1", "slug-1", "vid-1", 45, 300)
+
+    # 4. Unenrolled user rejected without auto-enrolling
     mock_repo.is_enrolled.return_value = False
     with pytest.raises(PermissionError, match="chưa ghi danh"):
         await use_case.save_video_position("u1", "slug-1", "vid-1", 45, 300)
     mock_repo.get_progress.assert_not_called()
 
-    # 4. Success with near-end reset normalization
+    # 5. Success with near-end reset normalization preserving max_watched_seconds
     mock_repo.is_enrolled.return_value = True
-    mock_repo.save_video_position.return_value = (0, "2026-11-17T10:00:00Z")
-    saved_pos, updated_at = await use_case.save_video_position(
-        "u1", "slug-1", "vid-1", 297, 300
+    mock_repo.save_video_position.return_value = (0, 297, "2026-11-17T10:00:00Z")
+    saved_pos, saved_max, updated_at = await use_case.save_video_position(
+        "u1", "slug-1", "vid-1", 297, 300, 297
     )
     assert saved_pos == 0
+    assert saved_max == 297
     assert updated_at == "2026-11-17T10:00:00Z"
     assert mock_repo.save_video_position.call_args[1]["course_id"] == "c1"
     assert mock_repo.save_video_position.call_args[1]["position_seconds"] == 0
     assert mock_repo.save_video_position.call_args[1]["duration_seconds"] == 300
+    assert mock_repo.save_video_position.call_args[1]["max_watched_seconds"] == 297

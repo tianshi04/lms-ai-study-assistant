@@ -27,7 +27,7 @@ import {
 } from "@/lib/catalog_constants";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { usePageAction } from "@/lib/ai_page_actions";
-import { Award, Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
+import { Award, BookOpen, Search, RotateCcw, X, MoreHorizontal, ChevronUp } from "lucide-react";
 
 import type { Course, Category, Specialization } from "@/gen/catalog/v1/catalog_pb";
 
@@ -667,10 +667,11 @@ export function CourseCatalogClient({
                 id="catalog-specializations-heading"
                 className="text-lg sm:text-xl font-bold text-foreground tracking-tight"
               >
-                Chương trình chuyên ngành
+                Lộ trình chuyên sâu
               </h2>
               <p className="text-xs text-muted-foreground">
-                Học theo lộ trình bài bản, tiết kiệm học phí combo và nhận chứng chỉ chuyên ngành.
+                Học theo chuỗi khóa học liên kết bài bản, ưu đãi học phí trọn bộ và nhận chứng chỉ
+                lộ trình.
               </p>
             </div>
           </div>
@@ -684,79 +685,103 @@ export function CourseCatalogClient({
       )}
 
       {/* Content Section: Course Cards Grid */}
-      {loading && courses.length === 0 ? (
-        <CourseGridSkeleton />
-      ) : error && courses.length === 0 ? (
-        <ErrorState title={error} description="Vui lòng kiểm tra kết nối mạng hoặc thử lại sau." />
-      ) : courses.length === 0 ? (
-        <div className="bg-card border border-border/80 rounded-2xl p-8">
-          <EmptyState
-            icon={<Search className="size-6 text-muted-foreground" aria-hidden="true" />}
-            title="Không tìm thấy khóa học phù hợp"
-            description="Không có kết quả nào khớp với từ khóa hoặc bộ lọc hiện tại. Thử thay đổi điều kiện tìm kiếm."
-            action={
-              subject || level || searchQuery || sortBy ? (
+      <section aria-labelledby="catalog-courses-heading" className="space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+            <BookOpen aria-hidden="true" className="size-4" />
+          </div>
+          <div>
+            <h2
+              id="catalog-courses-heading"
+              className="text-lg sm:text-xl font-bold text-foreground tracking-tight"
+            >
+              Danh mục khóa học
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Lựa chọn từng khóa học phù hợp với lĩnh vực, trình độ và mục tiêu kỹ năng của bạn.
+            </p>
+          </div>
+        </div>
+
+        {loading && courses.length === 0 ? (
+          <CourseGridSkeleton />
+        ) : error && courses.length === 0 ? (
+          <ErrorState
+            title={error}
+            description="Vui lòng kiểm tra kết nối mạng hoặc thử lại sau."
+          />
+        ) : courses.length === 0 ? (
+          <div className="bg-card border border-border/80 rounded-2xl p-8">
+            <EmptyState
+              icon={<Search className="size-6 text-muted-foreground" aria-hidden="true" />}
+              title="Không tìm thấy khóa học phù hợp"
+              description="Không có kết quả nào khớp với từ khóa hoặc bộ lọc hiện tại. Thử thay đổi điều kiện tìm kiếm."
+              action={
+                subject || level || searchQuery || sortBy ? (
+                  <Button
+                    type="button"
+                    variant="tonal"
+                    size="sm"
+                    onClick={() => {
+                      setSubject("");
+                      setLevel("");
+                      setSearchQuery("");
+                      setSortBy("");
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>Xóa bộ lọc</span>
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div
+              className={cn(
+                "w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6 transition-opacity duration-[200ms] ease-m3-emphasized",
+                isFetching && !isFetchingNextPage
+                  ? "opacity-60 pointer-events-none"
+                  : "opacity-100",
+              )}
+            >
+              {courses.map((course) => (
+                <CourseCard key={course.id} course={course} />
+              ))}
+            </div>
+            {isFetchNextPageError ? (
+              <div className="mt-8 bg-surface-container-low border border-border border-s-2 border-s-destructive p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-sm font-medium text-foreground">
+                  {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
+                </p>
                 <Button
                   type="button"
-                  variant="tonal"
+                  variant="outlined"
                   size="sm"
-                  onClick={() => {
-                    setSubject("");
-                    setLevel("");
-                    setSearchQuery("");
-                    setSortBy("");
-                  }}
+                  disabled={isFetchingNextPage}
+                  onClick={() => void fetchNextPage()}
+                  className="shrink-0"
                 >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  <span>Xóa bộ lọc</span>
+                  Thử lại
                 </Button>
-              ) : undefined
-            }
-          />
-        </div>
-      ) : (
-        <>
-          <div
-            className={cn(
-              "w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6 transition-opacity duration-[200ms] ease-m3-emphasized",
-              isFetching && !isFetchingNextPage ? "opacity-60 pointer-events-none" : "opacity-100",
-            )}
-          >
-            {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
-          </div>
-          {isFetchNextPageError ? (
-            <div className="mt-8 bg-surface-container-low border border-border border-s-2 border-s-destructive p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-sm font-medium text-foreground">
-                {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
-              </p>
-              <Button
-                type="button"
-                variant="outlined"
-                size="sm"
-                disabled={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
-                className="shrink-0"
-              >
-                Thử lại
-              </Button>
-            </div>
-          ) : hasNextPage ? (
-            <div className="mt-8 flex justify-center">
-              <Button
-                type="button"
-                variant="outlined"
-                size="md"
-                disabled={isFetchingNextPage || isPlaceholderData}
-                onClick={() => void fetchNextPage()}
-              >
-                {isFetchingNextPage ? "Đang tải thêm…" : "Xem thêm khóa học"}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      )}
+              </div>
+            ) : hasNextPage ? (
+              <div className="mt-8 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="md"
+                  disabled={isFetchingNextPage || isPlaceholderData}
+                  onClick={() => void fetchNextPage()}
+                >
+                  {isFetchingNextPage ? "Đang tải thêm…" : "Xem thêm khóa học"}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
     </>
   );
 }

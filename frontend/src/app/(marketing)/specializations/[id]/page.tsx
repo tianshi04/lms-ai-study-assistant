@@ -39,16 +39,16 @@ export async function generateMetadata({
   const { specialization } = await getCachedSpecializationDetail(id);
   if (!specialization) {
     return {
-      title: `Chương trình Chuyên ngành | ${id}`,
+      title: `Lộ trình chuyên sâu | ${id}`,
       description:
-        "Khám phá lộ trình học tập chuyên ngành, mua trọn bộ ưu đãi và nhận Chứng chỉ Chuyên ngành xác thực.",
+        "Khám phá lộ trình chuyên sâu, mua trọn bộ ưu đãi và nhận Chứng chỉ Lộ trình xác thực.",
     };
   }
   return {
     title: specialization.title,
     description: specialization.description
       ? specialization.description.slice(0, 160)
-      : "Khám phá lộ trình học tập chuyên ngành, mua trọn bộ ưu đãi và nhận Chứng chỉ Chuyên ngành xác thực.",
+      : "Khám phá lộ trình chuyên sâu, mua trọn bộ ưu đãi và nhận Chứng chỉ Lộ trình xác thực.",
   };
 }
 
@@ -73,7 +73,7 @@ export default function SpecializationDetailPage({ params }: { params: Promise<{
     <Suspense
       fallback={
         <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground animate-pulse">
-          Đang tải thông tin chuyên ngành…
+          Đang tải thông tin lộ trình…
         </div>
       }
     >

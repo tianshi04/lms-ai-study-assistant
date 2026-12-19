@@ -46,6 +46,7 @@ message VideoPositionRecord {
   int32 position_seconds = 2;
   int32 duration_seconds = 3;
   string updated_at = 4;
+  int32 max_watched_seconds = 5;
 }
 
 message GetProgressRequest {
@@ -63,12 +64,14 @@ message SaveVideoPositionRequest {
   string item_id = 2;
   int32 position_seconds = 3;
   int32 duration_seconds = 4;
+  int32 max_watched_seconds = 5;
 }
 
 message SaveVideoPositionResponse {
   bool success = 1;
   int32 saved_position_seconds = 2;
   string updated_at = 3;
+  int32 saved_max_watched_seconds = 4;
 }
 
 message ResetDeadlinesRequest {
@@ -130,6 +133,7 @@ message EnrolledCourseSummary {
   string last_accessed_item_id = 7;
   string enrolled_at = 8;
   string completed_at = 9;
+  string partner_logo_url = 10;
 }
 
 message ListMyEnrolledCoursesResponse {

@@ -128,6 +128,7 @@ class EnrolledCourseSummary(ValueObject):
     last_accessed_item_id: str = ""
     enrolled_at: str = ""
     completed_at: str = ""
+    partner_logo_url: str = ""
 
 
 @dataclass
@@ -138,33 +139,45 @@ class LearningItemProgress:
     time_spent_seconds: int = 0
     last_studied_at: str = ""
     last_position_seconds: int = 0
+    max_watched_seconds: int = 0
     video_duration_seconds: int = 0
     position_updated_at: str = ""
 
 
 def normalize_video_position(
-    position_seconds: int, duration_seconds: int = 0
-) -> tuple[int, int]:
-    """Validate and normalize video playback position and duration in seconds.
+    position_seconds: int,
+    duration_seconds: int = 0,
+    max_watched_seconds: int = 0,
+) -> tuple[int, int, int]:
+    """Validate and normalize video playback position, duration, and max watched seconds.
 
-    Resets near-end positions to 0 so finished videos restart from the beginning.
+    Resets near-end playback positions to 0 so finished videos restart from the beginning,
+    while preserving the highest watched frontier in ``max_watched_seconds``.
     """
     if position_seconds < 0:
         raise ValueError("Vị trí video không được nhỏ hơn 0.")
     if duration_seconds < 0:
         raise ValueError("Thời lượng video không được nhỏ hơn 0.")
+    if max_watched_seconds < 0:
+        raise ValueError("Mốc xem tối đa không được nhỏ hơn 0.")
 
     safe_duration = min(duration_seconds, MAX_VIDEO_POSITION_SECONDS)
+    raw_max_watched = max(position_seconds, max_watched_seconds)
     if safe_duration > 0:
         clamped_pos = min(position_seconds, safe_duration)
+        clamped_max_watched = min(raw_max_watched, safe_duration)
         if (
             safe_duration > VIDEO_END_RESET_MIN_DURATION_SECONDS
             and clamped_pos >= safe_duration - VIDEO_END_RESET_THRESHOLD_SECONDS
         ):
-            return 0, safe_duration
-        return clamped_pos, safe_duration
+            return 0, safe_duration, clamped_max_watched
+        return clamped_pos, safe_duration, clamped_max_watched
 
-    return min(position_seconds, MAX_VIDEO_POSITION_SECONDS), 0
+    return (
+        min(position_seconds, MAX_VIDEO_POSITION_SECONDS),
+        0,
+        min(raw_max_watched, MAX_VIDEO_POSITION_SECONDS),
+    )
 
 
 @dataclass(frozen=True)

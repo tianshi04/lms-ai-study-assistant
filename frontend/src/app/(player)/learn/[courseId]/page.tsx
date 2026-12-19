@@ -38,10 +38,9 @@ async function CoursePlayerWrapper({
   const { detail } = await getCachedCourseDetail(courseId);
   const course = detail?.course ?? null;
 
-  const isInstructorOrAdmin =
-    session.userRole === "USER_ROLE_ADMIN" ||
-    session.userRole === "USER_ROLE_SUPER_ADMIN" ||
-    session.userRole === "USER_ROLE_INSTRUCTOR";
+  const isAdmin =
+    session.userRole === "USER_ROLE_ADMIN" || session.userRole === "USER_ROLE_SUPER_ADMIN";
+  const isInstructorOrAdmin = isAdmin || session.userRole === "USER_ROLE_INSTRUCTOR";
   const isCourseStaff = Boolean(
     session.userId &&
     course &&
@@ -49,8 +48,12 @@ async function CoursePlayerWrapper({
       (course.coInstructorIds || []).includes(session.userId) ||
       (course.taIds || []).includes(session.userId)),
   );
+  // Course staff (owner, co-instructor, TA) and platform admins cannot enroll or submit graded work
+  // in their own courses (or any course for admins); force Preview Mode automatically even if
+  // `?preview=true` was omitted in the URL.
+  const isForcedPreview = isAdmin || isCourseStaff;
   const isPreviewMode =
-    (isInstructorOrAdmin || isCourseStaff) && resolvedSearchParams.preview === "true";
+    isForcedPreview || (isInstructorOrAdmin && resolvedSearchParams.preview === "true");
   const requestedItemId = resolvedSearchParams.itemId || resolvedSearchParams.item || null;
 
   let initialProgress: LearningProgress | null = null;
@@ -110,6 +113,7 @@ async function CoursePlayerWrapper({
         for (const vp of progressRes.videoPositions || []) {
           positionsMap[vp.itemId] = {
             positionSeconds: vp.positionSeconds,
+            maxWatchedSeconds: Math.max(vp.maxWatchedSeconds ?? 0, vp.positionSeconds),
             durationSeconds: vp.durationSeconds,
             updatedAt: vp.updatedAt,
           };

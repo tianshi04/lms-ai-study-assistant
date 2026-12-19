@@ -113,7 +113,7 @@ export function EnrollmentComparisonSection() {
                   </span>
                 </th>
                 <th scope="col" className="px-4 py-4 font-bold border-b border-outline-variant">
-                  <span className="block">Trọn khóa / Chuyên ngành</span>
+                  <span className="block">Trọn khóa / Lộ trình</span>
                   <span className="block text-xs font-normal text-on-surface-variant mt-0.5">
                     Trả phí trực tiếp
                   </span>

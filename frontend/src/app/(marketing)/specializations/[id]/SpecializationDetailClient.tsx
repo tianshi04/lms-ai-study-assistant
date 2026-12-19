@@ -75,13 +75,13 @@ export function SpecializationDetailClient({
   const { data: userPurchasesData } = useListUserPurchasesQuery({ enabled: isAuthenticated });
   const issueSpecCertMutation = useIssueSpecializationCertificateMutation({
     onSuccess: (res) => {
-      toast.success("Chúc mừng! Chứng chỉ Chuyên ngành của bạn đã được cấp thành công.");
+      toast.success("Chúc mừng! Chứng chỉ Lộ trình của bạn đã được cấp thành công.");
       if (res.certificate?.certificateId) {
         router.push(`/verify/${res.certificate.certificateId}`);
       }
     },
     onError: (err) => {
-      toast.error(err.message || "Chưa đủ điều kiện cấp Chứng chỉ Chuyên ngành.");
+      toast.error(err.message || "Chưa đủ điều kiện cấp Chứng chỉ Lộ trình.");
     },
   });
 
@@ -124,7 +124,7 @@ export function SpecializationDetailClient({
         window.location.href = res.paymentUrl;
         return;
       }
-      toast.error(res.message || "Không thể khởi tạo thanh toán cho chuyên ngành này.");
+      toast.error(res.message || "Không thể khởi tạo thanh toán cho lộ trình này.");
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Đã xảy ra lỗi khi tạo liên kết thanh toán VNPay.",
@@ -152,36 +152,36 @@ export function SpecializationDetailClient({
 
   usePageAction({
     id: "download-specialization-certificate",
-    label: "Tải xuống bản PDF Chứng chỉ Chuyên ngành",
+    label: "Tải xuống bản PDF Chứng chỉ Lộ trình",
     policy: "auto",
     enabled: Boolean(specialization && earnedSpecCert?.certificateId),
     run: () => {
-      if (!earnedSpecCert?.certificateId) return "Bạn chưa có Chứng chỉ Chuyên ngành này.";
+      if (!earnedSpecCert?.certificateId) return "Bạn chưa có Chứng chỉ Lộ trình này.";
       void downloadPdf(earnedSpecCert.certificateId);
-      return `Đang tải xuống Chứng chỉ Chuyên ngành ${earnedSpecCert.certificateId}.`;
+      return `Đang tải xuống Chứng chỉ Lộ trình ${earnedSpecCert.certificateId}.`;
     },
   });
 
   usePageAction({
     id: "issue-specialization-certificate",
-    label: "Gửi yêu cầu cấp Chứng chỉ Chuyên ngành",
+    label: "Gửi yêu cầu cấp Chứng chỉ Lộ trình",
     policy: "confirm",
     enabled: Boolean(specialization && isEligibleForSpecCert),
     run: () => {
-      if (!specialization) return "Không tìm thấy chuyên ngành.";
+      if (!specialization) return "Không tìm thấy lộ trình.";
       issueSpecCertMutation.mutate({ specializationId: specialization.id });
-      return `Đã gửi yêu cầu cấp Chứng chỉ Chuyên ngành "${specialization.title}".`;
+      return `Đã gửi yêu cầu cấp Chứng chỉ Lộ trình "${specialization.title}".`;
     },
   });
 
   usePageAction({
     id: "checkout-specialization",
-    label: "Khởi tạo thanh toán VNPay cho gói Chuyên ngành này",
+    label: "Khởi tạo thanh toán VNPay cho gói Lộ trình này",
     policy: "confirm",
     enabled: Boolean(specialization && !ownsAllSpecCourses && totalCourses > 0 && !checkoutLoading),
     run: async () => {
       await handleCheckoutSpecialization();
-      return "Đang chuyển sang cổng thanh toán VNPay cho gói Chuyên ngành.";
+      return "Đang chuyển sang cổng thanh toán VNPay cho gói Lộ trình.";
     },
   });
 
@@ -205,10 +205,10 @@ export function SpecializationDetailClient({
       <main className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
         <Award aria-hidden="true" className="size-14 text-muted-foreground mx-auto" />
         <h1 className="text-2xl font-extrabold text-foreground">
-          {"Không tìm thấy chương trình chuyên ngành"}
+          {"Không tìm thấy lộ trình chuyên sâu"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {specError?.message || "Chuyên ngành này không tồn tại hoặc chưa được xuất bản."}
+          {specError?.message || "Lộ trình này không tồn tại hoặc chưa được xuất bản."}
         </p>
         <Button variant="filled" render={<Link href="/courses" />}>
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -226,7 +226,7 @@ export function SpecializationDetailClient({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors mb-6"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          <span>{"Khám phá khóa học & chuyên ngành"}</span>
+          <span>{"Khám phá khóa học & lộ trình"}</span>
         </Link>
 
         {/* Hero Banner (Distinct tinted Program surface vs Single Course white hero) */}
@@ -239,12 +239,12 @@ export function SpecializationDetailClient({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
                 <Layers aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="tabular-nums">{`Chuyên ngành · Chuỗi ${totalCourses} khóa học`}</span>
+                <span className="tabular-nums">{`Lộ trình · Chuỗi ${totalCourses} khóa học`}</span>
               </span>
               {earnedSpecCert && (
                 <Badge variant="success" size="sm">
                   <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span>{"Đã đạt Chứng chỉ Chuyên ngành"}</span>
+                  <span>{"Đã đạt Chứng chỉ Lộ trình"}</span>
                 </Badge>
               )}
             </div>
@@ -286,7 +286,7 @@ export function SpecializationDetailClient({
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1.5 text-foreground font-semibold">
                 <Award aria-hidden="true" className="size-3.5 text-primary shrink-0" />
-                {"1 Chứng chỉ Chuyên ngành"}
+                {"1 Chứng chỉ Lộ trình"}
               </span>
               {(specialization.discountPercent ?? 0) > 0 && (
                 <>
@@ -305,7 +305,7 @@ export function SpecializationDetailClient({
       <div className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {"Lộ trình học tập chuyên ngành"}
+            {"Lộ trình học tập chi tiết"}
           </h2>
           {isAuthenticated && totalCourses > 0 && (
             <span className="text-xs font-semibold text-primary tabular-nums">
@@ -435,13 +435,13 @@ export function SpecializationDetailClient({
                     <div className="space-y-1 flex-1">
                       <h3 className="text-sm font-bold text-foreground">
                         {earnedSpecCert
-                          ? "Bạn đã đạt Chứng chỉ Chuyên ngành Chính thức!"
-                          : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
+                          ? "Bạn đã đạt Chứng chỉ Lộ trình Chính thức!"
+                          : "Đích đến: Chứng chỉ Lộ trình Chính thức"}
                       </h3>
                       <p className="text-xs text-muted-foreground">
                         {earnedSpecCert
                           ? `Mã xác thực: ${earnedSpecCert.certificateId} • Cấp ngày ${earnedSpecCert.issueDate}`
-                          : `Hoàn thành và nhận chứng chỉ của toàn bộ ${totalCourses} khóa học thành phần để nhận Chứng chỉ Chuyên ngành do ${specialization.partnerName} cấp.`}
+                          : `Hoàn thành và nhận chứng chỉ của toàn bộ ${totalCourses} khóa học thành phần để nhận Chứng chỉ Lộ trình do ${specialization.partnerName} cấp.`}
                       </p>
                     </div>
                   </div>
@@ -463,7 +463,7 @@ export function SpecializationDetailClient({
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
                       >
                         <Eye aria-hidden="true" className="size-3.5" />
-                        <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                        <span>{"Xem Chứng chỉ Lộ trình"}</span>
                       </Link>
                       <Button
                         type="button"
@@ -493,7 +493,7 @@ export function SpecializationDetailClient({
                       <span>
                         {issueSpecCertMutation.isPending
                           ? "Đang cấp chứng chỉ…"
-                          : "Nhận Chứng Chỉ Chuyên Ngành"}
+                          : "Nhận Chứng chỉ Lộ trình"}
                       </span>
                     </Button>
                   ) : null}
@@ -512,7 +512,7 @@ export function SpecializationDetailClient({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
                   <Layers aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span>{"Gói Trọn Bộ Chuyên Ngành"}</span>
+                  <span>{"Gói Trọn Bộ Lộ trình"}</span>
                 </span>
                 {(specialization.discountPercent ?? 0) > 0 && (
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
@@ -556,7 +556,7 @@ export function SpecializationDetailClient({
                     className="size-4 text-primary shrink-0 mt-0.5"
                   />
                   <span>
-                    {"Bao gồm chứng chỉ xác thực từng môn + Chứng chỉ Chuyên ngành tổng hợp."}
+                    {"Bao gồm chứng chỉ xác thực từng môn + Chứng chỉ Lộ trình tổng hợp."}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -569,7 +569,7 @@ export function SpecializationDetailClient({
                 <div className="rounded-xl bg-success/10 border border-success/25 p-4 text-center space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
                     <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-                    <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
+                    <span>{"Bạn đã sở hữu toàn bộ Lộ trình"}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {"Tất cả khóa học thành phần đã được mở khóa đầy đủ."}

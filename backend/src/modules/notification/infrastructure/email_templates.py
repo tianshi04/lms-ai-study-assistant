@@ -282,11 +282,11 @@ def render_certificate_email(
 ) -> RenderedEmail:
     display_name = recipient_name or "Học viên"
     display_course = course_title or (
-        "chương trình chuyên ngành trên hệ thống"
+        "lộ trình chuyên sâu trên hệ thống"
         if is_specialization
         else "khóa học trên hệ thống"
     )
-    cert_label = "Chứng chỉ Chuyên ngành" if is_specialization else "Chứng chỉ"
+    cert_label = "Chứng chỉ Lộ trình" if is_specialization else "Chứng chỉ"
     subject = f"[{brand_name}] Chúc mừng bạn nhận {cert_label}: {display_course}"
     body_html = _certificate_tpl.render(
         recipient_name=display_name,
@@ -295,7 +295,7 @@ def render_certificate_email(
         pdf_url=pdf_url,
     )
     pdf_line = f"\nTải bản PDF: {pdf_url}" if pdf_url else ""
-    program_noun = "chương trình chuyên ngành" if is_specialization else "khóa học"
+    program_noun = "lộ trình chuyên sâu" if is_specialization else "khóa học"
     text_body = (
         f"Xin chúc mừng {display_name}! Bạn đã được cấp {cert_label.lower()} cho {program_noun} {display_course}.\n"
         f"Mã chứng chỉ: {certificate_code}\n"
@@ -304,7 +304,7 @@ def render_certificate_email(
     return _render_base(
         subject=subject,
         header_subtitle=(
-            "Chứng nhận Hoàn thành Chương trình Chuyên ngành"
+            "Chứng nhận Hoàn thành Lộ trình Chuyên sâu"
             if is_specialization
             else "Chứng nhận Hoàn thành Khóa học"
         ),
@@ -314,7 +314,7 @@ def render_certificate_email(
             else "Verified Certificate"
         ),
         heading=(
-            "Chứng chỉ Chuyên ngành của bạn đã sẵn sàng!"
+            "Chứng chỉ Lộ trình của bạn đã sẵn sàng!"
             if is_specialization
             else "Chứng chỉ của bạn đã sẵn sàng!"
         ),

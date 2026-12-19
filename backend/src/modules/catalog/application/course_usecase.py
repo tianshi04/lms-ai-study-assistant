@@ -230,10 +230,10 @@ class CourseUseCase:
     ) -> None:
         clean_title = (title or "").strip()
         if not clean_title:
-            raise ValueError("Tên Chuyên ngành không được để trống.")
+            raise ValueError("Tên Lộ trình không được để trống.")
         if len(clean_title) > MAX_SPECIALIZATION_TITLE_LENGTH:
             raise ValueError(
-                f"Tên Chuyên ngành không được vượt quá {MAX_SPECIALIZATION_TITLE_LENGTH} ký tự."
+                f"Tên Lộ trình không được vượt quá {MAX_SPECIALIZATION_TITLE_LENGTH} ký tự."
             )
         if len((partner_name or "").strip()) > MAX_SPECIALIZATION_PARTNER_NAME_LENGTH:
             raise ValueError(
@@ -245,7 +245,7 @@ class CourseUseCase:
             )
         if len((slug or "").strip()) > MAX_SPECIALIZATION_SLUG_LENGTH:
             raise ValueError(
-                f"Đường dẫn tĩnh (slug) Chuyên ngành không được vượt quá {MAX_SPECIALIZATION_SLUG_LENGTH} ký tự."
+                f"Đường dẫn tĩnh (slug) Lộ trình không được vượt quá {MAX_SPECIALIZATION_SLUG_LENGTH} ký tự."
             )
 
     async def create_specialization(
@@ -267,12 +267,12 @@ class CourseUseCase:
         )
         course_ids = list(dict.fromkeys(course_ids or []))
         if not course_ids or len(course_ids) < 1:
-            raise ValueError("Chuyên ngành phải bao gồm ít nhất 1 khóa học.")
+            raise ValueError("Lộ trình phải bao gồm ít nhất 1 khóa học.")
 
         owner_id = current_user.id if current_user else ""
         if not owner_id:
             raise PermissionError(
-                "Bạn cần đăng nhập với vai trò Giảng viên để tạo Chuyên ngành."
+                "Bạn cần đăng nhập với vai trò Giảng viên để tạo Lộ trình."
             )
 
         async with async_session_scope() as session:
@@ -309,7 +309,7 @@ class CourseUseCase:
                     )
                 if course.status != CourseStatus.PUBLISHED:
                     raise ValueError(
-                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Chuyên ngành."
+                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Lộ trình."
                     )
 
             return await repo.create_specialization(
@@ -372,7 +372,7 @@ class CourseUseCase:
         )
         course_ids = list(dict.fromkeys(course_ids or []))
         if not course_ids or len(course_ids) < 1:
-            raise ValueError("Chuyên ngành phải bao gồm ít nhất 1 khóa học.")
+            raise ValueError("Lộ trình phải bao gồm ít nhất 1 khóa học.")
 
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
@@ -380,12 +380,12 @@ class CourseUseCase:
                 specialization_id, published_only=False
             )
             if not existing_spec:
-                raise ValueError("Không tìm thấy Chuyên ngành cần cập nhật.")
+                raise ValueError("Không tìm thấy Lộ trình cần cập nhật.")
             if (
                 not (current_user and current_user.is_admin)
                 and getattr(existing_spec, "owner_id", "") != owner_id
             ):
-                raise PermissionError("Bạn không có quyền chỉnh sửa Chuyên ngành này.")
+                raise PermissionError("Bạn không có quyền chỉnh sửa Lộ trình này.")
 
             for cid in course_ids:
                 course = await repo.get_course_detail(cid)
@@ -401,7 +401,7 @@ class CourseUseCase:
                     )
                 if course.status != CourseStatus.PUBLISHED:
                     raise ValueError(
-                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Chuyên ngành."
+                        f"Khóa học '{course.title}' chưa được xuất bản nên không thể thêm vào Lộ trình."
                     )
 
             updated = await repo.update_specialization(
@@ -414,7 +414,7 @@ class CourseUseCase:
                 course_ids=course_ids,
             )
             if not updated:
-                raise ValueError("Cập nhật Chuyên ngành thất bại.")
+                raise ValueError("Cập nhật Lộ trình thất bại.")
             return updated
 
     async def delete_specialization(
@@ -436,7 +436,7 @@ class CourseUseCase:
                 not (current_user and current_user.is_admin)
                 and getattr(existing_spec, "owner_id", "") != owner_id
             ):
-                raise PermissionError("Bạn không có quyền xóa Chuyên ngành này.")
+                raise PermissionError("Bạn không có quyền xóa Lộ trình này.")
             return await repo.delete_specialization(specialization_id, owner_id)
 
     async def create_course(

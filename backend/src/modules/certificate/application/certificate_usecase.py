@@ -688,7 +688,7 @@ class CertificateUseCase:
                 if existing_spec_cert.is_revoked:
                     return (
                         None,
-                        f"Chứng chỉ chuyên ngành của bạn đã bị thu hồi. Lý do: {existing_spec_cert.revoked_reason or 'Vi phạm quy định hệ thống'}.",
+                        f"Chứng chỉ lộ trình của bạn đã bị thu hồi. Lý do: {existing_spec_cert.revoked_reason or 'Vi phạm quy định hệ thống'}.",
                     )
                 return existing_spec_cert, ""
 
@@ -742,7 +742,7 @@ class CertificateUseCase:
                 cert_id=cert_id,
                 email=email,
                 title=spec_title,
-                description=f"Chứng nhận xác thực hoàn thành toàn bộ {len(course_ids)} khóa học trong chuyên ngành {spec_title}.",
+                description=f"Chứng nhận xác thực hoàn thành toàn bộ {len(course_ids)} khóa học trong lộ trình {spec_title}.",
                 criteria_path=f"/specializations/{specialization_id}",
                 partner_name=partner_name or "",
                 qr_code_url=qr_code_url,

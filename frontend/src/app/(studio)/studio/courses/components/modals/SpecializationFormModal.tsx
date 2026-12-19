@@ -151,12 +151,12 @@ export function SpecializationFormModal({
     e.preventDefault();
 
     if (!title.trim()) {
-      toast.error("Vui lòng nhập tên Chuyên ngành.");
+      toast.error("Vui lòng nhập tên Lộ trình.");
       return;
     }
 
     if (selectedCourseIds.length === 0) {
-      toast.error("Vui lòng chọn ít nhất 1 khóa học vào Chuyên ngành.");
+      toast.error("Vui lòng chọn ít nhất 1 khóa học vào Lộ trình.");
       return;
     }
 
@@ -170,7 +170,7 @@ export function SpecializationFormModal({
           partnerLogoUrl: initialData.partnerLogoUrl,
           courseIds: selectedCourseIds,
         });
-        toast.success(`Đã cập nhật Chuyên ngành "${title.trim()}" thành công!`);
+        toast.success(`Đã cập nhật Lộ trình "${title.trim()}" thành công!`);
       } else {
         const eligibleOrgIds = new Set(
           myOrgs.filter((org) => canCreateCourseInOrg(org)).map((org) => org.id),
@@ -191,7 +191,7 @@ export function SpecializationFormModal({
           courseIds: selectedCourseIds,
           organizationId: primaryCourseOrgId,
         });
-        toast.success(`Đã tạo Chuyên ngành "${title.trim()}" thành công!`);
+        toast.success(`Đã tạo Lộ trình "${title.trim()}" thành công!`);
       }
 
       onOpenChange(false);
@@ -211,9 +211,7 @@ export function SpecializationFormModal({
               <Layers className="size-5" aria-hidden="true" />
             </div>
             <div>
-              <Dialog.Title>
-                {isEdit ? "Chỉnh sửa Chuyên ngành" : "Tạo Chuyên ngành mới"}
-              </Dialog.Title>
+              <Dialog.Title>{isEdit ? "Chỉnh sửa Lộ trình" : "Tạo Lộ trình mới"}</Dialog.Title>
               <Dialog.Description className="mt-1">
                 {"Gom nhóm các khóa học thành lộ trình học tập với ưu đãi trọn gói."}
               </Dialog.Description>
@@ -229,11 +227,11 @@ export function SpecializationFormModal({
                 htmlFor="spec-title"
                 className="block text-sm font-semibold text-foreground mb-1"
               >
-                {"Tên Chuyên ngành"} <span className="text-destructive">*</span>
+                {"Tên Lộ trình"} <span className="text-destructive">*</span>
               </label>
               <Input
                 id="spec-title"
-                placeholder="VD: Chuyên ngành Học sâu & MLOps"
+                placeholder="VD: Lộ trình Học sâu & MLOps"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={255}
@@ -293,7 +291,7 @@ export function SpecializationFormModal({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-bold text-foreground">
-                    {"Ưu đãi trọn gói Chuyên ngành"}
+                    {"Ưu đãi trọn gói Lộ trình"}
                   </h4>
                   <Badge variant="success" className="px-2 py-0.5 text-xs font-bold">
                     {"Giảm 25% tự động"}
@@ -301,7 +299,7 @@ export function SpecializationFormModal({
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {
-                    "Chuyên ngành gồm từ 2 khóa học trở lên sẽ tự động áp dụng mức giảm cố định 25% trên tổng giá lẻ."
+                    "Lộ trình gồm từ 2 khóa học trở lên sẽ tự động áp dụng mức giảm cố định 25% trên tổng giá lẻ."
                   }
                 </p>
 
@@ -448,7 +446,7 @@ export function SpecializationFormModal({
               ) : courses.length === 0 ? (
                 <div className="p-4 rounded-xl bg-muted/40 text-center text-sm text-muted-foreground">
                   {
-                    "Bạn chưa có khóa học nào được tạo. Vui lòng tạo khóa học trước khi gom thành Chuyên ngành."
+                    "Bạn chưa có khóa học nào được tạo. Vui lòng tạo khóa học trước khi gom thành Lộ trình."
                   }
                 </div>
               ) : (
@@ -523,7 +521,7 @@ export function SpecializationFormModal({
               ) : (
                 <>
                   <Sparkles className="size-4" aria-hidden="true" />
-                  <span>{isEdit ? "Cập nhật Chuyên ngành" : "Tạo Chuyên ngành"}</span>
+                  <span>{isEdit ? "Cập nhật Lộ trình" : "Tạo Lộ trình"}</span>
                 </>
               )}
             </Button>

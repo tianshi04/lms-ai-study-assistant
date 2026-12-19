@@ -23,6 +23,7 @@ def _to_pb_enrolled_course_summary(
         course_id=s.course_id,
         course_title=s.course_title,
         partner_name=s.partner_name,
+        partner_logo_url=s.partner_logo_url,
         progress_percent=s.progress_percent,
         status=s.status,
         last_accessed_at=s.last_accessed_at,
@@ -84,6 +85,7 @@ def _to_pb_video_position(item: LearningItemProgress) -> pb.VideoPositionRecord:
         position_seconds=item.last_position_seconds,
         duration_seconds=item.video_duration_seconds,
         updated_at=item.position_updated_at,
+        max_watched_seconds=item.max_watched_seconds,
     )
 
 
@@ -270,12 +272,18 @@ class LearningHandler(LearningService):
     ) -> pb.SaveVideoPositionResponse:
         current_user = require_current_user()
         try:
-            saved_pos, updated_at = await self.use_case.save_video_position(
+            (
+                saved_pos,
+                saved_max_watched,
+                updated_at,
+            ) = await self.use_case.save_video_position(
                 user_id=current_user.id,
                 course_id=request.course_id,
                 item_id=request.item_id,
                 position_seconds=request.position_seconds,
                 duration_seconds=request.duration_seconds,
+                max_watched_seconds=request.max_watched_seconds,
+                current_user=current_user,
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
@@ -284,6 +292,7 @@ class LearningHandler(LearningService):
         return pb.SaveVideoPositionResponse(
             success=True,
             saved_position_seconds=saved_pos,
+            saved_max_watched_seconds=saved_max_watched,
             updated_at=updated_at,
         )
 

@@ -159,7 +159,7 @@ function VNPayReturnContent() {
                   {targetType === "COURSE"
                     ? "Mua lẻ Khóa học"
                     : targetType === "SPECIALIZATION"
-                      ? "Gói Trọn Bộ Chuyên Ngành"
+                      ? "Gói Trọn Bộ Lộ trình"
                       : targetType === "SYSTEM_SUBSCRIPTION"
                         ? "Gói LMS AI Plus"
                         : "Đơn hàng LMS"}
@@ -189,7 +189,7 @@ function VNPayReturnContent() {
                   className="flex-1"
                 >
                   <BookOpen aria-hidden="true" className="size-4" />
-                  Vào Chuyên ngành ngay
+                  Vào Lộ trình ngay
                 </Button>
               ) : targetType === "SYSTEM_SUBSCRIPTION" ? (
                 <Button

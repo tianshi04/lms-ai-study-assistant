@@ -352,6 +352,7 @@ class LearningUseCase:
                 continue
             c_title = course.title if course else f"Khóa học #{p.course_id}"
             c_partner = course.partner_name if course else ""
+            c_partner_logo = course.partner_logo_url if course else ""
 
             progress = p.overall_progress_percent
             if progress <= 0:
@@ -366,6 +367,7 @@ class LearningUseCase:
                     course_id=p.course_id,
                     course_title=c_title,
                     partner_name=c_partner,
+                    partner_logo_url=c_partner_logo,
                     progress_percent=progress,
                     status=status,
                     last_accessed_at=p.last_accessed_at or p.last_reset_at or "",
@@ -513,10 +515,13 @@ class LearningUseCase:
         item_id: str,
         position_seconds: int,
         duration_seconds: int = 0,
-    ) -> tuple[int, str]:
-        normalized_pos, safe_duration = normalize_video_position(
+        max_watched_seconds: int = 0,
+        current_user: CurrentUser | None = None,
+    ) -> tuple[int, int, str]:
+        normalized_pos, safe_duration, safe_max_watched = normalize_video_position(
             position_seconds=position_seconds,
             duration_seconds=duration_seconds,
+            max_watched_seconds=max_watched_seconds,
         )
 
         async with async_session_scope() as session:
@@ -535,6 +540,9 @@ class LearningUseCase:
         now_iso = datetime.now(UTC).isoformat()
         async with async_session_scope() as session:
             repo = self.repo_factory(session)
+            await self._ensure_not_course_staff(
+                session, repo, user_id, resolved_course_id, current_user
+            )
             enrolled = await repo.is_enrolled(user_id, resolved_course_id)
             if not enrolled:
                 raise PermissionError(
@@ -546,5 +554,6 @@ class LearningUseCase:
                 item_id=item_id,
                 position_seconds=normalized_pos,
                 duration_seconds=safe_duration,
+                max_watched_seconds=safe_max_watched,
                 now_iso=now_iso,
             )

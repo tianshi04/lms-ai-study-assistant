@@ -43,14 +43,14 @@ const COLUMNS: ColumnDef<AdminCertificateSummary>[] = [
   { id: "learner", header: "Học viên", cell: ({ row }) => row.original.learnerName },
   {
     id: "course",
-    header: "Khóa học / Chuyên ngành",
+    header: "Khóa học / Lộ trình",
     cell: ({ row }) => {
       const isSpec = row.original.certificateType === CertificateType.SPECIALIZATION;
       return (
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge size="pill" variant={isSpec ? "warning" : "primary"} className="text-xs">
-              {isSpec ? "Chuyên ngành" : "Khóa học"}
+              {isSpec ? "Lộ trình" : "Khóa học"}
             </Badge>
             <p className="font-semibold text-foreground">{row.original.courseTitle}</p>
           </div>

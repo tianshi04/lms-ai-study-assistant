@@ -16,6 +16,8 @@ import { SubtitleVerificationStatus, type SubtitleTrack } from "@/gen/catalog/v1
 export interface UniversalVideoRef {
   getCurrentTime: () => number;
   getDuration: () => number;
+  getMaxWatchedTime: () => number;
+  resetMaxWatchedTime: (seconds?: number) => void;
   seekTo: (seconds: number) => void;
   play: () => void;
   pause: () => void;
@@ -28,6 +30,11 @@ export interface UniversalVideoRef {
 interface UniversalVideoPlayerProps {
   videoUrl: string;
   initialTime?: number;
+  initialMaxWatchedTime?: number;
+  restrictForwardSeek?: boolean;
+  onForwardSeekBlocked?: (maxWatchedSeconds: number) => void;
+  pauseOnHidden?: boolean;
+  onPausedByVisibility?: () => void;
   onTimeUpdate?: (currentTime: number) => void;
   onSeeking?: () => void;
   onSeeked?: (currentTime: number) => void;
@@ -43,6 +50,26 @@ interface UniversalVideoPlayerProps {
   captionUrl?: string;
   subtitleTracks?: SubtitleTrack[];
   className?: string;
+}
+
+const FORWARD_SEEK_TOLERANCE_SECONDS = 0.5;
+const MAX_WALL_TICK_SECONDS = 4.0;
+const PLAYBACK_JITTER_SECONDS = 1.25;
+const SEEK_BLOCKED_NOTIFY_COOLDOWN_MS = 2500;
+const YOUTUBE_ALLOWED_ORIGINS = new Set([
+  "https://www.youtube.com",
+  "https://www.youtube-nocookie.com",
+]);
+
+function isDocumentHidden(): boolean {
+  return (
+    typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")
+  );
+}
+
+function isPageInactive(): boolean {
+  if (typeof document === "undefined") return false;
+  return isDocumentHidden() || !document.hasFocus();
 }
 
 function extractYouTubeVideoId(url: string): string | null {
@@ -122,6 +149,11 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
     {
       videoUrl,
       initialTime = 0,
+      initialMaxWatchedTime = 0,
+      restrictForwardSeek = false,
+      onForwardSeekBlocked,
+      pauseOnHidden = false,
+      onPausedByVisibility,
       onTimeUpdate,
       onSeeking,
       onSeeked,
@@ -152,25 +184,53 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
     const [isYtReady, setIsYtReady] = useState(false);
 
     const lastKnownTimeRef = useRef<number>(initialTime >= 5 ? Math.floor(initialTime) : 0);
+    const maxWatchedTimeRef = useRef<number>(
+      Math.max(
+        initialTime >= 5 ? Math.floor(initialTime) : 0,
+        Number.isFinite(initialMaxWatchedTime) && initialMaxWatchedTime > 0
+          ? Math.floor(initialMaxWatchedTime)
+          : 0,
+      ),
+    );
+    const lastHtmlTimeWallMsRef = useRef<number>(0);
     const lastYtTimeWallMsRef = useRef<number>(0);
     const ytPendingSeekRef = useRef<{ target: number; expiresAt: number } | null>(null);
     const hasYtInitialTimeSettledRef = useRef<boolean>(initialTime < 5);
     const hasAppliedHtmlInitialSeekRef = useRef<boolean>(false);
+    const appliedInitialSeekTargetRef = useRef<number>(
+      initialTime >= 5 ? Math.floor(initialTime) : 0,
+    );
+    const hasUserInteractedWithPlaybackRef = useRef<boolean>(false);
+    const isUnmountedRef = useRef<boolean>(false);
     const htmlInitialSeekTargetRef = useRef<number | null>(
       initialTime >= 5 ? Math.floor(initialTime) : null,
     );
+    const htmlRevertUntilRef = useRef<number>(0);
+    const lastBlockNotifyMsRef = useRef<number>(0);
+    const pausedByVisibilityRef = useRef<boolean>(false);
 
     const initialTimeRef = useRef(initialTime);
+    const initialMaxWatchedTimeRef = useRef(initialMaxWatchedTime);
+    const restrictForwardSeekRef = useRef(restrictForwardSeek);
+    const pauseOnHiddenRef = useRef(pauseOnHidden);
+    const onForwardSeekBlockedRef = useRef(onForwardSeekBlocked);
+    const onPausedByVisibilityRef = useRef(onPausedByVisibility);
     const onTimeUpdateRef = useRef(onTimeUpdate);
     const onSeekingRef = useRef(onSeeking);
     const onSeekedRef = useRef(onSeeked);
     const onEndedRef = useRef(onEnded);
     const onPlayRef = useRef(onPlay);
     const onPauseRef = useRef(onPause);
+    const performSeekRef = useRef<(seconds: number) => void>(() => {});
 
     useLayoutEffect(() => {
       containerIdRef.current = containerId;
       initialTimeRef.current = initialTime;
+      initialMaxWatchedTimeRef.current = initialMaxWatchedTime;
+      restrictForwardSeekRef.current = restrictForwardSeek;
+      pauseOnHiddenRef.current = pauseOnHidden;
+      onForwardSeekBlockedRef.current = onForwardSeekBlocked;
+      onPausedByVisibilityRef.current = onPausedByVisibility;
       onTimeUpdateRef.current = onTimeUpdate;
       onSeekingRef.current = onSeeking;
       onSeekedRef.current = onSeeked;
@@ -179,16 +239,53 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       onPauseRef.current = onPause;
     });
 
+    const hasWatchedEnoughToEnd = useCallback((duration: number): boolean => {
+      if (!restrictForwardSeekRef.current) return true;
+      if (!Number.isFinite(duration) || duration <= 0) return true;
+      const endTolerance = Math.max(3, duration * 0.05);
+      return maxWatchedTimeRef.current >= duration - endTolerance;
+    }, []);
+
+    const notifyForwardSeekBlocked = useCallback((maxWatchedSeconds: number) => {
+      const now = Date.now();
+      if (now - lastBlockNotifyMsRef.current < SEEK_BLOCKED_NOTIFY_COOLDOWN_MS) {
+        return;
+      }
+      lastBlockNotifyMsRef.current = now;
+      onForwardSeekBlockedRef.current?.(maxWatchedSeconds);
+    }, []);
+
+    const revertHtmlForwardSeek = useCallback(
+      (video: HTMLVideoElement) => {
+        const clampTarget = Math.max(0, maxWatchedTimeRef.current);
+        htmlRevertUntilRef.current = Date.now() + 800;
+        lastHtmlTimeWallMsRef.current = 0;
+        lastKnownTimeRef.current = clampTarget;
+        if (Math.abs(video.currentTime - clampTarget) > 0.25) {
+          video.currentTime = clampTarget;
+        }
+        notifyForwardSeekBlocked(clampTarget);
+      },
+      [notifyForwardSeekBlocked],
+    );
+
     const applyHtmlInitialSeek = useCallback(() => {
       const video = htmlVideoRef.current;
       const target = initialTimeRef.current;
-      if (!video || isYouTube || hasAppliedHtmlInitialSeekRef.current) return;
+      if (!video || isYouTube) return;
       if (!Number.isFinite(target) || target < 5) {
-        hasAppliedHtmlInitialSeekRef.current = true;
-        htmlInitialSeekTargetRef.current = null;
+        if (!hasAppliedHtmlInitialSeekRef.current) {
+          htmlInitialSeekTargetRef.current = null;
+        }
         return;
       }
       if (video.readyState < 1) return;
+
+      const canUpgradeBeforePlayback =
+        !hasUserInteractedWithPlaybackRef.current &&
+        video.paused &&
+        target > appliedInitialSeekTargetRef.current + 1;
+      if (hasAppliedHtmlInitialSeekRef.current && !canUpgradeBeforePlayback) return;
 
       const duration = video.duration;
       const clampedTarget =
@@ -197,7 +294,9 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
           : target;
 
       htmlInitialSeekTargetRef.current = clampedTarget;
+      appliedInitialSeekTargetRef.current = clampedTarget;
       lastKnownTimeRef.current = clampedTarget;
+      maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, clampedTarget);
       hasAppliedHtmlInitialSeekRef.current = true;
       if (Math.abs(video.currentTime - clampedTarget) > 0.5) {
         video.currentTime = clampedTarget;
@@ -206,102 +305,307 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
 
     useEffect(() => {
       hasAppliedHtmlInitialSeekRef.current = false;
+      hasUserInteractedWithPlaybackRef.current = false;
+      htmlRevertUntilRef.current = 0;
+      lastHtmlTimeWallMsRef.current = 0;
+      lastYtTimeWallMsRef.current = 0;
+      pausedByVisibilityRef.current = false;
+      const seedTime = initialTimeRef.current >= 5 ? Math.floor(initialTimeRef.current) : 0;
+      const seedMaxWatched =
+        Number.isFinite(initialMaxWatchedTimeRef.current) && initialMaxWatchedTimeRef.current > 0
+          ? Math.floor(initialMaxWatchedTimeRef.current)
+          : 0;
+      appliedInitialSeekTargetRef.current = seedTime;
+      htmlInitialSeekTargetRef.current = seedTime >= 5 ? seedTime : null;
+      maxWatchedTimeRef.current = Math.max(seedTime, seedMaxWatched);
+      lastKnownTimeRef.current = seedTime;
     }, [videoUrl]);
 
     useEffect(() => {
+      const floorInitial =
+        Number.isFinite(initialTime) && initialTime >= 5 ? Math.floor(initialTime) : 0;
+      const floorMaxWatched =
+        Number.isFinite(initialMaxWatchedTime) && initialMaxWatchedTime > 0
+          ? Math.floor(initialMaxWatchedTime)
+          : 0;
+      const nextFrontier = Math.max(floorInitial, floorMaxWatched);
+      if (nextFrontier > maxWatchedTimeRef.current) {
+        maxWatchedTimeRef.current = nextFrontier;
+      }
+      if (
+        isYouTube &&
+        videoId &&
+        isYtReady &&
+        !hasUserInteractedWithPlaybackRef.current &&
+        floorInitial >= 5 &&
+        floorInitial > appliedInitialSeekTargetRef.current + 1 &&
+        ytPlayerRef.current
+      ) {
+        try {
+          const st = ytPlayerRef.current.getPlayerState?.();
+          if (st === -1 || st === 5) {
+            appliedInitialSeekTargetRef.current = floorInitial;
+            lastKnownTimeRef.current = floorInitial;
+            hasYtInitialTimeSettledRef.current = false;
+            if (typeof ytPlayerRef.current.cueVideoById === "function") {
+              ytPlayerRef.current.cueVideoById({ videoId, startSeconds: floorInitial });
+            } else if (typeof ytPlayerRef.current.seekTo === "function") {
+              ytPlayerRef.current.seekTo(floorInitial, true);
+            }
+          }
+        } catch {}
+      }
       applyHtmlInitialSeek();
-    }, [videoUrl, applyHtmlInitialSeek, initialTime]);
+    }, [
+      videoUrl,
+      isYouTube,
+      videoId,
+      isYtReady,
+      applyHtmlInitialSeek,
+      initialTime,
+      initialMaxWatchedTime,
+    ]);
 
-    const handleYtReportedTime = useCallback((t: number, explicitState?: number) => {
-      if (typeof t !== "number" || !Number.isFinite(t)) return;
+    // ─── Modern Web API: Page Visibility & Window Focus Auto-Pause ───
+    useEffect(() => {
+      if (!pauseOnHidden || typeof document === "undefined" || typeof window === "undefined")
+        return;
 
-      const pendingSeek = ytPendingSeekRef.current;
-      if (pendingSeek) {
-        const hasCaughtUp = Math.abs(t - pendingSeek.target) <= 2.0;
-        if (hasCaughtUp || Date.now() > pendingSeek.expiresAt) {
-          ytPendingSeekRef.current = null;
+      let blurCheckTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const clearBlurCheck = () => {
+        if (blurCheckTimer !== null) {
+          clearTimeout(blurCheckTimer);
+          blurCheckTimer = null;
+        }
+      };
+
+      const pausePlaybackIfRunning = () => {
+        let wasPlaying = false;
+        if (isYouTube) {
+          const player = ytPlayerRef.current;
+          try {
+            const state = player?.getPlayerState?.();
+            // 1 = PLAYING, 3 = BUFFERING
+            if (state === 1 || state === 3) {
+              player.pauseVideo?.();
+              wasPlaying = true;
+            }
+          } catch {}
+        } else if (htmlVideoRef.current) {
+          if (!htmlVideoRef.current.paused && !htmlVideoRef.current.ended) {
+            htmlVideoRef.current.pause();
+            wasPlaying = true;
+          }
+        }
+        if (wasPlaying) {
+          pausedByVisibilityRef.current = true;
+        }
+      };
+
+      const notifyReturnedIfPaused = () => {
+        clearBlurCheck();
+        if (!isPageInactive() && pausedByVisibilityRef.current) {
+          pausedByVisibilityRef.current = false;
+          onPausedByVisibilityRef.current?.();
+        }
+      };
+
+      const handleVisibilityChange = () => {
+        if (isDocumentHidden()) {
+          clearBlurCheck();
+          pausePlaybackIfRunning();
         } else {
-          return;
+          notifyReturnedIfPaused();
         }
-      }
+      };
 
-      const player = ytPlayerRef.current;
-      const resolvedState = explicitState ?? player?.getPlayerState?.();
-      const isPausedOrEnded = resolvedState === 2 || resolvedState === 0;
-      const isUnstartedOrCued = resolvedState === -1 || resolvedState === 5;
+      const handleWindowBlur = () => {
+        clearBlurCheck();
+        // Wait 50ms so clicking inside the child YouTube <iframe> keeps document.hasFocus() === true
+        // while Alt+Tab or clicking another window/app flips document.hasFocus() to false.
+        blurCheckTimer = setTimeout(() => {
+          blurCheckTimer = null;
+          if (isPageInactive()) {
+            pausePlaybackIfRunning();
+          }
+        }, 50);
+      };
 
-      if (t === 0 && lastKnownTimeRef.current > 2 && !isPausedOrEnded) return;
-      if (t === 0 && isUnstartedOrCued && lastKnownTimeRef.current > 0) return;
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+      window.addEventListener("blur", handleWindowBlur);
+      window.addEventListener("focus", notifyReturnedIfPaused);
+      return () => {
+        clearBlurCheck();
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        window.removeEventListener("blur", handleWindowBlur);
+        window.removeEventListener("focus", notifyReturnedIfPaused);
+      };
+    }, [pauseOnHidden, isYouTube]);
 
-      const prevT = lastKnownTimeRef.current;
-      const now = Date.now();
-      const elapsedSec =
-        lastYtTimeWallMsRef.current > 0 ? (now - lastYtTimeWallMsRef.current) / 1000 : 0;
-      lastYtTimeWallMsRef.current = now;
+    const handleYtReportedTime = useCallback(
+      (t: number, explicitState?: number) => {
+        if (typeof t !== "number" || !Number.isFinite(t)) return;
 
-      const isPlaying = resolvedState === 1;
-      let playbackRate = 1;
-      try {
-        playbackRate = player?.getPlaybackRate?.() || 1;
-      } catch {
-        playbackRate = 1;
-      }
-      const expectedDelta = isPlaying ? Math.max(0, elapsedSec) * playbackRate : 0;
-      const unexpectedJump = Math.abs(t - prevT - expectedDelta);
-
-      if (t > 0 || isPausedOrEnded) {
-        lastKnownTimeRef.current = t;
-      }
-      onTimeUpdateRef.current?.(t);
-
-      if (!hasYtInitialTimeSettledRef.current && t > 0) {
-        hasYtInitialTimeSettledRef.current = true;
-        if (Math.abs(t - initialTimeRef.current) <= 10) {
-          return;
+        const pendingSeek = ytPendingSeekRef.current;
+        if (pendingSeek) {
+          const hasCaughtUp = Math.abs(t - pendingSeek.target) <= 2.0;
+          if (hasCaughtUp || Date.now() > pendingSeek.expiresAt) {
+            ytPendingSeekRef.current = null;
+          } else {
+            return;
+          }
         }
-      }
 
-      if (unexpectedJump > 2.5 && prevT >= 0 && resolvedState !== 0) {
-        onSeekedRef.current?.(t);
-      }
-    }, []);
+        const player = ytPlayerRef.current;
+        const resolvedState = explicitState ?? player?.getPlayerState?.();
+        const isPausedOrEnded = resolvedState === 2 || resolvedState === 0;
+        const isUnstartedOrCued = resolvedState === -1 || resolvedState === 5;
+
+        if (t === 0 && lastKnownTimeRef.current > 2 && !isPausedOrEnded) return;
+        if (t === 0 && isUnstartedOrCued && lastKnownTimeRef.current > 0) return;
+
+        const prevT = lastKnownTimeRef.current;
+        const now = Date.now();
+        const isPlaying = resolvedState === 1;
+        const elapsedSec =
+          lastYtTimeWallMsRef.current > 0 ? (now - lastYtTimeWallMsRef.current) / 1000 : 0;
+
+        // Only advance the wall-clock anchor when playback actually moves to a distinct timestamp
+        // (or on first playing tick), so stale repeated 250ms polls never collapse elapsedSec.
+        if (isPlaying) {
+          if (lastYtTimeWallMsRef.current === 0 || Math.abs(t - prevT) > 0.05) {
+            lastYtTimeWallMsRef.current = now;
+          }
+        } else {
+          lastYtTimeWallMsRef.current = 0;
+        }
+
+        let playbackRate = 1;
+        try {
+          playbackRate = player?.getPlaybackRate?.() || 1;
+        } catch {
+          playbackRate = 1;
+        }
+        const expectedDelta = isPlaying ? Math.max(0, elapsedSec) * playbackRate : 0;
+        const unexpectedJump = Math.abs(t - prevT - expectedDelta);
+
+        if (!hasYtInitialTimeSettledRef.current && t > 0) {
+          // Ignore transient sub-second pre-start ticks before YouTube jumps to startSeconds
+          if (initialTimeRef.current >= 5 && t < 1) {
+            return;
+          }
+          hasYtInitialTimeSettledRef.current = true;
+          if (Math.abs(t - initialTimeRef.current) <= 5.0) {
+            const safeSettled = Math.min(t, initialTimeRef.current);
+            maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, safeSettled);
+            lastKnownTimeRef.current = t;
+            if (isPlaying) {
+              lastYtTimeWallMsRef.current = now;
+            }
+            onTimeUpdateRef.current?.(t);
+            return;
+          }
+        }
+
+        const cappedElapsed = Math.min(MAX_WALL_TICK_SECONDS, Math.max(0, elapsedSec));
+        const maxAllowedAdvance = cappedElapsed * playbackRate + PLAYBACK_JITTER_SECONDS;
+
+        if (restrictForwardSeekRef.current && hasYtInitialTimeSettledRef.current) {
+          if (t > maxWatchedTimeRef.current + FORWARD_SEEK_TOLERANCE_SECONDS) {
+            const isContinuousAdvance =
+              isPlaying &&
+              t - prevT <= maxAllowedAdvance &&
+              t - maxWatchedTimeRef.current <= maxAllowedAdvance;
+
+            if (isContinuousAdvance) {
+              maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, t);
+            } else {
+              const clampTarget = Math.max(0, maxWatchedTimeRef.current);
+              ytPendingSeekRef.current = { target: clampTarget, expiresAt: Date.now() + 2000 };
+              lastKnownTimeRef.current = clampTarget;
+              lastYtTimeWallMsRef.current = 0;
+              try {
+                player?.seekTo?.(clampTarget, true);
+                if (resolvedState === 0) {
+                  player?.pauseVideo?.();
+                }
+              } catch {}
+              notifyForwardSeekBlocked(clampTarget);
+              return;
+            }
+          } else if (isPlaying && t > maxWatchedTimeRef.current) {
+            maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, t);
+          }
+        } else if (t > maxWatchedTimeRef.current) {
+          maxWatchedTimeRef.current = t;
+        }
+
+        if (t > 0 || isPausedOrEnded) {
+          lastKnownTimeRef.current = t;
+        }
+        onTimeUpdateRef.current?.(t);
+
+        if (unexpectedJump > 2.5 && prevT >= 0 && resolvedState !== 0) {
+          onSeekedRef.current?.(t);
+        }
+      },
+      [notifyForwardSeekBlocked],
+    );
 
     // ─── Modern Web API: Media Session Integration ───
+    const handleMediaSessionPlay = useCallback(() => {
+      if (pauseOnHiddenRef.current && isPageInactive()) {
+        pausedByVisibilityRef.current = true;
+        return;
+      }
+      if (isYouTube) {
+        ytPlayerRef.current?.playVideo?.();
+      } else {
+        htmlVideoRef.current?.play().catch(() => {});
+      }
+    }, [isYouTube]);
+
+    const handleMediaSessionPause = useCallback(() => {
+      if (isYouTube) {
+        ytPlayerRef.current?.pauseVideo?.();
+      } else {
+        htmlVideoRef.current?.pause();
+      }
+    }, [isYouTube]);
+
+    const handleMediaSessionSeekBackward = useCallback(() => {
+      const t = isYouTube
+        ? ytPlayerRef.current?.getCurrentTime?.() || lastKnownTimeRef.current || 0
+        : htmlVideoRef.current?.currentTime || 0;
+      performSeekRef.current(Math.max(0, t - 10));
+    }, [isYouTube]);
+
+    const handleMediaSessionSeekForward = useCallback(() => {
+      const t = isYouTube
+        ? ytPlayerRef.current?.getCurrentTime?.() || lastKnownTimeRef.current || 0
+        : htmlVideoRef.current?.currentTime || 0;
+      if (restrictForwardSeekRef.current) {
+        const maxAllowed = maxWatchedTimeRef.current;
+        if (t >= maxAllowed - 0.5) {
+          notifyForwardSeekBlocked(maxAllowed);
+          return;
+        }
+        performSeekRef.current(Math.min(t + 10, maxAllowed));
+        return;
+      }
+      performSeekRef.current(t + 10);
+    }, [isYouTube, notifyForwardSeekBlocked]);
+
     useMediaSession({
       title,
       artist,
       album,
       artworkUrl,
-      onPlay: () => {
-        if (isYouTube) {
-          ytPlayerRef.current?.playVideo?.();
-        } else {
-          htmlVideoRef.current?.play().catch(() => {});
-        }
-      },
-      onPause: () => {
-        if (isYouTube) {
-          ytPlayerRef.current?.pauseVideo?.();
-        } else {
-          htmlVideoRef.current?.pause();
-        }
-      },
-      onSeekBackward: () => {
-        if (isYouTube) {
-          const t = ytPlayerRef.current?.getCurrentTime?.() || 0;
-          ytPlayerRef.current?.seekTo?.(Math.max(0, t - 10), true);
-        } else if (htmlVideoRef.current) {
-          htmlVideoRef.current.currentTime = Math.max(0, htmlVideoRef.current.currentTime - 10);
-        }
-      },
-      onSeekForward: () => {
-        if (isYouTube) {
-          const t = ytPlayerRef.current?.getCurrentTime?.() || 0;
-          ytPlayerRef.current?.seekTo?.(t + 10, true);
-        } else if (htmlVideoRef.current) {
-          htmlVideoRef.current.currentTime += 10;
-        }
-      },
+      onPlay: handleMediaSessionPlay,
+      onPause: handleMediaSessionPause,
+      onSeekBackward: handleMediaSessionSeekBackward,
+      onSeekForward: handleMediaSessionSeekForward,
       onNextLesson,
       onPreviousLesson,
     });
@@ -357,7 +661,9 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
 
     // Cleanup YouTube player on unmount
     useEffect(() => {
+      isUnmountedRef.current = false;
       return () => {
+        isUnmountedRef.current = true;
         if (ytPlayerRef.current && typeof ytPlayerRef.current.destroy === "function") {
           try {
             ytPlayerRef.current.destroy();
@@ -382,13 +688,19 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       ) {
         try {
           const startSeconds = initialTimeRef.current >= 5 ? Math.floor(initialTimeRef.current) : 0;
+          const seedMaxWatched =
+            Number.isFinite(initialMaxWatchedTimeRef.current) &&
+            initialMaxWatchedTimeRef.current > 0
+              ? Math.floor(initialMaxWatchedTimeRef.current)
+              : 0;
           activeVideoIdRef.current = videoId;
+          appliedInitialSeekTargetRef.current = startSeconds;
           ytPlayerRef.current.cueVideoById({ videoId, startSeconds });
           lastKnownTimeRef.current = startSeconds;
+          maxWatchedTimeRef.current = Math.max(startSeconds, seedMaxWatched);
           lastYtTimeWallMsRef.current = 0;
           ytPendingSeekRef.current = null;
           hasYtInitialTimeSettledRef.current = startSeconds < 5;
-          setIsYtReady(true);
         } catch {
           try {
             ytPlayerRef.current?.destroy?.();
@@ -400,12 +712,19 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
       // If player does not exist, initialize it inside mountPointRef
       if (!ytPlayerRef.current) {
         loadYouTubeIframeApi(() => {
-          if (isCancelled || !window.YT || !window.YT.Player) return;
+          if (isCancelled || isUnmountedRef.current || !window.YT || !window.YT.Player) return;
           if (!mountPointRef.current) return;
 
           const startSeconds = initialTimeRef.current >= 5 ? Math.floor(initialTimeRef.current) : 0;
+          const seedMaxWatched =
+            Number.isFinite(initialMaxWatchedTimeRef.current) &&
+            initialMaxWatchedTimeRef.current > 0
+              ? Math.floor(initialMaxWatchedTimeRef.current)
+              : 0;
           activeVideoIdRef.current = videoId;
+          appliedInitialSeekTargetRef.current = startSeconds;
           lastKnownTimeRef.current = startSeconds;
+          maxWatchedTimeRef.current = Math.max(startSeconds, seedMaxWatched);
           lastYtTimeWallMsRef.current = 0;
           ytPendingSeekRef.current = null;
           hasYtInitialTimeSettledRef.current = startSeconds < 5;
@@ -431,12 +750,27 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
               },
               events: {
                 onReady: (event: any) => {
-                  if (isCancelled) return;
+                  if (isUnmountedRef.current) return;
                   ytPlayerRef.current = event.target;
                   setIsYtReady(true);
                 },
                 onStateChange: (event: { data: number; target?: any }) => {
-                  if (isCancelled) return;
+                  if (isUnmountedRef.current) return;
+                  if (event.data === 1) {
+                    if (pauseOnHiddenRef.current && isPageInactive()) {
+                      pausedByVisibilityRef.current = true;
+                      lastYtTimeWallMsRef.current = 0;
+                      try {
+                        event.target?.pauseVideo?.();
+                      } catch {}
+                      return;
+                    }
+                    hasUserInteractedWithPlaybackRef.current = true;
+                    pausedByVisibilityRef.current = false;
+                    if (lastYtTimeWallMsRef.current === 0) {
+                      lastYtTimeWallMsRef.current = Date.now();
+                    }
+                  }
                   if (event.target && typeof event.target.getCurrentTime === "function") {
                     ytPlayerRef.current = event.target;
                     try {
@@ -446,8 +780,28 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
                   if (event.data === 1) {
                     onPlayRef.current?.();
                   } else if (event.data === 2) {
+                    lastYtTimeWallMsRef.current = 0;
                     onPauseRef.current?.();
                   } else if (event.data === 0) {
+                    const dur =
+                      typeof event.target?.getDuration === "function"
+                        ? event.target.getDuration()
+                        : 0;
+                    if (!hasWatchedEnoughToEnd(dur)) {
+                      const clampTarget = Math.max(0, maxWatchedTimeRef.current);
+                      ytPendingSeekRef.current = {
+                        target: clampTarget,
+                        expiresAt: Date.now() + 2000,
+                      };
+                      lastKnownTimeRef.current = clampTarget;
+                      lastYtTimeWallMsRef.current = 0;
+                      try {
+                        event.target?.seekTo?.(clampTarget, true);
+                        event.target?.pauseVideo?.();
+                      } catch {}
+                      notifyForwardSeekBlocked(clampTarget);
+                      return;
+                    }
                     onEndedRef.current?.();
                   }
                 },
@@ -460,11 +814,25 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
         });
       }
 
-      // Poll current time when playing for YouTube
+      // Poll current time & focus/visibility compliance for YouTube (catches Alt+Tab from/to iframe)
       intervalId = setInterval(() => {
         const player = ytPlayerRef.current;
         if (player && typeof player.getCurrentTime === "function") {
           try {
+            if (pauseOnHiddenRef.current) {
+              if (isPageInactive()) {
+                const st = player.getPlayerState?.();
+                if (st === 1 || st === 3) {
+                  pausedByVisibilityRef.current = true;
+                  lastYtTimeWallMsRef.current = 0;
+                  player.pauseVideo?.();
+                  return;
+                }
+              } else if (pausedByVisibilityRef.current) {
+                pausedByVisibilityRef.current = false;
+                onPausedByVisibilityRef.current?.();
+              }
+            }
             handleYtReportedTime(player.getCurrentTime());
           } catch {
             // Player may be unmounting or destroyed
@@ -476,14 +844,16 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
         isCancelled = true;
         if (intervalId) clearInterval(intervalId);
       };
-    }, [isYouTube, videoId, handleYtReportedTime]);
+    }, [isYouTube, videoId, handleYtReportedTime, hasWatchedEnoughToEnd, notifyForwardSeekBlocked]);
 
     // Raw YouTube postMessage listener to ensure fail-safe time tracking
     useEffect(() => {
       if (!isYouTube) return;
 
       const handleWindowMessage = (event: MessageEvent) => {
-        if (event.origin && !event.origin.includes("youtube.com")) return;
+        if (!YOUTUBE_ALLOWED_ORIGINS.has(event.origin)) return;
+        const iframeWin = ytPlayerRef.current?.getIframe?.()?.contentWindow;
+        if (!iframeWin || event.source !== iframeWin) return;
         try {
           let data = event.data;
           if (typeof data === "string") {
@@ -541,12 +911,22 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
     const performSeek = useCallback(
       (seconds: number) => {
         const safeSeconds = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+        if (
+          restrictForwardSeekRef.current &&
+          safeSeconds > maxWatchedTimeRef.current + FORWARD_SEEK_TOLERANCE_SECONDS
+        ) {
+          notifyForwardSeekBlocked(maxWatchedTimeRef.current);
+          return;
+        }
+
+        hasUserInteractedWithPlaybackRef.current = true;
         htmlInitialSeekTargetRef.current = null;
         hasYtInitialTimeSettledRef.current = true;
         lastKnownTimeRef.current = safeSeconds;
         lastYtTimeWallMsRef.current = Date.now();
         ytPendingSeekRef.current = { target: safeSeconds, expiresAt: Date.now() + 2000 };
 
+        let willEmitNativeHtmlSeeked = false;
         if (isYouTube) {
           const player = ytPlayerRef.current;
           if (player) {
@@ -567,20 +947,38 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
             }
           }
         } else if (htmlVideoRef.current) {
+          willEmitNativeHtmlSeeked =
+            Math.abs(htmlVideoRef.current.currentTime - safeSeconds) > 0.05;
           htmlVideoRef.current.currentTime = safeSeconds;
         }
 
         onTimeUpdateRef.current?.(safeSeconds);
-        onSeekedRef.current?.(safeSeconds);
+        if (!willEmitNativeHtmlSeeked) {
+          onSeekedRef.current?.(safeSeconds);
+        }
       },
-      [isYouTube],
+      [isYouTube, notifyForwardSeekBlocked],
     );
+
+    useLayoutEffect(() => {
+      performSeekRef.current = performSeek;
+    }, [performSeek]);
+
+    const getMaxWatchedTime = useCallback(() => maxWatchedTimeRef.current, []);
+
+    const resetMaxWatchedTime = useCallback((seconds = 0) => {
+      const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+      maxWatchedTimeRef.current = safe;
+      lastKnownTimeRef.current = safe;
+    }, []);
 
     useImperativeHandle(
       ref,
       () => ({
         getCurrentTime: readCurrentTime,
         getDuration: readDuration,
+        getMaxWatchedTime,
+        resetMaxWatchedTime,
         seekTo: performSeek,
         play: () => {
           if (isYouTube) {
@@ -639,7 +1037,14 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
           }
         },
       }),
-      [isYouTube, readCurrentTime, readDuration, performSeek],
+      [
+        isYouTube,
+        readCurrentTime,
+        readDuration,
+        getMaxWatchedTime,
+        resetMaxWatchedTime,
+        performSeek,
+      ],
     );
 
     if (isYouTube) {
@@ -667,43 +1072,149 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
         crossOrigin={isInternalAsset ? "use-credentials" : "anonymous"}
         onLoadedMetadata={applyHtmlInitialSeek}
         onTimeUpdate={() => {
-          if (htmlVideoRef.current) {
-            const t = htmlVideoRef.current.currentTime;
-            if (t > 0) {
-              lastKnownTimeRef.current = t;
-            }
-            if (
-              htmlInitialSeekTargetRef.current !== null &&
-              Math.abs(t - htmlInitialSeekTargetRef.current) > 2.5
-            ) {
-              htmlInitialSeekTargetRef.current = null;
-            }
-            onTimeUpdateRef.current?.(t);
+          const video = htmlVideoRef.current;
+          if (!video) return;
+          const t = video.currentTime;
+          const prevT = lastKnownTimeRef.current;
+          const isInitialSeekPending = htmlInitialSeekTargetRef.current !== null;
+          const now = Date.now();
+          const wallElapsedSec =
+            lastHtmlTimeWallMsRef.current > 0
+              ? Math.min(
+                  MAX_WALL_TICK_SECONDS,
+                  Math.max(0, (now - lastHtmlTimeWallMsRef.current) / 1000),
+                )
+              : 0;
+          if (!video.paused && !video.seeking) {
+            lastHtmlTimeWallMsRef.current = now;
           }
-        }}
-        onSeeking={() => onSeekingRef.current?.()}
-        onSeeked={() => {
-          if (htmlVideoRef.current) {
-            const t = htmlVideoRef.current.currentTime;
+          const playbackRate = video.playbackRate || 1;
+          const maxAllowedAdvance = wallElapsedSec * playbackRate + PLAYBACK_JITTER_SECONDS;
+
+          if (restrictForwardSeekRef.current && !isInitialSeekPending) {
+            if (t > maxWatchedTimeRef.current + FORWARD_SEEK_TOLERANCE_SECONDS) {
+              const isContinuousAdvance =
+                !video.seeking &&
+                !video.paused &&
+                t - prevT <= maxAllowedAdvance &&
+                t - maxWatchedTimeRef.current <= maxAllowedAdvance;
+
+              if (isContinuousAdvance) {
+                maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, t);
+              } else {
+                revertHtmlForwardSeek(video);
+                return;
+              }
+            } else if (!video.seeking && !video.paused && t > maxWatchedTimeRef.current) {
+              maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, t);
+            }
+          } else if (
+            !restrictForwardSeekRef.current &&
+            !video.seeking &&
+            t > maxWatchedTimeRef.current
+          ) {
+            maxWatchedTimeRef.current = t;
+          }
+
+          if (t > 0) {
             lastKnownTimeRef.current = t;
-            if (
-              htmlInitialSeekTargetRef.current !== null &&
-              Math.abs(t - htmlInitialSeekTargetRef.current) <= 1.5
-            ) {
-              htmlInitialSeekTargetRef.current = null;
-              return;
-            }
-            htmlInitialSeekTargetRef.current = null;
-            onSeekedRef.current?.(t);
           }
+          if (
+            htmlInitialSeekTargetRef.current !== null &&
+            Math.abs(t - htmlInitialSeekTargetRef.current) > 2.5
+          ) {
+            htmlInitialSeekTargetRef.current = null;
+          }
+          onTimeUpdateRef.current?.(t);
         }}
-        onPlay={() => onPlayRef.current?.()}
+        onSeeking={() => {
+          const video = htmlVideoRef.current;
+          if (!video) return;
+          lastHtmlTimeWallMsRef.current = 0;
+          const t = video.currentTime;
+          if (
+            htmlInitialSeekTargetRef.current !== null &&
+            Math.abs(t - htmlInitialSeekTargetRef.current) <= 1.5
+          ) {
+            return;
+          }
+          if (
+            Date.now() < htmlRevertUntilRef.current &&
+            Math.abs(t - maxWatchedTimeRef.current) <= 1.5
+          ) {
+            return;
+          }
+          if (
+            restrictForwardSeekRef.current &&
+            t > maxWatchedTimeRef.current + FORWARD_SEEK_TOLERANCE_SECONDS
+          ) {
+            revertHtmlForwardSeek(video);
+            return;
+          }
+          onSeekingRef.current?.();
+        }}
+        onSeeked={() => {
+          const video = htmlVideoRef.current;
+          if (!video) return;
+          lastHtmlTimeWallMsRef.current = video.paused ? 0 : Date.now();
+          const t = video.currentTime;
+          if (
+            Date.now() < htmlRevertUntilRef.current &&
+            Math.abs(t - maxWatchedTimeRef.current) <= 1.5
+          ) {
+            htmlRevertUntilRef.current = 0;
+            lastKnownTimeRef.current = t;
+            return;
+          }
+          if (
+            htmlInitialSeekTargetRef.current !== null &&
+            Math.abs(t - htmlInitialSeekTargetRef.current) <= 1.5
+          ) {
+            maxWatchedTimeRef.current = Math.max(maxWatchedTimeRef.current, t);
+            htmlInitialSeekTargetRef.current = null;
+            lastKnownTimeRef.current = t;
+            return;
+          }
+          htmlInitialSeekTargetRef.current = null;
+          if (
+            restrictForwardSeekRef.current &&
+            t > maxWatchedTimeRef.current + FORWARD_SEEK_TOLERANCE_SECONDS
+          ) {
+            revertHtmlForwardSeek(video);
+            return;
+          }
+          lastKnownTimeRef.current = t;
+          onSeekedRef.current?.(t);
+        }}
+        onPlay={() => {
+          const video = htmlVideoRef.current;
+          if (pauseOnHiddenRef.current && isPageInactive()) {
+            pausedByVisibilityRef.current = true;
+            lastHtmlTimeWallMsRef.current = 0;
+            video?.pause();
+            return;
+          }
+          hasUserInteractedWithPlaybackRef.current = true;
+          pausedByVisibilityRef.current = false;
+          lastHtmlTimeWallMsRef.current = Date.now();
+          onPlayRef.current?.();
+        }}
         onPause={() => {
+          lastHtmlTimeWallMsRef.current = 0;
           if (!htmlVideoRef.current?.ended) {
             onPauseRef.current?.();
           }
         }}
-        onEnded={() => onEndedRef.current?.()}
+        onEnded={() => {
+          const video = htmlVideoRef.current;
+          lastHtmlTimeWallMsRef.current = 0;
+          if (video && !hasWatchedEnoughToEnd(video.duration)) {
+            revertHtmlForwardSeek(video);
+            video.pause();
+            return;
+          }
+          onEndedRef.current?.();
+        }}
         aria-label={title}
         className={className}
       >

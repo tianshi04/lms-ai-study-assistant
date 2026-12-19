@@ -82,7 +82,7 @@ export function CourseDetailClient({
   initialCourseDetail,
   initialFetchedAt,
 }: CourseDetailClientProps) {
-  const { isAuthenticated, isInstructorOrAdmin, userId, userName } = useAuth();
+  const { isAuthenticated, isInstructorOrAdmin, isSuperAdmin, userId, userName } = useAuth();
   const locale = "vi";
   const queryClient = useQueryClient();
 
@@ -103,10 +103,21 @@ export function CourseDetailClient({
     if (!course) return false;
     if (userId && course.ownerId && course.ownerId === userId) return true;
     if (userId && course.coInstructorIds && course.coInstructorIds.includes(userId)) return true;
+    if (userId && course.taIds && course.taIds.includes(userId)) return true;
     if (userName && course.instructorNames && course.instructorNames.includes(userName))
       return true;
     return false;
   }, [course, userId, userName]);
+
+  const isPreviewOnlyStaff = useMemo(() => {
+    if (isSuperAdmin) return true;
+    if (!course || !userId) return false;
+    return (
+      course.ownerId === userId ||
+      (course.coInstructorIds || []).includes(userId) ||
+      (course.taIds || []).includes(userId)
+    );
+  }, [isSuperAdmin, course, userId]);
 
   const { data: subjects } = useCategoriesQuery("SUBJECT", { staleTime: 5 * 60 * 1000 });
   const { data: levels } = useCategoriesQuery("LEVEL", { staleTime: 5 * 60 * 1000 });
@@ -140,7 +151,7 @@ export function CourseDetailClient({
   const { data: paymentAccess, isLoading: loadingPayment } = usePaymentAccessQuery(
     resolvedCourseId,
     {
-      enabled: isAuthenticated && !!course?.id,
+      enabled: isAuthenticated && !!course?.id && !isPreviewOnlyStaff,
     },
   );
   const loadingAccess = loadingCerts || loadingPayment || (isAuthenticated && loadingPurchases);
@@ -221,7 +232,7 @@ export function CourseDetailClient({
     enabled: Boolean(course?.id),
     run: () => {
       if (!course?.id) return "Không tìm thấy khóa học để mở.";
-      router.push(`/learn/${course.id}`);
+      router.push(isPreviewOnlyStaff ? `/learn/${course.id}?preview=true` : `/learn/${course.id}`);
       return `Đang mở trình phát bài học cho khóa "${course.title}".`;
     },
   });
@@ -230,7 +241,7 @@ export function CourseDetailClient({
     id: "open-course-review-modal",
     label: "Mở hộp thoại viết đánh giá khóa học",
     policy: "auto",
-    enabled: canReview,
+    enabled: canReview && !isOwnCourse && !isPreviewOnlyStaff,
     run: () => {
       setIsReviewModalOpen(true);
       return "Đã mở hộp thoại viết đánh giá khóa học.";
@@ -241,7 +252,7 @@ export function CourseDetailClient({
     id: "open-course-financial-aid",
     label: "Mở trang nộp đơn Hỗ trợ tài chính cho khóa học này",
     policy: "auto",
-    enabled: Boolean(course?.id && course.financialAidEnabled),
+    enabled: Boolean(course?.id && course.financialAidEnabled && !isPreviewOnlyStaff),
     run: () => {
       if (!course?.id) return "Không tìm thấy khóa học.";
       router.push(`/billing?tab=financial-aid&courseId=${encodeURIComponent(course.id)}`);
@@ -268,13 +279,13 @@ export function CourseDetailClient({
 
   const issueSpecCertMutation = useIssueSpecializationCertificateMutation({
     onSuccess: (res) => {
-      toast.success("Chúc mừng! Chứng chỉ Chuyên ngành của bạn đã được cấp thành công.");
+      toast.success("Chúc mừng! Chứng chỉ Lộ trình của bạn đã được cấp thành công.");
       if (res.certificate?.certificateId) {
         router.push(`/verify/${res.certificate.certificateId}`);
       }
     },
     onError: (err) => {
-      toast.error(err.message || "Chưa đủ điều kiện cấp Chứng chỉ Chuyên ngành.");
+      toast.error(err.message || "Chưa đủ điều kiện cấp Chứng chỉ Lộ trình.");
     },
   });
 
@@ -299,7 +310,7 @@ export function CourseDetailClient({
         window.location.href = res.paymentUrl;
         return;
       }
-      toast.error(res.message || "Không thể tạo liên kết thanh toán chuyên ngành.");
+      toast.error(res.message || "Không thể tạo liên kết thanh toán lộ trình.");
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Đã xảy ra lỗi khi kết nối cổng thanh toán VNPay.",
@@ -567,26 +578,42 @@ export function CourseDetailClient({
           >
             <div>
               <h3 aria-live="polite" className="text-2xl font-bold text-foreground">
-                {loadingAccess
-                  ? "Đang tải thông tin…"
-                  : hasCert
-                    ? "Đã hoàn thành khóa học"
-                    : isPaidAccess
-                      ? hasDirectPurchase
-                        ? "Đã mua khóa học"
-                        : "Đã mở khóa đầy đủ"
-                      : "Học thử miễn phí"}
+                {isPreviewOnlyStaff
+                  ? "Chế độ Xem trước"
+                  : loadingAccess
+                    ? "Đang tải thông tin…"
+                    : hasCert
+                      ? "Đã hoàn thành khóa học"
+                      : isPaidAccess
+                        ? hasDirectPurchase
+                          ? "Đã mua khóa học"
+                          : "Đã mở khóa đầy đủ"
+                        : "Học thử miễn phí"}
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                {hasCert
-                  ? "Bạn đã hoàn tất khóa học và nhận chứng chỉ xác thực."
-                  : isPaidAccess
-                    ? "Toàn bộ bài kiểm tra tính điểm, bài thực hành và chứng chỉ đã sẵn sàng."
-                    : "Đã bao gồm bài giảng video tương tác và phụ đề cuộn."}
+                {isPreviewOnlyStaff
+                  ? "Nhân sự phụ trách và quản trị viên xem nội dung khóa học ở chế độ Xem trước (không ghi nhận tiến độ hay nộp bài tính điểm)."
+                  : hasCert
+                    ? "Bạn đã hoàn tất khóa học và nhận chứng chỉ xác thực."
+                    : isPaidAccess
+                      ? "Toàn bộ bài kiểm tra tính điểm, bài thực hành và chứng chỉ đã sẵn sàng."
+                      : "Đã bao gồm bài giảng video tương tác và phụ đề cuộn."}
               </p>
             </div>
 
-            {loadingAccess ? (
+            {isPreviewOnlyStaff ? (
+              <div className="space-y-2.5">
+                <Button
+                  variant="filled"
+                  size="md"
+                  render={<Link href={`/learn/${course.id}?preview=true`} />}
+                  className="w-full justify-center"
+                >
+                  <span>{"Xem trước khóa học"}</span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                </Button>
+              </div>
+            ) : loadingAccess ? (
               <div className="space-y-3 animate-pulse">
                 <div className="h-11 w-full bg-muted rounded-full" />
                 <div className="h-11 w-full bg-muted rounded-full" />
@@ -658,7 +685,7 @@ export function CourseDetailClient({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-semibold">
                     <Layers className="size-3 shrink-0" aria-hidden="true" />
-                    {"Chuyên ngành"}
+                    {"Lộ trình"}
                   </span>
                   {(specialization.discountPercent ?? 0) > 0 && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
@@ -812,7 +839,7 @@ export function CourseDetailClient({
             <div className="mb-6">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold tracking-wide mb-3">
                 <Layers className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="tabular-nums">{`Chuyên ngành · Chuỗi ${specialization.courses.length} khóa học`}</span>
+                <span className="tabular-nums">{`Lộ trình · Chuỗi ${specialization.courses.length} khóa học`}</span>
               </div>
               <h2
                 id="specialization-showcase-heading"
@@ -835,7 +862,7 @@ export function CourseDetailClient({
                   href={`/specializations/${specialization.id}`}
                   className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  <span>{"Xem trang chuyên ngành"}</span>
+                  <span>{"Xem trang lộ trình"}</span>
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </Link>
               </div>
@@ -1010,8 +1037,8 @@ export function CourseDetailClient({
                             <div className="flex-1 min-w-0">
                               <h4 className="text-xs font-bold text-foreground">
                                 {earnedSpecCert
-                                  ? "Đã đạt Chứng chỉ Chuyên ngành Chính thức"
-                                  : "Đích đến: Chứng chỉ Chuyên ngành Chính thức"}
+                                  ? "Đã đạt Chứng chỉ Lộ trình Chính thức"
+                                  : "Đích đến: Chứng chỉ Lộ trình Chính thức"}
                               </h4>
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {earnedSpecCert
@@ -1039,7 +1066,7 @@ export function CourseDetailClient({
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success text-success-foreground text-xs font-bold hover:opacity-90 transition-opacity"
                               >
                                 <Award className="size-3.5 shrink-0" aria-hidden="true" />
-                                <span>{"Xem Chứng Chỉ Chuyên Ngành"}</span>
+                                <span>{"Xem Chứng chỉ Lộ trình"}</span>
                               </Link>
                               <Button
                                 type="button"
@@ -1071,7 +1098,7 @@ export function CourseDetailClient({
                               <span>
                                 {issueSpecCertMutation.isPending
                                   ? "Đang cấp chứng chỉ…"
-                                  : "Nhận Chứng Chỉ Chuyên Ngành"}
+                                  : "Nhận Chứng chỉ Lộ trình"}
                               </span>
                             </Button>
                           ) : null}
@@ -1093,7 +1120,7 @@ export function CourseDetailClient({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
                         <Layers className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>{"Gói Trọn Bộ Chuyên Ngành"}</span>
+                        <span>{"Gói Trọn Bộ Lộ trình"}</span>
                       </span>
                       {(specialization.discountPercent ?? 0) > 0 && (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-success/10 border border-success/25 text-success text-xs font-bold tabular-nums">
@@ -1106,7 +1133,7 @@ export function CourseDetailClient({
                     </h3>
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       {
-                        "Đăng ký một lần để sở hữu trọn bộ lộ trình chuyên sâu cùng quyền lợi làm Đồ án tốt nghiệp và nhận Chứng chỉ Chuyên ngành."
+                        "Đăng ký một lần để sở hữu trọn bộ lộ trình chuyên sâu cùng quyền lợi làm Đồ án tốt nghiệp và nhận Chứng chỉ Lộ trình."
                       }
                     </p>
                   </div>
@@ -1171,7 +1198,7 @@ export function CourseDetailClient({
                     <li className="flex items-start gap-2.5">
                       <Check className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
-                        <strong>{"1 Chứng chỉ Chuyên ngành chính thức"}</strong>
+                        <strong>{"1 Chứng chỉ Lộ trình chính thức"}</strong>
                         {` từ ${specialization.partnerName}`}
                       </span>
                     </li>
@@ -1195,7 +1222,7 @@ export function CourseDetailClient({
                       <div className="rounded-xl bg-success/10 border border-success/25 p-4 text-center space-y-1">
                         <div className="inline-flex items-center gap-1.5 text-success font-bold text-sm">
                           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                          <span>{"Bạn đã sở hữu toàn bộ Chuyên ngành"}</span>
+                          <span>{"Bạn đã sở hữu toàn bộ Lộ trình"}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {"Toàn bộ các khóa học thành phần đã được mở khóa đầy đủ."}
@@ -1211,7 +1238,7 @@ export function CourseDetailClient({
                           className="w-full justify-center"
                         >
                           <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                          <span>{"Đăng ký trọn gói chuyên ngành"}</span>
+                          <span>{"Đăng ký trọn gói lộ trình"}</span>
                         </Button>
                         <p className="text-xs text-center text-muted-foreground">
                           {"Cam kết hoàn tiền trong 7 ngày nếu không hài lòng"}
@@ -1250,7 +1277,7 @@ export function CourseDetailClient({
                   </div>
                 </div>
               )}
-              {!isOwnCourse && (
+              {!isOwnCourse && !isPreviewOnlyStaff && (
                 <span
                   title={
                     isAuthenticated && !canReview
@@ -1679,7 +1706,7 @@ export function CourseDetailClient({
             <Dialog.Header className="space-y-1.5 pb-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
-                  {"Combo Chuyên Ngành"}
+                  {"Combo Lộ trình"}
                 </span>
                 {(specialization.discountPercent ?? 0) > 0 && (
                   <span className="px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
