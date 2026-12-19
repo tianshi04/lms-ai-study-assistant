@@ -9,6 +9,7 @@ trailing answer-key sections).
 
 from __future__ import annotations
 
+import base64
 import csv
 import io
 import logging
@@ -29,6 +30,7 @@ from docx.text.paragraph import Paragraph as DocxParagraph
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
+from PIL import Image, ImageOps
 
 from src.modules.assessment.domain.constants import (
     ALLOWED_QUESTION_DIFFICULTIES,
@@ -40,6 +42,10 @@ from src.modules.assessment.domain.constants import (
     MAX_OOXML_ZIP_ENTRIES,
     MAX_PDF_QUESTION_IMPORT_PAGES,
     MAX_QUESTION_IMPORT_FILE_BYTES,
+    MAX_VISION_PDF_IMPORT_PAGES,
+    VISION_IMAGE_JPEG_QUALITY,
+    VISION_IMAGE_MAX_DIMENSION_PX,
+    VISION_PDF_RENDER_DPI,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,6 +53,10 @@ logger = logging.getLogger(__name__)
 _ZIP_MAGIC = b"PK\x03\x04"
 _PDF_MAGIC = b"%PDF-"
 _OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+_JPEG_MAGIC = b"\xff\xd8\xff"
+_WEBP_RIFF = b"RIFF"
+_WEBP_TAG = b"WEBP"
 _ENCRYPTED_OFFICE_ENTRIES: frozenset[str] = frozenset(
     {"EncryptedPackage", "EncryptionInfo"}
 )
@@ -54,16 +64,8 @@ _OMML_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 _MIN_PDF_PAGE_CHARS = 25
 _MAX_SCAN_PAGE_RATIO = 0.65
 
-_QUESTION_START_RE = re.compile(
-    r"^\s*(?:\*{0,2})(?:câu|cau|question|bài|bai|q)\s*\d+\s*[:.)\-]|^\s*\d+\s*[.)]\s+\S",
-    re.IGNORECASE,
-)
 _SECTION_HEADING_RE = re.compile(
     r"^\s*(?:#{1,4}\s+|(?:chương|chuong|phần|phan|chủ đề|chu de|module|unit|chapter|part)\s+[\dIVXLCDM]+)",
-    re.IGNORECASE,
-)
-_ANSWER_KEY_HEADING_RE = re.compile(
-    r"^\s*(?:#{1,4}\s*)?(?:\*{0,2})(?:bảng\s+đáp\s+án|đáp\s+án|dap\s+an|answer\s+key|hướng\s+dẫn\s+chấm)\b",
     re.IGNORECASE,
 )
 _ANSWER_SHEET_NAME_RE = re.compile(
@@ -79,7 +81,10 @@ class ParsedDocumentBlock:
     source_ref: str
     section_heading: str
     text: str
-    block_kind: str = "PARAGRAPH"  # 'PARAGRAPH' | 'TABLE_ROW' | 'HEADING'
+    block_kind: str = (
+        "PARAGRAPH"  # 'PARAGRAPH' | 'TABLE_ROW' | 'HEADING' | 'IMAGE_PAGE'
+    )
+    image_data_uri: str = ""
 
 
 @dataclass
@@ -156,6 +161,8 @@ class QuestionDocumentParser:
             return self._parse_xlsx(file_bytes, selected_sheets=selected_sheets or [])
         if detected == "csv":
             return self._parse_csv(file_bytes)
+        if detected == "image":
+            return self._parse_image(file_bytes)
         return self._parse_pdf(file_bytes)
 
     def _detect_format(self, filename: str, file_bytes: bytes) -> str:
@@ -167,6 +174,10 @@ class QuestionDocumentParser:
             )
         if head.startswith(_PDF_MAGIC):
             return "pdf"
+        if head.startswith((_PNG_MAGIC, _JPEG_MAGIC)) or (
+            head.startswith(_WEBP_RIFF) and head[8:12] == _WEBP_TAG
+        ):
+            return "image"
         if head.startswith(_ZIP_MAGIC):
             entries = self._validate_ooxml_zip(file_bytes)
             if "word/document.xml" in entries:
@@ -182,7 +193,7 @@ class QuestionDocumentParser:
             return "csv"
 
         raise ValueError(
-            "Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp Word (.docx), Excel (.xlsx), CSV (.csv) hoặc PDF văn bản (.pdf)."
+            "Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp Word (.docx), Excel (.xlsx), CSV (.csv), PDF (.pdf) hoặc Ảnh (.png, .jpg, .webp)."
         )
 
     @staticmethod
@@ -238,7 +249,12 @@ class QuestionDocumentParser:
                 f"Phát hiện {omml_count} công thức toán Word (OMML). Vui lòng kiểm tra kỹ công thức ở bước xem trước."
             )
 
-        doc = DocxDocument(io.BytesIO(file_bytes))
+        try:
+            doc = DocxDocument(io.BytesIO(file_bytes))
+        except Exception as exc:
+            raise ValueError(
+                "Tệp Word (.docx) bị hỏng hoặc không đúng cấu trúc chuẩn."
+            ) from exc
         raw_items: list[tuple[str, str, str]] = []  # (kind, source_ref, text)
         para_idx = 0
         table_idx = 0
@@ -340,11 +356,16 @@ class QuestionDocumentParser:
         self, file_bytes: bytes, selected_sheets: list[str]
     ) -> ParsedQuestionDocument:
         warnings: list[str] = []
-        wb = openpyxl.load_workbook(
-            io.BytesIO(file_bytes),
-            data_only=True,
-            read_only=False,
-        )
+        try:
+            wb = openpyxl.load_workbook(
+                io.BytesIO(file_bytes),
+                data_only=True,
+                read_only=False,
+            )
+        except Exception as exc:
+            raise ValueError(
+                "Tệp Excel (.xlsx) bị hỏng hoặc không đúng cấu trúc chuẩn."
+            ) from exc
         try:
             sheet_names = list(wb.sheetnames)
             if not sheet_names:
@@ -489,6 +510,11 @@ class QuestionDocumentParser:
             raise ValueError("Các trang tính được chọn không chứa dữ liệu câu hỏi nào.")
 
         header_row = header_rows[0] if header_rows else ""
+        if not blocks:
+            raise ValueError(
+                "Tệp CSV chỉ có dòng tiêu đề và không có dòng dữ liệu câu hỏi nào."
+            )
+
         total_chars = sum(len(b.text) for b in blocks) + len(header_row)
         return ParsedQuestionDocument(
             detected_format="xlsx",
@@ -583,6 +609,11 @@ class QuestionDocumentParser:
                 )
             )
 
+        if not blocks:
+            raise ValueError(
+                "Tệp CSV chỉ có dòng tiêu đề và không có dòng dữ liệu câu hỏi nào."
+            )
+
         total_chars = sum(len(b.text) for b in blocks) + len(header_row)
         return ParsedQuestionDocument(
             detected_format="csv",
@@ -594,12 +625,70 @@ class QuestionDocumentParser:
         )
 
     # -------------------------------------------------------------------------
-    # Digital PDF Parser
+    # Vision Lane: Direct Image & Scanned PDF Renderer (PyMuPDF + Pillow)
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _encode_pil_image_to_jpeg_data_uri(img: Image.Image) -> str:
+        transposed = ImageOps.exif_transpose(img)
+        if transposed.mode in ("RGBA", "LA") or (
+            transposed.mode == "P" and "transparency" in transposed.info
+        ):
+            rgba = transposed.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            rgb = background
+        else:
+            rgb = transposed.convert("RGB")
+        if max(rgb.width, rgb.height) > VISION_IMAGE_MAX_DIMENSION_PX:
+            rgb.thumbnail(
+                (VISION_IMAGE_MAX_DIMENSION_PX, VISION_IMAGE_MAX_DIMENSION_PX),
+                Image.Resampling.LANCZOS,
+            )
+        buf = io.BytesIO()
+        rgb.save(buf, format="JPEG", quality=VISION_IMAGE_JPEG_QUALITY, optimize=True)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+
+    def _parse_image(self, file_bytes: bytes) -> ParsedQuestionDocument:
+        try:
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                img.verify()
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                data_uri = self._encode_pil_image_to_jpeg_data_uri(img)
+        except Exception as exc:
+            raise ValueError(
+                "Tệp hình ảnh bị hỏng hoặc không thể đọc được. Vui lòng tải lên ảnh PNG, JPG hoặc WEBP hợp lệ."
+            ) from exc
+
+        block = ParsedDocumentBlock(
+            block_id=1,
+            source_ref="Trang 1 (Ảnh)",
+            section_heading="",
+            text="Trang ảnh đề thi (đọc bằng Vision AI)",
+            block_kind="IMAGE_PAGE",
+            image_data_uri=data_uri,
+        )
+        return ParsedQuestionDocument(
+            detected_format="image",
+            blocks=[block],
+            warnings=[
+                "Đang sử dụng chế độ đọc thị giác (Vision AI) trực tiếp từ hình ảnh đề thi."
+            ],
+            total_chars=len(block.text),
+            estimated_item_count=1,
+        )
+
+    # -------------------------------------------------------------------------
+    # PDF Parser (Lane 1 Digital Text -> Automatic Lane 2 Vision Fallback for Scans)
     # -------------------------------------------------------------------------
 
     def _parse_pdf(self, file_bytes: bytes) -> ParsedQuestionDocument:
         warnings: list[str] = []
-        doc = pymupdf.open(stream=file_bytes, filetype="pdf")
+        try:
+            doc = pymupdf.open(stream=file_bytes, filetype="pdf")
+        except Exception as exc:
+            raise ValueError("Tệp PDF bị hỏng hoặc không thể đọc được.") from exc
         try:
             if doc.is_encrypted:
                 raise ValueError(
@@ -620,9 +709,35 @@ class QuestionDocumentParser:
                     low_text_pages += 1
 
             if page_count > 0 and (low_text_pages / page_count) >= _MAX_SCAN_PAGE_RATIO:
-                raise ValueError(
-                    "Tệp PDF này chủ yếu là ảnh scan (không có lớp văn bản). "
-                    "Phiên bản hiện tại mới hỗ trợ PDF văn bản chuẩn (.pdf), Word (.docx), Excel (.xlsx) và CSV."
+                render_pages = min(page_count, MAX_VISION_PDF_IMPORT_PAGES)
+                if page_count > MAX_VISION_PDF_IMPORT_PAGES:
+                    warnings.append(
+                        f"PDF scan có {page_count} trang; hệ thống tự động đọc thị giác {MAX_VISION_PDF_IMPORT_PAGES} trang đầu."
+                    )
+                warnings.append(
+                    "Phát hiện PDF dạng ảnh scan — tự động chuyển sang chế độ đọc thị giác (Vision AI)."
+                )
+                image_blocks: list[ParsedDocumentBlock] = []
+                for page_idx in range(render_pages):
+                    pix = doc[page_idx].get_pixmap(dpi=VISION_PDF_RENDER_DPI)
+                    with Image.open(io.BytesIO(pix.tobytes("png"))) as pil_img:
+                        data_uri = self._encode_pil_image_to_jpeg_data_uri(pil_img)
+                    image_blocks.append(
+                        ParsedDocumentBlock(
+                            block_id=page_idx + 1,
+                            source_ref=f"Trang {page_idx + 1}",
+                            section_heading="",
+                            text=f"Trang {page_idx + 1} (PDF scan — đọc bằng Vision AI)",
+                            block_kind="IMAGE_PAGE",
+                            image_data_uri=data_uri,
+                        )
+                    )
+                return ParsedQuestionDocument(
+                    detected_format="pdf_scan",
+                    blocks=image_blocks,
+                    warnings=warnings,
+                    total_chars=sum(len(b.text) for b in image_blocks),
+                    estimated_item_count=len(image_blocks),
                 )
 
             md_text = str(pymupdf4llm.to_markdown(doc))
@@ -649,7 +764,7 @@ class QuestionDocumentParser:
         )
 
     # -------------------------------------------------------------------------
-    # Shared Linear Assembly (Section Carry-Over + Trailing Answer Key Split)
+    # Shared Linear Assembly (100% Lossless, Format-Agnostic — Zero Regex Truncation)
     # -------------------------------------------------------------------------
 
     @staticmethod
@@ -662,35 +777,14 @@ class QuestionDocumentParser:
         if not raw_items:
             raise ValueError("Không trích xuất được nội dung văn bản nào từ tệp.")
 
-        # Detect trailing Answer Key section (only when appearing after first 40% of blocks)
-        answer_key_start_idx: int | None = None
-        min_idx_for_answer_key = max(3, int(len(raw_items) * 0.4))
-        for idx in range(min_idx_for_answer_key, len(raw_items)):
-            _, _, text = raw_items[idx]
-            if _ANSWER_KEY_HEADING_RE.match(text) and len(text) <= 120:
-                answer_key_start_idx = idx
-                break
-
-        content_items = (
-            raw_items[:answer_key_start_idx]
-            if answer_key_start_idx is not None
-            else raw_items
-        )
-        answer_key_text = (
-            "\n".join(item[2] for item in raw_items[answer_key_start_idx:])
-            if answer_key_start_idx is not None
-            else ""
-        )
-
+        # Preserve 100% of document blocks intact without regex truncation.
+        # Trailing answer keys (in any format/language) are resolved directly by the LLM.
         blocks: list[ParsedDocumentBlock] = []
         current_section = ""
-        estimated_questions = 0
 
-        for kind, source_ref, text in content_items:
+        for kind, source_ref, text in raw_items:
             if kind == "HEADING":
                 current_section = re.sub(r"^#+\s*", "", text).strip()[:160]
-            elif _QUESTION_START_RE.match(text):
-                estimated_questions += 1
 
             blocks.append(
                 ParsedDocumentBlock(
@@ -702,15 +796,12 @@ class QuestionDocumentParser:
                 )
             )
 
-        if estimated_questions == 0:
-            # Fallback estimate when questions aren't explicitly numbered
-            estimated_questions = max(1, len(blocks) // 5)
-
-        total_chars = sum(len(b.text) for b in blocks) + len(answer_key_text)
+        estimated_questions = max(1, len(blocks) // 6)
+        total_chars = sum(len(b.text) for b in blocks)
         return ParsedQuestionDocument(
             detected_format=detected_format,
             blocks=blocks,
-            answer_key_text=answer_key_text,
+            answer_key_text="",
             warnings=warnings,
             total_chars=total_chars,
             estimated_item_count=estimated_questions,

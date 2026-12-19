@@ -23,7 +23,32 @@ export const ExtractedOptionSchema = z.object({
     ),
 });
 
+export const AnswerKeyEntrySchema = z.object({
+  questionNumber: z
+    .number()
+    .int()
+    .positive()
+    .describe("Số thứ tự câu hỏi trong bảng đáp án cuối đề (ví dụ: 1, 2, 3...)."),
+  correctAnswers: z
+    .array(z.string().min(1))
+    .min(1)
+    .describe(
+      "Danh sách ký hiệu hoặc nội dung đáp án đúng (ví dụ: ['A'], ['A', 'C'], hoặc ['Đúng']).",
+    ),
+});
+
+export type AnswerKeyEntry = z.infer<typeof AnswerKeyEntrySchema>;
+
 export const ExtractedQuestionSchema = z.object({
+  sourceQuestionNumber: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .optional()
+    .describe(
+      "Số thứ tự gốc của câu hỏi trong tài liệu nếu có (ví dụ: 1, 2, 10); null nếu không đánh số.",
+    ),
   questionType: z.enum(QUESTION_TYPES).describe("Loại câu hỏi."),
   difficulty: z
     .enum(QUESTION_DIFFICULTIES)
@@ -58,6 +83,13 @@ export const ExtractedQuestionSchema = z.object({
 
 export const ChunkExtractionResultSchema = z.object({
   questions: z.array(ExtractedQuestionSchema),
+  answerKeyEntries: z
+    .array(AnswerKeyEntrySchema)
+    .optional()
+    .default([])
+    .describe(
+      "Nếu phần tài liệu này có chứa Bảng đáp án tổng hợp cho các câu hỏi (ở cuối đề hoặc bảng riêng), trích xuất danh sách (questionNumber -> correctAnswers) vào đây.",
+    ),
 });
 
 export type ExtractedQuestion = z.infer<typeof ExtractedQuestionSchema>;
@@ -68,6 +100,7 @@ export interface ParsedBlockInput {
   sectionHeading: string;
   text: string;
   blockKind: string;
+  imageDataUri?: string;
 }
 
 export interface QuestionDraftItem extends ExtractedQuestion {
@@ -102,7 +135,9 @@ export type ExtractionStreamEvent =
       chunkIndex: number;
       label: string;
       questions: ExtractedQuestion[];
+      answerKeyEntries?: AnswerKeyEntry[];
       retried: number;
+      isRecovery?: boolean;
     }
   | {
       type: "chunk_error";
@@ -119,112 +154,24 @@ export type ExtractionStreamEvent =
     };
 
 // ---------------------------------------------------------------------------
-// Output-Bound Logical Chunker (handles arbitrary ultra-long documents)
+// Unified Regex-Free Overlapping Sliding-Window Chunker (All Lanes: Text, Table, Vision)
 // ---------------------------------------------------------------------------
 
-const QUESTION_START_RE =
-  /^\s*(?:\*{0,2})(?:câu|cau|question|bài|bai|q)\s*\d+\s*[:.)-]|^\s*\d+\s*[.)]\s+\S/i;
-
 const TABULAR_ROWS_PER_CHUNK = 20;
-const LINEAR_QUESTIONS_PER_CHUNK = 15;
-const LINEAR_MAX_CHARS_PER_CHUNK = 7500;
-const FALLBACK_BLOCKS_PER_CHUNK = 30;
-const FALLBACK_OVERLAP_BLOCKS = 2;
+const SINGLE_PASS_MAX_CHARS = 15_000;
+const LINEAR_WINDOW_MAX_BLOCKS = 30;
+const LINEAR_WINDOW_MAX_CHARS = 10_000;
+const LINEAR_WINDOW_OVERLAP_BLOCKS = 6;
+const VISION_PAGES_PER_CHUNK = 3;
+const VISION_OVERLAP_PAGES = 1;
 
-export function buildExtractionChunks(
-  detectedFormat: string,
+function sliceOverlappingWindows(
   blocks: ParsedBlockInput[],
+  maxBlocks: number,
+  maxChars: number,
+  overlapBlocks: number,
+  defaultPrefix: string,
 ): ExtractionChunkPlan[] {
-  if (blocks.length === 0) return [];
-
-  if (detectedFormat === "xlsx" || detectedFormat === "csv") {
-    const dataBlocks = blocks.filter((b) => b.blockKind !== "HEADING");
-    const chunks: ExtractionChunkPlan[] = [];
-    for (let i = 0; i < dataBlocks.length; i += TABULAR_ROWS_PER_CHUNK) {
-      const slice = dataBlocks.slice(i, i + TABULAR_ROWS_PER_CHUNK);
-      const firstRef = slice[0]?.sourceRef ?? `Dòng ${i + 1}`;
-      const lastRef = slice[slice.length - 1]?.sourceRef ?? `Dòng ${i + slice.length}`;
-      const sectionHeading = slice.find((b) => b.sectionHeading)?.sectionHeading ?? "";
-      chunks.push({
-        chunkIndex: chunks.length,
-        label: `${firstRef} → ${lastRef}`,
-        sectionHeading,
-        blockIds: slice.map((b) => b.blockId),
-        blocks: slice,
-      });
-    }
-    return chunks;
-  }
-
-  // Linear document (docx / pdf): try grouping by explicit question boundaries first
-  const questionGroups: ParsedBlockInput[][] = [];
-  let currentGroup: ParsedBlockInput[] = [];
-  let explicitQuestionStarts = 0;
-
-  for (const block of blocks) {
-    if (block.blockKind === "HEADING") {
-      if (currentGroup.length > 0) {
-        questionGroups.push(currentGroup);
-        currentGroup = [];
-      }
-      currentGroup.push(block);
-      continue;
-    }
-
-    if (QUESTION_START_RE.test(block.text)) {
-      explicitQuestionStarts += 1;
-      if (currentGroup.length > 0 && currentGroup.some((b) => b.blockKind !== "HEADING")) {
-        questionGroups.push(currentGroup);
-        currentGroup = [];
-      }
-    }
-    currentGroup.push(block);
-  }
-  if (currentGroup.length > 0) {
-    questionGroups.push(currentGroup);
-  }
-
-  if (explicitQuestionStarts >= 2) {
-    const chunks: ExtractionChunkPlan[] = [];
-    let buffer: ParsedBlockInput[] = [];
-    let groupCount = 0;
-    let charCount = 0;
-
-    const flush = () => {
-      if (buffer.length === 0) return;
-      const firstRef = buffer[0].sourceRef;
-      const lastRef = buffer[buffer.length - 1].sourceRef;
-      const sectionHeading = buffer.find((b) => b.sectionHeading)?.sectionHeading ?? "";
-      chunks.push({
-        chunkIndex: chunks.length,
-        label: `${firstRef} → ${lastRef}`,
-        sectionHeading,
-        blockIds: buffer.map((b) => b.blockId),
-        blocks: buffer,
-      });
-      buffer = [];
-      groupCount = 0;
-      charCount = 0;
-    };
-
-    for (const group of questionGroups) {
-      const groupChars = group.reduce((sum, b) => sum + b.text.length, 0);
-      if (
-        buffer.length > 0 &&
-        (groupCount >= LINEAR_QUESTIONS_PER_CHUNK ||
-          charCount + groupChars > LINEAR_MAX_CHARS_PER_CHUNK)
-      ) {
-        flush();
-      }
-      buffer.push(...group);
-      groupCount += 1;
-      charCount += groupChars;
-    }
-    flush();
-    return chunks;
-  }
-
-  // Fallback for unnumbered documents: paragraph chunks with 2-block overlap (deduped via 3-tier dedup)
   const chunks: ExtractionChunkPlan[] = [];
   let start = 0;
   while (start < blocks.length) {
@@ -232,27 +179,238 @@ export function buildExtractionChunks(
     let chars = 0;
     while (
       end < blocks.length &&
-      end - start < FALLBACK_BLOCKS_PER_CHUNK &&
-      (chars === 0 || chars + blocks[end].text.length <= LINEAR_MAX_CHARS_PER_CHUNK)
+      end - start < maxBlocks &&
+      (chars === 0 || maxChars <= 0 || chars + blocks[end].text.length <= maxChars)
     ) {
       chars += blocks[end].text.length;
       end += 1;
     }
     const slice = blocks.slice(start, end);
-    const firstRef = slice[0].sourceRef;
-    const lastRef = slice[slice.length - 1].sourceRef;
+    const firstRef = slice[0]?.sourceRef ?? `${defaultPrefix} ${start + 1}`;
+    const lastRef = slice[slice.length - 1]?.sourceRef ?? `${defaultPrefix} ${end}`;
     const sectionHeading = slice.find((b) => b.sectionHeading)?.sectionHeading ?? "";
     chunks.push({
       chunkIndex: chunks.length,
-      label: `${firstRef} → ${lastRef}`,
+      label: slice.length === 1 ? firstRef : `${firstRef} → ${lastRef}`,
       sectionHeading,
       blockIds: slice.map((b) => b.blockId),
       blocks: slice,
     });
     if (end >= blocks.length) break;
-    start = Math.max(start + 1, end - FALLBACK_OVERLAP_BLOCKS);
+    const effectiveOverlap = Math.min(overlapBlocks, Math.floor((end - start) / 2));
+    start = Math.max(start + 1, end - effectiveOverlap);
   }
   return chunks;
+}
+
+export function buildExtractionChunks(
+  detectedFormat: string,
+  blocks: ParsedBlockInput[],
+): ExtractionChunkPlan[] {
+  if (blocks.length === 0) return [];
+
+  // Lane 2 (Vision): Image or Scanned PDF pages -> W=3 pages, Overlap=1 page
+  if (
+    detectedFormat === "image" ||
+    detectedFormat === "pdf_scan" ||
+    blocks.every((b) => b.blockKind === "IMAGE_PAGE")
+  ) {
+    return sliceOverlappingWindows(
+      blocks,
+      VISION_PAGES_PER_CHUNK,
+      0,
+      VISION_OVERLAP_PAGES,
+      "Trang",
+    );
+  }
+
+  // Lane 1b (Tabular): Excel / CSV rows -> W=20 rows, Overlap=0
+  if (detectedFormat === "xlsx" || detectedFormat === "csv") {
+    const dataBlocks = blocks.filter((b) => b.blockKind !== "HEADING");
+    return sliceOverlappingWindows(dataBlocks, TABULAR_ROWS_PER_CHUNK, 0, 0, "Dòng");
+  }
+
+  // Lane 1a (Linear Text: DOCX / PDF): Single-pass if compact (<= 15k chars),
+  // otherwise uniform overlapping sliding window (W=10k chars / 30 blocks, Overlap=6 blocks)
+  const totalLinearChars = blocks.reduce((sum, b) => sum + b.text.length, 0);
+  if (totalLinearChars <= SINGLE_PASS_MAX_CHARS) {
+    const firstRef = blocks[0].sourceRef;
+    const lastRef = blocks[blocks.length - 1].sourceRef;
+    const sectionHeading = blocks.find((b) => b.sectionHeading)?.sectionHeading ?? "";
+    return [
+      {
+        chunkIndex: 0,
+        label: blocks.length === 1 ? firstRef : `${firstRef} → ${lastRef}`,
+        sectionHeading,
+        blockIds: blocks.map((b) => b.blockId),
+        blocks,
+      },
+    ];
+  }
+
+  return sliceOverlappingWindows(
+    blocks,
+    LINEAR_WINDOW_MAX_BLOCKS,
+    LINEAR_WINDOW_MAX_CHARS,
+    LINEAR_WINDOW_OVERLAP_BLOCKS,
+    "Đoạn",
+  );
+}
+
+/**
+ * Regex-free Coverage Audit for large multi-chunk linear documents: detects contiguous uncovered
+ * spans (>= 6 non-heading blocks & >= 200 chars) so the route can run a targeted gap-recovery pass.
+ */
+export function findUncoveredQuestionSpans(
+  blocks: ParsedBlockInput[],
+  coveredBlockIds: ReadonlySet<number>,
+  maxSpans = 2,
+): ExtractionChunkPlan[] {
+  const spans: ExtractionChunkPlan[] = [];
+  let runStart = -1;
+
+  const commitRun = (startIdx: number, endIdxExclusive: number) => {
+    const slice = blocks.slice(startIdx, endIdxExclusive);
+    const nonHeading = slice.filter((b) => b.blockKind !== "HEADING");
+    const totalChars = nonHeading.reduce((sum, b) => sum + b.text.length, 0);
+    if (nonHeading.length < 6 || totalChars < 200) return;
+
+    const paddedStart = Math.max(0, startIdx - 1);
+    const paddedEnd = Math.min(blocks.length, endIdxExclusive + 1);
+    const paddedSlice = blocks.slice(paddedStart, paddedEnd);
+    const firstRef = paddedSlice[0]?.sourceRef ?? `Đoạn ${paddedStart + 1}`;
+    const lastRef = paddedSlice[paddedSlice.length - 1]?.sourceRef ?? `Đoạn ${paddedEnd}`;
+    const sectionHeading = paddedSlice.find((b) => b.sectionHeading)?.sectionHeading ?? "";
+    spans.push({
+      chunkIndex: spans.length,
+      label: `Bù vùng sót (${firstRef} → ${lastRef})`,
+      sectionHeading,
+      blockIds: paddedSlice.map((b) => b.blockId),
+      blocks: paddedSlice,
+    });
+  };
+
+  for (let i = 0; i < blocks.length; i += 1) {
+    const isCovered = coveredBlockIds.has(blocks[i].blockId);
+    if (!isCovered) {
+      if (runStart === -1) runStart = i;
+    } else if (runStart !== -1) {
+      commitRun(runStart, i);
+      runStart = -1;
+      if (spans.length >= maxSpans) break;
+    }
+  }
+  if (runStart !== -1 && spans.length < maxSpans) {
+    commitRun(runStart, blocks.length);
+  }
+  return spans;
+}
+
+const OPTION_LETTER_INDEX: Record<string, number> = {
+  A: 0,
+  B: 1,
+  C: 2,
+  D: 3,
+  E: 4,
+  F: 5,
+};
+
+const TRUE_TOKENS = new Set(["T", "TRUE", "ĐÚNG", "DUNG", "Đ"]);
+const FALSE_TOKENS = new Set(["F", "FALSE", "SAI", "S"]);
+
+function normalizeAnswerTarget(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^[\s([{"'`]+|[\s)\]}"'`.,:;!?]+$/g, "")
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Applies LLM-extracted trailing answer-key entries back onto any question missing a marked
+ * correct answer (works uniformly across Word, PDF, and multi-page scanned PDFs without regex).
+ */
+export function applyAnswerKeyEntries(
+  drafts: QuestionDraftItem[],
+  entries: AnswerKeyEntry[],
+): QuestionDraftItem[] {
+  if (entries.length === 0 || drafts.length === 0) return drafts;
+  const answerMap = new Map<number, string[]>();
+  for (const entry of entries) {
+    answerMap.set(entry.questionNumber, entry.correctAnswers);
+  }
+
+  return drafts.map((draft, idx) => {
+    const hasCorrect = draft.options.some((o) => o.isCorrect);
+    if (hasCorrect) return draft;
+
+    const qNum = draft.sourceQuestionNumber ?? idx + 1;
+    const rawAnswers = answerMap.get(qNum);
+    if (!rawAnswers || rawAnswers.length === 0) return draft;
+
+    if (draft.questionType === "FILL_IN_BLANK" && draft.options.length === 0) {
+      const fillOptions = rawAnswers
+        .map((a) => a.trim())
+        .filter(Boolean)
+        .map((optionText) => ({ optionText, isCorrect: true }));
+      if (fillOptions.length === 0) return draft;
+      const nextDraft: QuestionDraftItem = {
+        ...draft,
+        options: fillOptions,
+        confidence: draft.confidence === "LOW" ? "MEDIUM" : draft.confidence,
+        warnings: draft.warnings.filter(
+          (w) => !w.toLowerCase().includes("chưa xác định được đáp án"),
+        ),
+      };
+      const validationErrors = validateQuestionDraft(nextDraft);
+      return {
+        ...nextDraft,
+        validationErrors,
+        selected: validationErrors.length === 0,
+      };
+    }
+
+    if (draft.options.length === 0) return draft;
+
+    const normalizedTargets = rawAnswers.map(normalizeAnswerTarget).filter(Boolean);
+    const updatedOptions = draft.options.map((opt, optIdx) => {
+      const optNorm = normalizeAnswerTarget(opt.optionText);
+      const matched = normalizedTargets.some((target) => {
+        if (draft.questionType === "TRUE_FALSE") {
+          if (TRUE_TOKENS.has(target)) return TRUE_TOKENS.has(optNorm);
+          if (FALSE_TOKENS.has(target)) return FALSE_TOKENS.has(optNorm);
+        }
+        if (target in OPTION_LETTER_INDEX) {
+          return OPTION_LETTER_INDEX[target] === optIdx;
+        }
+        return optNorm === target;
+      });
+      return matched ? { ...opt, isCorrect: true } : opt;
+    });
+
+    const correctCount = updatedOptions.filter((o) => o.isCorrect).length;
+    if (correctCount === 0) return draft;
+
+    const nextType: QuestionTypeValue =
+      draft.questionType === "SINGLE_CHOICE" && correctCount > 1
+        ? "MULTIPLE_CHOICE"
+        : draft.questionType;
+    const nextDraft: QuestionDraftItem = {
+      ...draft,
+      questionType: nextType,
+      options: updatedOptions,
+      confidence: draft.confidence === "LOW" ? "MEDIUM" : draft.confidence,
+      warnings: draft.warnings.filter(
+        (w) => !w.toLowerCase().includes("chưa xác định được đáp án"),
+      ),
+    };
+    const validationErrors = validateQuestionDraft(nextDraft);
+    return {
+      ...nextDraft,
+      validationErrors,
+      selected: validationErrors.length === 0,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -416,14 +574,17 @@ export function mergeAndDeduplicateChunkItems(items: QuestionDraftItem[]): {
 } {
   const result: QuestionDraftItem[] = [];
   let removedOverlapCount = 0;
-  const BOUNDARY_WINDOW = 4;
 
   for (const candidate of items) {
     let matchedIdx = -1;
-    const windowStart = Math.max(0, result.length - BOUNDARY_WINDOW);
-    for (let i = windowStart; i < result.length; i += 1) {
+    const candIds = new Set(candidate.sourceBlockIds ?? []);
+    for (let i = 0; i < result.length; i += 1) {
       const existing = result[i];
-      if (Math.abs(candidate.chunkIndex - existing.chunkIndex) <= 1) {
+      if (candidate.chunkIndex === existing.chunkIndex) continue;
+      const isAdjacentChunk = Math.abs(candidate.chunkIndex - existing.chunkIndex) <= 1;
+      const sharesSourceBlock =
+        candIds.size > 0 && (existing.sourceBlockIds ?? []).some((id) => candIds.has(id));
+      if (isAdjacentChunk || sharesSourceBlock) {
         if (isBoundaryOverlapDuplicate(existing, candidate)) {
           matchedIdx = i;
           break;

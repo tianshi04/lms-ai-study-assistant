@@ -11,6 +11,7 @@ import { getInternalApiUrl } from "@/lib/server_connect_client";
 import {
   buildExtractionChunks,
   ChunkExtractionResultSchema,
+  findUncoveredQuestionSpans,
   type ExtractionChunkPlan,
   type ExtractionStreamEvent,
   type ParsedBlockInput,
@@ -78,9 +79,12 @@ async function verifyCourseStaffAccess(
   }
 }
 
+const IMAGE_DATA_URI_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_VISION_IMAGE_BLOCKS = 30;
+
 const RequestBodySchema = z.object({
   courseId: z.string().min(1).max(128),
-  detectedFormat: z.enum(["docx", "xlsx", "csv", "pdf"]),
+  detectedFormat: z.enum(["docx", "xlsx", "csv", "pdf", "pdf_scan", "image"]),
   headerRow: z.string().max(2000).optional().default(""),
   blocks: z
     .array(
@@ -90,6 +94,14 @@ const RequestBodySchema = z.object({
         sectionHeading: z.string().max(240).default(""),
         text: z.string().max(4000),
         blockKind: z.string().max(32).default("PARAGRAPH"),
+        imageDataUri: z
+          .string()
+          .max(4_000_000)
+          .refine((val) => val === "" || IMAGE_DATA_URI_RE.test(val), {
+            message: "Định dạng dữ liệu hình ảnh không hợp lệ.",
+          })
+          .optional()
+          .default(""),
       }),
     )
     .min(1)
@@ -256,6 +268,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const imagePageCount = blocks.filter(
+    (b) => b.blockKind === "IMAGE_PAGE" || Boolean(b.imageDataUri),
+  ).length;
+  if (imagePageCount > MAX_VISION_IMAGE_BLOCKS) {
+    return NextResponse.json(
+      {
+        error: `Tối đa ${MAX_VISION_IMAGE_BLOCKS} trang ảnh Vision AI mỗi lượt trích xuất.`,
+      },
+      { status: 413 },
+    );
+  }
+
   const totalChars =
     headerRow.length + answerKeyText.length + blocks.reduce((sum, b) => sum + b.text.length, 0);
   if (totalChars > MAX_TOTAL_REQUEST_CHARS) {
@@ -302,6 +326,111 @@ export async function POST(req: NextRequest) {
       let nextIdx = 0;
       let succeededChunks = 0;
       let failedChunks = 0;
+      const coveredBlockIds = new Set<number>();
+
+      const runChunkExtraction = async (current: ExtractionChunkPlan, isRecovery = false) => {
+        const isVisionChunk = current.blocks.some(
+          (b) => b.blockKind === "IMAGE_PAGE" && Boolean(b.imageDataUri),
+        );
+        const answerKeySlice = buildAnswerKeySliceForChunk(current, answerKeyText, answerKeyMap);
+        const userPrompt = buildChunkUserPrompt({
+          detectedFormat,
+          headerRow,
+          courseTitle,
+          defaultTopic,
+          chunk: current,
+          answerKeySlice,
+        });
+
+        let attempt = 0;
+        let lastError = "Lỗi không xác định khi gọi AI.";
+        let success = false;
+
+        while (attempt <= MAX_RETRIES_PER_CHUNK && !req.signal.aborted) {
+          try {
+            const result = isVisionChunk
+              ? await generateText({
+                  model,
+                  system: SYSTEM_PROMPT,
+                  messages: [
+                    {
+                      role: "user",
+                      content: [
+                        {
+                          type: "text",
+                          text: `${userPrompt}\n\nHãy đọc trực tiếp toàn bộ câu hỏi, phương án, dấu khoanh/gạch chân/in đậm đáp án đúng và giải thích (nếu có) từ các hình ảnh trang đề thi dưới đây. Ghi đúng block_id tương ứng vào sourceBlockIds.`,
+                        },
+                        ...current.blocks.flatMap((b) =>
+                          b.imageDataUri
+                            ? [
+                                {
+                                  type: "text" as const,
+                                  text: `[#${b.blockId} | ${b.sourceRef}]`,
+                                },
+                                {
+                                  type: "image" as const,
+                                  image: b.imageDataUri,
+                                },
+                              ]
+                            : [],
+                        ),
+                      ],
+                    },
+                  ],
+                  output: Output.object({ schema: ChunkExtractionResultSchema }),
+                  abortSignal: req.signal,
+                })
+              : await generateText({
+                  model,
+                  system: SYSTEM_PROMPT,
+                  prompt: userPrompt,
+                  output: Output.object({ schema: ChunkExtractionResultSchema }),
+                  abortSignal: req.signal,
+                });
+
+            const extracted = result.output?.questions ?? [];
+            const answerKeyEntries = result.output?.answerKeyEntries ?? [];
+            for (const q of extracted) {
+              for (const id of q.sourceBlockIds ?? []) {
+                coveredBlockIds.add(id);
+              }
+            }
+            emit({
+              type: "chunk_done",
+              chunkIndex: current.chunkIndex,
+              label: current.label,
+              questions: extracted,
+              answerKeyEntries,
+              retried: attempt,
+              ...(isRecovery ? { isRecovery: true } : {}),
+            });
+            if (!isRecovery) {
+              succeededChunks += 1;
+            }
+            success = true;
+            break;
+          } catch (err) {
+            if (req.signal.aborted) return;
+            lastError =
+              err instanceof Error ? err.message : "Không thể trích xuất JSON từ mô hình AI.";
+            attempt += 1;
+            if (attempt <= MAX_RETRIES_PER_CHUNK) {
+              await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+            }
+          }
+        }
+
+        if (!success && !req.signal.aborted && !isRecovery) {
+          failedChunks += 1;
+          emit({
+            type: "chunk_error",
+            chunkIndex: current.chunkIndex,
+            label: current.label,
+            error: lastError,
+            blocks: current.blocks,
+          });
+        }
+      };
 
       const worker = async () => {
         while (nextIdx < chunks.length) {
@@ -315,62 +444,7 @@ export async function POST(req: NextRequest) {
             label: current.label,
           });
 
-          const answerKeySlice = buildAnswerKeySliceForChunk(current, answerKeyText, answerKeyMap);
-          const userPrompt = buildChunkUserPrompt({
-            detectedFormat,
-            headerRow,
-            courseTitle,
-            defaultTopic,
-            chunk: current,
-            answerKeySlice,
-          });
-
-          let attempt = 0;
-          let lastError = "Lỗi không xác định khi gọi AI.";
-          let success = false;
-
-          while (attempt <= MAX_RETRIES_PER_CHUNK && !req.signal.aborted) {
-            try {
-              const result = await generateText({
-                model,
-                system: SYSTEM_PROMPT,
-                prompt: userPrompt,
-                output: Output.object({ schema: ChunkExtractionResultSchema }),
-                abortSignal: req.signal,
-              });
-
-              const extracted = result.output?.questions ?? [];
-              emit({
-                type: "chunk_done",
-                chunkIndex: current.chunkIndex,
-                label: current.label,
-                questions: extracted,
-                retried: attempt,
-              });
-              succeededChunks += 1;
-              success = true;
-              break;
-            } catch (err) {
-              if (req.signal.aborted) return;
-              lastError =
-                err instanceof Error ? err.message : "Không thể trích xuất JSON từ mô hình AI.";
-              attempt += 1;
-              if (attempt <= MAX_RETRIES_PER_CHUNK) {
-                await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
-              }
-            }
-          }
-
-          if (!success && !req.signal.aborted) {
-            failedChunks += 1;
-            emit({
-              type: "chunk_error",
-              chunkIndex: current.chunkIndex,
-              label: current.label,
-              error: lastError,
-              blocks: current.blocks,
-            });
-          }
+          await runChunkExtraction(current);
         }
       };
 
@@ -378,6 +452,28 @@ export async function POST(req: NextRequest) {
         worker(),
       );
       await Promise.all(workers);
+
+      // Coverage Audit + Gap Recovery Pass (for large multi-chunk linear documents)
+      if (
+        !req.signal.aborted &&
+        chunks.length > 1 &&
+        detectedFormat !== "image" &&
+        detectedFormat !== "pdf_scan" &&
+        coveredBlockIds.size > 0
+      ) {
+        const recoverySpans = findUncoveredQuestionSpans(
+          blocks as ParsedBlockInput[],
+          coveredBlockIds,
+        );
+        for (let rIdx = 0; rIdx < recoverySpans.length; rIdx += 1) {
+          if (req.signal.aborted) break;
+          const span: ExtractionChunkPlan = {
+            ...recoverySpans[rIdx],
+            chunkIndex: chunks.length + rIdx,
+          };
+          await runChunkExtraction(span, true);
+        }
+      }
 
       if (!req.signal.aborted) {
         emit({

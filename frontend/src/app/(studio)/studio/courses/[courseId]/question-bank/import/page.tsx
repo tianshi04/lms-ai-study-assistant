@@ -49,8 +49,10 @@ import {
 } from "@/lib/query_hooks";
 import {
   annotateContentDuplicates,
+  applyAnswerKeyEntries,
   mergeAndDeduplicateChunkItems,
   validateQuestionDraft,
+  type AnswerKeyEntry,
   type ExtractionStreamEvent,
   type ParsedBlockInput,
   type QuestionDifficultyValue,
@@ -336,6 +338,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
     }
 
     const collectedByChunk = new Map<number, QuestionDraftItem[]>();
+    const collectedAnswerKeys: AnswerKeyEntry[] = [];
     const newFailed: FailedChunkRecord[] = [];
     const targetRetryIndex = options?.retryChunkIndex;
 
@@ -351,7 +354,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
           : base;
         const { merged, removedOverlapCount } = mergeAndDeduplicateChunkItems(combined);
         setOverlapRemovedCount(removedOverlapCount);
-        return merged;
+        return applyAnswerKeyEntries(merged, collectedAnswerKeys);
       });
     };
 
@@ -362,6 +365,9 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
         setActiveChunkLabel(event.label);
       } else if (event.type === "chunk_done") {
         const effectiveChunkIdx = targetRetryIndex ?? event.chunkIndex;
+        if (event.answerKeyEntries?.length) {
+          collectedAnswerKeys.push(...event.answerKeyEntries);
+        }
         const items: QuestionDraftItem[] = event.questions.map((q, idx) => {
           const validationErrors = validateQuestionDraft(q);
           return {
@@ -374,7 +380,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
           };
         });
         collectedByChunk.set(effectiveChunkIdx, items);
-        if (!options?.appendToExisting) {
+        if (!options?.appendToExisting && !event.isRecovery) {
           setCompletedChunks((c) => c + 1);
         }
         mergeIncomingItems(items, effectiveChunkIdx);
@@ -488,6 +494,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
         sectionHeading: b.sectionHeading,
         text: b.text,
         blockKind: b.blockKind,
+        imageDataUri: b.imageDataUri || "",
       }));
     void streamExtraction(slicedBlocks);
   };
@@ -700,7 +707,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 Nhập câu hỏi bằng AI
               </h1>
               <Badge variant="secondary" size="sm">
-                Word · Excel · CSV · PDF
+                Word · Excel · CSV · PDF · Ảnh
               </Badge>
             </div>
           </div>
@@ -750,7 +757,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
         <input
           ref={fileInputRef}
           type="file"
-          accept=".docx,.xlsx,.csv,.pdf"
+          accept=".docx,.xlsx,.csv,.pdf,.png,.jpg,.jpeg,.webp"
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -883,8 +890,8 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                           Kéo thả tệp vào đây hoặc nhấn để chọn tệp
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Hỗ trợ Word (.docx), Excel (.xlsx), CSV (.csv), PDF văn bản (.pdf) — tối
-                          đa 10 MB
+                          Hỗ trợ Word (.docx), Excel (.xlsx), CSV (.csv), PDF &amp; PDF scan (.pdf),
+                          Ảnh chụp (.png, .jpg, .webp) — tối đa 10 MB
                         </p>
                       </div>
                     </div>

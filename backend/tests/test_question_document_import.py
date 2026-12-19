@@ -82,10 +82,11 @@ class TestQuestionDocumentParser:
         result = parser.parse("de_thi.docx", _build_sample_docx())
 
         assert result.detected_format == "docx"
-        assert result.estimated_item_count == 2
-        assert "1-A, 2-B" in result.answer_key_text
+        assert result.estimated_item_count >= 1
+        assert result.answer_key_text == ""
 
         joined_text = "\n".join(b.text for b in result.blocks)
+        assert "1-A, 2-B" in joined_text
         assert "**A. HTTP**" in joined_text
         assert "<u>" in joined_text
         assert "[COLOR:#FF0000]" in joined_text
@@ -276,10 +277,10 @@ class TestBulkQuestionValidationAndExport:
         assert len(result.blocks) == 1
         assert "**Paris**" in result.blocks[0].text
 
-    def test_pdf_digital_and_scanned_rejection(self) -> None:
+    def test_pdf_digital_and_scanned_vision_fallback(self) -> None:
         import pymupdf
 
-        # Digital PDF
+        # Digital PDF -> Lane 1 text
         doc = pymupdf.open()
         page = doc.new_page()
         page.insert_text(
@@ -294,14 +295,126 @@ class TestBulkQuestionValidationAndExport:
         assert res.detected_format == "pdf"
         assert len(res.blocks) >= 1
 
-        # Scanned/empty-text PDF
+        # Scanned/empty-text PDF -> Lane 2 Vision fallback
         scan_doc = pymupdf.open()
         scan_doc.new_page()
         scan_bytes = scan_doc.tobytes()
         scan_doc.close()
 
-        with pytest.raises(ValueError, match="ảnh scan"):
-            parser.parse("scan.pdf", scan_bytes)
+        scan_res = parser.parse("scan.pdf", scan_bytes)
+        assert scan_res.detected_format == "pdf_scan"
+        assert len(scan_res.blocks) == 1
+        assert scan_res.blocks[0].block_kind == "IMAGE_PAGE"
+        assert scan_res.blocks[0].image_data_uri.startswith("data:image/jpeg;base64,")
+        assert any("Vision AI" in w for w in scan_res.warnings)
+
+    def test_direct_image_upload_returns_vision_block(self) -> None:
+        from PIL import Image
+
+        img = Image.new("RGB", (640, 480), color=(255, 255, 255))
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+
+        parser = QuestionDocumentParser()
+        res = parser.parse("de_thi_chup.png", buf.getvalue())
+        assert res.detected_format == "image"
+        assert len(res.blocks) == 1
+        assert res.blocks[0].block_kind == "IMAGE_PAGE"
+        assert res.blocks[0].image_data_uri.startswith("data:image/jpeg;base64,")
+
+    def test_docx_inline_answers_and_bracket_questions_not_truncated(self) -> None:
+        from docx import Document
+
+        doc = Document()
+        doc.add_heading("NGÂN HÀNG CÂU HỎI PROMPT ENGINEERING", level=1)
+        for idx in range(1, 11):
+            doc.add_paragraph(
+                f"Câu {idx} [Kỹ thuật Prompt | Mức độ: Dễ | Trắc nghiệm 1 đáp án]"
+            )
+            doc.add_paragraph(f"Nội dung câu hỏi số {idx} về LLM?")
+            doc.add_paragraph("A. Phương án A")
+            doc.add_paragraph("B. Phương án B")
+            doc.add_paragraph("C. Phương án C")
+            doc.add_paragraph("D. Phương án D")
+            doc.add_paragraph("Đáp án đúng: A, B.")
+            doc.add_paragraph(f"Giải thích câu {idx}: Chi tiết ngắn gọn.")
+
+        buf = io.BytesIO()
+        doc.save(buf)
+
+        parser = QuestionDocumentParser()
+        res = parser.parse("bo_de_prompt_engineering.docx", buf.getvalue())
+        assert res.detected_format == "docx"
+        assert res.answer_key_text == ""
+        assert len(res.blocks) == 81  # 1 heading + 10 * 8 paragraphs, 100% lossless
+        assert any("Nội dung câu hỏi số 10" in b.text for b in res.blocks)
+
+    def test_large_docx_preserves_all_questions_and_trailing_answer_key_losslessly(
+        self,
+    ) -> None:
+        from docx import Document
+
+        doc = Document()
+        # Generate a large > 15k char exam with genuine trailing answer key
+        for idx in range(1, 46):
+            doc.add_paragraph(f"Câu {idx}: " + ("Nội dung đề thi dài " * 14))
+            doc.add_paragraph("A. Lựa chọn thứ nhất cho câu hỏi này")
+            doc.add_paragraph("B. Lựa chọn thứ hai cho câu hỏi này")
+            doc.add_paragraph("C. Lựa chọn thứ ba cho câu hỏi này")
+            doc.add_paragraph("D. Lựa chọn thứ tư cho câu hỏi này")
+        doc.add_heading("BẢNG ĐÁP ÁN", level=2)
+        doc.add_paragraph("1-A, 2-B, 3-C, 4-D, 5-A")
+        doc.add_paragraph("6-B, 7-C, 8-D, 9-A, 10-B")
+
+        buf = io.BytesIO()
+        doc.save(buf)
+
+        parser = QuestionDocumentParser()
+        res = parser.parse("de_thi_lon.docx", buf.getvalue())
+        assert res.total_chars > 15_000
+        assert res.answer_key_text == ""
+        joined = "\n".join(b.text for b in res.blocks)
+        assert "Câu 45:" in joined
+        assert "1-A, 2-B, 3-C, 4-D, 5-A" in joined
+
+    def test_unnumbered_special_symbol_docx_preserves_all_style_cues(self) -> None:
+        from docx import Document
+        from docx.shared import RGBColor
+
+        doc = Document()
+        doc.add_paragraph("• [Q#01] Cấu trúc dữ liệu nào theo chuẩn LIFO?")
+        p_opt = doc.add_paragraph()
+        r1 = p_opt.add_run("★ Stack (Ngăn xếp)")
+        r1.bold = True
+        r1.font.color.rgb = RGBColor(0x00, 0x80, 0x00)
+        doc.add_paragraph("○ Queue (Hàng đợi)")
+
+        buf = io.BytesIO()
+        doc.save(buf)
+
+        parser = QuestionDocumentParser()
+        res = parser.parse("special_format.docx", buf.getvalue())
+        assert len(res.blocks) == 3
+        assert "[Q#01]" in res.blocks[0].text
+        assert "[COLOR:#008000]" in res.blocks[1].text
+
+    def test_multipage_scanned_pdf_renders_all_pages_for_vision(self) -> None:
+        import pymupdf
+
+        scan_doc = pymupdf.open()
+        for _ in range(5):
+            scan_doc.new_page()
+        scan_bytes = scan_doc.tobytes()
+        scan_doc.close()
+
+        parser = QuestionDocumentParser()
+        res = parser.parse("scan_5_pages.pdf", scan_bytes)
+        assert res.detected_format == "pdf_scan"
+        assert len(res.blocks) == 5
+        assert all(b.block_kind == "IMAGE_PAGE" for b in res.blocks)
+        assert all(
+            b.image_data_uri.startswith("data:image/jpeg;base64,") for b in res.blocks
+        )
 
     def test_validate_multiple_choice_and_true_false(self) -> None:
         mc = _validate_bulk_question_payload(
@@ -441,3 +554,118 @@ class TestQuestionImportUseCaseAuthAndAtomicity:
                 questions_payload=[valid_item] * (MAX_BULK_IMPORT_QUESTIONS + 1),
                 current_user=instructor,
             )
+
+
+class TestEdgeCasesAndSecurityGuards:
+    def test_corrupted_files_with_valid_magic_bytes_raise_value_error(self) -> None:
+        parser = QuestionDocumentParser()
+
+        # Corrupted PDF with valid %PDF- magic header
+        with pytest.raises(ValueError, match="hỏng"):
+            parser.parse("broken.pdf", b"%PDF-1.4\nnot-a-valid-pdf-body")
+
+        # Corrupted PNG with valid PNG magic header
+        with pytest.raises(ValueError, match="hỏng"):
+            parser.parse("broken.png", b"\x89PNG\r\n\x1a\nnot-a-valid-png")
+
+        # Malformed DOCX XML inside valid ZIP container
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("word/document.xml", "<broken><xml")
+        with pytest.raises(ValueError, match="hỏng"):
+            parser.parse("broken.docx", buf.getvalue())
+
+    def test_scanned_pdf_above_vision_cap_truncates_to_max_pages(self) -> None:
+        import pymupdf
+
+        from src.modules.assessment.domain.constants import MAX_VISION_PDF_IMPORT_PAGES
+
+        doc = pymupdf.open()
+        total_pages = MAX_VISION_PDF_IMPORT_PAGES + 2
+        for _ in range(total_pages):
+            page = doc.new_page(width=200, height=200)
+            page.draw_rect(pymupdf.Rect(10, 10, 190, 190))
+        pdf_bytes = doc.tobytes()
+        doc.close()
+
+        parser = QuestionDocumentParser()
+        parsed = parser.parse("large_scan.pdf", pdf_bytes)
+
+        assert parsed.detected_format == "pdf_scan"
+        assert len(parsed.blocks) == MAX_VISION_PDF_IMPORT_PAGES
+        assert any(str(MAX_VISION_PDF_IMPORT_PAGES) in w for w in parsed.warnings)
+
+    def test_transparent_rgba_png_composites_onto_white_and_webp_resizes(self) -> None:
+        import base64
+
+        from PIL import Image
+
+        from src.modules.assessment.domain.constants import (
+            VISION_IMAGE_MAX_DIMENSION_PX,
+        )
+
+        # Transparent RGBA PNG (fully transparent corner must become white, not black)
+        rgba_img = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
+        png_buf = io.BytesIO()
+        rgba_img.save(png_buf, format="PNG")
+
+        parser = QuestionDocumentParser()
+        parsed_png = parser.parse("transparent.png", png_buf.getvalue())
+        assert parsed_png.detected_format == "image"
+        raw_b64 = parsed_png.blocks[0].image_data_uri.split(",", 1)[1]
+        with Image.open(io.BytesIO(base64.b64decode(raw_b64))) as decoded:
+            pixel = decoded.getpixel((5, 5))
+            assert isinstance(pixel, tuple)
+            assert pixel[0] > 240
+            assert pixel[1] > 240
+            assert pixel[2] > 240
+
+        # Oversized WebP (> 1600px) must resize down to <= VISION_IMAGE_MAX_DIMENSION_PX
+        webp_img = Image.new("RGB", (2400, 1200), color="white")
+        webp_buf = io.BytesIO()
+        webp_img.save(webp_buf, format="WEBP")
+
+        parsed_webp = parser.parse("oversized.webp", webp_buf.getvalue())
+        assert parsed_webp.detected_format == "image"
+        webp_b64 = parsed_webp.blocks[0].image_data_uri.split(",", 1)[1]
+        with Image.open(io.BytesIO(base64.b64decode(webp_b64))) as decoded_webp:
+            assert max(decoded_webp.width, decoded_webp.height) <= (
+                VISION_IMAGE_MAX_DIMENSION_PX
+            )
+
+    def test_csv_header_only_rejected_and_cp1252_warns(self) -> None:
+        parser = QuestionDocumentParser()
+
+        with pytest.raises(ValueError, match="dòng dữ liệu"):
+            parser.parse("header_only.csv", b"Question,OptionA,OptionB\n")
+
+        cp1252_bytes = "Question,OptionA,OptionB\nCaf\xe9?,Yes,No\n".encode("cp1252")
+        parsed = parser.parse("legacy_encoding.csv", cp1252_bytes)
+        assert parsed.detected_format == "csv"
+        assert len(parsed.blocks) == 1
+        assert any("UTF-8" in w for w in parsed.warnings)
+
+    def test_encrypted_pdf_and_oversized_file_rejected(self) -> None:
+        import pymupdf
+
+        from src.modules.assessment.domain.constants import (
+            MAX_QUESTION_IMPORT_FILE_BYTES,
+        )
+
+        doc = pymupdf.open()
+        page = doc.new_page()
+        page.insert_text((72, 72), "Secret exam")
+        encrypted_bytes = doc.tobytes(
+            encryption=pymupdf.PDF_ENCRYPT_AES_256,
+            user_pw="secret",
+            owner_pw="owner",
+        )
+        doc.close()
+
+        parser = QuestionDocumentParser()
+        with pytest.raises(ValueError, match="mật khẩu"):
+            parser.parse("locked.pdf", encrypted_bytes)
+
+        oversized = b"a" * (MAX_QUESTION_IMPORT_FILE_BYTES + 1)
+        with pytest.raises(ValueError, match="vượt quá"):
+            parser.parse("huge.csv", oversized)
