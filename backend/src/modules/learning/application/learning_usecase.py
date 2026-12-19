@@ -352,6 +352,7 @@ class LearningUseCase:
                 continue
             c_title = course.title if course else f"Khóa học #{p.course_id}"
             c_partner = course.partner_name if course else ""
+            c_partner_logo = course.partner_logo_url if course else ""
 
             progress = p.overall_progress_percent
             if progress <= 0:
@@ -366,6 +367,7 @@ class LearningUseCase:
                     course_id=p.course_id,
                     course_title=c_title,
                     partner_name=c_partner,
+                    partner_logo_url=c_partner_logo,
                     progress_percent=progress,
                     status=status,
                     last_accessed_at=p.last_accessed_at or p.last_reset_at or "",

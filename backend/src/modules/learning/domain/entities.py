@@ -128,6 +128,7 @@ class EnrolledCourseSummary(ValueObject):
     last_accessed_item_id: str = ""
     enrolled_at: str = ""
     completed_at: str = ""
+    partner_logo_url: str = ""
 
 
 @dataclass

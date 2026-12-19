@@ -214,7 +214,11 @@ async def test_list_enrolled_courses_preserves_timestamps(
     mock_catalog_repo = AsyncMock()
     mock_catalog_repo.get_course_detail = AsyncMock(
         return_value=Course(
-            id="c1", title="Python 101", slug="python-101", partner_name="Google"
+            id="c1",
+            title="Python 101",
+            slug="python-101",
+            partner_name="Google",
+            partner_logo_url="https://cdn.example.com/google.svg",
         )
     )
     progress = LearningProgress(
@@ -237,6 +241,8 @@ async def test_list_enrolled_courses_preserves_timestamps(
     assert len(summaries) == 1
     s = summaries[0]
     assert s.course_id == "c1"
+    assert s.partner_name == "Google"
+    assert s.partner_logo_url == "https://cdn.example.com/google.svg"
     assert s.status == "COMPLETED"
     assert s.last_accessed_at == "2026-11-03T19:00:00Z"
     assert s.last_accessed_item_id == "i1"

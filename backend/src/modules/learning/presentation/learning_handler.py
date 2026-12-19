@@ -23,6 +23,7 @@ def _to_pb_enrolled_course_summary(
         course_id=s.course_id,
         course_title=s.course_title,
         partner_name=s.partner_name,
+        partner_logo_url=s.partner_logo_url,
         progress_percent=s.progress_percent,
         status=s.status,
         last_accessed_at=s.last_accessed_at,

@@ -351,7 +351,10 @@ export function MyLearningClient({
                 >
                   <div className="p-5 flex-1 space-y-3">
                     <div className="h-7 flex items-center">
-                      <PartnerLogo partnerName={course.partnerName} />
+                      <PartnerLogo
+                        logoUrl={course.partnerLogoUrl}
+                        partnerName={course.partnerName}
+                      />
                     </div>
                     <Link
                       href={`/courses/${course.courseId}`}
@@ -496,7 +499,10 @@ export function MyLearningClient({
                     <div className="p-5 flex-1 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="h-7 flex items-center min-w-0 flex-1">
-                          <PartnerLogo partnerName={course.partnerName} />
+                          <PartnerLogo
+                            logoUrl={course.partnerLogoUrl}
+                            partnerName={course.partnerName}
+                          />
                         </div>
                         <Badge variant="success" size="sm">
                           Hoàn thành
