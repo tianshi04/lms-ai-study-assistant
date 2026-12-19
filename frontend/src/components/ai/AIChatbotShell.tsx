@@ -835,6 +835,7 @@ function AIChatbotShellInner({
       {/* Expanded Open Generative UI Modal */}
       <Dialog
         open={Boolean(expandedActivityMessage)}
+        allowCopilot={false}
         onOpenChange={(open) => {
           if (!open) setExpandedActivityId(null);
         }}

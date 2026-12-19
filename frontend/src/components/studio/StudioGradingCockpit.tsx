@@ -4,7 +4,6 @@ import { usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -53,10 +52,6 @@ import {
   type GradingQueueItem,
 } from "@/gen/assessment/v1/assessment_pb";
 
-const EvaluationModal = dynamic(() => import("./EvaluationModal").then((m) => m.EvaluationModal), {
-  ssr: false,
-});
-
 interface StudioGradingCockpitProps {
   /** Khi truyền courseId: khóa cố định theo 1 khóa học (tab trong khóa). Khi bỏ trống: tổng hợp tất cả khóa giảng dạy (Sidebar). */
   courseId?: string;
@@ -83,10 +78,15 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
     () => urlCourseId || "ALL",
   );
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
-  const [isEvaluationModalOpen, setIsEvaluationModalOpen] = useState(false);
-  const [evaluationModalMode, setEvaluationModalMode] = useState<"view" | "grade">("grade");
   const [currentTimeMs, setCurrentTimeMs] = useState<number | null>(null);
+
+  const buildSubmissionHref = useCallback(
+    (submissionId: string, mode: "view" | "grade") => {
+      const returnPath = isCourseScoped ? `/studio/courses/${courseId}/grading` : "/studio/grading";
+      return `/studio/grading/${encodeURIComponent(submissionId)}?mode=${mode}&from=${encodeURIComponent(returnPath)}`;
+    },
+    [courseId, isCourseScoped],
+  );
 
   useEffect(() => {
     setCurrentTimeMs(Date.now());
@@ -102,14 +102,12 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
 
   const claimTaskMutation = useClaimGradingTaskMutation();
 
-  // Auto-open evaluation modal if submissionId was passed in URL query param (opens in safe view mode)
+  // Redirect deep-linked submissionId query param directly to the dedicated grading workspace route
   useEffect(() => {
-    if (urlSubmissionId && !selectedSubmissionId) {
-      setSelectedSubmissionId(urlSubmissionId);
-      setEvaluationModalMode("view");
-      setIsEvaluationModalOpen(true);
+    if (urlSubmissionId) {
+      router.replace(buildSubmissionHref(urlSubmissionId, "view"));
     }
-  }, [urlSubmissionId, selectedSubmissionId]);
+  }, [urlSubmissionId, router, buildSubmissionHref]);
 
   // 1. Course-scoped query (when inside /studio/courses/[courseId]/grading)
   const singleQueueQuery = useGradingQueueQuery(
@@ -660,9 +658,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
   };
 
   const handleViewSubmission = (item: GradingQueueItem) => {
-    setSelectedSubmissionId(item.submissionId);
-    setEvaluationModalMode("view");
-    setIsEvaluationModalOpen(true);
+    router.push(buildSubmissionHref(item.submissionId, "view"));
   };
 
   const handleGradeSubmission = async (item: GradingQueueItem) => {
@@ -670,9 +666,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
       if (!item.lockedByUserId || item.lockedByUserId !== currentUserId) {
         await claimTaskMutation.mutateAsync({ submissionId: item.submissionId });
       }
-      setSelectedSubmissionId(item.submissionId);
-      setEvaluationModalMode("grade");
-      setIsEvaluationModalOpen(true);
+      router.push(buildSubmissionHref(item.submissionId, "grade"));
     } catch (err) {
       toast({
         title: "Không thể tiếp nhận bài nộp",
@@ -1162,28 +1156,6 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
           )}
         </section>
       </main>
-
-      {/* Pedagogical Workbench Dual-Pane Modal (kept mounted during close so Dialog exit animation plays) */}
-      {selectedSubmissionId && (
-        <EvaluationModal
-          isOpen={isEvaluationModalOpen}
-          submissionId={selectedSubmissionId}
-          initialMode={evaluationModalMode}
-          onClose={() => {
-            setIsEvaluationModalOpen(false);
-            void refetchAll();
-          }}
-          onGradedSuccessfully={() => {
-            void refetchAll();
-          }}
-          onTaskClaimed={() => {
-            void refetchAll();
-          }}
-          onTaskReleased={() => {
-            void refetchAll();
-          }}
-        />
-      )}
     </div>
   );
 }

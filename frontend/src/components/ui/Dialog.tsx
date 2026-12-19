@@ -5,16 +5,110 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/IconButton";
 
+const DialogCopilotContext = React.createContext<boolean>(true);
+
+export interface DialogRootProps extends React.ComponentProps<typeof BaseDialog.Root> {
+  /**
+   * When true (default), the dialog coexists cleanly with the docked/floating AI Assistant:
+   * - Disables Base UI background `inert` so users can interact with the AI sidebar.
+   * - Ignores outside-press dismissals originating inside `[data-ai-ignore="true"]` (AI shell).
+   * - Constrains backdrop & centering stage to `right: var(--ai-sidebar-width, 0px)` so the AI
+   *   sidebar never overlaps or dims behind the modal.
+   */
+  allowCopilot?: boolean;
+}
+
+const INTERACTIVE_OVERLAY_SELECTOR =
+  '[data-ai-ignore="true"], [role="alertdialog"], [role="dialog"]';
+
+function isEventInsideInteractiveOverlay(
+  event: Event | undefined,
+  checkActiveElement: boolean,
+): boolean {
+  if (event) {
+    if ("relatedTarget" in event) {
+      const related = (event as FocusEvent).relatedTarget;
+      if (related instanceof Element && related.closest(INTERACTIVE_OVERLAY_SELECTOR)) {
+        return true;
+      }
+    }
+    if (event.target instanceof Element && event.target.closest(INTERACTIVE_OVERLAY_SELECTOR)) {
+      return true;
+    }
+    if (typeof event.composedPath === "function") {
+      for (const node of event.composedPath()) {
+        if (node instanceof Element && node.matches(INTERACTIVE_OVERLAY_SELECTOR)) {
+          return true;
+        }
+      }
+    }
+  }
+  if (
+    checkActiveElement &&
+    typeof document !== "undefined" &&
+    document.activeElement instanceof Element &&
+    document.activeElement.closest(INTERACTIVE_OVERLAY_SELECTOR)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function DialogRoot({
+  allowCopilot = true,
+  modal,
+  onOpenChange,
+  children,
+  ...props
+}: DialogRootProps) {
+  const handleOpenChange: React.ComponentProps<typeof BaseDialog.Root>["onOpenChange"] = (
+    open,
+    eventDetails,
+  ) => {
+    if (
+      !open &&
+      allowCopilot &&
+      (eventDetails.reason === "outside-press" || eventDetails.reason === "focus-out") &&
+      isEventInsideInteractiveOverlay(eventDetails.event, eventDetails.reason === "focus-out")
+    ) {
+      eventDetails.cancel();
+      return;
+    }
+    onOpenChange?.(open, eventDetails);
+  };
+
+  return (
+    <DialogCopilotContext.Provider value={allowCopilot}>
+      <BaseDialog.Root modal={modal ?? !allowCopilot} onOpenChange={handleOpenChange} {...props}>
+        {children}
+      </BaseDialog.Root>
+    </DialogCopilotContext.Provider>
+  );
+}
+
 function DialogBackdrop({
   className,
+  layerClassName,
+  allowCopilot: allowCopilotProp,
+  style,
   ref,
   ...props
-}: React.ComponentProps<typeof BaseDialog.Backdrop>) {
+}: React.ComponentProps<typeof BaseDialog.Backdrop> & {
+  layerClassName?: string;
+  allowCopilot?: boolean;
+}) {
+  const ctxAllowCopilot = React.useContext(DialogCopilotContext);
+  const allowCopilot = allowCopilotProp ?? ctxAllowCopilot;
+  const resolvedLayer = layerClassName ?? (allowCopilot ? "z-sticky" : "z-modal");
+
   return (
     <BaseDialog.Backdrop
       ref={ref}
+      style={style}
       className={cn(
-        "fixed inset-0 z-modal bg-scrim/40 backdrop-blur-xs transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        "fixed inset-y-0 left-0 right-0 bg-scrim/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        allowCopilot && "lg:right-[var(--ai-sidebar-width,0px)]",
+        resolvedLayer,
         className,
       )}
       {...props}
@@ -46,6 +140,8 @@ export type DialogSize = "sm" | "md" | "lg" | "xl" | "2xl" | "full";
 export interface DialogContentProps
   extends React.ComponentProps<typeof BaseDialog.Popup>, VariantProps<typeof dialogSizeVariants> {
   showCloseButton?: boolean;
+  /** Override z-index layer utility (defaults to "z-modal") for nested dialogs or dialogs that coexist with the AI sidebar */
+  layerClassName?: string;
 }
 
 function DialogContent({
@@ -53,17 +149,22 @@ function DialogContent({
   children,
   size,
   showCloseButton = true,
+  layerClassName,
   ref,
   ...props
 }: DialogContentProps) {
   const isFullScreen = size === "full";
+  const allowCopilot = React.useContext(DialogCopilotContext);
+  const resolvedLayer = layerClassName ?? (allowCopilot ? "z-sticky" : "z-modal");
 
   return (
     <BaseDialog.Portal>
-      <DialogBackdrop />
+      <DialogBackdrop layerClassName={resolvedLayer} allowCopilot={allowCopilot} />
       <div
         className={cn(
-          "fixed inset-0 z-modal flex items-center justify-center overflow-y-auto overscroll-contain",
+          "fixed inset-y-0 left-0 right-0 flex items-center justify-center overflow-y-auto overscroll-contain transition-[right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)]",
+          allowCopilot && "lg:right-[var(--ai-sidebar-width,0px)]",
+          resolvedLayer,
           isFullScreen ? "p-0" : "p-4 sm:p-6",
         )}
       >
@@ -113,7 +214,7 @@ function DialogIcon({ className, icon, children, ...props }: DialogIconProps) {
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col text-left [&:has(.dialog-icon)]:text-center shrink-0 pb-2",
+      "flex flex-col text-left pr-10 [&:has(.dialog-icon)]:text-center [&:has(.dialog-icon)]:pr-0 shrink-0 pb-2",
       className,
     )}
     {...props}
@@ -225,8 +326,8 @@ function DialogDescription({
 }
 
 // Single clean compound component export: Dialog
-export const Dialog = Object.assign(BaseDialog.Root, {
-  Root: BaseDialog.Root,
+export const Dialog = Object.assign(DialogRoot, {
+  Root: DialogRoot,
   Trigger: BaseDialog.Trigger,
   Portal: BaseDialog.Portal,
   Backdrop: DialogBackdrop,
