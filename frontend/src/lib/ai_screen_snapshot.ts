@@ -144,12 +144,22 @@ function walkNode(node: Node, chunks: string[], state: { length: number }): void
     return;
   }
 
+  if (el.getAttribute("role") === "checkbox" || el.getAttribute("role") === "switch") {
+    const checked = el.getAttribute("aria-checked") === "true";
+    const label =
+      el.getAttribute("aria-label")?.trim() || normalizeInlineText(el.textContent ?? "");
+    const line = `[${checked ? "x" : " "} ${label || "Tùy chọn"}] `;
+    chunks.push(line);
+    state.length += line.length;
+    return;
+  }
+
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     const val = normalizeInlineText(el.value);
     if (val) {
       const label =
         el.getAttribute("aria-label")?.trim() || el.getAttribute("placeholder")?.trim() || el.name;
-      const line = `\n[Ô nhập ${label || "dữ liệu"}: "${val.slice(0, 100)}"]\n`;
+      const line = `\n[Ô nhập ${label || "dữ liệu"}: "${val.slice(0, 300)}"]\n`;
       chunks.push(line);
       state.length += line.length;
     }
@@ -229,6 +239,23 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
   const root = document.querySelector("main") ?? document.body;
   const chunks: string[] = [];
   const state = { length: 0 };
+
+  // Include open portaled Dialogs / Drawers (outside <main> and outside the AI sidebar) first
+  // so the AI immediately sees active modal/drawer forms, errors, and warnings.
+  const openOverlays = Array.from(
+    document.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
+  ).filter((el) => !root.contains(el) && !el.closest("[data-ai-ignore]") && !shouldSkipElement(el));
+  for (const overlay of openOverlays) {
+    if (state.length >= MAX_SCREEN_SNAPSHOT_CHARS) break;
+    const header = "\n[Ngăn / Hộp thoại đang mở]\n";
+    chunks.push(header);
+    state.length += header.length;
+    walkNode(overlay, chunks, state);
+    const divider = "\n---\n";
+    chunks.push(divider);
+    state.length += divider.length;
+  }
+
   walkNode(root, chunks, state);
 
   const rawText = chunks

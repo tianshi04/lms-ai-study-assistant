@@ -25,6 +25,7 @@ import {
   type QuestionDifficultyValue,
   type QuestionTypeValue,
 } from "@/lib/ai/question_import_schema";
+import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 
 export interface QuestionEditorValue {
   text: string;
@@ -55,6 +56,8 @@ interface QuestionEditorDrawerProps {
   submitLabel?: string;
   onSubmit: (value: QuestionEditorValue) => void | Promise<void>;
   navigation?: QuestionEditorNavigation;
+  /** When true (e.g. local import drafts), AI page action can immediately apply edits after updating fields. */
+  allowAutoApply?: boolean;
 }
 
 const QUESTION_TYPE_LABELS: Record<QuestionTypeValue, string> = {
@@ -95,6 +98,7 @@ export function QuestionEditorDrawer({
   submitLabel = "Lưu câu hỏi",
   onSubmit,
   navigation,
+  allowAutoApply = false,
 }: QuestionEditorDrawerProps) {
   const fieldPrefix = useId();
   const [form, setForm] = useState<QuestionEditorValue>(() => ({
@@ -160,6 +164,126 @@ export function QuestionEditorDrawer({
     if (!isValid || isSubmitting) return;
     await onSubmit(form);
   };
+
+  usePageAction({
+    id: "navigate-question-drawer",
+    label: "Chuyển sang câu hỏi trước hoặc tiếp theo trong ngăn chỉnh sửa đang mở",
+    policy: "auto",
+    paramsHint: "prev | next",
+    enabled: open && Boolean(navigation && (navigation.onPrev || navigation.onNext)),
+    run: (value) => {
+      const dir = (value ?? "").trim().toLowerCase();
+      if (dir === "prev" || dir === "trước" || dir === "truoc") {
+        if (!navigation?.onPrev) return "Đang ở câu hỏi đầu tiên, không có câu trước.";
+        navigation.onPrev();
+        return "Đã chuyển sang câu hỏi trước đó.";
+      }
+      if (!navigation?.onNext) return "Đang ở câu hỏi cuối cùng, không có câu tiếp theo.";
+      navigation.onNext();
+      return "Đã chuyển sang câu hỏi tiếp theo.";
+    },
+  });
+
+  usePageAction({
+    id: "update-open-question",
+    label: allowAutoApply
+      ? "Cập nhật nội dung, đáp án đúng, giải thích hoặc phân loại cho câu hỏi đang mở trên ngăn chỉnh sửa"
+      : "Điền sẵn nội dung, đáp án đúng hoặc giải thích vào biểu mẫu câu hỏi đang mở",
+    policy: "auto",
+    paramsHint:
+      "JSON fields: text, questionType (SINGLE_CHOICE|MULTIPLE_CHOICE|TRUE_FALSE|FILL_IN_BLANK), difficulty (EASY|MEDIUM|HARD), topic, explanation, optionA..optionF, correctOptions (vd: 'B' hoặc 'A,C'), apply ('true' | 'next-error' | 'false')",
+    enabled: open && !isSubmitting,
+    run: async (value) => {
+      const parsed = parsePageActionPayload(value);
+      const fields = parsed.fields;
+      const editableKeys = [
+        "text",
+        "topic",
+        "explanation",
+        "difficulty",
+        "questionType",
+        "optionA",
+        "optionB",
+        "optionC",
+        "optionD",
+        "optionE",
+        "optionF",
+        "correctOptions",
+      ];
+      const hasAnyEdit = editableKeys.some((k) => fields[k] !== undefined);
+      if (!hasAnyEdit) {
+        return "Không nhận được trường hợp lệ để cập nhật. Hãy truyền JSON có các khóa như explanation, text, correctOptions, difficulty, topic.";
+      }
+
+      const next: QuestionEditorValue = {
+        ...form,
+        options: form.options.map((o) => ({ ...o })),
+      };
+
+      if (fields.text?.trim()) next.text = fields.text.trim();
+      if (fields.topic?.trim()) next.topic = fields.topic.trim();
+      if (fields.explanation !== undefined) next.explanation = fields.explanation.trim();
+
+      const rawDiff = fields.difficulty?.trim().toUpperCase();
+      if (rawDiff === "EASY" || rawDiff === "MEDIUM" || rawDiff === "HARD") {
+        next.difficulty = rawDiff;
+      }
+
+      const rawType = fields.questionType?.trim().toUpperCase();
+      if (
+        rawType === "SINGLE_CHOICE" ||
+        rawType === "MULTIPLE_CHOICE" ||
+        rawType === "TRUE_FALSE" ||
+        rawType === "FILL_IN_BLANK"
+      ) {
+        next.questionType = rawType;
+      }
+
+      const letterKeys = ["optionA", "optionB", "optionC", "optionD", "optionE", "optionF"];
+      letterKeys.forEach((key, idx) => {
+        if (fields[key] !== undefined) {
+          while (next.options.length <= idx) {
+            next.options.push({ optionText: "", isCorrect: false });
+          }
+          next.options[idx] = { ...next.options[idx], optionText: fields[key].trim() };
+        }
+      });
+
+      if (fields.correctOptions !== undefined) {
+        const targets = fields.correctOptions
+          .split(/[,;/|]+/)
+          .map((t) => t.trim().toUpperCase())
+          .filter(Boolean);
+        const letterToIdx: Record<string, number> = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5 };
+        next.options = next.options.map((opt, idx) => {
+          const optUpper = opt.optionText.trim().toUpperCase();
+          const matched = targets.some((t) =>
+            t in letterToIdx ? letterToIdx[t] === idx : optUpper === t,
+          );
+          return { ...opt, isCorrect: matched };
+        });
+      }
+
+      setForm(next);
+
+      const nextErrors = validateQuestionDraft(next);
+      const applyMode = (fields.apply ?? (allowAutoApply ? "true" : "false")).trim().toLowerCase();
+      if (allowAutoApply && nextErrors.length === 0) {
+        if (applyMode === "next-error" && navigation?.onSaveAndNextError) {
+          navigation.onSaveAndNextError(next);
+          return "Đã áp dụng thay đổi và chuyển sang câu lỗi tiếp theo.";
+        }
+        if (applyMode === "true") {
+          await onSubmit(next);
+          return "Đã áp dụng thay đổi vào bản nháp câu hỏi.";
+        }
+      }
+
+      return nextErrors.length === 0
+        ? "Đã cập nhật biểu mẫu câu hỏi trên ngăn chỉnh sửa."
+        : `Đã cập nhật biểu mẫu nhưng còn lỗi cần bổ sung: ${nextErrors.join(" ")}`;
+    },
+  });
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="right">
