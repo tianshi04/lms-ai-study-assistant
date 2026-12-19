@@ -13,7 +13,9 @@ from src.modules.catalog.domain.constants import (
     SUBTITLE_HTTP_TIMEOUT_SECONDS,
     SUBTITLE_TRANSLATE_BATCH_SIZE,
     SUBTITLE_TRANSLATE_CONTEXT_OVERLAP,
+    SUBTITLE_TRANSLATE_MAX_BATCH_SIZE,
     SUBTITLE_TRANSLATE_MAX_RETRIES,
+    SUBTITLE_TRANSLATE_MIN_BATCH_SIZE,
 )
 from src.modules.catalog.domain.subtitle_generator import (
     TranscriptSegment,
@@ -26,6 +28,89 @@ logger = logging.getLogger(__name__)
 _MAX_RATE_LIMIT_RETRIES = 6
 _MAX_RETRY_AFTER_SECONDS = 65.0
 _LOW_TOKEN_HEADROOM_THRESHOLD = 2200
+_SENTENCE_END_CHARS = (".", "?", "!", "…", "。", "？", "！")
+_TRAILING_CLOSERS = "\"'”’)]}»"
+_MIN_NON_TRIVIAL_CUE_CHARS = 20
+
+
+def _is_sentence_end(text: str) -> bool:
+    """Return True if a subtitle cue terminates a complete sentence."""
+    stripped = text.strip().rstrip(_TRAILING_CLOSERS).rstrip()
+    return bool(stripped) and stripped.endswith(_SENTENCE_END_CHARS)
+
+
+def split_translation_batches(
+    segments: Sequence[TranscriptSegment],
+    target_size: int = SUBTITLE_TRANSLATE_BATCH_SIZE,
+    min_size: int = SUBTITLE_TRANSLATE_MIN_BATCH_SIZE,
+    max_size: int = SUBTITLE_TRANSLATE_MAX_BATCH_SIZE,
+) -> list[list[TranscriptSegment]]:
+    """Split subtitle cues into batches aligned on sentence boundaries (. ? ! …)."""
+    total = len(segments)
+    if total == 0:
+        return []
+
+    target_size = max(1, target_size)
+    min_size = max(1, min(min_size, target_size))
+    max_size = max(target_size, max_size)
+
+    batches: list[list[TranscriptSegment]] = []
+    cursor = 0
+    while cursor < total:
+        remaining = total - cursor
+        if remaining <= target_size:
+            batches.append(list(segments[cursor:]))
+            break
+
+        # 1. Look forward from target_size up to max_size for the first sentence end
+        forward_limit = min(cursor + max_size, total)
+        split_end: int | None = None
+        for idx in range(cursor + target_size - 1, forward_limit):
+            if _is_sentence_end(segments[idx].text):
+                split_end = idx + 1
+                break
+
+        # 2. Otherwise look backward from target_size down to min_size
+        if split_end is None:
+            backward_floor = cursor + min(min_size, target_size) - 1
+            for idx in range(cursor + target_size - 2, backward_floor - 1, -1):
+                if _is_sentence_end(segments[idx].text):
+                    split_end = idx + 1
+                    break
+
+        # 3. Fallback if no punctuation exists within [min_size, max_size]
+        if split_end is None:
+            split_end = cursor + target_size
+
+        batches.append(list(segments[cursor:split_end]))
+        cursor = split_end
+
+    return batches
+
+
+def _normalize_text_for_comparison(text: str) -> str:
+    return " ".join(text.strip().lower().split())
+
+
+def _count_untranslated_cues(
+    batch: Sequence[TranscriptSegment],
+    translated: Sequence[str],
+    source_language: str,
+    target_language: str,
+) -> tuple[int, int]:
+    """Count non-trivial cues that were copied verbatim from source_language."""
+    if source_language.strip().lower() == target_language.strip().lower():
+        return 0, 0
+    non_trivial = 0
+    unchanged = 0
+    for orig, new_text in zip(batch, translated, strict=True):
+        norm_orig = _normalize_text_for_comparison(orig.text)
+        if len(norm_orig) < _MIN_NON_TRIVIAL_CUE_CHARS:
+            continue
+        non_trivial += 1
+        if norm_orig == _normalize_text_for_comparison(new_text):
+            unchanged += 1
+    return unchanged, non_trivial
 
 
 class GroqSubtitleTranslatorAdapter:
@@ -60,18 +145,11 @@ class GroqSubtitleTranslatorAdapter:
         target_label = get_subtitle_language_label(target_language)
 
         translated_all: list[TranscriptSegment] = []
-        total = len(segments)
-        total_batches = (
-            total + SUBTITLE_TRANSLATE_BATCH_SIZE - 1
-        ) // SUBTITLE_TRANSLATE_BATCH_SIZE
+        batches = split_translation_batches(segments)
+        total_batches = len(batches)
 
         async with httpx.AsyncClient(timeout=SUBTITLE_HTTP_TIMEOUT_SECONDS) as client:
-            for batch_idx, start_idx in enumerate(
-                range(0, total, SUBTITLE_TRANSLATE_BATCH_SIZE), start=1
-            ):
-                batch = list(
-                    segments[start_idx : start_idx + SUBTITLE_TRANSLATE_BATCH_SIZE]
-                )
+            for batch_idx, batch in enumerate(batches, start=1):
                 prev_context = [
                     seg.text
                     for seg in translated_all[-SUBTITLE_TRANSLATE_CONTEXT_OVERLAP:]
@@ -79,6 +157,8 @@ class GroqSubtitleTranslatorAdapter:
                 translated_texts = await self._translate_batch_with_retry(
                     client=client,
                     batch=batch,
+                    source_language=source_language,
+                    target_language=target_language,
                     source_label=source_label,
                     target_label=target_label,
                     context_title=context_title,
@@ -101,6 +181,8 @@ class GroqSubtitleTranslatorAdapter:
         self,
         client: httpx.AsyncClient,
         batch: list[TranscriptSegment],
+        source_language: str,
+        target_language: str,
         source_label: str,
         target_label: str,
         context_title: str,
@@ -108,8 +190,14 @@ class GroqSubtitleTranslatorAdapter:
     ) -> list[str]:
         input_map = {str(i): seg.text for i, seg in enumerate(batch)}
         system_prompt = (
-            f"Translate every subtitle cue from {source_label} to natural {target_label}. "
-            "Preserve technical terms, keep concise, never drop or merge keys. "
+            f"You are a professional subtitle translator translating from {source_label} to natural {target_label}. "
+            "Sentences often span multiple consecutive cue keys (0, 1, 2, ...). "
+            f"First understand each COMPLETE sentence across consecutive cues (up to '.', '?', '!'), "
+            f"translate the full sentence naturally using {target_label} grammar (reordering phrases across adjacent cues of the same sentence when needed), "
+            "and then distribute the translated sentence smoothly across the exact same cue keys to preserve timing. "
+            "Preserve technical terms (e.g. Docker, Prompt Engineering, API). "
+            f"CRITICAL: Translate EVERY single key from '0' to '{len(batch) - 1}' into {target_label}; "
+            f"NEVER leave any cue untranslated in {source_label}, and NEVER drop, omit, or merge keys. "
             'Return ONLY valid JSON: {"0": "...", "1": "..."}.'
         )
         user_payload: dict[str, object] = {
@@ -201,12 +289,44 @@ class GroqSubtitleTranslatorAdapter:
                     else parsed
                 )
                 results: list[str] = []
+                missing_keys: list[str] = []
                 for idx in range(len(batch)):
                     val = mapping.get(str(idx))
-                    if val is None or not str(val).strip():
-                        results.append(batch[idx].text)
+                    if not isinstance(val, str) or not val.strip():
+                        missing_keys.append(str(idx))
                     else:
-                        results.append(str(val).strip())
+                        results.append(val.strip())
+
+                if missing_keys:
+                    error_attempts += 1
+                    last_error = (
+                        f"AI trả thiếu {len(missing_keys)}/{len(batch)} câu thoại "
+                        f"(keys: {', '.join(missing_keys[:5])})."
+                    )
+                    logger.warning(
+                        "Subtitle translation missing keys (attempt %d): %s",
+                        error_attempts,
+                        last_error,
+                    )
+                    continue
+
+                unchanged_count, non_trivial_count = _count_untranslated_cues(
+                    batch, results, source_language, target_language
+                )
+                if (
+                    non_trivial_count >= 2
+                    and unchanged_count >= 2
+                    and (unchanged_count / non_trivial_count) >= 0.3
+                ) or (non_trivial_count == 1 and unchanged_count == 1):
+                    error_attempts += 1
+                    last_error = f"AI giữ nguyên ngôn ngữ gốc cho {unchanged_count}/{non_trivial_count} câu thoại."
+                    logger.warning(
+                        "Subtitle translation returned untranslated source text (attempt %d): %s",
+                        error_attempts,
+                        last_error,
+                    )
+                    continue
+
                 return results
             except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
                 error_attempts += 1

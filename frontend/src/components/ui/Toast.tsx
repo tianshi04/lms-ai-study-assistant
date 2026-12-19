@@ -161,22 +161,23 @@ const ToastContext = React.createContext<ToastContextValue | null>(null);
 
 function ToastController({ children }: { children: React.ReactNode }) {
   const toastManager = BaseToast.useToastManager();
+  const toastManagerRef = React.useRef(toastManager);
+  React.useEffect(() => {
+    toastManagerRef.current = toastManager;
+  }, [toastManager]);
 
-  const toastHandler = React.useCallback(
-    (options: ToastOptions | string): string => {
-      const opts = typeof options === "string" ? { title: options } : options;
-      return toastManager.add({
-        id: opts.id,
-        title: opts.title,
-        description: opts.description,
-        type: opts.type || "default",
-        timeout: opts.timeout ?? 4500,
-        onClose: opts.onClose,
-        data: { action: opts.action },
-      });
-    },
-    [toastManager],
-  );
+  const toastHandler = React.useCallback((options: ToastOptions | string): string => {
+    const opts = typeof options === "string" ? { title: options } : options;
+    return toastManagerRef.current.add({
+      id: opts.id,
+      title: opts.title,
+      description: opts.description,
+      type: opts.type || "default",
+      timeout: opts.timeout ?? 4500,
+      onClose: opts.onClose,
+      data: { action: opts.action },
+    });
+  }, []);
 
   const success = React.useCallback(
     (title: React.ReactNode, options?: Omit<ToastOptions, "title">): string => {
@@ -213,12 +214,9 @@ function ToastController({ children }: { children: React.ReactNode }) {
     [toastHandler],
   );
 
-  const dismiss = React.useCallback(
-    (id?: string) => {
-      toastManager.close(id);
-    },
-    [toastManager],
-  );
+  const dismiss = React.useCallback((id?: string) => {
+    toastManagerRef.current.close(id);
+  }, []);
 
   const promise = React.useCallback(
     async <T,>(
@@ -239,7 +237,7 @@ function ToastController({ children }: { children: React.ReactNode }) {
         const result = await p;
         const successTitle =
           typeof msgs.success === "function" ? msgs.success(result) : msgs.success;
-        toastManager.update(toastId, {
+        toastManagerRef.current.update(toastId, {
           title: successTitle,
           type: "success",
           timeout: 4500,
@@ -247,7 +245,7 @@ function ToastController({ children }: { children: React.ReactNode }) {
         return result;
       } catch (err) {
         const errorTitle = typeof msgs.error === "function" ? msgs.error(err) : msgs.error;
-        toastManager.update(toastId, {
+        toastManagerRef.current.update(toastId, {
           title: errorTitle,
           type: "error",
           timeout: 4500,
@@ -255,7 +253,7 @@ function ToastController({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [toastHandler, toastManager],
+    [toastHandler],
   );
 
   const value = React.useMemo(

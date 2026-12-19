@@ -753,15 +753,18 @@ export function SubtitleTracksManager({
       )}
 
       {/* Inline Verification & Side-by-Side Drawer */}
-      <SubtitleVerificationDrawer
-        courseId={courseId}
-        videoUrl={videoUrl}
-        track={verifyingTrack}
-        referenceTrack={defaultTrack}
-        isOpen={Boolean(verifyingTrack)}
-        onClose={() => setVerifyingTrack(null)}
-        onVerified={(updated) => upsertTrack(updated)}
-      />
+      {verifyingTrack && (
+        <SubtitleVerificationDrawer
+          key={`${verifyingTrack.language}-${verifyingTrack.contentVersion}`}
+          courseId={courseId}
+          videoUrl={videoUrl}
+          track={verifyingTrack}
+          referenceTrack={defaultTrack}
+          isOpen={true}
+          onClose={() => setVerifyingTrack(null)}
+          onVerified={(updated) => upsertTrack(updated)}
+        />
+      )}
     </div>
   );
 }

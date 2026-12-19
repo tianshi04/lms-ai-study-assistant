@@ -75,7 +75,7 @@ export function LearnSidebarWorkspace({
         isPanelOpen === false
           ? "h-auto shrink-0 lg:h-full lg:w-20 opacity-100"
           : isPanelOpen === "auto"
-            ? "h-auto shrink-0 lg:h-full lg:w-20 min-[1440px]:block min-[1440px]:flex-none min-[1440px]:w-113 min-[1440px]:max-w-[calc(100vw-24px)] opacity-100"
+            ? "h-auto shrink-0 lg:h-full lg:max-[1440px]:w-20 min-[1440px]:block min-[1440px]:flex-none min-[1440px]:w-113 min-[1440px]:max-w-[calc(100vw-24px)] opacity-100"
             : isExpanded
               ? "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-1/2 lg:max-w-205 opacity-100"
               : "flex-1 min-h-0 flex flex-col gap-2 lg:block lg:flex-none lg:h-full lg:w-103 xl:w-113 lg:max-w-[calc(100vw-24px)] opacity-100"
