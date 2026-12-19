@@ -218,7 +218,16 @@ export function parsePageActionPayload(value?: string): ParsedPageActionPayload 
         const fields: Record<string, string> = {};
         if (typeof rec.fields === "object" && rec.fields !== null) {
           for (const [k, v] of Object.entries(rec.fields as Record<string, unknown>)) {
-            if (typeof v === "string") fields[k] = v;
+            if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+              fields[k] = String(v);
+            }
+          }
+        } else {
+          for (const [k, v] of Object.entries(rec)) {
+            if (k === "selectedIds" || k === "value") continue;
+            if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+              fields[k] = String(v);
+            }
           }
         }
         const selectedIds = Array.isArray(rec.selectedIds)

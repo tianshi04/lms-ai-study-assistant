@@ -58,6 +58,7 @@ import {
   type QuestionDifficultyValue,
   type QuestionDraftItem,
 } from "@/lib/ai/question_import_schema";
+import { usePageAction } from "@/lib/ai_page_actions";
 import type { ParseQuestionDocumentResponse } from "@/gen/assessment/v1/assessment_pb";
 import {
   EMPTY_QUESTION_VALUE,
@@ -248,6 +249,84 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
       annotatedDrafts.filter((d) => d.tempId !== editingTempId && d.validationErrors.length > 0),
     [annotatedDrafts, editingTempId],
   );
+
+  // Page Actions for Studio AI Assistant (UI-first: opens real Drawer/Filters without bespoke tools)
+  usePageAction({
+    id: "filter-import-drafts",
+    label: "Lọc danh sách câu hỏi vừa trích xuất theo trạng thái (ALL, VALID, WARNING, ERROR)",
+    policy: "auto",
+    paramsHint: "ALL | VALID | WARNING | ERROR",
+    enabled: annotatedDrafts.length > 0,
+    run: (value) => {
+      const normalized = (value ?? "").trim().toUpperCase();
+      const map: Record<string, FilterTab> = {
+        ALL: "ALL",
+        "TẤT CẢ": "ALL",
+        VALID: "VALID",
+        "HỢP LỆ": "VALID",
+        WARNING: "WARNING",
+        "CẢNH BÁO": "WARNING",
+        ERROR: "ERROR",
+        LỖI: "ERROR",
+      };
+      const target = map[normalized] ?? "ALL";
+      setFilterTab(target);
+      return `Đã chuyển bộ lọc sang ${target}.`;
+    },
+  });
+
+  usePageAction({
+    id: "open-import-question",
+    label: "Mở ngăn chỉnh sửa câu hỏi để xem chi tiết, rà soát và sửa lỗi trực tiếp",
+    policy: "auto",
+    paramsHint:
+      "Số thứ tự câu hỏi (vd: '1', '3') hoặc 'first-error' (câu lỗi đầu tiên) hoặc 'first-warning' (câu cảnh báo đầu tiên)",
+    enabled: annotatedDrafts.length > 0,
+    run: (value) => {
+      const raw = (value ?? "").trim().toLowerCase();
+      if (!raw || raw === "first-error" || raw === "error" || raw === "lỗi") {
+        const firstErr = annotatedDrafts.find((d) => d.validationErrors.length > 0);
+        if (firstErr) {
+          const idx = annotatedDrafts.indexOf(firstErr) + 1;
+          setEditingTempId(firstErr.tempId);
+          return `Đã mở Câu #${idx} (đang có lỗi) lên ngăn chỉnh sửa.`;
+        }
+        if (raw) return "Không còn câu hỏi nào đang có lỗi.";
+      }
+      if (raw === "first-warning" || raw === "warning" || raw === "cảnh báo") {
+        const firstWarn = annotatedDrafts.find(
+          (d) =>
+            d.validationErrors.length === 0 &&
+            (d.warnings.length > 0 || d.confidence === "LOW" || Boolean(d.duplicateWarning)),
+        );
+        if (firstWarn) {
+          const idx = annotatedDrafts.indexOf(firstWarn) + 1;
+          setEditingTempId(firstWarn.tempId);
+          return `Đã mở Câu #${idx} (đang có cảnh báo) lên ngăn chỉnh sửa.`;
+        }
+        return "Không còn câu hỏi nào đang có cảnh báo.";
+      }
+      const numMatch = raw.match(/\d+/);
+      const num = numMatch ? Number.parseInt(numMatch[0], 10) : 1;
+      const target = annotatedDrafts[num - 1];
+      if (!target) {
+        return `Không tìm thấy Câu #${num} (hiện có ${annotatedDrafts.length} câu hỏi).`;
+      }
+      setEditingTempId(target.tempId);
+      return `Đã mở Câu #${num} lên ngăn chỉnh sửa.`;
+    },
+  });
+
+  usePageAction({
+    id: "open-save-import-dialog",
+    label: "Mở hộp thoại phân bổ và lưu các câu hỏi đã chọn vào ngân hàng",
+    policy: "auto",
+    enabled: stats.selectedValid > 0 && !isExtracting,
+    run: () => {
+      setSaveDialogOpen(true);
+      return `Đã mở hộp thoại lưu ${stats.selectedValid} câu hỏi hợp lệ vào ngân hàng.`;
+    },
+  });
 
   // ---------------------------------------------------------------------------
   // Step 1: Upload & Deterministic Parse
@@ -1630,6 +1709,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
             : []
         }
         submitLabel="Áp dụng thay đổi"
+        allowAutoApply
         onSubmit={handleSaveFromDrawer}
         navigation={
           activeDrawerItem

@@ -4,8 +4,88 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const Drawer = Object.assign(BaseDrawer.Root, {
-  Root: BaseDrawer.Root,
+const DrawerCopilotContext = React.createContext<boolean>(true);
+
+const INTERACTIVE_OVERLAY_SELECTOR =
+  '[data-ai-ignore="true"], [role="alertdialog"], [role="dialog"]';
+
+function isEventInsideInteractiveOverlay(
+  event: Event | undefined,
+  checkActiveElement: boolean,
+): boolean {
+  if (event) {
+    if ("relatedTarget" in event) {
+      const related = (event as FocusEvent).relatedTarget;
+      if (related instanceof Element && related.closest(INTERACTIVE_OVERLAY_SELECTOR)) {
+        return true;
+      }
+    }
+    if (event.target instanceof Element && event.target.closest(INTERACTIVE_OVERLAY_SELECTOR)) {
+      return true;
+    }
+    if (typeof event.composedPath === "function") {
+      for (const node of event.composedPath()) {
+        if (node instanceof Element && node.matches(INTERACTIVE_OVERLAY_SELECTOR)) {
+          return true;
+        }
+      }
+    }
+  }
+  if (
+    checkActiveElement &&
+    typeof document !== "undefined" &&
+    document.activeElement instanceof Element &&
+    document.activeElement.closest(INTERACTIVE_OVERLAY_SELECTOR)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export interface DrawerRootProps extends React.ComponentProps<typeof BaseDrawer.Root> {
+  /**
+   * When true (default), the drawer coexists cleanly with the docked AI sidebar:
+   * - Disables Base UI background `inert` so users can interact with the AI sidebar.
+   * - Ignores outside-press/focus-out dismissals originating inside `[data-ai-ignore="true"]`.
+   * - Shifts backdrop, viewport, and right-anchored drawer by `lg:right-[var(--ai-sidebar-width,0px)]`.
+   */
+  allowCopilot?: boolean;
+}
+
+function DrawerRoot({
+  allowCopilot = true,
+  modal,
+  onOpenChange,
+  children,
+  ...props
+}: DrawerRootProps) {
+  const handleOpenChange: React.ComponentProps<typeof BaseDrawer.Root>["onOpenChange"] = (
+    open,
+    eventDetails,
+  ) => {
+    if (
+      !open &&
+      allowCopilot &&
+      (eventDetails.reason === "outside-press" || eventDetails.reason === "focus-out") &&
+      isEventInsideInteractiveOverlay(eventDetails.event, eventDetails.reason === "focus-out")
+    ) {
+      eventDetails.cancel();
+      return;
+    }
+    onOpenChange?.(open, eventDetails);
+  };
+
+  return (
+    <DrawerCopilotContext.Provider value={allowCopilot}>
+      <BaseDrawer.Root modal={modal ?? !allowCopilot} onOpenChange={handleOpenChange} {...props}>
+        {children}
+      </BaseDrawer.Root>
+    </DrawerCopilotContext.Provider>
+  );
+}
+
+export const Drawer = Object.assign(DrawerRoot, {
+  Root: DrawerRoot,
   Trigger: BaseDrawer.Trigger,
   Portal: BaseDrawer.Portal,
   Viewport: BaseDrawer.Viewport,
@@ -21,14 +101,21 @@ export const Drawer = Object.assign(BaseDrawer.Root, {
 
 function DrawerBackdrop({
   className,
+  allowCopilot: allowCopilotProp,
   ref,
   ...props
-}: React.ComponentProps<typeof BaseDrawer.Backdrop>) {
+}: React.ComponentProps<typeof BaseDrawer.Backdrop> & {
+  allowCopilot?: boolean;
+}) {
+  const ctxAllowCopilot = React.useContext(DrawerCopilotContext);
+  const allowCopilot = allowCopilotProp ?? ctxAllowCopilot;
+
   return (
     <BaseDrawer.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-0 z-modal bg-scrim/60 backdrop-blur-xs transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        "fixed inset-y-0 left-0 right-0 bg-scrim/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        allowCopilot ? "z-sticky right-[var(--ai-sidebar-width,0px)]" : "z-modal",
         className,
       )}
       {...props}
@@ -68,13 +155,31 @@ function DrawerContent({
   ref,
   ...props
 }: DrawerContentProps) {
+  const allowCopilot = React.useContext(DrawerCopilotContext);
+  const resolvedLayer = allowCopilot ? "z-sticky" : "z-modal";
+  const effectiveSide = side ?? "right";
+
   return (
     <BaseDrawer.Portal>
-      <DrawerBackdrop />
-      <BaseDrawer.Viewport className="fixed inset-0 z-modal overflow-hidden">
+      <DrawerBackdrop allowCopilot={allowCopilot} />
+      <BaseDrawer.Viewport
+        className={cn(
+          "fixed inset-y-0 left-0 right-0 overflow-hidden transition-[right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)]",
+          allowCopilot && "right-[var(--ai-sidebar-width,0px)]",
+          resolvedLayer,
+        )}
+      >
         <BaseDrawer.Popup
           ref={ref}
-          className={cn(drawerSideVariants({ side, className }))}
+          className={cn(
+            drawerSideVariants({ side, className }),
+            allowCopilot && "z-sticky",
+            allowCopilot &&
+              (effectiveSide === "right" ||
+                effectiveSide === "top" ||
+                effectiveSide === "bottom") &&
+              "right-[var(--ai-sidebar-width,0px)] w-[min(100%,calc(100%-var(--ai-sidebar-width,0px)))]",
+          )}
           {...props}
         >
           {children}
