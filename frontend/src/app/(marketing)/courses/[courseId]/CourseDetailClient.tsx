@@ -82,7 +82,7 @@ export function CourseDetailClient({
   initialCourseDetail,
   initialFetchedAt,
 }: CourseDetailClientProps) {
-  const { isAuthenticated, isInstructorOrAdmin, userId, userName } = useAuth();
+  const { isAuthenticated, isInstructorOrAdmin, isSuperAdmin, userId, userName } = useAuth();
   const locale = "vi";
   const queryClient = useQueryClient();
 
@@ -103,10 +103,21 @@ export function CourseDetailClient({
     if (!course) return false;
     if (userId && course.ownerId && course.ownerId === userId) return true;
     if (userId && course.coInstructorIds && course.coInstructorIds.includes(userId)) return true;
+    if (userId && course.taIds && course.taIds.includes(userId)) return true;
     if (userName && course.instructorNames && course.instructorNames.includes(userName))
       return true;
     return false;
   }, [course, userId, userName]);
+
+  const isPreviewOnlyStaff = useMemo(() => {
+    if (isSuperAdmin) return true;
+    if (!course || !userId) return false;
+    return (
+      course.ownerId === userId ||
+      (course.coInstructorIds || []).includes(userId) ||
+      (course.taIds || []).includes(userId)
+    );
+  }, [isSuperAdmin, course, userId]);
 
   const { data: subjects } = useCategoriesQuery("SUBJECT", { staleTime: 5 * 60 * 1000 });
   const { data: levels } = useCategoriesQuery("LEVEL", { staleTime: 5 * 60 * 1000 });
@@ -140,7 +151,7 @@ export function CourseDetailClient({
   const { data: paymentAccess, isLoading: loadingPayment } = usePaymentAccessQuery(
     resolvedCourseId,
     {
-      enabled: isAuthenticated && !!course?.id,
+      enabled: isAuthenticated && !!course?.id && !isPreviewOnlyStaff,
     },
   );
   const loadingAccess = loadingCerts || loadingPayment || (isAuthenticated && loadingPurchases);
@@ -221,7 +232,7 @@ export function CourseDetailClient({
     enabled: Boolean(course?.id),
     run: () => {
       if (!course?.id) return "Không tìm thấy khóa học để mở.";
-      router.push(`/learn/${course.id}`);
+      router.push(isPreviewOnlyStaff ? `/learn/${course.id}?preview=true` : `/learn/${course.id}`);
       return `Đang mở trình phát bài học cho khóa "${course.title}".`;
     },
   });
@@ -230,7 +241,7 @@ export function CourseDetailClient({
     id: "open-course-review-modal",
     label: "Mở hộp thoại viết đánh giá khóa học",
     policy: "auto",
-    enabled: canReview,
+    enabled: canReview && !isOwnCourse && !isPreviewOnlyStaff,
     run: () => {
       setIsReviewModalOpen(true);
       return "Đã mở hộp thoại viết đánh giá khóa học.";
@@ -241,7 +252,7 @@ export function CourseDetailClient({
     id: "open-course-financial-aid",
     label: "Mở trang nộp đơn Hỗ trợ tài chính cho khóa học này",
     policy: "auto",
-    enabled: Boolean(course?.id && course.financialAidEnabled),
+    enabled: Boolean(course?.id && course.financialAidEnabled && !isPreviewOnlyStaff),
     run: () => {
       if (!course?.id) return "Không tìm thấy khóa học.";
       router.push(`/billing?tab=financial-aid&courseId=${encodeURIComponent(course.id)}`);
@@ -567,26 +578,42 @@ export function CourseDetailClient({
           >
             <div>
               <h3 aria-live="polite" className="text-2xl font-bold text-foreground">
-                {loadingAccess
-                  ? "Đang tải thông tin…"
-                  : hasCert
-                    ? "Đã hoàn thành khóa học"
-                    : isPaidAccess
-                      ? hasDirectPurchase
-                        ? "Đã mua khóa học"
-                        : "Đã mở khóa đầy đủ"
-                      : "Học thử miễn phí"}
+                {isPreviewOnlyStaff
+                  ? "Chế độ Xem trước"
+                  : loadingAccess
+                    ? "Đang tải thông tin…"
+                    : hasCert
+                      ? "Đã hoàn thành khóa học"
+                      : isPaidAccess
+                        ? hasDirectPurchase
+                          ? "Đã mua khóa học"
+                          : "Đã mở khóa đầy đủ"
+                        : "Học thử miễn phí"}
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                {hasCert
-                  ? "Bạn đã hoàn tất khóa học và nhận chứng chỉ xác thực."
-                  : isPaidAccess
-                    ? "Toàn bộ bài kiểm tra tính điểm, bài thực hành và chứng chỉ đã sẵn sàng."
-                    : "Đã bao gồm bài giảng video tương tác và phụ đề cuộn."}
+                {isPreviewOnlyStaff
+                  ? "Nhân sự phụ trách và quản trị viên xem nội dung khóa học ở chế độ Xem trước (không ghi nhận tiến độ hay nộp bài tính điểm)."
+                  : hasCert
+                    ? "Bạn đã hoàn tất khóa học và nhận chứng chỉ xác thực."
+                    : isPaidAccess
+                      ? "Toàn bộ bài kiểm tra tính điểm, bài thực hành và chứng chỉ đã sẵn sàng."
+                      : "Đã bao gồm bài giảng video tương tác và phụ đề cuộn."}
               </p>
             </div>
 
-            {loadingAccess ? (
+            {isPreviewOnlyStaff ? (
+              <div className="space-y-2.5">
+                <Button
+                  variant="filled"
+                  size="md"
+                  render={<Link href={`/learn/${course.id}?preview=true`} />}
+                  className="w-full justify-center"
+                >
+                  <span>{"Xem trước khóa học"}</span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                </Button>
+              </div>
+            ) : loadingAccess ? (
               <div className="space-y-3 animate-pulse">
                 <div className="h-11 w-full bg-muted rounded-full" />
                 <div className="h-11 w-full bg-muted rounded-full" />
@@ -1250,7 +1277,7 @@ export function CourseDetailClient({
                   </div>
                 </div>
               )}
-              {!isOwnCourse && (
+              {!isOwnCourse && !isPreviewOnlyStaff && (
                 <span
                   title={
                     isAuthenticated && !canReview

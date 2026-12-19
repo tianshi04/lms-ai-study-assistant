@@ -110,7 +110,7 @@ function CoursePlayerContent({
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const { isAuthenticated, isInstructorOrAdmin, userId: authUserId } = useAuth();
+  const { isAuthenticated, isInstructorOrAdmin, isSuperAdmin, userId: authUserId } = useAuth();
   const searchParams = useSearchParams();
   const previewItemId = searchParams?.get("itemId") || searchParams?.get("item") || null;
   const isPreviewRequested = searchParams?.get("preview") === "true";
@@ -124,12 +124,13 @@ function CoursePlayerContent({
 
   const [course, setCourse] = useState<Course | null>(initialCourse ?? null);
   const isCourseStaff = isCourseStaffMember(course, authUserId);
+  const isForcedPreview = isSuperAdmin || isCourseStaff;
   const { data: myOrgs = [], isLoading: orgsLoading } = useMyOrganizationsQuery({
     enabled: isAuthenticated && isPreviewRequested && !isInstructorOrAdmin && !isCourseStaff,
   });
   const isOrgOwnerReviewer = isOrgOwnerForCourse(myOrgs, course?.organizationId);
   const isPreviewMode =
-    isPreviewRequested && (isInstructorOrAdmin || isCourseStaff || isOrgOwnerReviewer);
+    isForcedPreview || (isPreviewRequested && (isInstructorOrAdmin || isOrgOwnerReviewer));
   const urlTab = searchParams?.get("tab");
   const urlThreadId = searchParams?.get("threadId");
   const [activeItem, setActiveItem] = useState<LearningItem | null>(resolvedInitialItem);
@@ -767,10 +768,10 @@ function CoursePlayerContent({
         setCourse(courseRes.course ?? null);
 
         const effectiveIsPreview =
-          isPreviewRequested &&
-          (isInstructorOrAdmin ||
-            isCourseStaffMember(courseData, authUserId) ||
-            isOrgOwnerForCourse(myOrgs, courseData?.organizationId));
+          isSuperAdmin ||
+          isCourseStaffMember(courseData, authUserId) ||
+          (isPreviewRequested &&
+            (isInstructorOrAdmin || isOrgOwnerForCourse(myOrgs, courseData?.organizationId)));
 
         let finalItem: LearningItem | null = null;
 
