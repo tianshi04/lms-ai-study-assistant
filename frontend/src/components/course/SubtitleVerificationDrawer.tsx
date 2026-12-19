@@ -47,11 +47,15 @@ export function SubtitleVerificationDrawer({
   onVerified,
 }: SubtitleVerificationDrawerProps) {
   const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
   const playerRef = useRef<UniversalVideoRef | null>(null);
 
   const [cues, setCues] = useState<VTTCue[]>([]);
   const [referenceCues, setReferenceCues] = useState<VTTCue[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [downloadingVtt, setDownloadingVtt] = useState(false);
   const [findText, setFindText] = useState("");
@@ -60,28 +64,30 @@ export function SubtitleVerificationDrawer({
   const isSideBySide = Boolean(
     track && referenceTrack && !track.isDefault && referenceTrack.vttUrl,
   );
+  const mainVttUrl = track?.vttUrl ?? "";
+  const refVttUrl = isSideBySide ? (referenceTrack?.vttUrl ?? "") : "";
+  const activeLoadKey = isOpen && mainVttUrl ? `${mainVttUrl}|${refVttUrl}` : null;
+  const loading = Boolean(activeLoadKey && loadedKey !== activeLoadKey);
 
   useEffect(() => {
-    if (!isOpen || !track?.vttUrl) {
+    if (!activeLoadKey || !mainVttUrl) {
       return;
     }
     let active = true;
-    setLoading(true);
 
-    const loadMain = fetch(track.vttUrl)
+    const loadMain = fetch(mainVttUrl)
       .then((res) => {
         if (!res.ok) throw new Error("Không thể tải tệp phụ đề .VTT từ máy chủ.");
         return res.text();
       })
       .then((text) => parseVTT(text));
 
-    const loadRef =
-      isSideBySide && referenceTrack?.vttUrl
-        ? fetch(referenceTrack.vttUrl)
-            .then((res) => (res.ok ? res.text() : ""))
-            .then((text) => (text ? parseVTT(text) : []))
-            .catch(() => [] as VTTCue[])
-        : Promise.resolve([] as VTTCue[]);
+    const loadRef = refVttUrl
+      ? fetch(refVttUrl)
+          .then((res) => (res.ok ? res.text() : ""))
+          .then((text) => (text ? parseVTT(text) : []))
+          .catch(() => [] as VTTCue[])
+      : Promise.resolve([] as VTTCue[]);
 
     Promise.all([loadMain, loadRef])
       .then(([mainParsed, refParsed]) => {
@@ -91,17 +97,19 @@ export function SubtitleVerificationDrawer({
       })
       .catch((err: unknown) => {
         if (!active) return;
+        setCues([]);
+        setReferenceCues([]);
         const msg = err instanceof Error ? err.message : "Lỗi tải tệp phụ đề.";
-        toast.error(msg);
+        toastRef.current.error(msg);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedKey(activeLoadKey);
       });
 
     return () => {
       active = false;
     };
-  }, [isOpen, track?.vttUrl, isSideBySide, referenceTrack?.vttUrl, toast]);
+  }, [activeLoadKey, mainVttUrl, refVttUrl]);
 
   const matchCount = useMemo(() => {
     const query = findText.trim();

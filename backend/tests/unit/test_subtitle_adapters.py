@@ -18,6 +18,7 @@ from src.modules.catalog.domain.subtitle_generator import (
 )
 from src.modules.catalog.infrastructure.subtitle.groq_translator_adapter import (
     GroqSubtitleTranslatorAdapter,
+    split_translation_batches,
 )
 from src.modules.catalog.infrastructure.subtitle.groq_whisper_adapter import (
     GroqWhisperAdapter,
@@ -177,6 +178,154 @@ async def test_groq_translator_adapter_preserves_timestamps() -> None:
     assert translated[1].start_seconds == pytest.approx(3.0)
     assert translated[1].end_seconds == pytest.approx(6.5)
     assert translated[1].text == "Today we learn about Docker."
+
+
+def test_split_translation_batches_respects_sentence_boundaries() -> None:
+    segments = [
+        TranscriptSegment(float(i), float(i + 1), f"Mảnh câu số {i},")
+        for i in range(25)
+    ]
+    # Mark cue index 21 as the end of a sentence (just past target_size=20)
+    segments[21] = TranscriptSegment(21.0, 22.0, "kết thúc câu hoàn chỉnh.")
+
+    batches = split_translation_batches(
+        segments, target_size=20, min_size=12, max_size=28
+    )
+    assert len(batches) == 2
+    assert len(batches[0]) == 22
+    assert batches[0][-1].text.endswith(".")
+    assert len(batches[1]) == 3
+
+
+@pytest.mark.asyncio
+async def test_groq_translator_retries_on_missing_keys_instead_of_fallback() -> None:
+    orig_segments = [
+        TranscriptSegment(
+            0.0, 3.0, "Đó chính là lúc chúng ta cần đến Prompt Engineering."
+        ),
+        TranscriptSegment(
+            3.0, 6.0, "Hiểu một cách đơn giản, đây là kỹ thuật thiết kế câu lệnh."
+        ),
+    ]
+    incomplete_resp = MagicMock()
+    incomplete_resp.status_code = 200
+    incomplete_resp.headers = {}
+    incomplete_resp.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {"0": "That is when we need Prompt Engineering."}
+                    )
+                }
+            }
+        ]
+    }
+    complete_resp = MagicMock()
+    complete_resp.status_code = 200
+    complete_resp.headers = {}
+    complete_resp.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "0": "That is when we need Prompt Engineering.",
+                            "1": "Simply put, this is the technique of designing prompts.",
+                        }
+                    )
+                }
+            }
+        ]
+    }
+
+    mock_client = AsyncMock()
+    mock_client.post.side_effect = [incomplete_resp, complete_resp]
+    mock_client.__aenter__.return_value = mock_client
+
+    adapter = GroqSubtitleTranslatorAdapter(
+        api_key="gsk_test_key",
+        base_url="https://api.groq.com/openai/v1",
+        model="llama-3.3-70b-versatile",
+    )
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        translated = await adapter.translate_segments(
+            orig_segments,
+            source_language="vi",
+            target_language="en",
+            context_title="Prompt Engineering",
+        )
+
+    assert mock_client.post.call_count == 2
+    assert (
+        translated[1].text == "Simply put, this is the technique of designing prompts."
+    )
+
+
+@pytest.mark.asyncio
+async def test_groq_translator_retries_on_untranslated_source_leakage() -> None:
+    orig_segments = [
+        TranscriptSegment(
+            0.0, 3.0, "Đó chính là lúc chúng ta cần đến Prompt Engineering."
+        ),
+        TranscriptSegment(
+            3.0, 6.0, "Hiểu một cách đơn giản, đây là kỹ thuật thiết kế câu lệnh."
+        ),
+    ]
+    leaked_resp = MagicMock()
+    leaked_resp.status_code = 200
+    leaked_resp.headers = {}
+    leaked_resp.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "0": orig_segments[0].text,
+                            "1": orig_segments[1].text,
+                        }
+                    )
+                }
+            }
+        ]
+    }
+    good_resp = MagicMock()
+    good_resp.status_code = 200
+    good_resp.headers = {}
+    good_resp.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "0": "That is when we need Prompt Engineering.",
+                            "1": "Simply put, this is the technique of designing prompts.",
+                        }
+                    )
+                }
+            }
+        ]
+    }
+
+    mock_client = AsyncMock()
+    mock_client.post.side_effect = [leaked_resp, good_resp]
+    mock_client.__aenter__.return_value = mock_client
+
+    adapter = GroqSubtitleTranslatorAdapter(
+        api_key="gsk_test_key",
+        base_url="https://api.groq.com/openai/v1",
+        model="llama-3.3-70b-versatile",
+    )
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        translated = await adapter.translate_segments(
+            orig_segments,
+            source_language="vi",
+            target_language="en",
+            context_title="Prompt Engineering",
+        )
+
+    assert mock_client.post.call_count == 2
+    assert translated[0].text == "That is when we need Prompt Engineering."
 
 
 def _make_fake_yt_track(
