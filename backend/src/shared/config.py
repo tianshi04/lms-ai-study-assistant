@@ -236,7 +236,7 @@ class Settings(BaseSettings):
         description="OpenAI-compatible base URL for Whisper transcription and LLM translation",
     )
     STT_MODEL: str = Field(
-        default="whisper-large-v3-turbo",
+        default="whisper-large-v3",
         description="Whisper model ID for speech-to-text",
     )
     SUBTITLE_TRANSLATE_MODEL: str = Field(
