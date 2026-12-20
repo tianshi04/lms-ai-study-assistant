@@ -32,9 +32,12 @@ def test_subtitle_optimization_constants_and_defaults() -> None:
     assert SUBTITLE_TRANSLATE_MAX_CONCURRENCY == 3
     fresh = Settings(_env_file=None)  # type: ignore[call-arg]
     assert fresh.STT_MODEL == "whisper-large-v3-turbo"
-    assert fresh.SUBTITLE_TRANSLATE_MODEL == "qwen/qwen3.8-27b"
+    assert fresh.SUBTITLE_TRANSLATE_MODEL == "gemini-2.5-flash"
     assert fresh.SUBTITLE_TRANSLATE_API_KEY == ""
-    assert fresh.SUBTITLE_TRANSLATE_API_BASE_URL == ""
+    assert (
+        fresh.SUBTITLE_TRANSLATE_API_BASE_URL
+        == "https://generativelanguage.googleapis.com/v1beta/openai"
+    )
 
 
 def test_translator_adapter_prefers_dedicated_translate_env(
@@ -184,7 +187,7 @@ async def test_parallel_translation_respects_semaphore_and_preserves_order() -> 
     adapter = GroqSubtitleTranslatorAdapter(
         api_key="test-key",
         base_url="https://api.groq.com/openai/v1",
-        model="qwen/qwen3.8-27b",
+        model="gemini-2.5-flash",
     )
 
     async def on_progress(done: int, total: int) -> None:

@@ -244,11 +244,11 @@ class Settings(BaseSettings):
         description="Optional dedicated API key for subtitle LLM translation (falls back to STT_API_KEY when empty)",
     )
     SUBTITLE_TRANSLATE_API_BASE_URL: str = Field(
-        default="",
-        description="Optional OpenAI-compatible base URL for subtitle LLM translation (e.g. Gemini or Groq; falls back to STT_API_BASE_URL when empty)",
+        default="https://generativelanguage.googleapis.com/v1beta/openai",
+        description="OpenAI-compatible base URL for subtitle LLM translation (defaults to Gemini OpenAI endpoint)",
     )
     SUBTITLE_TRANSLATE_MODEL: str = Field(
-        default="qwen/qwen3.8-27b",
+        default="gemini-2.5-flash",
         description="LLM model ID used to translate .vtt subtitle cues",
     )
     ENABLE_YOUTUBE_AUDIO_FALLBACK: bool = Field(

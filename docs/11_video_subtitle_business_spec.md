@@ -67,7 +67,7 @@ Mỗi track phụ đề thuộc một trong 4 nguồn (`SubtitleSource`):
 
 ### 3.3. Luồng Dịch Phụ Đề AI (Từ file `.vtt` gốc)
 1. Backend tải file `.vtt` gốc từ MinIO và parse thành danh sách `{index, start_seconds, end_seconds, text}`.
-2. Chia thành từng lô động (`target 20 cue`, biên `12–28 cue` bám ranh giới kết thúc câu + `3 cue` ngữ cảnh gốc liền trước) và chạy song song tối đa **3 lô đồng thời (`asyncio.Semaphore(3)`)** gửi tới LLM tương thích OpenAI (hỗ trợ tách riêng `SUBTITLE_TRANSLATE_API_BASE_URL` / `SUBTITLE_TRANSLATE_API_KEY` cho Gemini `gemini-2.5-flash` hoặc mặc định fallback về Groq `qwen/qwen3.8-27b`) yêu cầu trả về JSON ánh xạ đúng từng `index` theo ngữ cảnh tên khóa học & bài học.
+2. Chia thành từng lô động (`target 20 cue`, biên `12–28 cue` bám ranh giới kết thúc câu + `3 cue` ngữ cảnh gốc liền trước) và chạy song song tối đa **3 lô đồng thời (`asyncio.Semaphore(3)`)** gửi tới Gemini (`gemini-2.5-flash`) qua endpoint tương thích OpenAI (`SUBTITLE_TRANSLATE_API_BASE_URL` / `SUBTITLE_TRANSLATE_API_KEY`) yêu cầu trả về JSON ánh xạ đúng từng `index` theo ngữ cảnh tên khóa học & bài học.
 3. Đối chiếu đủ 100% số câu (tự thử lại tối đa 2 lần nếu batch thiếu câu, tự chờ theo `Retry-After` khi chạm giới hạn tần suất), ghép bản dịch theo đúng thứ tự lô với đúng cặp `start_seconds --> end_seconds` ban đầu.
 4. Xuất tệp `.vtt` mới, lưu lên MinIO với `source = AUTO_TRANSLATED`, `verification_status = UNVERIFIED`, và gắn `source_version = default_track.content_version`.
 
