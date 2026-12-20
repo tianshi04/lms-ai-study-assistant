@@ -30,6 +30,7 @@ from src.scripts.seeds import (
     build_sample_catalog,
     seed_catalog_and_reviews,
     seed_commerce_and_community,
+    seed_demo_e2e_dataset,
     seed_identity_and_partners,
     seed_learning_and_assessments,
     seed_thesis_defense_dataset,
@@ -49,12 +50,38 @@ __all__ = [
 ]
 
 
-async def seed_database(reset: bool = False, full: bool = False) -> None:
+async def seed_database(
+    reset: bool = False,
+    full: bool = False,
+    demo: bool = False,
+    demo_reset: bool = False,
+    demo_video_url: str | None = None,
+) -> None:
     """Execute database seeding across all bounded contexts.
 
     :param reset: If True, truncates all database tables before re-seeding.
     :param full: If True, also seeds the full 144+ course thesis-defense dataset.
+    :param demo: If True, runs ONLY the isolated zero-data-loss E2E demo seeder.
+    :param demo_reset: If True (with demo), resets ONLY `demo-e2e-*` runtime state.
+    :param demo_video_url: Optional YouTube URL override for the DRAFT demo video.
     """
+    if demo:
+        use_s3 = await sync_seed_assets_to_s3()
+        async with async_session_scope() as session:
+            await seed_demo_e2e_dataset(
+                session,
+                use_s3=use_s3,
+                reset_demo=demo_reset,
+                video_url=demo_video_url,
+            )
+            logger.info("[SEED-DEMO] Computing and caching course vector embeddings...")
+            await sync_all_course_embeddings(session)
+            await session.commit()
+            logger.info(
+                "[SEED-DEMO] E2E demo seeding completed safely (no existing data lost)!"
+            )
+        return
+
     if reset and settings.ENV.lower() in ("production", "prod"):
         msg = "Refusing to run destructive seed (--reset) in production environment!"
         raise RuntimeError(msg)
@@ -105,9 +132,33 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Seed the full 151-course, 61-table curated thesis-defense dataset.",
     )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Safely upsert ONLY the isolated 2-course E2E demo dataset (zero data loss).",
+    )
+    parser.add_argument(
+        "--demo-reset",
+        action="store_true",
+        help="With --demo: reset ONLY demo-e2e-* runtime progress/subtitles/certs/reviews.",
+    )
+    parser.add_argument(
+        "--demo-video-url",
+        type=str,
+        default="",
+        help="With --demo: override the YouTube video URL on the DRAFT demo course.",
+    )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    asyncio.run(seed_database(reset=args.reset, full=args.full))
+    asyncio.run(
+        seed_database(
+            reset=args.reset,
+            full=args.full,
+            demo=args.demo,
+            demo_reset=args.demo_reset,
+            demo_video_url=args.demo_video_url or None,
+        )
+    )

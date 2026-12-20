@@ -11,6 +11,7 @@ from typing import Protocol
 
 from .constants import (
     DEFAULT_SUBTITLE_LANGUAGE,
+    SUBTITLE_LANGUAGE_NAME_TO_CODE,
     SUBTITLE_MAX_CHARS_PER_LINE,
     SUBTITLE_MAX_CUE_DURATION_SECONDS,
     SUBTITLE_MAX_LINES_PER_CUE,
@@ -112,11 +113,12 @@ class SubtitleJobState:
 
 
 def normalize_subtitle_language(code: str | None) -> str:
-    """Normalize an ISO 639-1 language code (e.g. 'vi-VN' -> 'vi')."""
+    """Normalize an ISO 639-1 language code or Whisper language name ('Vietnamese' -> 'vi')."""
     if not code:
         return ""
     cleaned = code.strip().lower().replace("_", "-")
-    return cleaned.split("-")[0]
+    primary = cleaned.split("-")[0]
+    return SUBTITLE_LANGUAGE_NAME_TO_CODE.get(primary, primary)
 
 
 def is_supported_subtitle_language(code: str) -> bool:

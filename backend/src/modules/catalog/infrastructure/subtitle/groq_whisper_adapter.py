@@ -55,7 +55,6 @@ class GroqWhisperAdapter:
         data: dict[str, str] = {
             "model": self.model,
             "response_format": "verbose_json",
-            "temperature": "0",
         }
         norm_lang = normalize_subtitle_language(language)
         if norm_lang:
