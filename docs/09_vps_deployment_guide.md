@@ -188,12 +188,22 @@ docker compose pull
 docker compose up -d
 ```
 
-### Bước 4: Khởi tạo dữ liệu mẫu (Seed Data)
+### Bước 4: Nạp dữ liệu Demo E2E an toàn (Không mất dữ liệu cũ)
+
+Để đẩy bộ dữ liệu **Demo E2E kiểm duyệt chặt** (2 khóa học 1 tuần đủ cả 6 loại học liệu: Video, Bài đọc, Luyện tập, Lab Python, Tự luận, Kiểm tra cuối khóa) lên VPS mà **tuyệt đối không xóa/ghi đè dữ liệu hiện có**:
+
 ```bash
-docker compose exec -T backend python -m src.seed --full
+# Nạp / cập nhật bộ Demo E2E (idempotent upsert theo namespace demo-e2e-*, an toàn 100% trên production)
+docker compose exec -T backend python -m src.seed --demo
+
+# Tùy chọn truyền link YouTube tự chọn cho bài Video trên khóa DRAFT (để demo tạo phụ đề & dịch AI):
+docker compose exec -T backend python -m src.seed --demo --demo-video-url "https://www.youtube.com/watch?v=YOUR_VIDEO_ID"
+
+# Sau buổi demo, tua ngược RIÊNG trạng thái của bộ demo-e2e-* về mốc sẵn sàng demo lại (không ảnh hưởng dữ liệu khác):
+docker compose exec -T backend python -m src.seed --demo --demo-reset
 ```
 
-Lệnh trên đồng bộ toàn bộ 20 logo đối tác và 22 chữ ký giảng viên PNG lên MinIO S3 (`/coursera-assets/public/logos/` và `/coursera-assets/public/signatures/`) và nạp idempotent toàn bộ 151 khóa học (144 khóa PUBLISHED), chuyên ngành, lab Python, diễn đàn, và dữ liệu nghiệp vụ vào PostgreSQL.
+*(Nếu thực sự muốn nạp bộ dữ liệu mở rộng 151 khóa học mẫu, vẫn có thể chạy thủ công `docker compose exec -T backend python -m src.seed --full`, nhưng lệnh này không còn tự động chạy trong CI/CD để tránh làm lẫn dữ liệu trên VPS.)*
 
 ---
 
@@ -203,7 +213,7 @@ File workflow `.github/workflows/deploy.yml` đã được tích hợp sẵn chu
 1. GitHub Actions tự động build 3 image `frontend`, `backend`, và `caddy`.
 2. Đẩy 3 image lên GitHub Container Registry (`ghcr.io`).
 3. Dùng giao thức SCP copy đè các file `docker-compose.yml`, `Caddyfile`, và thư mục `caddy/` mới nhất sang `/root/lms` trên VPS.
-4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans && docker compose exec -T backend python -m src.seed --full && docker compose up -d --force-recreate --no-deps frontend && docker compose restart caddy` (tái tạo container `frontend` sau khi seed để làm mới cache SSR Next.js).
+4. Tự động SSH vào VPS chạy `docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --force-recreate --no-deps frontend && docker compose restart caddy` (giữ nguyên 100% dữ liệu PostgreSQL hiện có, không tự động chạy `--full` seed).
 5. Tự động dọn dẹp các layer Docker cũ bằng `docker image prune -f` để chống tràn ổ cứng VPS.
 
 > [!NOTE]
