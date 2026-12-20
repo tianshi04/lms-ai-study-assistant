@@ -252,7 +252,14 @@ export function CourseDetailClient({
     id: "open-course-financial-aid",
     label: "Mở trang nộp đơn Hỗ trợ tài chính cho khóa học này",
     policy: "auto",
-    enabled: Boolean(course?.id && course.financialAidEnabled && !isPreviewOnlyStaff),
+    enabled: Boolean(
+      course?.id &&
+      course.financialAidEnabled &&
+      !loadingAccess &&
+      !isPaidAccess &&
+      !hasCert &&
+      !isPreviewOnlyStaff,
+    ),
     run: () => {
       if (!course?.id) return "Không tìm thấy khóa học.";
       router.push(`/billing?tab=financial-aid&courseId=${encodeURIComponent(course.id)}`);
@@ -718,24 +725,28 @@ export function CourseDetailClient({
                 <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />
                 {"Chứng chỉ xác thực khi hoàn thành"}
               </li>
-              {course.financialAidEnabled && (
-                <li className="flex items-center gap-2 pt-1 border-t border-border">
-                  <CircleDollarSign aria-hidden="true" className="size-4 text-success" />
-                  <Button
-                    type="button"
-                    variant="text"
-                    size="sm"
-                    onClick={handleOpenFinAidModal}
-                    disabled={checkingFinAidStatus}
-                    className="font-bold text-primary hover:underline p-0 h-auto text-xs justify-start"
-                  >
-                    <span aria-live="polite">
-                      {checkingFinAidStatus ? "Đang kiểm tra…" : "Có chính sách Hỗ trợ Tài chính"}
-                    </span>
-                    <ArrowRight aria-hidden="true" className="size-3 ml-1" />
-                  </Button>
-                </li>
-              )}
+              {course.financialAidEnabled &&
+                !loadingAccess &&
+                !isPaidAccess &&
+                !hasCert &&
+                !isPreviewOnlyStaff && (
+                  <li className="flex items-center gap-2 pt-1 border-t border-border">
+                    <CircleDollarSign aria-hidden="true" className="size-4 text-success" />
+                    <Button
+                      type="button"
+                      variant="text"
+                      size="sm"
+                      onClick={handleOpenFinAidModal}
+                      disabled={checkingFinAidStatus}
+                      className="font-bold text-primary hover:underline p-0 h-auto text-xs justify-start"
+                    >
+                      <span aria-live="polite">
+                        {checkingFinAidStatus ? "Đang kiểm tra…" : "Có chính sách Hỗ trợ Tài chính"}
+                      </span>
+                      <ArrowRight aria-hidden="true" className="size-3 ml-1" />
+                    </Button>
+                  </li>
+                )}
             </ul>
           </Surface>
         </div>
@@ -1413,7 +1424,7 @@ export function CourseDetailClient({
             <div className="mb-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-wide mb-3">
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                <span>{"Gợi ý thông minh từ AI"}</span>
+                <span>{"Gợi ý thông minh"}</span>
               </div>
               <h2
                 id="recommended-courses-heading"
