@@ -73,6 +73,7 @@ from src.modules.learning.infrastructure.models import (
     LearningProgressModel,
 )
 from src.modules.partner.infrastructure.models import PartnerModel
+from src.modules.payment.domain.constants import DEFAULT_SINGLE_COURSE_PRICE_VND
 from src.modules.payment.infrastructure.models import (
     CoursePurchaseModel,
     PaymentOrderModel,
@@ -469,7 +470,7 @@ async def seed_demo_e2e_dataset(
             review_count=0,
             financial_aid_enabled=True,
             is_plus_eligible=True,
-            price=499000,
+            price=DEFAULT_SINGLE_COURSE_PRICE_VND,
             currency="VND",
             status=CourseStatus.DRAFT,
             rejection_reason="",
@@ -884,7 +885,7 @@ async def seed_demo_e2e_dataset(
             review_count=0,
             financial_aid_enabled=True,
             is_plus_eligible=True,
-            price=399000,
+            price=DEFAULT_SINGLE_COURSE_PRICE_VND,
             currency="VND",
             status=CourseStatus.PUBLISHED,
             rejection_reason="",
@@ -1289,7 +1290,7 @@ async def seed_demo_e2e_dataset(
             target_type="COURSE",
             target_id=DEMO_COURSE_PUBLISHED_ID,
             plan_type="NONE",
-            amount=399000,
+            amount=DEFAULT_SINGLE_COURSE_PRICE_VND,
             currency="VND",
             status="COMPLETED",
             vnp_txn_ref="DEMOE2E20260001",
@@ -1314,7 +1315,7 @@ async def seed_demo_e2e_dataset(
                     "vnp_TxnRef": "DEMOE2E20260001",
                     "vnp_TransactionNo": "14892026",
                     "vnp_ResponseCode": "00",
-                    "vnp_Amount": "39900000",
+                    "vnp_Amount": str(int(DEFAULT_SINGLE_COURSE_PRICE_VND) * 100),
                     "vnp_BankCode": "NCB",
                 }
             ),
@@ -1326,7 +1327,7 @@ async def seed_demo_e2e_dataset(
             id="demo-e2e-purchase-pub-1",
             user_id=DEMO_LEARNER_ID,
             course_id=DEMO_COURSE_PUBLISHED_ID,
-            amount=399000,
+            amount=DEFAULT_SINGLE_COURSE_PRICE_VND,
             currency="VND",
             status="COMPLETED",
             payment_method="VNPAY",

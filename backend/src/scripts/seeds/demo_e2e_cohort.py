@@ -49,6 +49,7 @@ from src.modules.learning.infrastructure.models import (
     PersonalNoteModel,
     UserLearningStreakModel,
 )
+from src.modules.payment.domain.constants import DEFAULT_SINGLE_COURSE_PRICE_VND
 from src.modules.payment.infrastructure.models import (
     CoursePurchaseModel,
     PaymentOrderModel,
@@ -68,7 +69,7 @@ DEMO_LEARNER_ID = "demo-e2e-user-learner"
 
 DEMO_COURSE_PUBLISHED_ID = "demo-e2e-course-published"
 DEMO_COURSE_PUBLISHED_TITLE = "Ứng dụng AI & Prompt Engineering Thực chiến"
-COURSE_PRICE_VND = 399000
+COURSE_PRICE_VND = DEFAULT_SINGLE_COURSE_PRICE_VND
 
 PUB_VIDEO_ID = "demo-e2e-pub-item-video"
 PUB_READING_ID = "demo-e2e-pub-item-reading"
@@ -623,7 +624,7 @@ async def _upsert_vnpay_purchase(
                     "vnp_TxnRef": txn_ref,
                     "vnp_TransactionNo": txn_no,
                     "vnp_ResponseCode": "00",
-                    "vnp_Amount": str(COURSE_PRICE_VND * 100),
+                    "vnp_Amount": str(int(COURSE_PRICE_VND) * 100),
                     "vnp_BankCode": bank_code,
                 }
             ),
