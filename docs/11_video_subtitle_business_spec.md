@@ -18,7 +18,7 @@ Hệ thống giải quyết bài toán tự động hóa quy trình tạo, dịc
 
 ## 2. Danh Mục Ngôn Ngữ Phụ Đề Tiêu Biểu (Supported Languages)
 
-Hệ thống chuẩn hóa danh mục **10 ngôn ngữ tiêu biểu** theo chuẩn **ISO 639-1**, bao phủ thị trường giáo dục Việt Nam, khu vực Châu Á – Thái Bình Dương và các ngôn ngữ phổ biến nhất trên các nền tảng MOOC quốc tế (Coursera, Udemy, edX). Toàn bộ 10 ngôn ngữ đều được hỗ trợ đầy đủ bởi `youtube-transcript-api`, `Groq Whisper (whisper-large-v3-turbo)` và LLM dịch thuật.
+Hệ thống chuẩn hóa danh mục **10 ngôn ngữ tiêu biểu** theo chuẩn **ISO 639-1**, bao phủ thị trường giáo dục Việt Nam, khu vực Châu Á – Thái Bình Dương và các ngôn ngữ phổ biến nhất trên các nền tảng MOOC quốc tế (Coursera, Udemy, edX). Toàn bộ 10 ngôn ngữ đều được hỗ trợ đầy đủ bởi `youtube-transcript-api`, `Groq Whisper (whisper-large-v3)` và LLM dịch thuật.
 
 | Nhóm ưu tiên | Mã ISO 639-1 | Tên bản địa (`label`) | Tên tiếng Việt | Vai trò & Ngữ cảnh sử dụng |
 | :--- | :---: | :--- | :--- | :--- |
@@ -46,7 +46,7 @@ Mỗi track phụ đề thuộc một trong 4 nguồn (`SubtitleSource`):
 | :--- | :--- | :---: |
 | `MANUAL` | Giảng viên tải lên tệp `.vtt` hoặc `.srt` thủ công (hệ thống tự convert `.srt` → `.vtt`). | `VERIFIED` |
 | `AUTO_YOUTUBE` | Hệ thống kéo phụ đề có sẵn từ YouTube qua `youtube-transcript-api` và lưu `.vtt` về MinIO. | `UNVERIFIED` |
-| `AUTO_ASR` | Hệ thống tách audio bằng `FFmpeg` (hoặc `yt-dlp` + `FFmpeg` khi YouTube tắt CC) và nhận diện giọng nói bằng Groq Whisper (`whisper-large-v3-turbo`). | `UNVERIFIED` |
+| `AUTO_ASR` | Hệ thống tách audio bằng `FFmpeg` (hoặc `yt-dlp` + `FFmpeg` khi YouTube tắt CC) và nhận diện giọng nói bằng Groq Whisper (`whisper-large-v3`). | `UNVERIFIED` |
 | `AUTO_TRANSLATED` | Hệ thống dịch từ một track `.vtt` gốc sang ngôn ngữ đích bằng AI (giữ nguyên 100% timestamp). | `UNVERIFIED` |
 
 ### 3.1. Luồng xử lý Video YouTube (Chiến lược 2 tầng Waterfall)
@@ -62,7 +62,7 @@ Mỗi track phụ đề thuộc một trong 4 nguồn (`SubtitleSource`):
 1. Backend xác thực `video_url` thuộc đúng bucket nội bộ của MinIO (hỗ trợ cả đường dẫn proxy tương đối `/coursera-assets/<object_key>` lẫn URL MinIO nội bộ/công khai, chống SSRF), tải tệp về thư mục tạm.
 2. Kiểm tra thời lượng bằng `ffprobe` (tối đa 2 giờ).
 3. `FFmpeg` tách và nén audio sang `16kHz, mono, 32kbps mp3`. Nếu vượt quá `20 MB` (dưới trần `25 MB` của Groq Free Tier), tự động cắt thành các đoạn 30 phút kèm `offset_seconds`.
-4. Gửi từng đoạn tới **Groq Whisper (`whisper-large-v3-turbo`)** kèm `prompt` ngữ cảnh (tên khóa học + tên bài học) để tăng độ chính xác thuật ngữ chuyên ngành.
+4. Gửi từng đoạn tới **Groq Whisper (`whisper-large-v3`)** kèm `prompt` ngữ cảnh (tên khóa học + tên bài học) để tăng độ chính xác thuật ngữ chuyên ngành.
 5. Ghép các đoạn, chuẩn hóa định dạng WebVTT và lưu lên MinIO (`source = AUTO_ASR`).
 
 ### 3.3. Luồng Dịch Phụ Đề AI (Từ file `.vtt` gốc)
