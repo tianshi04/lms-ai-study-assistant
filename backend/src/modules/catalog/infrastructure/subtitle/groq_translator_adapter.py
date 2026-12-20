@@ -14,6 +14,7 @@ from src.modules.catalog.domain.constants import (
     SUBTITLE_TRANSLATE_BATCH_SIZE,
     SUBTITLE_TRANSLATE_CONTEXT_OVERLAP,
     SUBTITLE_TRANSLATE_MAX_BATCH_SIZE,
+    SUBTITLE_TRANSLATE_MAX_CONCURRENCY,
     SUBTITLE_TRANSLATE_MAX_RETRIES,
     SUBTITLE_TRANSLATE_MIN_BATCH_SIZE,
 )
@@ -27,7 +28,6 @@ logger = logging.getLogger(__name__)
 
 _MAX_RATE_LIMIT_RETRIES = 6
 _MAX_RETRY_AFTER_SECONDS = 65.0
-_LOW_TOKEN_HEADROOM_THRESHOLD = 2200
 _SENTENCE_END_CHARS = (".", "?", "!", "…", "。", "？", "！")
 _TRAILING_CLOSERS = "\"'”’)]}»"
 _MIN_NON_TRIVIAL_CUE_CHARS = 20
@@ -122,8 +122,16 @@ class GroqSubtitleTranslatorAdapter:
         base_url: str | None = None,
         model: str | None = None,
     ) -> None:
-        self.api_key = api_key if api_key is not None else settings.STT_API_KEY
-        self.base_url = (base_url or settings.STT_API_BASE_URL).rstrip("/")
+        self.api_key = (
+            api_key
+            if api_key is not None
+            else (settings.SUBTITLE_TRANSLATE_API_KEY or settings.STT_API_KEY)
+        )
+        self.base_url = (
+            base_url
+            or settings.SUBTITLE_TRANSLATE_API_BASE_URL
+            or settings.STT_API_BASE_URL
+        ).rstrip("/")
         self.model = model or settings.SUBTITLE_TRANSLATE_MODEL
 
     async def translate_segments(
@@ -136,7 +144,7 @@ class GroqSubtitleTranslatorAdapter:
     ) -> list[TranscriptSegment]:
         if not self.api_key:
             raise RuntimeError(
-                "Chưa cấu hình STT_API_KEY (Groq API key) trên máy chủ để dịch phụ đề AI."
+                "Chưa cấu hình SUBTITLE_TRANSLATE_API_KEY hoặc STT_API_KEY trên máy chủ để dịch phụ đề AI."
             )
         if not segments:
             return []
@@ -144,37 +152,66 @@ class GroqSubtitleTranslatorAdapter:
         source_label = get_subtitle_language_label(source_language)
         target_label = get_subtitle_language_label(target_language)
 
-        translated_all: list[TranscriptSegment] = []
         batches = split_translation_batches(segments)
         total_batches = len(batches)
 
-        async with httpx.AsyncClient(timeout=SUBTITLE_HTTP_TIMEOUT_SECONDS) as client:
-            for batch_idx, batch in enumerate(batches, start=1):
-                prev_context = [
+        # Precompute read-only preceding source cues for each batch so all batches can run in parallel
+        prev_contexts: list[list[str]] = []
+        preceding_source: list[TranscriptSegment] = []
+        for batch in batches:
+            prev_contexts.append(
+                [
                     seg.text
-                    for seg in translated_all[-SUBTITLE_TRANSLATE_CONTEXT_OVERLAP:]
+                    for seg in preceding_source[-SUBTITLE_TRANSLATE_CONTEXT_OVERLAP:]
                 ]
-                translated_texts = await self._translate_batch_with_retry(
-                    client=client,
-                    batch=batch,
-                    source_language=source_language,
-                    target_language=target_language,
-                    source_label=source_label,
-                    target_label=target_label,
-                    context_title=context_title,
-                    prev_context=prev_context,
-                )
-                for orig, new_text in zip(batch, translated_texts, strict=True):
-                    translated_all.append(
-                        TranscriptSegment(
-                            start_seconds=orig.start_seconds,
-                            end_seconds=orig.end_seconds,
-                            text=new_text,
-                        )
-                    )
-                if on_progress is not None:
-                    await on_progress(batch_idx, total_batches)
+            )
+            preceding_source.extend(batch)
 
+        semaphore = asyncio.Semaphore(SUBTITLE_TRANSLATE_MAX_CONCURRENCY)
+        progress_lock = asyncio.Lock()
+        completed_batches = 0
+
+        async with httpx.AsyncClient(timeout=SUBTITLE_HTTP_TIMEOUT_SECONDS) as client:
+
+            async def _run_batch(
+                batch: list[TranscriptSegment], prev_context: list[str]
+            ) -> list[TranscriptSegment]:
+                nonlocal completed_batches
+                async with semaphore:
+                    translated_texts = await self._translate_batch_with_retry(
+                        client=client,
+                        batch=batch,
+                        source_language=source_language,
+                        target_language=target_language,
+                        source_label=source_label,
+                        target_label=target_label,
+                        context_title=context_title,
+                        prev_context=prev_context,
+                    )
+                batch_result = [
+                    TranscriptSegment(
+                        start_seconds=orig.start_seconds,
+                        end_seconds=orig.end_seconds,
+                        text=new_text,
+                    )
+                    for orig, new_text in zip(batch, translated_texts, strict=True)
+                ]
+                if on_progress is not None:
+                    async with progress_lock:
+                        completed_batches += 1
+                        await on_progress(completed_batches, total_batches)
+                return batch_result
+
+            results_per_batch = await asyncio.gather(
+                *(
+                    _run_batch(batch, prev_ctx)
+                    for batch, prev_ctx in zip(batches, prev_contexts, strict=True)
+                )
+            )
+
+        translated_all: list[TranscriptSegment] = []
+        for batch_segments in results_per_batch:
+            translated_all.extend(batch_segments)
         return translated_all
 
     async def _translate_batch_with_retry(
@@ -232,7 +269,19 @@ class GroqSubtitleTranslatorAdapter:
         error_attempts = 0
 
         while error_attempts <= SUBTITLE_TRANSLATE_MAX_RETRIES:
-            response = await client.post(url, headers=headers, json=body)
+            try:
+                response = await client.post(url, headers=headers, json=body)
+            except httpx.HTTPError as exc:
+                error_attempts += 1
+                last_error = f"Lỗi kết nối tới LLM API: {exc}"
+                logger.warning(
+                    "Subtitle translation network error (attempt %d): %s",
+                    error_attempts,
+                    exc,
+                )
+                if error_attempts <= SUBTITLE_TRANSLATE_MAX_RETRIES:
+                    await asyncio.sleep(1.5 * error_attempts)
+                continue
 
             if response.status_code == 429:
                 rate_limit_hits += 1
@@ -265,16 +314,12 @@ class GroqSubtitleTranslatorAdapter:
                     error_attempts,
                     response.text[:300],
                 )
+                if (
+                    response.status_code >= 500
+                    and error_attempts <= SUBTITLE_TRANSLATE_MAX_RETRIES
+                ):
+                    await asyncio.sleep(1.5 * error_attempts)
                 continue
-
-            # Proactive gentle pacing when TPM bucket is getting low
-            rem_tokens_raw = response.headers.get("x-ratelimit-remaining-tokens")
-            if rem_tokens_raw is not None:
-                try:
-                    if int(rem_tokens_raw) < _LOW_TOKEN_HEADROOM_THRESHOLD:
-                        await asyncio.sleep(4.0)
-                except ValueError:
-                    pass
 
             try:
                 content = response.json()["choices"][0]["message"]["content"]

@@ -55,20 +55,20 @@ Mỗi track phụ đề thuộc một trong 4 nguồn (`SubtitleSource`):
    - Nếu giảng viên chọn đích danh ngôn ngữ (VD: `vi`): Tìm manual `vi` → auto `vi` → nếu video chỉ có tiếng Anh, sử dụng bản dịch sẵn `.translate("vi")` của YouTube.
    - Chuẩn hóa sang WebVTT và lưu lên MinIO (`source = AUTO_YOUTUBE`).
 2. **Tầng 2 — Fallback khi video YouTube tắt CC / không có phụ đề:**
-   - Khi cấu hình `ENABLE_YOUTUBE_AUDIO_FALLBACK = true`: Backend gọi `yt-dlp` tải riêng luồng audio nhẹ (`bestaudio`) từ `video_id` hợp lệ → `FFmpeg` nén `16kHz mono 32kbps` → gửi qua **Groq Whisper** → chuẩn hóa `.vtt` → lưu MinIO (`source = AUTO_ASR`).
+   - Khi cấu hình `ENABLE_YOUTUBE_AUDIO_FALLBACK = true`: Backend gọi `yt-dlp` tải riêng luồng audio nhẹ (`bestaudio`) từ `video_id` hợp lệ → `FFmpeg` nén `16kHz mono 64kbps` → gửi qua **Groq Whisper** → chuẩn hóa `.vtt` → lưu MinIO (`source = AUTO_ASR`).
    - Khi `ENABLE_YOUTUBE_AUDIO_FALLBACK = false`: Trả lỗi có hướng dẫn yêu cầu giảng viên tải tệp `.vtt`/`.srt` thủ công hoặc tải video lên máy chủ.
 
 ### 3.2. Luồng xử lý Video Upload lên MinIO
 1. Backend xác thực `video_url` thuộc đúng bucket nội bộ của MinIO (hỗ trợ cả đường dẫn proxy tương đối `/coursera-assets/<object_key>` lẫn URL MinIO nội bộ/công khai, chống SSRF), tải tệp về thư mục tạm.
 2. Kiểm tra thời lượng bằng `ffprobe` (tối đa 2 giờ).
-3. `FFmpeg` tách và nén audio sang `16kHz, mono, 32kbps mp3`. Nếu vượt quá `20 MB` (dưới trần `25 MB` của Groq Free Tier), tự động cắt thành các đoạn 30 phút kèm `offset_seconds`.
-4. Gửi từng đoạn tới **Groq Whisper (`whisper-large-v3`)** kèm `prompt` ngữ cảnh (tên khóa học + tên bài học) để tăng độ chính xác thuật ngữ chuyên ngành.
+3. `FFmpeg` tách và nén audio sang `16kHz, mono, 64kbps mp3`. Nếu vượt quá `20 MB` (dưới trần `25 MB` của Groq Free Tier), tự động cắt thành các đoạn 30 phút kèm `offset_seconds`.
+4. Gửi từng đoạn tới **Groq Whisper (`whisper-large-v3`)** (sử dụng cơ chế temperature fallback mặc định của Whisper để tránh kẹt decoding lặp/rơi nguyên âm) kèm `prompt` ngữ cảnh (tên khóa học + tên bài học) để tăng độ chính xác thuật ngữ chuyên ngành.
 5. Ghép các đoạn, chuẩn hóa định dạng WebVTT và lưu lên MinIO (`source = AUTO_ASR`).
 
 ### 3.3. Luồng Dịch Phụ Đề AI (Từ file `.vtt` gốc)
 1. Backend tải file `.vtt` gốc từ MinIO và parse thành danh sách `{index, start_seconds, end_seconds, text}`.
-2. Chia thành từng lô (batch `40 câu/request`) gửi tới LLM (mặc định Groq `openai/gpt-oss-120b`) yêu cầu trả về JSON ánh xạ đúng từng `index` theo ngữ cảnh tên khóa học & bài học.
-3. Đối chiếu đủ 100% số câu (tự thử lại tối đa 2 lần nếu batch thiếu câu), ghép bản dịch với đúng cặp `start_seconds --> end_seconds` ban đầu.
+2. Chia thành từng lô động (`target 20 cue`, biên `12–28 cue` bám ranh giới kết thúc câu + `3 cue` ngữ cảnh gốc liền trước) và chạy song song tối đa **3 lô đồng thời (`asyncio.Semaphore(3)`)** gửi tới LLM tương thích OpenAI (hỗ trợ tách riêng `SUBTITLE_TRANSLATE_API_BASE_URL` / `SUBTITLE_TRANSLATE_API_KEY` cho Gemini `gemini-2.5-flash` hoặc mặc định fallback về Groq `qwen/qwen3.8-27b`) yêu cầu trả về JSON ánh xạ đúng từng `index` theo ngữ cảnh tên khóa học & bài học.
+3. Đối chiếu đủ 100% số câu (tự thử lại tối đa 2 lần nếu batch thiếu câu, tự chờ theo `Retry-After` khi chạm giới hạn tần suất), ghép bản dịch theo đúng thứ tự lô với đúng cặp `start_seconds --> end_seconds` ban đầu.
 4. Xuất tệp `.vtt` mới, lưu lên MinIO với `source = AUTO_TRANSLATED`, `verification_status = UNVERIFIED`, và gắn `source_version = default_track.content_version`.
 
 ---
@@ -200,7 +200,7 @@ Hệ thống tách biệt hoàn toàn **nội dung tệp `.vtt`** và **metadata
 | :--- | :--- | :--- |
 | `AC-SUB-01` | Giảng viên dán link YouTube có phụ đề sẵn và bấm *Lấy phụ đề YouTube*. | Hệ thống kéo transcript, chuẩn hóa `.vtt`, lưu MinIO, thêm track `AUTO_YOUTUBE` / `UNVERIFIED` vào form trong < 5 giây. |
 | `AC-SUB-02` | Giảng viên dán link YouTube đã tắt CC (khi bật fallback). | Hệ thống tự fallback sang `yt-dlp` + `FFmpeg` + Groq Whisper, sinh `.vtt` lưu MinIO với `source = AUTO_ASR`. |
-| `AC-SUB-03` | Giảng viên upload video MP4 lên MinIO và bấm *Tạo phụ đề bằng AI*. | Hệ thống tách audio `16kHz mono 32k`, gọi Groq Whisper, lưu `.vtt` lên MinIO, trả về tiến độ từng bước không bị timeout. |
+| `AC-SUB-03` | Giảng viên upload video MP4 lên MinIO và bấm *Tạo phụ đề bằng AI*. | Hệ thống tách audio `16kHz mono 64k`, gọi Groq Whisper, lưu `.vtt` lên MinIO, trả về tiến độ từng bước không bị timeout. |
 | `AC-SUB-04` | Giảng viên tải lên tệp `.srt` thủ công cho ngôn ngữ `en`. | Hệ thống tự chuyển đổi `.srt` → `.vtt`, lưu MinIO, tạo track `MANUAL` với trạng thái `VERIFIED`. |
 | `AC-SUB-05` | Giảng viên mở `SubtitleVerificationDrawer`, dùng *Tìm & thay thế* sửa thuật ngữ và bấm *Lưu & Xác nhận*. | File `.vtt` mới ghi đè MinIO, track chuyển `VERIFIED`, `content_version` tăng `+1`. |
 | `AC-SUB-06` | Giảng viên bấm *Dịch AI* từ bản gốc `vi (VERIFIED, v1)` sang `en`. | Sinh file `en.vtt` lưu MinIO giữ đúng 100% số câu & mốc thời gian, trạng thái `UNVERIFIED`, `source_version = 1`. |

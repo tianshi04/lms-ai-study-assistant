@@ -186,9 +186,23 @@ SUPPORTED_SUBTITLE_LANGUAGES: dict[str, str] = {
     "fr": "Français",
     "de": "Deutsch",
 }
+# Whisper verbose_json returns full English language names (e.g. "Vietnamese")
+SUBTITLE_LANGUAGE_NAME_TO_CODE: dict[str, str] = {
+    "vietnamese": "vi",
+    "english": "en",
+    "japanese": "ja",
+    "korean": "ko",
+    "chinese": "zh",
+    "mandarin": "zh",
+    "thai": "th",
+    "indonesian": "id",
+    "spanish": "es",
+    "french": "fr",
+    "german": "de",
+}
 SUBTITLE_AUDIO_SAMPLE_RATE: int = 16000
 SUBTITLE_AUDIO_CHANNELS: int = 1
-SUBTITLE_AUDIO_BITRATE: str = "32k"
+SUBTITLE_AUDIO_BITRATE: str = "64k"
 SUBTITLE_MAX_CHUNK_BYTES: int = 20 * 1024 * 1024  # 20 MB (under Groq 25 MB free cap)
 SUBTITLE_CHUNK_DURATION_SECONDS: int = 1800  # 30 minutes per chunk
 SUBTITLE_MAX_VIDEO_DURATION_SECONDS: int = 7200  # 2 hours max
@@ -200,6 +214,7 @@ SUBTITLE_TRANSLATE_BATCH_SIZE: int = 20
 SUBTITLE_TRANSLATE_MIN_BATCH_SIZE: int = 12
 SUBTITLE_TRANSLATE_MAX_BATCH_SIZE: int = 28
 SUBTITLE_TRANSLATE_CONTEXT_OVERLAP: int = 3
+SUBTITLE_TRANSLATE_MAX_CONCURRENCY: int = 3
 SUBTITLE_TRANSLATE_MAX_RETRIES: int = 2
 SUBTITLE_JOB_TTL_SECONDS: int = 3600
 SUBTITLE_PREVIEW_CUE_LIMIT: int = 10

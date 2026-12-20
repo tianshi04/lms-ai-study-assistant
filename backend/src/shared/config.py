@@ -239,8 +239,16 @@ class Settings(BaseSettings):
         default="whisper-large-v3",
         description="Whisper model ID for speech-to-text",
     )
+    SUBTITLE_TRANSLATE_API_KEY: str = Field(
+        default="",
+        description="Optional dedicated API key for subtitle LLM translation (falls back to STT_API_KEY when empty)",
+    )
+    SUBTITLE_TRANSLATE_API_BASE_URL: str = Field(
+        default="",
+        description="Optional OpenAI-compatible base URL for subtitle LLM translation (e.g. Gemini or Groq; falls back to STT_API_BASE_URL when empty)",
+    )
     SUBTITLE_TRANSLATE_MODEL: str = Field(
-        default="openai/gpt-oss-120b",
+        default="qwen/qwen3.8-27b",
         description="LLM model ID used to translate .vtt subtitle cues",
     )
     ENABLE_YOUTUBE_AUDIO_FALLBACK: bool = Field(
