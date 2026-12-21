@@ -314,6 +314,202 @@ async def test_update_course_status_stamps_published_at(
 
 
 @pytest.mark.asyncio
+async def test_update_course_status_promotes_partner_course_to_public_catalog(
+    repo, mock_session
+):
+    """Approving a partner-issued course moves organization_id to partner_community while keeping issuer_partner_id."""
+    from src.modules.catalog.domain.entities import CourseStatus
+    from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+    from src.modules.partner.infrastructure.models import PartnerModel
+
+    mock_session.begin_nested = MagicMock()
+    mock_session.begin_nested.return_value.__aenter__ = AsyncMock(return_value=None)
+    mock_session.begin_nested.return_value.__aexit__ = AsyncMock(return_value=False)
+
+    # Case 1: Partner course already carries issuer_partner_id -> promoted to public catalog
+    partner_course = CourseModel(
+        id="c-partner-1",
+        title="Partner AI Course",
+        slug="partner-ai-course",
+        description="Desc",
+        partner_name="TEST",
+        partner_logo_url="",
+        owner_id="user_inst",
+        organization_id="partner-test-01",
+        issuer_partner_id="partner-test-01",
+        status=CourseStatus.PENDING_REVIEW,
+        published_at=None,
+    )
+    res_course = MagicMock()
+    res_course.scalar_one_or_none.return_value = partner_course
+    mock_session.execute.return_value = res_course
+
+    with (
+        patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)),
+        patch(
+            "src.modules.catalog.infrastructure.embedding_service.sync_course_embedding",
+            new=AsyncMock(return_value=None),
+        ),
+    ):
+        await repo.update_course_status("c-partner-1", CourseStatus.PUBLISHED)
+
+    assert partner_course.status == CourseStatus.PUBLISHED
+    assert partner_course.organization_id == INTERNAL_SYSTEM_ORG_ID
+    assert partner_course.issuer_partner_id == "partner-test-01"
+    assert partner_course.published_at is not None
+
+    # Case 2: Partner course missing issuer_partner_id -> resolves PartnerModel before promoting
+    legacy_partner_course = CourseModel(
+        id="c-partner-2",
+        title="Legacy Partner Course",
+        slug="legacy-partner-course",
+        description="Desc",
+        partner_name="TEST",
+        partner_logo_url="",
+        owner_id="user_inst",
+        organization_id="partner-test-02",
+        issuer_partner_id=None,
+        status=CourseStatus.PENDING_REVIEW,
+        published_at=None,
+    )
+    partner_row = PartnerModel(
+        id="partner-test-02",
+        name="TEST",
+        slug="test-02",
+        created_at="2026-12-01T00:00:00Z",
+        updated_at="2026-12-01T00:00:00Z",
+    )
+    res_legacy = MagicMock()
+    res_legacy.scalar_one_or_none.return_value = legacy_partner_course
+    res_partner = MagicMock()
+    res_partner.scalar_one_or_none.return_value = partner_row
+    mock_session.execute.side_effect = [res_legacy, res_partner]
+
+    with (
+        patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)),
+        patch(
+            "src.modules.catalog.infrastructure.embedding_service.sync_course_embedding",
+            new=AsyncMock(return_value=None),
+        ),
+    ):
+        await repo.update_course_status("c-partner-2", CourseStatus.PUBLISHED)
+
+    assert legacy_partner_course.issuer_partner_id == "partner-test-02"
+    assert legacy_partner_course.organization_id == INTERNAL_SYSTEM_ORG_ID
+
+    # Case 3: Pure private organization without PartnerModel stays private
+    private_course = CourseModel(
+        id="c-private-1",
+        title="Internal Only",
+        slug="internal-only",
+        description="Desc",
+        partner_name="Corp",
+        partner_logo_url="",
+        owner_id="user_inst",
+        organization_id="org-private-only",
+        issuer_partner_id=None,
+        status=CourseStatus.PENDING_REVIEW,
+        published_at=None,
+    )
+    res_private = MagicMock()
+    res_private.scalar_one_or_none.return_value = private_course
+    res_no_partner = MagicMock()
+    res_no_partner.scalar_one_or_none.return_value = None
+    mock_session.execute.side_effect = [res_private, res_no_partner]
+
+    with (
+        patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)),
+        patch(
+            "src.modules.catalog.infrastructure.embedding_service.sync_course_embedding",
+            new=AsyncMock(return_value=None),
+        ),
+    ):
+        await repo.update_course_status("c-private-1", CourseStatus.PUBLISHED)
+
+    assert private_course.issuer_partner_id is None
+    assert private_course.organization_id == "org-private-only"
+
+    # Case 4: Rejecting a partner course leaves organization_id scoped to the partner org
+    rejected_course = CourseModel(
+        id="c-partner-3",
+        title="Rejected Course",
+        slug="rejected-course",
+        description="Desc",
+        partner_name="TEST",
+        partner_logo_url="",
+        owner_id="user_inst",
+        organization_id="partner-test-01",
+        issuer_partner_id="partner-test-01",
+        status=CourseStatus.PENDING_REVIEW,
+        published_at=None,
+    )
+    res_rejected = MagicMock()
+    res_rejected.scalar_one_or_none.return_value = rejected_course
+    mock_session.execute.side_effect = None
+    mock_session.execute.return_value = res_rejected
+
+    with patch.object(repo, "get_course_detail", new=AsyncMock(return_value=None)):
+        await repo.update_course_status(
+            "c-partner-3", CourseStatus.REJECTED, rejection_reason="Thiếu bài giảng"
+        )
+
+    assert rejected_course.status == CourseStatus.REJECTED
+    assert rejected_course.organization_id == "partner-test-01"
+
+
+@pytest.mark.asyncio
+async def test_create_specialization_publishes_partner_specialization_to_public_catalog(
+    repo, mock_session
+):
+    """Partner-issued specializations store organization_id=partner_community for public discovery."""
+    from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+    from src.modules.identity.infrastructure.models import OrganizationModel
+    from src.modules.partner.infrastructure.models import PartnerModel
+
+    org_row = OrganizationModel(
+        id="partner-test-01",
+        name="TEST",
+        slug="test",
+        avatar_url="",
+    )
+    partner_row = PartnerModel(
+        id="partner-test-01",
+        name="TEST",
+        slug="test",
+        created_at="2026-12-01T00:00:00Z",
+        updated_at="2026-12-01T00:00:00Z",
+    )
+    added_models = []
+    mock_session.add = MagicMock(side_effect=added_models.append)
+    mock_session.get = AsyncMock(return_value=None)
+
+    res_org = MagicMock()
+    res_org.scalar_one_or_none.return_value = org_row
+    res_partner = MagicMock()
+    res_partner.scalar_one_or_none.return_value = partner_row
+    res_courses = MagicMock()
+    res_courses.scalars.return_value.all.return_value = []
+    mock_session.execute.side_effect = [res_org, res_partner, res_courses]
+
+    spec = await repo.create_specialization(
+        title="AI Prompt Track",
+        description="Track desc",
+        partner_name="TEST",
+        partner_logo_url="",
+        course_ids=["c1"],
+        owner_id="user_inst",
+        organization_id="partner-test-01",
+        slug="ai-prompt-track",
+    )
+
+    assert len(added_models) == 1
+    assert added_models[0].organization_id == INTERNAL_SYSTEM_ORG_ID
+    assert added_models[0].issuer_partner_id == "partner-test-01"
+    assert spec.organization_id == INTERNAL_SYSTEM_ORG_ID
+    assert spec.issuer_partner_id == "partner-test-01"
+
+
+@pytest.mark.asyncio
 async def test_get_course_access_metadata_returns_lightweight_course(
     repo, mock_session, sample_course_model
 ):
