@@ -320,7 +320,7 @@ class IdentityUseCase:
         self,
         partner_name: str,
         seat_key: str,
-        scope_type: str = "ALL_COURSES",
+        scope_type: str = "",
         allowed_course_ids: list[str] | None = None,
         organization_id: str = "",
         total_seats: int = 0,

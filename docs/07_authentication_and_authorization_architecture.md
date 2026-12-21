@@ -16,20 +16,21 @@ Hệ thống loại bỏ hoàn toàn các bảng cơ sở dữ liệu động l�
 3. **Layer 3 (Domain Ownership & Centralized ReBAC Matrix)**:
    * Mã hóa cứng bảng vai trò và quyền trong code (`backend/src/shared/permissions.py`).
    * Thẩm định quyền qua các Guard functions `enforce_organization_permission`, `enforce_strict_organization_permission` (bắt buộc cho quản trị tổ chức & lời mời — không bypass `partner_community` hay `org_id` rỗng) và `enforce_course_ownership`.
-   * **ABAC Paid Access (`AccessPolicyService.verify_paid_access`)**: Chỉ `USER_ROLE_ADMIN` được bypass toàn sàn; Giảng viên/Trợ giảng chỉ được bypass miễn phí khi là staff (`owner_id`, `co_instructor_ids`, `ta_ids`) của **đúng khóa học đó**.
+   * **ABAC Paid Access (`AccessPolicyService.verify_paid_access`)**: Chỉ `USER_ROLE_ADMIN` được bypass toàn sàn; Giảng viên/Trợ giảng được bypass miễn phí khi là staff (`owner_id`, `co_instructor_ids`, `ta_ids`) của **đúng khóa học đó**; Thành viên `ACTIVE` mang vai trò `MEMBER` hoặc `OWNER` của một Tổ chức đối tác (không bị `SUSPENDED`, khác `partner_community`) và học viên giữ mã Enterprise Seat gắn với Tổ chức đó (`ORG_COURSES`) được mở khóa Paid Mode cho **các khóa học thuộc chính Tổ chức đó** (`course.organization_id == org_id` hoặc `course.issuer_partner_id == org_id`); giấy phép doanh nghiệp độc lập (`organization_id = None`, `ALL_COURSES`) mở khóa toàn sàn.
+   * **Khóa Vòng đời Đối tác (`Partner.status == SUSPENDED`)**: Mọi quyền ghi cấp tổ chức (`MANAGE_MEMBERS`, `CREATE_COURSE`, `MANAGE_COURSES`) và thao tác tự quản trị đối tác (`UpdatePartner`, `RotatePartnerKeyPair`) đều bị từ chối đối với tài khoản không phải Super Admin khi Đối tác đang bị `SUSPENDED`.
 
 ---
 
 ## 2. Ma Trận Vai Trò & Quyền Tĩnh (Static ReBAC Matrices in `src/shared/permissions.py`)
 
 ### A. Phân quyền Tổ chức (Organization Level - `OrgRole` & `OrgPermission`)
-- **Vai trò tĩnh (`OrgRole`)**: `OWNER`, `INSTRUCTOR`, `MEMBER`.
+- **Vai trò tĩnh (`OrgRole`)**: `OWNER`, `INSTRUCTOR`, `TA`, `MEMBER`.
 - **Hành động (`OrgPermission`)**: `MANAGE_MEMBERS` (`org:manage_members`), `CREATE_COURSE` (`org:create_course`), `MANAGE_COURSES` (`org:manage_courses`), `VIEW_ANALYTICS` (`org:view_analytics`).
 - **Bảng Ma trận Role-Permission (`ROLE_PERMISSIONS`)**:
-  - `OWNER`: Toàn quyền (`MANAGE_MEMBERS`, `CREATE_COURSE`, `MANAGE_COURSES`, `VIEW_ANALYTICS`).
-  - `INSTRUCTOR`: Có quyền `CREATE_COURSE`, `VIEW_ANALYTICS`.
-  - `TA`: Có quyền `CREATE_COURSE`.
-  - `MEMBER`: Không có quyền quản trị/tạo khóa học.
+  - `OWNER`: Toàn quyền (`MANAGE_MEMBERS`, `CREATE_COURSE`, `MANAGE_COURSES`, `VIEW_ANALYTICS`) và truy cập Paid Mode trên các khóa học của Tổ chức.
+  - `INSTRUCTOR`: Có quyền `CREATE_COURSE`, `VIEW_ANALYTICS` và truy cập Studio Giảng dạy.
+  - `TA`: Chỉ giữ tương thích đọc cho dữ liệu cũ (`set()`); không cho phép thêm/mời mới ở cấp Tổ chức — Trợ giảng được phân công ở cấp từng Khóa học (`CourseRole.TA`).
+  - `MEMBER`: Không có quyền quản trị/tạo khóa học hay vào Studio (`set()`); được mở khóa Paid Mode (làm bài tính điểm và nhận chứng chỉ) cho toàn bộ khóa học do chính Tổ chức đó tạo/phát hành (tương đương suất học `ORG_COURSES` của Tổ chức) và xem danh sách thành viên.
 
 ### B. Phân quyền Khóa học (Course Level - `CourseRole` & `CoursePermission`)
 - **Vai trò tĩnh (`CourseRole`)**: `OWNER`, `CO_INSTRUCTOR`, `TA`.
@@ -175,7 +176,7 @@ sequenceDiagram
 | **Đăng ký Công khai (`Register`)** | Ép cứng `UserRole.LEARNER` | Mọi yêu cầu truyền vai trò khác (`INSTRUCTOR`, `ADMIN`) đều bị bỏ qua và ép về `LEARNER`. Không tự động gán Enterprise Seat qua `allowed_domains` khi email chưa xác minh OTP/OAuth2. |
 | **Quản lý Thành viên Tổ chức** | `enforce_strict_organization_permission(session, user, org_id, OrgPermission.MANAGE_MEMBERS)` | Đòi hỏi vai trò `OWNER` của Tổ chức (hoặc Super Admin); không bypass với `partner_community`. Chỉ chấp nhận `OrgRole` hợp lệ; chỉ Super Admin mới được gán trực tiếp `OWNER`. |
 | **Cấu hình `Partner.allowed_domains`** | `_validate_and_normalize_allowed_domains()` | Chặn các tên miền email công cộng (`PUBLIC_EMAIL_DOMAINS` như `gmail.com`, `outlook.com`, ...) và cấm trùng lặp tên miền giữa các Đối tác. |
-| **Tạo Khóa học cho Tổ chức** | `enforce_organization_permission(session, user, org_id, OrgPermission.CREATE_COURSE)` | Đòi hỏi vai trò `OWNER`, `INSTRUCTOR`, hoặc `TA` của Tổ chức. |
+| **Tạo Khóa học cho Tổ chức** | `enforce_organization_permission(session, user, org_id, OrgPermission.CREATE_COURSE)` | Đòi hỏi vai trò `OWNER` hoặc `INSTRUCTOR` của Tổ chức (và Đối tác không bị `SUSPENDED`). `TA` và `MEMBER` không có quyền tạo khóa học mới. |
 | **Phê duyệt / Từ chối Khóa học** | `SUPER_ADMIN` HOẶC `enforce_strict_organization_permission(..., OrgPermission.MANAGE_COURSES)` | Super Admin duyệt toàn sàn; `ORG_OWNER` duyệt/từ chối khóa học thuộc tổ chức mình (`course.issuer_partner_id == org.id` hoặc `course.organization_id == org.id`, không áp dụng với `partner_community`). |
 | **Quản lý / Thu hồi Enterprise Seats** | `SUPER_ADMIN` HOẶC `enforce_strict_organization_permission(..., OrgPermission.MANAGE_MEMBERS)` | Super Admin tạo/quản lý toàn sàn; `ORG_OWNER` xem & thu hồi suất học gắn với tổ chức mình (chặn thu hồi nếu `max_progress >= 20%` trong 30 ngày đầu trên toàn bộ khóa đã ghi danh). |
 | **Duyệt Đơn Giảng viên** | `_is_admin(user)` | Chỉ Quản trị viên hệ thống (`USER_ROLE_ADMIN`). |

@@ -122,14 +122,17 @@ class InvitationUseCase:
             type_str = str(invitation_type).upper()
             if "ORGANIZATION" in type_str or type_str == "1":
                 clean_role = (role_id or "INSTRUCTOR").upper().strip()
-                valid_org_roles = [r.value for r in OrgRole]
-                if clean_role not in valid_org_roles and clean_role != "ORG_OWNER":
-                    raise ValueError(
-                        f"Vai trò '{role_id}' không thuộc danh sách vai trò hợp lệ của Tổ chức ({', '.join(valid_org_roles)})."
-                    )
                 if clean_role in [OrgRole.OWNER.value, "ORG_OWNER"]:
                     raise PermissionError(
                         "Không thể gửi lời mời trực tiếp cho vai trò Chủ sở hữu Tổ chức (OWNER)."
+                    )
+                allowed_org_invite_roles = [
+                    OrgRole.INSTRUCTOR.value,
+                    OrgRole.MEMBER.value,
+                ]
+                if clean_role not in allowed_org_invite_roles:
+                    raise ValueError(
+                        f"Vai trò '{role_id}' không thuộc danh sách vai trò hợp lệ để mời vào Tổ chức ({', '.join(allowed_org_invite_roles)})."
                     )
                 role_id = clean_role
                 type_enum = InvitationType.ORGANIZATION_MEMBER
@@ -186,8 +189,16 @@ class InvitationUseCase:
                     UserRole.ADMIN,
                     "ADMIN",
                 ]
+                if not license_entity or not license_entity.is_active:
+                    raise ValueError(
+                        "Mã Suất học Doanh nghiệp không tồn tại hoặc đã bị vô hiệu hóa."
+                    )
+                if (await license_repo.is_partner_suspended(license_entity)) is True:
+                    raise PermissionError(
+                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
+                    )
                 if not is_super_admin:
-                    if not license_entity or not license_entity.organization_id:
+                    if not license_entity.organization_id:
                         raise PermissionError(
                             "Chỉ Quản trị viên hoặc Chủ sở hữu Tổ chức mới có quyền gửi lời mời Suất học Doanh nghiệp."
                         )
@@ -197,13 +208,13 @@ class InvitationUseCase:
                         license_entity.organization_id,
                         required_permission=OrgPermission.MANAGE_MEMBERS,
                     )
+                if not license_entity.can_assign_seat():
+                    raise ValueError(
+                        f"Mã Suất học Doanh nghiệp '{target_id}' đã hết số lượng khả dụng ({license_entity.used_seats}/{license_entity.total_seats})."
+                    )
                 type_enum = InvitationType.ENTERPRISE_SEAT
                 if not target_name:
-                    target_name = (
-                        f"Suất học {license_entity.partner_name}"
-                        if license_entity
-                        else "Suất học Doanh nghiệp"
-                    )
+                    target_name = f"Suất học {license_entity.partner_name}"
             else:
                 raise ValueError(
                     "Loại lời mời không hợp lệ. Vui lòng chọn ORGANIZATION_MEMBER, COURSE_CO_INSTRUCTOR hoặc ENTERPRISE_SEAT."
@@ -219,6 +230,17 @@ class InvitationUseCase:
                     raise ValueError(
                         f"Người dùng '{invitee_email_clean}' đã là thành viên của Tổ chức này."
                     )
+
+            # Check if user already holds this Enterprise Seat key
+            if (
+                invitee_user
+                and type_enum == InvitationType.ENTERPRISE_SEAT
+                and (invitee_user.enterprise_seat_key or "").strip().upper()
+                == target_id
+            ):
+                raise ValueError(
+                    f"Người dùng '{invitee_email_clean}' đã kích hoạt mã Suất học '{target_id}' trước đó."
+                )
 
             # Check if a PENDING invitation already exists for this email and target
             existing_invite = await inv_repo.find_pending_invitation(
@@ -270,6 +292,7 @@ class InvitationUseCase:
                 raw_token=raw_token,
                 actor_avatar_url=getattr(current_user, "avatar_url", "") or "",
                 invitation_type=type_enum.value,
+                message=message,
             )
         )
 
@@ -287,16 +310,63 @@ class InvitationUseCase:
             inv_repo = repo_module.InvitationRepository(session)
             org_repo = repo_module.OrganizationRepository(session)
             clean_target_id = (target_id or "").strip()
-            if clean_target_id:
-                resolved_id = await self._resolve_target_org_id(
-                    org_repo, current_user, clean_target_id
-                )
-                clean_target_id = resolved_id or clean_target_id
-            invs = await inv_repo.list_sent_invitations(
-                inviter_id=current_user.id,
-                inv_type=invitation_type,
-                target_id=clean_target_id,
+            clean_type = (invitation_type or "").strip()
+            type_upper = clean_type.upper()
+
+            invs: list[Invitation]
+            org = (
+                await org_repo.get_organization_by_id(clean_target_id)
+                if clean_target_id
+                and "COURSE" not in type_upper
+                and "CO_INSTRUCTOR" not in type_upper
+                else None
             )
+            if org is not None:
+                await permissions.enforce_strict_organization_permission(
+                    session,
+                    current_user,
+                    org.id,
+                    required_permission=OrgPermission.MANAGE_MEMBERS,
+                )
+                license_repo = repo_module.EnterpriseLicenseRepository(session)
+                org_licenses = await license_repo.list_licenses(organization_id=org.id)
+                org_license_keys = [lic.key for lic in org_licenses if lic.key]
+
+                if "ORGANIZATION" in type_upper or type_upper == "1":
+                    invs = await inv_repo.list_sent_invitations(
+                        inv_type=InvitationType.ORGANIZATION_MEMBER.value,
+                        target_id=org.id,
+                    )
+                elif (
+                    "ENTERPRISE" in type_upper
+                    or "SEAT" in type_upper
+                    or type_upper == "3"
+                ):
+                    invs = await inv_repo.list_sent_invitations(
+                        inv_type=InvitationType.ENTERPRISE_SEAT.value,
+                        target_ids=org_license_keys,
+                    )
+                else:
+                    invs = await inv_repo.list_sent_invitations(
+                        target_ids=[org.id, *org_license_keys],
+                    )
+            else:
+                invs = await inv_repo.list_sent_invitations(
+                    inviter_id=current_user.id,
+                    inv_type=clean_type,
+                    target_id=clean_target_id,
+                )
+
+            now_dt = datetime.now(UTC)
+            for inv in invs:
+                if inv.status == InvitationStatus.PENDING and inv.expires_at:
+                    try:
+                        if now_dt > datetime.fromisoformat(inv.expires_at):
+                            inv.status = InvitationStatus.EXPIRED
+                            await inv_repo.save(inv)
+                    except (ValueError, TypeError):
+                        pass
+
             return [self._invitation_to_dict(i) for i in invs]
 
     async def list_my_invitations(
@@ -414,10 +484,27 @@ class InvitationUseCase:
 
             if "ORGANIZATION" in inv_type_str:
                 org_repo = repo_module.OrganizationRepository(session)
+                if (await org_repo.is_partner_suspended(inv.target_id)) is True:
+                    return (
+                        self._invitation_to_dict(inv),
+                        False,
+                        "Tổ chức đối tác này hiện đang bị tạm khóa.",
+                    )
+                clean_org_role = (inv.role_id or "MEMBER").strip().upper()
+                allowed_invite_roles = {
+                    OrgRole.INSTRUCTOR.value,
+                    OrgRole.MEMBER.value,
+                }
+                if clean_org_role not in allowed_invite_roles:
+                    return (
+                        self._invitation_to_dict(inv),
+                        False,
+                        f"Vai trò '{inv.role_id}' không hợp lệ để gia nhập Tổ chức (chỉ chấp nhận INSTRUCTOR hoặc MEMBER).",
+                    )
                 await org_repo.add_member(
                     user_id=current_user.id,
                     org_id=inv.target_id,
-                    role_id=inv.role_id or "MEMBER",
+                    role_id=clean_org_role,
                     status="ACTIVE",
                 )
                 await org_repo.create_audit_log(
@@ -425,7 +512,7 @@ class InvitationUseCase:
                     actor_id=inv.inviter_id or current_user.id,
                     target_user_id=current_user.id,
                     action="ORGANIZATION_AUDIT_ACTION_MEMBER_JOINED",
-                    details=f"Gia nhập với vai trò {inv.role_id or 'MEMBER'} qua lời mời.",
+                    details=f"Gia nhập với vai trò {clean_org_role} qua lời mời.",
                 )
             elif "COURSE" in inv_type_str or "CO_INSTRUCTOR" in inv_type_str:
                 if self.catalog_repo_factory is None:
@@ -490,6 +577,41 @@ class InvitationUseCase:
                 "Đã chấp nhận lời mời thành công!",
             )
 
+    async def _verify_invitation_management_permission(
+        self,
+        session: Any,
+        current_user: CurrentUser,
+        inv: Invitation,
+        action_label: str,
+    ) -> None:
+        if current_user.is_admin:
+            return
+        inv_type_str = (
+            inv.type.value if hasattr(inv.type, "value") else str(inv.type)
+        ).upper()
+        if "ORGANIZATION" in inv_type_str:
+            await self._verify_org_admin_permission(
+                session, current_user, inv.target_id
+            )
+            return
+        if "ENTERPRISE" in inv_type_str or "SEAT" in inv_type_str:
+            license_repo = repo_module.EnterpriseLicenseRepository(session)
+            license_entity = await license_repo.get_by_key(
+                inv.target_id.strip().upper()
+            )
+            if not license_entity or not license_entity.organization_id:
+                raise PermissionError(
+                    f"Chỉ Quản trị viên hệ thống mới có quyền {action_label} lời mời Suất học này."
+                )
+            await self._verify_org_admin_permission(
+                session, current_user, license_entity.organization_id
+            )
+            return
+        if inv.inviter_id != current_user.id:
+            raise PermissionError(
+                f"Chỉ người gửi lời mời hoặc Admin mới được phép {action_label} lời mời này."
+            )
+
     async def cancel_invitation(
         self,
         invitation_id: str,
@@ -502,10 +624,9 @@ class InvitationUseCase:
             inv = await inv_repo.get_by_id(invitation_id)
             if not inv:
                 return False
-            if inv.inviter_id != current_user.id and not current_user.is_admin:
-                raise PermissionError(
-                    "Chỉ người gửi lời mời hoặc Admin mới được phép hủy lời mời này."
-                )
+            await self._verify_invitation_management_permission(
+                session, current_user, inv, "hủy"
+            )
             inv.status = InvitationStatus.CANCELLED
             await inv_repo.save(inv)
             return True
@@ -530,17 +651,9 @@ class InvitationUseCase:
             inv_type_str = (
                 inv.type.value if hasattr(inv.type, "value") else str(inv.type)
             )
-            has_permission = inv.inviter_id == current_user.id or current_user.is_admin
-            if not has_permission and "ORGANIZATION" in inv_type_str:
-                try:
-                    await self._verify_org_admin_permission(
-                        session, current_user, inv.target_id
-                    )
-                    has_permission = True
-                except PermissionError:
-                    has_permission = False
-            if not has_permission:
-                raise PermissionError("Bạn không có quyền gửi lại lời mời này.")
+            await self._verify_invitation_management_permission(
+                session, current_user, inv, "gửi lại"
+            )
 
             if inv.status not in {
                 InvitationStatus.PENDING,
@@ -549,6 +662,24 @@ class InvitationUseCase:
                 raise ValueError(
                     "Chỉ có thể gửi lại lời mời đang ở trạng thái chờ hoặc đã hết hạn."
                 )
+
+            if "ENTERPRISE" in inv_type_str.upper() or "SEAT" in inv_type_str.upper():
+                license_repo = repo_module.EnterpriseLicenseRepository(session)
+                license_entity = await license_repo.get_by_key(
+                    inv.target_id.strip().upper()
+                )
+                if not license_entity or not license_entity.is_active:
+                    raise ValueError(
+                        "Mã Suất học Doanh nghiệp không tồn tại hoặc đã bị vô hiệu hóa."
+                    )
+                if (await license_repo.is_partner_suspended(license_entity)) is True:
+                    raise PermissionError(
+                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
+                    )
+                if not license_entity.can_assign_seat():
+                    raise ValueError(
+                        f"Mã Suất học Doanh nghiệp '{license_entity.key}' đã hết số lượng khả dụng."
+                    )
 
             raw_token = f"inv_tok_{uuid7().hex}"
             inv.token_hash = hash_invitation_token(raw_token)
@@ -575,6 +706,7 @@ class InvitationUseCase:
                 raw_token=raw_token,
                 actor_avatar_url=getattr(current_user, "avatar_url", "") or "",
                 invitation_type=inv_type_str,
+                message=saved.message,
             )
         )
 

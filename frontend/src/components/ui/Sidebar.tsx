@@ -198,7 +198,7 @@ function SidebarCollapseButton({ className }: { className?: string }) {
 function SidebarContent({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <ScrollArea className={cn("flex-1 min-h-0", className)}>
-      <nav className="p-2.5 space-y-5" {...props}>
+      <nav className="p-2.5 space-y-4" {...props}>
         {children}
       </nav>
     </ScrollArea>
@@ -207,7 +207,13 @@ function SidebarContent({ className, children, ...props }: React.ComponentProps<
 
 function SidebarGroup({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("group/sb-group space-y-1", className)} {...props}>
+    <div
+      className={cn(
+        "group/sb-group space-y-1 pt-3.5 border-t border-outline-variant/50 first:pt-0 first:border-t-0",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -216,17 +222,12 @@ function SidebarGroup({ className, children, ...props }: React.ComponentProps<"d
 function SidebarGroupLabel({ className, children, ...props }: React.ComponentProps<"p">) {
   const { collapsed } = useSidebar();
   if (collapsed) {
-    return (
-      <div
-        className="group-first/sb-group:hidden my-2 mx-2 border-t border-outline-variant/60"
-        aria-hidden="true"
-      />
-    );
+    return null;
   }
   return (
     <p
       className={cn(
-        "px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wider text-on-surface-variant/85 select-none whitespace-nowrap",
+        "px-3 pt-0.5 pb-1.5 text-xs font-bold uppercase tracking-wider text-primary/80 select-none whitespace-nowrap",
         className,
       )}
       {...props}

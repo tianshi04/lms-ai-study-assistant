@@ -128,7 +128,9 @@ class Partner(Entity):
         self.updated_at = rotated_at or datetime.now(UTC).isoformat()
 
     def matches_email_domain(self, email: str) -> bool:
-        """Checks whether an email belongs to this partner's allowed domains (BR_PARTNER_001)."""
+        """Checks whether an email belongs to this active partner's allowed domains (BR_PARTNER_001)."""
+        if (self.status or "").upper() == PartnerStatus.SUSPENDED.value:
+            return False
         if not email or "@" not in email or not self.allowed_domains:
             return False
         email_domain = email.rsplit("@", 1)[-1].strip().lower()

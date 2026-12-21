@@ -197,6 +197,7 @@ async def seed_identity_and_partners(
             total_seats=500,
             used_seats=1,
             is_active=True,
+            scope_type="ORG_COURSES",
         ),
         EnterpriseLicenseModel(
             key="ENT-STANFORD-2026",
@@ -205,6 +206,7 @@ async def seed_identity_and_partners(
             total_seats=300,
             used_seats=0,
             is_active=True,
+            scope_type="ORG_COURSES",
         ),
         EnterpriseLicenseModel(
             key="ENT-UNI-HCMUT-2026",
@@ -213,6 +215,7 @@ async def seed_identity_and_partners(
             total_seats=1000,
             used_seats=1,
             is_active=True,
+            scope_type="ALL_COURSES",
         ),
         EnterpriseLicenseModel(
             key="ENT-TECH-FPT-2026",
@@ -221,6 +224,7 @@ async def seed_identity_and_partners(
             total_seats=250,
             used_seats=0,
             is_active=True,
+            scope_type="ALL_COURSES",
         ),
     ]
     for lic in licenses:

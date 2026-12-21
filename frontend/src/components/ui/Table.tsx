@@ -98,7 +98,7 @@ function TableHead({ className, sticky, ref, ...props }: TableHeadProps) {
     <th
       ref={ref}
       className={cn(
-        "h-10 px-4 py-3 text-left align-middle font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-4 py-3 text-left align-middle font-semibold text-muted-foreground whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         sticky === "left" &&
           "sticky left-0 z-20 bg-surface-container-low border-r border-outline-variant shadow-sm",
         className,

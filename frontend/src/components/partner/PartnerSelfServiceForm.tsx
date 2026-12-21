@@ -13,16 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { SignatureUploadField } from "@/components/ui/SignatureUploadField";
 import { Textarea } from "@/components/ui/Textarea";
 import { Dialog } from "@/components/ui/Dialog";
-import { Check, X, Plus, RefreshCw, Download, Copy, KeyRound } from "lucide-react";
-
-export interface Signatory {
-  id: string;
-  name: string;
-  title: string;
-  department: string;
-  signatureImageUrl: string;
-  isDefault: boolean;
-}
+import { Check, X, RefreshCw, Download, Copy, KeyRound } from "lucide-react";
 
 export interface PartnerSelfServiceFormProps {
   activePartner: Partner;
@@ -64,88 +55,11 @@ export function PartnerSelfServiceForm({
     setHistoricalPublicKeys(activePartner.historicalPublicKeys);
   }
 
-  const [signatories, setSignatories] = useState<Signatory[]>([
-    {
-      id: "sig-default",
-      name: activePartner.signerName || "GS.TS. Nguyễn Văn A",
-      title: activePartner.signerTitle || "Hiệu trưởng",
-      department: "Ban Giám hiệu",
-      signatureImageUrl: activePartner.signatureImageUrl || "",
-      isDefault: true,
-    },
-    {
-      id: "sig-cs",
-      name: "TS. Trần Văn B",
-      title: "Trưởng Khoa",
-      department: "Khoa Khoa học & Kỹ thuật Máy tính",
-      signatureImageUrl: activePartner.signatureImageUrl || "",
-      isDefault: false,
-    },
-  ]);
-
-  const [newSigName, setNewSigName] = useState("");
-  const [newSigTitle, setNewSigTitle] = useState("");
-  const [newSigDept, setNewSigDept] = useState("");
-  const [newSigImage, setNewSigImage] = useState("");
-  const [sigErrorMsg, setSigErrorMsg] = useState("");
-
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
-
-  const handleSetDefaultSignatory = (sig: Signatory) => {
-    setSignatories((prev) =>
-      prev.map((s) => ({
-        ...s,
-        isDefault: s.id === sig.id,
-      })),
-    );
-    setSignerName(sig.name);
-    setSignerTitle(sig.title);
-    if (sig.signatureImageUrl) {
-      setSignatureImageUrl(sig.signatureImageUrl);
-    }
-  };
-
-  const handleAddSignatory = () => {
-    setSigErrorMsg("");
-    if (!newSigName.trim() || !newSigTitle.trim()) {
-      setSigErrorMsg("Vui lòng nhập đầy đủ Họ tên và Chức danh người ký.");
-      return;
-    }
-
-    const newSig: Signatory = {
-      id: `sig-${Date.now()}`,
-      name: newSigName.trim(),
-      title: newSigTitle.trim(),
-      department: newSigDept.trim() || "Chưa phân khoa",
-      signatureImageUrl: newSigImage.trim() || signatureImageUrl,
-      isDefault: signatories.length === 0,
-    };
-
-    setSignatories((prev) => [...prev, newSig]);
-    if (newSig.isDefault) {
-      setSignerName(newSig.name);
-      setSignerTitle(newSig.title);
-      if (newSig.signatureImageUrl) setSignatureImageUrl(newSig.signatureImageUrl);
-    }
-
-    setNewSigName("");
-    setNewSigTitle("");
-    setNewSigDept("");
-    setNewSigImage("");
-  };
-
-  const handleRemoveSignatory = (id: string) => {
-    const target = signatories.find((s) => s.id === id);
-    if (target?.isDefault && signatories.length > 1) {
-      setSigErrorMsg("Không thể gỡ người ký mặc định. Vui lòng chọn người ký mặc định khác trước.");
-      return;
-    }
-    setSignatories((prev) => prev.filter((s) => s.id !== id));
-  };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,11 +140,6 @@ export function PartnerSelfServiceForm({
         name: signerName || "",
         title: signerTitle || "",
       },
-      signatories: signatories.map((s) => ({
-        name: s.name,
-        title: s.title,
-        department: s.department,
-      })),
       publicKey: [
         {
           id: `${baseOrigin}/keys/active_key.json`,
@@ -431,24 +340,25 @@ export function PartnerSelfServiceForm({
                 ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Học viên đăng ký bằng email thuộc tên miền này sẽ tự động được cấp thành viên và gán
-              Suất học Doanh nghiệp nếu tổ chức còn hạn mức khả dụng.
+              Học viên đăng ký bằng email thuộc tên miền này (qua xác thực OTP hoặc Google) sẽ tự
+              động được gán Suất học Doanh nghiệp nếu tổ chức đang hoạt động và còn hạn mức khả
+              dụng.
             </p>
           </div>
         </div>
 
-        {/* 2. Multi-Signers & Default Signer Management */}
+        {/* 2. Default Certificate Signer Management */}
         <div className="bg-card rounded-2xl p-6 border border-border shadow-xs space-y-6">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center">
               <span className="size-8 rounded-lg bg-success/10 text-success flex items-center justify-center text-sm mr-2.5 font-bold">
                 2
               </span>
-              Quản lý Chữ ký Đại diện & Nhiều Người Ký
+              Đại diện Ký Chứng chỉ
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Thiết lập người ký mặc định và danh sách đại diện ký số cho các Khoa, Viện của tổ
-              chức.
+              Thông tin người đại diện và ảnh chữ ký sẽ hiển thị trên các chứng chỉ OpenBadges do tổ
+              chức phát hành.
             </p>
           </div>
 
@@ -480,109 +390,6 @@ export function PartnerSelfServiceForm({
                 value={signatureImageUrl}
                 onChange={setSignatureImageUrl}
               />
-            </div>
-          </div>
-
-          {sigErrorMsg && (
-            <p className="text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 rounded-xl p-3">
-              {sigErrorMsg}
-            </p>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {signatories.map((sig) => (
-              <div
-                key={sig.id}
-                className="p-4 rounded-xl border border-border bg-background flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-secondary-container text-on-secondary-container">
-                      {sig.department}
-                    </span>
-                    {sig.isDefault ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary text-on-primary">
-                        <Check aria-hidden="true" className="size-3" />
-                        Mặc định
-                      </span>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="text"
-                        size="sm"
-                        onClick={() => handleSetDefaultSignatory(sig)}
-                        className="text-xs text-primary"
-                      >
-                        Đặt làm Mặc định
-                      </Button>
-                    )}
-                  </div>
-                  <h4 className="font-bold text-foreground text-sm">{sig.name}</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5">{sig.title}</p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
-                  {sig.signatureImageUrl ? (
-                    <div className="h-6 flex items-center">
-                      <Image
-                        src={sig.signatureImageUrl}
-                        alt={sig.name}
-                        width={60}
-                        height={24}
-                        className="h-6 object-contain"
-                        unoptimized
-                      />
-                    </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground italic">Chưa có ảnh chữ ký</span>
-                  )}
-                  {!sig.isDefault ? (
-                    <Button
-                      type="button"
-                      variant="text"
-                      size="sm"
-                      onClick={() => handleRemoveSignatory(sig.id)}
-                      className="text-xs text-destructive hover:text-destructive"
-                    >
-                      Gỡ bỏ
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-4 bg-muted rounded-xl border border-border space-y-4">
-            <h4 className="text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
-              <Plus aria-hidden="true" className="size-4 text-success" />
-              Thêm Người ký Đại diện mới
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <Input
-                type="text"
-                value={newSigName}
-                onChange={(e) => setNewSigName(e.target.value)}
-                placeholder="Họ tên người ký (VD: PGS.TS. Lê Văn C)"
-              />
-              <Input
-                type="text"
-                value={newSigTitle}
-                onChange={(e) => setNewSigTitle(e.target.value)}
-                placeholder="Chức danh (VD: Phó Hiệu trưởng)"
-              />
-              <Input
-                type="text"
-                value={newSigDept}
-                onChange={(e) => setNewSigDept(e.target.value)}
-                placeholder="Khoa / Chuyên ngành (VD: Khoa Điện - Điện tử)"
-              />
-              <SignatureUploadField compact value={newSigImage} onChange={setNewSigImage} />
-            </div>
-            <div className="flex justify-end">
-              <Button type="button" onClick={handleAddSignatory} variant="filled" size="sm">
-                <Plus aria-hidden="true" className="size-3.5 mr-1" />
-                Thêm Người ký
-              </Button>
             </div>
           </div>
         </div>

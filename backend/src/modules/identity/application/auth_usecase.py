@@ -247,7 +247,12 @@ class AuthUseCase:
         partner_repo = self._partner_repo_factory(session)
         partners = await partner_repo.list_all()
         matched_partner = next(
-            (p for p in partners if p.matches_email_domain(user.email)),
+            (
+                p
+                for p in partners
+                if (getattr(p, "status", "ACTIVE") or "ACTIVE").upper() != "SUSPENDED"
+                and p.matches_email_domain(user.email)
+            ),
             None,
         )
         if not matched_partner:

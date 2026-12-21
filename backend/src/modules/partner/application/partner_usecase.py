@@ -199,6 +199,14 @@ class PartnerUseCase:
                 required_permission=OrgPermission.MANAGE_MEMBERS,
             )
 
+            if (
+                not current_user.is_admin
+                and (partner.status or "").upper() == "SUSPENDED"
+            ):
+                raise PermissionError(
+                    "Đối tác hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                )
+
             if slug and slug != partner.slug:
                 existing_slug = await repo.get_by_slug(slug)
                 if existing_slug and existing_slug.id != partner.id:
@@ -275,10 +283,18 @@ class PartnerUseCase:
         self._verify_admin(current_user)
         async with async_session_scope() as session:
             repo = self._get_repo(session)
-            deleted = await repo.delete(partner_id)
+            partner = await repo.get_by_id(partner_id) or await repo.get_by_slug(
+                partner_id
+            )
+            deleted = await repo.delete(partner.id if partner else partner_id)
             if not deleted:
                 raise KeyError(f"Không tìm thấy đối tác với ID: {partner_id}")
-            logger.info("Deleted partner: %s", partner_id)
+            if self._org_repo_factory is not None:
+                org_repo = self._org_repo_factory(session)
+                await org_repo.delete_organization(
+                    partner.id if partner else partner_id
+                )
+            logger.info("Deleted partner and paired organization: %s", partner_id)
             return True
 
     async def set_partner_status(
@@ -365,6 +381,14 @@ class PartnerUseCase:
                 target_partner.id,
                 required_permission=OrgPermission.MANAGE_MEMBERS,
             )
+
+            if (
+                not current_user.is_admin
+                and (target_partner.status or "").upper() == "SUSPENDED"
+            ):
+                raise PermissionError(
+                    "Đối tác hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                )
 
             target_partner.rotate_public_key(
                 new_pem, new_encrypted_private_key_pem=new_encrypted_priv_pem

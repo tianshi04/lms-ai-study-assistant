@@ -81,9 +81,14 @@ async def test_verify_paid_access_blocks_instructor_on_other_instructors_course(
         role=UserRole.INSTRUCTOR,
     )
     mock_session = AsyncMock()
-    # Course belongs to inst_owner, NOT inst_other -> staff check returns None
+    # Course belongs to inst_owner, NOT inst_other -> is_staff=False on community course
     course_result = MagicMock()
-    course_result.scalar_one_or_none.return_value = None
+    course_result.first.return_value = (
+        "course_owned_by_someone_else",
+        "partner_community",
+        None,
+        False,
+    )
     mock_session.execute.return_value = course_result
 
     mock_id_repo = AsyncMock()
@@ -128,7 +133,12 @@ async def test_verify_paid_access_allows_course_owner_and_co_instructor():
     )
     mock_session = AsyncMock()
     course_result = MagicMock()
-    course_result.scalar_one_or_none.return_value = "course_1"
+    course_result.first.return_value = (
+        "course_1",
+        "partner_community",
+        None,
+        True,
+    )
     mock_session.execute.return_value = course_result
 
     mock_id_repo = AsyncMock()
