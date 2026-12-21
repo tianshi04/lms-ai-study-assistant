@@ -20,14 +20,6 @@ export type { TimeDataPoint } from "./instructor/types";
 // =============================================================================
 // DYNAMIC MODALS (Nạp lười khi người dùng click để tối ưu First Contentful Paint)
 // =============================================================================
-const OrganizationMembersModal = dynamic(
-  () =>
-    import("@/components/identity/OrganizationMembersModal").then(
-      (m) => m.OrganizationMembersModal,
-    ),
-  { ssr: false },
-);
-
 const InstructorPacingModal = dynamic(
   () => import("./InstructorPacingModal").then((m) => m.InstructorPacingModal),
   { ssr: false },
@@ -44,7 +36,6 @@ const InstructorBulkReminderModal = dynamic(
 );
 
 export function InstructorDashboard({ userName }: { userName: string }) {
-  const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
   const { data: courses = [], isPending: isLoadingCourses } = useInstructorCoursesQuery(50);
 
   // Chế độ hiển thị: "all" (Toàn bộ môn học) | "specific" (Từng môn cụ thể)
@@ -259,7 +250,6 @@ export function InstructorDashboard({ userName }: { userName: string }) {
           courses={courses}
           selectedCourseId={effectiveSelectedCourseId}
           onSelectCourse={handleSelectCourse}
-          onOpenOrgModal={() => setIsOrgModalOpen(true)}
           courseStudentCounts={overviewData.courseStudentCounts}
           loadingCourses={isLoadingCourses}
         />
@@ -391,14 +381,6 @@ export function InstructorDashboard({ userName }: { userName: string }) {
       {/* ===================================================================== */}
       {/* CÁC DIALOG MODAL QUẢN LÝ (DYNAMIC)                                     */}
       {/* ===================================================================== */}
-      {isOrgModalOpen && (
-        <OrganizationMembersModal
-          isOpen={isOrgModalOpen}
-          onClose={() => setIsOrgModalOpen(false)}
-          organizationId="org-coursera-partner-default"
-        />
-      )}
-
       {isPacingModalOpen && (
         <InstructorPacingModal
           open={isPacingModalOpen}

@@ -94,6 +94,7 @@ def _format_invitation_labels(invitation_type: str, role: str) -> tuple[str, str
         type_label = "Giảng dạy Khóa học"
     elif "ENTERPRISE" in inv_type_upper or "SEAT" in inv_type_upper:
         type_label = "Suất học Doanh nghiệp"
+        return type_label, "Học viên tài trợ (Enterprise Seat)"
     else:
         type_label = "Tổ chức Đối tác"
 
@@ -579,30 +580,37 @@ async def handle_instructor_application_reviewed(
 
 
 async def handle_invitation_sent(event: InvitationSentDomainEvent) -> None:
-    role = event.role or "MEMBER"
+    inv_type_upper = (event.invitation_type or "").upper()
+    is_enterprise_seat = "ENTERPRISE" in inv_type_upper or "SEAT" in inv_type_upper
+    role = event.role or ("ENTERPRISE_SEAT" if is_enterprise_seat else "MEMBER")
     target = event.target_name or "không gian làm việc"
     inviter = event.inviter_name or "Quản trị viên"
     accept_path = f"/invitations/{event.raw_token}" if event.raw_token else ""
+    type_label, role_label = _format_invitation_labels(event.invitation_type, role)
 
     if event.invitee_id:
         notif_uc = NotificationUseCase()
+        notif_content = (
+            f"{inviter} đã gửi lời mời kích hoạt Suất học Doanh nghiệp từ {target}."
+            if is_enterprise_seat
+            else f"{inviter} đã mời bạn tham gia {target} với vai trò {role_label}."
+        )
         await notif_uc.send_notification(
             recipient_id=event.invitee_id,
             category=NotificationCategory.SYSTEM,
             title=f"Lời mời tham gia {target}",
-            content=f"{inviter} đã mời bạn tham gia {target} với vai trò {role}.",
+            content=notif_content,
             action_url=accept_path,
             actor_avatar_url=event.actor_avatar_url,
         )
 
     if event.email and accept_path:
-        type_label, role_label = _format_invitation_labels(event.invitation_type, role)
         rendered = render_invitation_email(
             inviter_name=inviter,
             target_name=target,
             role_label=role_label,
             invitation_type_label=type_label,
-            personal_message="",
+            personal_message=event.message or "",
             accept_url=_public_url(accept_path),
             expires_days=DEFAULT_INVITATION_EXPIRATION_DAYS,
             brand_name=_brand_name(),

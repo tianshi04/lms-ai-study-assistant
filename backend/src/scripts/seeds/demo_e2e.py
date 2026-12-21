@@ -340,7 +340,7 @@ async def seed_demo_e2e_dataset(
             total_seats=50,
             used_seats=0,
             is_active=True,
-            scope_type="ALL_COURSES",
+            scope_type="ORG_COURSES",
             allowed_course_ids=[],
         )
     )

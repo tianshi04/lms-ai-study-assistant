@@ -7,6 +7,7 @@ import {
   Award,
   BookOpen,
   ExternalLink,
+  GraduationCap,
   KeyRound,
   Mail,
   Settings,
@@ -22,6 +23,7 @@ import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Surface } from "@/components/ui/Surface";
 import { Tabs } from "@/components/ui/Tabs";
+import { canViewOrgAnalytics, formatOrgRoleLabel, isOrgTA } from "@/lib/org_permissions";
 import {
   useMyOrganizationsQuery,
   useOrganizationCatalogStatsQuery,
@@ -41,7 +43,7 @@ const SEAT_QUOTA_WARNING_RATIO = 0.8;
 function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const { userRole, isSuperAdmin } = useAuth();
-  const { data: myOrgs = [] } = useMyOrganizationsQuery();
+  const { data: myOrgs = [], isLoading: myOrgsLoading } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
   const roleUpper = (currentOrg?.roleInOrg || "").toUpperCase();
@@ -51,16 +53,23 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
     (userRole || "").toUpperCase().includes("ADMIN") ||
     roleUpper.includes("ADMIN") ||
     roleUpper.includes("OWNER");
+  const canViewAnalytics = isOwnerOrAdmin || canViewOrgAnalytics(currentOrg);
 
   const isCommunityOrg = slug === "partner_community";
   const { data: partner } = usePartnerDetailQuery(slug, {
     enabled: Boolean(slug) && !isCommunityOrg,
   });
 
-  const { data: idStats, isLoading: idStatsLoading } = useOrganizationIdentityStatsQuery(slug);
-  const { data: catStats, isLoading: catStatsLoading } = useOrganizationCatalogStatsQuery(slug);
-  const { data: certStats, isLoading: certStatsLoading } =
-    useOrganizationCertificateStatsQuery(slug);
+  const { data: idStats, isLoading: idStatsLoading } = useOrganizationIdentityStatsQuery(slug, {
+    enabled: canViewAnalytics,
+  });
+  const { data: catStats, isLoading: catStatsLoading } = useOrganizationCatalogStatsQuery(slug, {
+    enabled: canViewAnalytics,
+  });
+  const { data: certStats, isLoading: certStatsLoading } = useOrganizationCertificateStatsQuery(
+    slug,
+    { enabled: canViewAnalytics },
+  );
 
   const orgName = partner?.name || currentOrg?.name || (isCommunityOrg ? "LMS AI Platform" : slug);
 
@@ -98,8 +107,138 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
 
   const isSeatQuotaWarning = totalSeats > 0 && usedSeats / totalSeats >= SEAT_QUOTA_WARNING_RATIO;
 
+  if (!canViewAnalytics && myOrgsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh] text-muted-foreground gap-2">
+        <Progress.Circular size="sm" />
+        <span className="text-sm">Đang kiểm tra quyền truy cập tổ chức…</span>
+      </div>
+    );
+  }
+
+  if (!canViewAnalytics) {
+    const isTAInThisOrg = currentOrg ? isOrgTA([currentOrg]) : false;
+    return (
+      <div className="w-full flex-1 bg-background min-h-dvh">
+        <main className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+          <OrgHeaderNav
+            slug={slug}
+            orgName={orgName}
+            avatarUrl={partner?.logoUrl || currentOrg?.avatarUrl}
+            activeTab="manage"
+            isOwnerOrAdmin={false}
+          />
+
+          <Surface variant="low" shape="2xl" padding="lg" className="space-y-4">
+            <div className="space-y-1">
+              <Badge size="pill" variant="secondary">
+                Vai trò của bạn: {formatOrgRoleLabel(currentOrg?.roleInOrg)}
+              </Badge>
+              <h2 className="text-lg font-bold text-foreground">
+                {isTAInThisOrg
+                  ? `Không gian cộng tác Trợ giảng tại ${orgName}`
+                  : `Thông tin Tổ chức ${orgName}`}
+              </h2>
+              <p className="text-sm text-muted-foreground max-w-2xl">
+                {isTAInThisOrg
+                  ? "Với vai trò Trợ giảng (TA), bạn làm việc chính tại Studio Giảng dạy để hỗ trợ biên tập nội dung, chấm bài tự luận/Peer Review và giải đáp Q&A. Thống kê tổng quan và quản trị suất học chỉ dành cho Chủ sở hữu và Giảng viên Tổ chức."
+                  : `Với vai trò Thành viên Tổ chức (MEMBER), bạn được mở khóa chế độ học đầy đủ (làm bài tính điểm và nhận chứng chỉ) cho toàn bộ khóa học do ${orgName} tạo và phát hành, đồng thời có thể xem danh sách thành viên hoặc tự rời tổ chức khi cần. Thống kê tổng quan và quản trị chỉ dành cho Chủ sở hữu và Giảng viên Tổ chức.`}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              {isTAInThisOrg ? (
+                <Card
+                  variant="outlined"
+                  interactive
+                  render={<Link href="/studio" />}
+                  className="group flex items-start gap-3.5"
+                >
+                  <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <GraduationCap className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <h3 className="font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1 text-sm">
+                      Mở Studio Giảng dạy
+                      <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Chấm bài, quản lý Q&amp;A và hỗ trợ các khóa học được phân công.
+                    </p>
+                  </div>
+                </Card>
+              ) : (
+                <Card
+                  variant="outlined"
+                  interactive
+                  render={<Link href="/courses" />}
+                  className="group flex items-start gap-3.5"
+                >
+                  <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <BookOpen className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <h3 className="font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1 text-sm">
+                      Khám phá Khóa học
+                      <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Xem các khóa học công khai và khóa học thuộc phạm vi tổ chức.
+                    </p>
+                  </div>
+                </Card>
+              )}
+
+              <Card
+                variant="outlined"
+                interactive
+                render={<Link href={`/org/${slug}/members`} />}
+                className="group flex items-start gap-3.5"
+              >
+                <div className="size-10 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+                  <Users className="size-5" aria-hidden="true" />
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <h3 className="font-bold text-foreground group-hover:text-info transition-colors flex items-center gap-1 text-sm">
+                    Thành viên Tổ chức
+                    <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Xem danh sách giảng viên, đồng nghiệp hoặc rời tổ chức.
+                  </p>
+                </div>
+              </Card>
+
+              {partner?.slug && (
+                <Card
+                  variant="outlined"
+                  interactive
+                  render={<Link href={`/partners/${partner.slug}`} />}
+                  className="group flex items-start gap-3.5"
+                >
+                  <div className="size-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                    <ExternalLink className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <h3 className="font-bold text-foreground group-hover:text-success transition-colors flex items-center gap-1 text-sm">
+                      Trang Đối tác Công khai
+                      <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Xem hồ sơ thương hiệu và khóa học công khai của tổ chức.
+                    </p>
+                  </div>
+                </Card>
+              )}
+            </div>
+          </Surface>
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full flex-1 bg-background min-h-screen">
+    <div className="w-full flex-1 bg-background min-h-dvh">
       <main className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <OrgHeaderNav
           slug={slug}
@@ -112,11 +251,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
         {/* Real-time Bounded-Context KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card 1: Identity — Members & Invitations */}
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
-          >
+          <Surface variant="low" shape="2xl" padding="md" className="flex items-start gap-4">
             <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Users className="size-6" aria-hidden="true" />
             </div>
@@ -138,11 +273,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
           </Surface>
 
           {/* Card 2: Catalog — Courses & Pending Approvals */}
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
-          >
+          <Surface variant="low" shape="2xl" padding="md" className="flex items-start gap-4">
             <div className="size-12 rounded-2xl bg-info/10 text-info flex items-center justify-center shrink-0">
               <BookOpen className="size-6" aria-hidden="true" />
             </div>
@@ -171,11 +302,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
           </Surface>
 
           {/* Card 3: Identity — Enterprise Seat Utilization */}
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
-          >
+          <Surface variant="low" shape="2xl" padding="md" className="flex items-start gap-4">
             <div className="size-12 rounded-2xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
               <KeyRound className="size-6" aria-hidden="true" />
             </div>
@@ -204,11 +331,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
           </Surface>
 
           {/* Card 4: Certificate — Issued OpenBadges & CSAT */}
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="flex items-start gap-4 hover:border-primary/40 transition-colors p-5"
-          >
+          <Surface variant="low" shape="2xl" padding="md" className="flex items-start gap-4">
             <div className="size-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
               <Award className="size-6" aria-hidden="true" />
             </div>
@@ -234,8 +357,9 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card
             variant="outlined"
+            interactive
             render={<Link href={`/org/${slug}/members`} />}
-            className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
+            className="group flex items-start gap-3.5"
           >
             <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <UserPlus className="size-5" aria-hidden="true" />
@@ -258,8 +382,9 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
             <>
               <Card
                 variant="outlined"
-                render={<Link href={`/org/${slug}/members`} />}
-                className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
+                interactive
+                render={<Link href={`/org/${slug}/members?tab=invitations`} />}
+                className="group flex items-start gap-3.5"
               >
                 <div className="size-10 rounded-xl bg-warning/10 text-warning-text flex items-center justify-center shrink-0">
                   <Mail className="size-5" aria-hidden="true" />
@@ -280,8 +405,9 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
 
               <Card
                 variant="outlined"
+                interactive
                 render={<Link href={`/org/${slug}/settings`} />}
-                className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
+                className="group flex items-start gap-3.5"
               >
                 <div className="size-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
                   <Settings className="size-5" aria-hidden="true" />
@@ -302,8 +428,9 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
           {partner?.slug && (
             <Card
               variant="outlined"
+              interactive
               render={<Link href={`/partners/${partner.slug}`} />}
-              className="hover:border-primary/50 transition-colors group flex items-start gap-3.5"
+              className="group flex items-start gap-3.5"
             >
               <div className="size-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
                 <ExternalLink className="size-5" aria-hidden="true" />
@@ -322,7 +449,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
         </div>
 
         {/* Server-Paginated Management Tabs */}
-        <Surface variant="low" shape="2xl" className="p-6 sm:p-8">
+        <Surface variant="low" shape="2xl" padding="lg">
           <Tabs
             value={activeTab}
             onValueChange={(val) => {

@@ -47,6 +47,31 @@ ROLE_PERMISSIONS: dict[OrgRole, set[OrgPermission]] = {
     OrgRole.MEMBER: set(),
 }
 
+_MUTATING_ORG_PERMISSIONS: frozenset[OrgPermission] = frozenset(
+    {
+        OrgPermission.MANAGE_MEMBERS,
+        OrgPermission.CREATE_COURSE,
+        OrgPermission.MANAGE_COURSES,
+    }
+)
+
+
+def normalize_org_role(raw_role: str | None) -> OrgRole | None:
+    """Normalizes any org role string (e.g. 'ORG_OWNER', 'role_member', 'TA') into OrgRole."""
+    role_str = str(raw_role or "").strip().upper()
+    if not role_str:
+        return None
+    role_tokens = {tok for tok in role_str.replace("-", "_").split("_") if tok}
+    if "OWNER" in role_tokens or role_str == "ORG_OWNER":
+        return OrgRole.OWNER
+    if "INSTRUCTOR" in role_tokens or role_str == "ORG_INSTRUCTOR":
+        return OrgRole.INSTRUCTOR
+    if "TA" in role_tokens or role_str == "ORG_TA":
+        return OrgRole.TA
+    if "MEMBER" in role_tokens or role_str == "ORG_MEMBER":
+        return OrgRole.MEMBER
+    return None
+
 
 async def enforce_organization_permission(
     session: AsyncSession,
@@ -106,20 +131,45 @@ async def enforce_organization_permission(
         role_str = str(
             getattr(member, "role_id", "") or getattr(member, "role", "")
         ).upper()
-
-        role_tokens = {tok for tok in role_str.replace("-", "_").split("_") if tok}
-        allowed_permissions: set[OrgPermission] = set()
-        if "OWNER" in role_tokens or role_str == "ORG_OWNER":
-            allowed_permissions = ROLE_PERMISSIONS[OrgRole.OWNER]
-        elif "INSTRUCTOR" in role_tokens or role_str == "ORG_INSTRUCTOR":
-            allowed_permissions = ROLE_PERMISSIONS[OrgRole.INSTRUCTOR]
-        elif "TA" in role_tokens or role_str == "ORG_TA":
-            allowed_permissions = ROLE_PERMISSIONS[OrgRole.TA]
+        normalized_role = normalize_org_role(role_str)
+        allowed_permissions: set[OrgPermission] = (
+            ROLE_PERMISSIONS.get(normalized_role, set())
+            if normalized_role is not None
+            else set()
+        )
 
         if required_permission not in allowed_permissions:
             raise PermissionError(
                 f"Tài khoản của bạn không có quyền '{required_permission.value}' trong Tổ chức này"
             )
+
+        if required_permission in _MUTATING_ORG_PERMISSIONS:
+            from src.modules.partner.infrastructure.models import PartnerModel
+
+            member_org_id = getattr(member, "organization_id", None)
+            partner_lookup = (
+                member_org_id
+                if isinstance(member_org_id, str) and member_org_id.strip()
+                else organization_id
+            )
+            partner_stmt = (
+                select(PartnerModel.status)
+                .where(
+                    or_(
+                        PartnerModel.id == partner_lookup,
+                        PartnerModel.slug == partner_lookup,
+                    )
+                )
+                .limit(1)
+            )
+            partner_status = (await session.execute(partner_stmt)).scalar_one_or_none()
+            if (
+                isinstance(partner_status, str)
+                and partner_status.strip().upper() == "SUSPENDED"
+            ):
+                raise PermissionError(
+                    "Đối tác Tổ chức này hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                )
 
 
 async def enforce_strict_organization_permission(

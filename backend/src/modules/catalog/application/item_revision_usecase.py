@@ -15,7 +15,10 @@ from src.modules.catalog.domain import (
     LearningItemRevisionsPage,
 )
 from src.modules.catalog.infrastructure.repository import SQLAlchemyCatalogRepository
-from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
+from src.modules.identity.domain import (
+    INTERNAL_SYSTEM_ORG_ID,
+    IOrganizationRepository,
+)
 from src.shared.auth import CurrentUser
 from src.shared.infrastructure.database import async_session_scope
 from src.shared.infrastructure.event_bus import EventBus
@@ -34,10 +37,12 @@ class ItemRevisionUseCase:
     def __init__(
         self,
         repo_factory: Callable[[Any], ICatalogRepository] | None = None,
+        org_repo_factory: Callable[[Any], IOrganizationRepository] | None = None,
     ) -> None:
         self.repo_factory = repo_factory or (
             lambda session: SQLAlchemyCatalogRepository(session)
         )
+        self.org_repo_factory = org_repo_factory
 
     async def list_course_item_revisions(
         self,
@@ -103,12 +108,20 @@ class ItemRevisionUseCase:
         )
 
         async with async_session_scope() as session:
+            target_org_id = clean_org_id
             if clean_org_id:
+                org_factory = getattr(self, "org_repo_factory", None)
+                if org_factory is not None:
+                    org = await org_factory(session).get_organization_by_id(
+                        clean_org_id
+                    )
+                    if org is not None:
+                        target_org_id = org.id
                 if not current_user.is_admin:
                     await enforce_strict_organization_permission(
                         session,
                         current_user,
-                        clean_org_id,
+                        target_org_id,
                         required_permission=OrgPermission.MANAGE_COURSES,
                     )
             elif not current_user.is_admin:
@@ -118,7 +131,7 @@ class ItemRevisionUseCase:
 
             repo = self.repo_factory(session)
             return await repo.list_pending_item_revisions(
-                organization_id=clean_org_id,
+                organization_id=target_org_id,
                 page=safe_page,
                 page_size=safe_size,
             )

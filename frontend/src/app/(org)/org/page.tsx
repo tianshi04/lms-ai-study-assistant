@@ -83,7 +83,7 @@ function MyOrganizationsContent() {
     if (roleUpper === "TA" || roleUpper.includes("TA")) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-info/10 text-info border border-info/20">
-          Trợ giảng
+          Trợ giảng Org
         </span>
       );
     }
@@ -120,8 +120,9 @@ function MyOrganizationsContent() {
               Tổ chức của tôi
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Danh sách các Partner Organization mà bạn đang tham gia với tư cách Giảng viên hoặc
-              Quản trị viên. Bạn có thể quản lý thành viên và xem lời mời trực tiếp tại đây.
+              Danh sách các Tổ chức Đối tác mà bạn đang tham gia với tư cách Chủ sở hữu, Giảng viên,
+              Trợ giảng hoặc Thành viên. Bạn có thể quản lý thành viên, xem lời mời và theo dõi hoạt
+              động trực tiếp tại đây.
             </p>
           </div>
 

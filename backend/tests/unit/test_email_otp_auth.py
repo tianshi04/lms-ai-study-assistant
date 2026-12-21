@@ -4,8 +4,10 @@ from uuid6 import uuid7
 from src.modules.identity.application.auth_usecase import AuthUseCase
 from src.modules.identity.application.invitation_usecase import InvitationUseCase
 from src.modules.identity.domain import (
+    EnterpriseLicense,
     InvitationStatus,
     InvitationType,
+    ScopeType,
     User,
     UserRole,
 )
@@ -19,6 +21,7 @@ from src.modules.identity.infrastructure.otp_store import (
     RedisOtpStore,
 )
 from src.modules.identity.infrastructure.repository import (
+    EnterpriseLicenseRepository,
     IdentityRepository,
     InvitationRepository,
 )
@@ -268,6 +271,7 @@ async def test_resend_invitation_renews_expired_and_emits_event(monkeypatch):
     inv_uc = InvitationUseCase()
     admin_id = f"admin_{uuid7().hex}"
     admin_email = f"admin_{uuid7().hex}@example.com"
+    seat_key = f"ENT-RESEND-{uuid7().hex[:8].upper()}"
     async with async_session_scope() as session:
         await IdentityRepository(session).save(
             User(
@@ -275,6 +279,16 @@ async def test_resend_invitation_renews_expired_and_emits_event(monkeypatch):
                 email=admin_email,
                 full_name="Super Admin",
                 role=UserRole.ADMIN,
+            )
+        )
+        await EnterpriseLicenseRepository(session).create_license(
+            EnterpriseLicense(
+                key=seat_key,
+                partner_name="Resend Test Enterprise",
+                total_seats=10,
+                used_seats=0,
+                is_active=True,
+                scope_type=ScopeType.ALL_COURSES,
             )
         )
 
@@ -289,9 +303,9 @@ async def test_resend_invitation_renews_expired_and_emits_event(monkeypatch):
     created = await inv_uc.create_invitation(
         invitation_type=InvitationType.ENTERPRISE_SEAT.value,
         invitee_email=invitee_email,
-        target_id="partner_community",
-        target_name="Coursera Project Network",
-        role_id="LEARNER",
+        target_id=seat_key,
+        target_name="Resend Test Enterprise",
+        role_id="MEMBER",
         current_user=admin_user,
     )
     inv_id = created["id"]
@@ -312,6 +326,14 @@ async def test_resend_invitation_renews_expired_and_emits_event(monkeypatch):
     assert invitee_email in msg
     assert resent["status"] == InvitationStatus.PENDING.value
     assert resent["token"] != first_token
+
+    # Verify rotated token_hash was persisted in PostgreSQL (old token invalid, new token valid)
+    with pytest.raises(ValueError, match="không tồn tại"):
+        await inv_uc.get_invitation_by_token(first_token)
+    loaded_by_new_token = await inv_uc.get_invitation_by_token(resent["token"])
+    assert loaded_by_new_token is not None
+    assert loaded_by_new_token["id"] == inv_id
+    assert loaded_by_new_token["status"] == InvitationStatus.PENDING.value
 
     sent_events = [ev for ev in published if isinstance(ev, InvitationSentDomainEvent)]
     assert len(sent_events) == 1

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { Surface } from "@/components/ui/Surface";
 import { useMyOrganizationsQuery, usePartnerDetailQuery } from "@/lib/query_hooks";
+import { formatOrgRoleLabel } from "@/lib/org_permissions";
 
 import { OrgHeaderNav } from "../components/OrgHeaderNav";
 
@@ -68,8 +69,8 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
             </div>
             <h3 className="text-base font-bold text-foreground">Không có quyền quản trị</h3>
             <p className="text-xs text-muted-foreground">
-              Bạn đang ở vai trò <strong>{currentOrg?.roleInOrg || "Giảng viên"}</strong>. Bạn không
-              có quyền thay đổi thông tin cài đặt của Tổ chức này.
+              Bạn đang ở vai trò <strong>{formatOrgRoleLabel(currentOrg?.roleInOrg)}</strong>. Bạn
+              không có quyền thay đổi thông tin cài đặt của Tổ chức này.
             </p>
             <Button render={<Link href={`/org/${slug}`} />} size="sm">
               Quay lại Tổng quan

@@ -362,12 +362,14 @@ export function useAddOrganizationMemberMutation(
   >,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation<
     OrganizationMemberDetail,
     Error,
     { email: string; roleId: string; organizationId?: string }
   >({
-    mutationFn: async ({ email, roleId, organizationId = "org_default" }) => {
+    ...restOptions,
+    mutationFn: async ({ email, roleId, organizationId = "" }) => {
       const client = getRpcClient(IdentityService);
       const res = await client.addOrganizationMember({
         email,
@@ -375,16 +377,18 @@ export function useAddOrganizationMemberMutation(
         organizationId,
       });
       if (!res.member) {
-        throw new Error("Không thể thêm thành viên");
+        throw new Error("Không thể thêm hoặc cập nhật thành viên");
       }
       return res.member;
     },
-    ...options,
-    onSuccess: (data, variables, context) => {
-      const orgId = variables.organizationId || "org_default";
-      queryClient.invalidateQueries({ queryKey: ["organizationMembers", orgId] });
-      queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] });
-      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    onSuccess: async (data, variables, context, mutationContext) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["organizationMembers"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationAuditLogs"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] }),
+        queryClient.invalidateQueries({ queryKey: ["myOrganizations"], refetchType: "all" }),
+      ]);
+      await onSuccess?.(data, variables, context, mutationContext);
     },
   });
 }
@@ -395,8 +399,10 @@ export function useRemoveOrganizationMemberMutation(
   >,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation<boolean, Error, { userId: string; organizationId?: string }>({
-    mutationFn: async ({ userId, organizationId = "org_default" }) => {
+    ...restOptions,
+    mutationFn: async ({ userId, organizationId = "" }) => {
       const client = getRpcClient(IdentityService);
       const res = await client.removeOrganizationMember({
         userId,
@@ -404,18 +410,23 @@ export function useRemoveOrganizationMemberMutation(
       });
       return res.success;
     },
-    ...options,
-    onSuccess: (data, variables, context) => {
-      const orgId = variables.organizationId || "org_default";
-      queryClient.invalidateQueries({ queryKey: ["organizationMembers", orgId] });
-      queryClient.invalidateQueries({ queryKey: ["organizationAuditLogs", orgId] });
-      queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] });
-      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    onSuccess: async (data, variables, context, mutationContext) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["organizationMembers"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationAuditLogs"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] }),
+        queryClient.invalidateQueries({ queryKey: ["myOrganizations"], refetchType: "all" }),
+      ]);
+      await onSuccess?.(data, variables, context, mutationContext);
     },
   });
 }
 
-export function useListOrganizationAuditLogsQuery(organizationId: string) {
+export function useListOrganizationAuditLogsQuery(
+  organizationId: string,
+  options?: { enabled?: boolean },
+) {
+  const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: ["organizationAuditLogs", organizationId],
     queryFn: async () => {
@@ -424,7 +435,7 @@ export function useListOrganizationAuditLogsQuery(organizationId: string) {
       const res = await client.listOrganizationAuditLogs({ organizationId });
       return res.logs;
     },
-    enabled: Boolean(organizationId),
+    enabled: isAuthenticated && Boolean(organizationId) && (options?.enabled ?? true),
   });
 }
 
