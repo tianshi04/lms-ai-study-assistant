@@ -140,7 +140,7 @@ export function QuizHistoryDialog({
         <Dialog.Backdrop />
         <Dialog.Popup size="2xl" className="max-h-[88vh] flex flex-col p-0 overflow-hidden">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-border bg-surface-container-high/60 flex items-center justify-between shrink-0">
+          <div className="px-6 py-4 border-b border-border bg-popover/60 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               {selectedSubmissionId && (
                 <IconButton
@@ -204,7 +204,7 @@ export function QuizHistoryDialog({
                   <div className="space-y-6">
                     {/* Quota & Best Score Overview */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-popover/40 border border-border/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <Award className="size-3.5 text-primary" /> Điểm cao nhất
                         </span>
@@ -212,7 +212,7 @@ export function QuizHistoryDialog({
                           {historyData.highestScorePercent}%
                         </p>
                       </div>
-                      <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-popover/40 border border-border/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <Target className="size-3.5 text-primary" /> Ngưỡng đạt
                         </span>
@@ -220,7 +220,7 @@ export function QuizHistoryDialog({
                           {historyData.passingThresholdPercent}%
                         </p>
                       </div>
-                      <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-popover/40 border border-border/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <History className="size-3.5 text-primary" /> Đã làm
                         </span>
@@ -228,7 +228,7 @@ export function QuizHistoryDialog({
                           {historyData.attempts.length} lần
                         </p>
                       </div>
-                      <div className="p-3.5 rounded-2xl bg-surface-container-high/40 border border-outline-variant/50 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-popover/40 border border-border/50 space-y-1">
                         <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
                           <RotateCcw className="size-3.5 text-primary" /> Lượt còn lại
                         </span>
@@ -243,7 +243,7 @@ export function QuizHistoryDialog({
                     {/* Aggregate Topic Mastery Diagnostics */}
                     {historyData.aggregateTopicMastery &&
                       historyData.aggregateTopicMastery.length > 0 && (
-                        <div className="p-5 rounded-2xl bg-surface-container-high/30 border border-outline-variant/40 space-y-4">
+                        <div className="p-5 rounded-2xl bg-popover/30 border border-border/40 space-y-4">
                           <div className="flex items-center gap-2">
                             <Sparkles className="size-4 text-primary" />
                             <h4 className="text-sm font-bold text-foreground">
@@ -265,7 +265,7 @@ export function QuizHistoryDialog({
                                       {tm.masteryPercent}%)
                                     </span>
                                   </div>
-                                  <div className="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+                                  <div className="h-2 w-full rounded-full bg-accent overflow-hidden">
                                     <div
                                       className={`h-full ${style.bg} transition-[width,background-color] duration-500`}
                                       style={{ width: `${Math.min(100, tm.masteryPercent)}%` }}
@@ -435,7 +435,7 @@ export function QuizHistoryDialog({
 
                     {/* Topic Mastery of this Attempt */}
                     {detailData.topicMastery && detailData.topicMastery.length > 0 && (
-                      <div className="p-4 rounded-2xl bg-surface-container-high/40 border border-outline-variant/40 space-y-3">
+                      <div className="p-4 rounded-2xl bg-popover/40 border border-border/40 space-y-3">
                         <h5 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                           <Sparkles className="size-3.5 text-primary" /> Phân tích chủ đề của lần
                           thi này:
@@ -456,7 +456,7 @@ export function QuizHistoryDialog({
                                     {tm.masteryPercent}%
                                   </span>
                                 </div>
-                                <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">
+                                <div className="h-1.5 w-full rounded-full bg-accent overflow-hidden">
                                   <div
                                     className={`h-full ${style.bg}`}
                                     style={{ width: `${Math.min(100, tm.masteryPercent)}%` }}
@@ -527,7 +527,7 @@ export function QuizHistoryDialog({
 
                     {/* Empty State when no questions match filter */}
                     {filteredAnswers.length === 0 && (
-                      <div className="py-12 text-center space-y-2 rounded-2xl bg-surface-container-high/30 border border-outline-variant/40 p-6">
+                      <div className="py-12 text-center space-y-2 rounded-2xl bg-popover/30 border border-border/40 p-6">
                         <CheckCircle2 className="size-8 text-success mx-auto" />
                         <h5 className="text-sm font-bold text-foreground">
                           Không có câu hỏi nào trong bộ lọc này
@@ -578,7 +578,7 @@ export function QuizHistoryDialog({
                               </div>
 
                               {ans.topic && (
-                                <span className="text-xs font-medium text-muted-foreground bg-surface-container-high/60 px-2 py-0.5 rounded-md border border-outline-variant/40">
+                                <span className="text-xs font-medium text-muted-foreground bg-popover/60 px-2 py-0.5 rounded-md border border-border/40">
                                   {ans.topic}
                                 </span>
                               )}
@@ -595,8 +595,7 @@ export function QuizHistoryDialog({
                                 const isUserSelected = ans.selectedOptionIndices.includes(optIdx);
                                 const isCorrectAnswer = ans.correctOptionIndices.includes(optIdx);
 
-                                let optionClass =
-                                  "bg-surface-container-high/40 border-outline-variant/40 text-foreground";
+                                let optionClass = "bg-popover/40 border-border/40 text-foreground";
                                 if (isUserSelected) {
                                   if (ans.isCorrect) {
                                     optionClass =
@@ -625,7 +624,7 @@ export function QuizHistoryDialog({
                                       ) : isCorrectAnswer && !detailData.isAnswerMasked ? (
                                         <CheckCircle2 className="size-4 text-success" />
                                       ) : (
-                                        <div className="size-4 rounded-full border border-outline-variant/60" />
+                                        <div className="size-4 rounded-full border border-border/60" />
                                       )}
                                     </div>
                                     <span className="flex-1 leading-relaxed">{optText}</span>
@@ -648,7 +647,7 @@ export function QuizHistoryDialog({
 
                             {/* Explanation Callout */}
                             {!detailData.isAnswerMasked && ans.explanation && (
-                              <div className="p-3.5 rounded-xl bg-surface-container-high/50 border border-outline-variant/50 space-y-1 text-xs">
+                              <div className="p-3.5 rounded-xl bg-popover/50 border border-border/50 space-y-1 text-xs">
                                 <span className="font-bold text-primary flex items-center gap-1.5 text-xs uppercase tracking-wider">
                                   <Lightbulb className="size-3.5" /> Lời giải thích:
                                 </span>
@@ -668,7 +667,7 @@ export function QuizHistoryDialog({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-3 border-t border-border bg-surface-container-high/40 flex items-center justify-between shrink-0">
+          <div className="px-6 py-3 border-t border-border bg-popover/40 flex items-center justify-between shrink-0">
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <HelpCircle className="size-3.5" /> Hệ thống đánh giá năng lực thích ứng
             </span>

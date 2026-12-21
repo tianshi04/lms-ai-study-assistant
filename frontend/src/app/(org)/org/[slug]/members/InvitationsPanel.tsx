@@ -273,7 +273,9 @@ export function InvitationsPanel({ slug }: { slug: string }) {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon
+              icon={<XCircle className="size-6 text-destructive" aria-hidden="true" />}
+            />
             <Dialog.Title>Hủy Lời mời Gia nhập</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn hủy lời mời này không? Người được mời sẽ không thể dùng link
@@ -286,7 +288,7 @@ export function InvitationsPanel({ slug }: { slug: string }) {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={() => {
                 if (cancelingInvId) cancelMutation.mutate({ invitationId: cancelingInvId });
               }}

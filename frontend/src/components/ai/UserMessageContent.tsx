@@ -50,7 +50,7 @@ export function UserMessageContent({ content }: { content: unknown }) {
             return (
               <span
                 key={`${filename ?? "doc"}-${idx}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container-lowest/80 px-2.5 py-1 text-xs font-medium text-on-surface border border-outline-variant/40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-card/80 px-2.5 py-1 text-xs font-medium text-foreground border border-border/40"
               >
                 <FileText className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                 <span className="max-w-36 truncate">{filename || "Tài liệu PDF"}</span>

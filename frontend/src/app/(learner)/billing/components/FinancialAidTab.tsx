@@ -482,7 +482,7 @@ function FinancialAidContent() {
               </div>
 
               {selectedApp.status === "PENDING" && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs space-y-1">
+                <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-warning text-xs space-y-1">
                   <p className="font-semibold text-foreground flex items-center gap-1.5">
                     <Clock className="size-4 text-warning-text shrink-0" aria-hidden="true" />
                     <span>Thời gian thẩm định dự kiến</span>
@@ -506,7 +506,7 @@ function FinancialAidContent() {
                   return (
                     <div
                       className={cn(
-                        "p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 text-xs space-y-1",
+                        "p-3.5 rounded-xl bg-muted border border-border border-s-2 text-xs space-y-1",
                         isExpired ? "border-s-warning" : "border-s-success",
                       )}
                     >
@@ -544,7 +544,7 @@ function FinancialAidContent() {
                   const { inCooldown, remainingDays, availableDateLabel } =
                     getCooldownInfo(selectedApp);
                   return (
-                    <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive text-xs space-y-1">
+                    <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-destructive text-xs space-y-1">
                       <p className="font-semibold text-foreground flex items-center gap-1.5">
                         <AlertCircle
                           aria-hidden="true"
@@ -630,7 +630,7 @@ function FinancialAidContent() {
                 </div>
 
                 {selectedCourse && selectedCourse.financialAidEnabled === false && (
-                  <div className="p-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive text-xs text-foreground flex items-start gap-2.5">
+                  <div className="p-3 rounded-xl bg-muted border border-border border-s-2 border-s-destructive text-xs text-foreground flex items-start gap-2.5">
                     <AlertTriangle
                       aria-hidden="true"
                       className="size-4 text-destructive shrink-0 mt-0.5"

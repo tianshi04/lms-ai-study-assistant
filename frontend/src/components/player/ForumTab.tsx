@@ -452,7 +452,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                 <ButtonPrimitive
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="inline-flex items-center justify-center size-6 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="inline-flex items-center justify-center size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-popover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   aria-label="Xóa từ khóa tìm kiếm"
                 >
                   <X className="size-3.5" aria-hidden="true" />
@@ -480,7 +480,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
         <div
           role="tablist"
           aria-label="Lọc theo trạng thái giải đáp"
-          className="grid grid-cols-3 p-1 rounded-xl bg-surface-container-low border border-outline-variant/40 gap-1"
+          className="grid grid-cols-3 p-1 rounded-xl bg-muted border border-border/40 gap-1"
         >
           {FILTER_OPTIONS.map((opt) => {
             const isActive = resolutionFilter === opt.value;
@@ -494,8 +494,8 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                 className={cn(
                   "h-7 px-2 rounded-lg text-xs transition duration-150 cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                   isActive
-                    ? "bg-surface-container-lowest text-on-surface font-semibold shadow-2xs"
-                    : "text-on-surface-variant hover:text-on-surface font-medium",
+                    ? "bg-card text-foreground font-semibold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground font-medium",
                 )}
               >
                 {opt.label}
@@ -562,10 +562,10 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                 key={thread.id}
                 id={`thread-${thread.id}`}
                 className={cn(
-                  "w-full group rounded-2xl border bg-surface-container-lowest p-3.5 space-y-2.5 shadow-2xs transition duration-150",
+                  "w-full group rounded-2xl border bg-card p-3.5 space-y-2.5 shadow-2xs transition duration-150",
                   isTarget
-                    ? "border-primary ring-2 ring-primary/25 bg-primary-container/10"
-                    : "border-outline-variant/55 hover:border-outline-variant/90 hover:shadow-xs",
+                    ? "border-primary ring-2 ring-primary/25 bg-primary-soft/10"
+                    : "border-border/55 hover:border-border/90 hover:shadow-xs",
                 )}
               >
                 {/* Top Meta Row */}
@@ -589,7 +589,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                       </span>
                     )}
                     {!hasTopStatusBadges && (
-                      <span className="text-xs font-medium text-on-surface-variant truncate">
+                      <span className="text-xs font-medium text-muted-foreground truncate">
                         {thread.authorName}
                       </span>
                     )}
@@ -602,7 +602,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                           <ButtonPrimitive
                             type="button"
                             onClick={() => startEditThread(thread)}
-                            className="inline-flex items-center justify-center size-6 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            className="inline-flex items-center justify-center size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-popover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                             title="Chỉnh sửa câu hỏi"
                             aria-label="Chỉnh sửa câu hỏi"
                           >
@@ -613,7 +613,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                           <ButtonPrimitive
                             type="button"
                             onClick={() => handleDeleteThread(thread.id)}
-                            className="inline-flex items-center justify-center size-6 rounded-md text-on-surface-variant hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
+                            className="inline-flex items-center justify-center size-6 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
                             title="Xóa câu hỏi"
                             aria-label="Xóa câu hỏi"
                           >
@@ -626,7 +626,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                       <time
                         dateTime={thread.createdAt}
                         title={formatForumDateTime(thread.createdAt)}
-                        className="text-xs text-on-surface-variant/80 tabular-nums"
+                        className="text-xs text-muted-foreground/80 tabular-nums"
                       >
                         {compactDate}
                       </time>
@@ -640,7 +640,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                   onClick={() => openThreadDetail(thread)}
                   className="block text-left w-full cursor-pointer group/title rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  <h4 className="font-semibold text-on-surface text-sm leading-snug line-clamp-2 text-pretty group-hover/title:text-primary transition-colors">
+                  <h4 className="font-semibold text-foreground text-sm leading-snug line-clamp-2 text-pretty group-hover/title:text-primary transition-colors">
                     {thread.title}
                   </h4>
                 </ButtonPrimitive>
@@ -650,20 +650,20 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                   <ButtonPrimitive
                     type="button"
                     onClick={() => openThreadDetail(thread)}
-                    className="block w-full text-left border-l-3 border-primary bg-surface-container-low/70 hover:bg-surface-container-low rounded-r-lg px-3 py-2 space-y-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="block w-full text-left border-l-3 border-primary bg-muted/70 hover:bg-muted rounded-r-lg px-3 py-2 space-y-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
-                    <div className="flex items-center gap-1 text-xs font-semibold text-on-surface min-w-0">
+                    <div className="flex items-center gap-1 text-xs font-semibold text-foreground min-w-0">
                       <Check className="size-3 text-primary shrink-0" aria-hidden="true" />
                       <span className="truncate">
                         {`${formatForumRoleName(officialReply.authorRole)} · ${officialReply.authorName}`}
                       </span>
                     </div>
-                    <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2 text-pretty">
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 text-pretty">
                       {officialReply.content}
                     </p>
                   </ButtonPrimitive>
                 ) : thread.content ? (
-                  <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2 text-pretty">
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 text-pretty">
                     {thread.content}
                   </p>
                 ) : null}
@@ -680,8 +680,8 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                       className={cn(
                         "inline-flex items-center gap-1 h-6 px-2 rounded-md text-xs font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                         thread.isUpvotedByMe
-                          ? "bg-primary-container text-primary"
-                          : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                          ? "bg-primary-soft text-primary"
+                          : "bg-muted text-muted-foreground hover:bg-secondary hover:text-foreground",
                       )}
                     >
                       <ChevronUp className="size-3.5 shrink-0" aria-hidden="true" />
@@ -691,7 +691,7 @@ export function ForumTab({ courseId, itemId, targetThreadId }: ForumTabProps) {
                     <ButtonPrimitive
                       type="button"
                       onClick={() => openThreadDetail(thread)}
-                      className="inline-flex items-center gap-1 text-xs text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     >
                       <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="tabular-nums">{`${thread.replies.length} phản hồi`}</span>

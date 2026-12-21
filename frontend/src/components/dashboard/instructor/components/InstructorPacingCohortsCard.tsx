@@ -124,7 +124,7 @@ export function InstructorPacingCohortsCard({
       </div>
 
       {/* 2. Bộ 3 Phân Nhóm Tương Tác Phẳng (Không lồng card) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 rounded-xl border border-border/70 divide-y md:divide-y-0 md:divide-x divide-border/70 overflow-hidden bg-surface-container-low/40">
+      <div className="grid grid-cols-1 md:grid-cols-3 rounded-xl border border-border/70 divide-y md:divide-y-0 md:divide-x divide-border/70 overflow-hidden bg-muted/40">
         {/* Vượt tiến độ */}
         <ButtonPrimitive
           type="button"

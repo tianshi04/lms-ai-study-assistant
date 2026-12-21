@@ -35,7 +35,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
         return {
           label: "Diễn đàn",
           icon: MessageSquare,
-          bgClass: "bg-tertiary-container text-on-tertiary-container border-outline-variant",
+          bgClass: "bg-info-soft text-info-soft-foreground border-border",
         };
       case NotificationCategory.ANNOUNCEMENT:
         return {
@@ -74,10 +74,10 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
       variant="container"
       shape="2xl"
       className={cn(
-        "relative p-3.5 transition-colors duration-[200ms] ease-m3-emphasized",
+        "relative p-3.5 transition-colors duration-[200ms] ease-default",
         item.isRead
-          ? "bg-surface-container-low/60 hover:bg-surface-container-low border border-transparent"
-          : "bg-primary-container/25 hover:bg-primary-container/40 border border-primary/20 shadow-2xs",
+          ? "bg-muted/60 hover:bg-muted border border-transparent"
+          : "bg-primary-soft/25 hover:bg-primary-soft/40 border border-primary/20 shadow-2xs",
       )}
     >
       {/* Unread Indicator Pulse Dot */}
@@ -106,7 +106,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
             >
               {label}
             </Chip>
-            <span className="text-xs text-on-surface-variant/80 font-medium">
+            <span className="text-xs text-muted-foreground/80 font-medium">
               {formatTime(item.createdAt)}
             </span>
           </div>
@@ -124,7 +124,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
             >
               <h4
                 className={cn(
-                  "text-xs font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors min-w-0",
+                  "text-xs font-bold tracking-tight text-foreground group-hover:text-primary transition-colors min-w-0",
                   compact ? "line-clamp-1" : "line-clamp-2",
                 )}
               >
@@ -134,7 +134,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
               {item.content && (
                 <p
                   className={cn(
-                    "text-xs text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
+                    "text-xs text-muted-foreground mt-0.5 leading-relaxed min-w-0",
                     compact ? "line-clamp-2" : "line-clamp-3",
                   )}
                 >
@@ -146,7 +146,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
             <>
               <h4
                 className={cn(
-                  "text-xs font-bold tracking-tight text-on-surface min-w-0",
+                  "text-xs font-bold tracking-tight text-foreground min-w-0",
                   compact ? "line-clamp-1" : "line-clamp-2",
                 )}
               >
@@ -156,7 +156,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
               {item.content && (
                 <p
                   className={cn(
-                    "text-xs text-on-surface-variant mt-0.5 leading-relaxed min-w-0",
+                    "text-xs text-muted-foreground mt-0.5 leading-relaxed min-w-0",
                     compact ? "line-clamp-2" : "line-clamp-3",
                   )}
                 >
@@ -174,7 +174,7 @@ export function NotificationItem({ item, onMarkAsRead, compact = false }: Notifi
                 variant="text"
                 size="sm"
                 onClick={() => onMarkAsRead(item.id)}
-                className="text-xs font-bold text-on-surface-variant hover:text-primary p-1 h-auto"
+                className="text-xs font-bold text-muted-foreground hover:text-primary p-1 h-auto"
                 title="Đánh dấu đã đọc"
               >
                 <CheckCircle2 className="size-3.5 text-primary mr-1" aria-hidden="true" />

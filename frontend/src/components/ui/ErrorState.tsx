@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
 export const errorStateVariants = cva(
-  "w-full flex flex-col items-center justify-center text-center rounded-2xl border border-destructive/25 bg-destructive/5",
+  "w-full flex flex-col items-center justify-center text-center rounded-xl border border-destructive/25 bg-destructive/5",
   {
     variants: {
       size: {
@@ -47,12 +47,12 @@ export function ErrorState({
       className={cn(errorStateVariants({ size, className }))}
       {...props}
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/15 text-destructive">
+      <div className="flex size-11 items-center justify-center rounded-lg bg-destructive/15 text-destructive">
         <AlertCircle className="size-6" aria-hidden="true" />
       </div>
       <div className="space-y-1 max-w-md">
-        <h3 className="text-card-title text-on-surface">{title}</h3>
-        {description && <p className="text-body text-on-surface-variant">{description}</p>}
+        <h3 className="text-card-title text-foreground">{title}</h3>
+        {description && <p className="text-body text-muted-foreground">{description}</p>}
       </div>
       {(onRetry || action) && (
         <div className="pt-1 flex flex-wrap items-center justify-center gap-2">

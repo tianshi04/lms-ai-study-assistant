@@ -63,7 +63,7 @@ export function ForumReplyItem({
       className={cn(
         "p-3.5 sm:p-4 rounded-xl border transition-colors",
         reply.isStaffAnswer
-          ? "bg-surface-container border-border border-s-2 border-s-warning"
+          ? "bg-secondary border-border border-s-2 border-s-warning"
           : "bg-card border-border/80",
       )}
     >

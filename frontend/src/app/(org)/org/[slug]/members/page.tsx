@@ -558,7 +558,9 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
         >
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon
+                icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
+              />
               <Dialog.Title>Xóa thành viên khỏi Tổ chức</Dialog.Title>
               <Dialog.Description>
                 {removingMember
@@ -572,7 +574,7 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
               </Button>
               <Button
                 variant="filled"
-                className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+                className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
                 onClick={() => {
                   if (removingMember) {
                     removeMemberMutation.mutate({

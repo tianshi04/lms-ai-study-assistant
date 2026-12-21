@@ -429,7 +429,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                   <Button
                     type="button"
                     variant="filled"
-                    className="bg-error text-on-error hover:bg-destructive-hover"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive-hover"
                     onClick={() => setShowRejectBox(true)}
                     disabled={reviewMutation.isPending}
                   >
@@ -440,7 +440,7 @@ export function PendingItemRevisionsPanel({ organizationId = "" }: PendingItemRe
                   <Button
                     type="button"
                     variant="filled"
-                    className="bg-error text-on-error hover:bg-destructive-hover"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive-hover"
                     onClick={handleReject}
                     disabled={reviewMutation.isPending || !rejectionReason.trim()}
                   >

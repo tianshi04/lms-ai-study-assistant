@@ -70,13 +70,13 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
   return (
     <div className="hidden lg:flex flex-col items-center justify-between size-full py-2.5 px-1.5 gap-2">
       {/* Top: Expand Syllabus + Course Progress Percentage */}
-      <div className="flex flex-col items-center gap-2 shrink-0 w-full pb-2 border-b border-outline-variant/30">
+      <div className="flex flex-col items-center gap-2 shrink-0 w-full pb-2 border-b border-border/30">
         <Button
           type="button"
           variant="text"
           iconOnly
           onClick={onOpenSidebar}
-          className="size-10 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+          className="size-10 rounded-full text-muted-foreground hover:bg-popover hover:text-foreground"
           title="Mở Lộ trình Bài học"
           aria-label="Mở Lộ trình Bài học"
         >
@@ -120,10 +120,10 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
                 isActive
                   ? "bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs"
                   : !unlocked
-                    ? "bg-surface-container-low text-on-surface-variant/45 opacity-60 cursor-not-allowed"
+                    ? "bg-muted text-muted-foreground/45 opacity-60 cursor-not-allowed"
                     : week.isCompleted
                       ? "bg-success/15 text-success border border-success/30 hover:bg-success/20"
-                      : "bg-surface-container-high/70 text-on-surface-variant hover:bg-primary/10 hover:text-primary"
+                      : "bg-popover/70 text-muted-foreground hover:bg-primary/10 hover:text-primary"
               }`}
             >
               {!unlocked ? (
@@ -137,14 +137,14 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
       </nav>
 
       {/* Bottom: Quick Prev / Next Lesson Navigation */}
-      <div className="flex flex-col items-center gap-1 pt-2 border-t border-outline-variant/30 w-full shrink-0">
+      <div className="flex flex-col items-center gap-1 pt-2 border-t border-border/30 w-full shrink-0">
         <Button
           type="button"
           variant="text"
           iconOnly
           disabled={!prevItem}
           onClick={onPrevLesson}
-          className="size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
+          className="size-9 rounded-full text-muted-foreground hover:bg-popover hover:text-foreground disabled:opacity-35"
           title={prevItem ? `Bài trước: ${prevItem.title}` : "Đây là bài đầu tiên"}
           aria-label={prevItem ? `Chuyển về bài trước: ${prevItem.title}` : "Đây là bài đầu tiên"}
         >
@@ -157,7 +157,7 @@ export const CourseSyllabusMiniRail = memo(function CourseSyllabusMiniRail({
           iconOnly
           disabled={!nextItem}
           onClick={onNextLesson}
-          className="size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-35"
+          className="size-9 rounded-full text-muted-foreground hover:bg-popover hover:text-foreground disabled:opacity-35"
           title={nextItem ? `Bài tiếp theo: ${nextItem.title}` : "Đây là bài cuối cùng"}
           aria-label={
             nextItem ? `Chuyển sang bài tiếp theo: ${nextItem.title}` : "Đây là bài cuối cùng"

@@ -114,7 +114,7 @@ function DrawerBackdrop({
     <BaseDrawer.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-y-0 left-0 right-0 bg-scrim/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        "fixed inset-y-0 left-0 right-0 bg-overlay/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
         allowCopilot ? "z-sticky right-[var(--ai-sidebar-width,0px)]" : "z-modal",
         className,
       )}
@@ -124,16 +124,16 @@ function DrawerBackdrop({
 }
 
 export const drawerSideVariants = cva(
-  "fixed z-modal bg-surface-container-low text-on-surface p-6 shadow-2xl overflow-y-auto overscroll-contain will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "fixed z-modal bg-muted text-foreground p-6 shadow-2xl overflow-y-auto overscroll-contain will-change-[translate,transform] transition-[translate,transform] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 border-b border-outline-variant rounded-b-2xl data-[starting-style]:-translate-y-full data-[ending-style]:-translate-y-full",
+        top: "inset-x-0 top-0 border-b border-border rounded-b-2xl data-[starting-style]:-translate-y-full data-[ending-style]:-translate-y-full",
         bottom:
-          "inset-x-0 bottom-0 border-t border-outline-variant rounded-t-2xl data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full",
-        left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-outline-variant rounded-r-2xl data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full",
+          "inset-x-0 bottom-0 border-t border-border rounded-t-2xl data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full",
+        left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-border rounded-r-2xl data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full",
         right:
-          "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l border-outline-variant rounded-l-2xl data-[starting-style]:translate-x-full data-[ending-style]:translate-x-full",
+          "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l border-border rounded-l-2xl data-[starting-style]:translate-x-full data-[ending-style]:translate-x-full",
       },
     },
     defaultVariants: {
@@ -184,7 +184,7 @@ function DrawerContent({
         >
           {children}
           {showCloseButton && (
-            <BaseDrawer.Close className="absolute right-4 top-4 rounded-full p-2 text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer">
+            <BaseDrawer.Close className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer">
               <X aria-hidden="true" className="size-4" />
               <span className="sr-only font-medium">Đóng</span>
             </BaseDrawer.Close>
@@ -199,7 +199,7 @@ function DrawerHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "flex flex-col space-y-1.5 text-left sm:text-left pb-4 border-b border-outline-variant",
+        "flex flex-col space-y-1.5 text-left sm:text-left pb-4 border-b border-border",
         className,
       )}
       {...props}
@@ -211,7 +211,7 @@ function DrawerTitle({ className, ref, ...props }: React.ComponentProps<typeof B
   return (
     <BaseDrawer.Title
       ref={ref}
-      className={cn("text-lg font-semibold text-on-surface leading-none tracking-tight", className)}
+      className={cn("text-lg font-semibold text-foreground leading-none tracking-tight", className)}
       {...props}
     />
   );
@@ -225,7 +225,7 @@ function DrawerDescription({
   return (
     <BaseDrawer.Description
       ref={ref}
-      className={cn("text-sm text-on-surface-variant", className)}
+      className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
   );
@@ -235,7 +235,7 @@ function DrawerFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4 mt-auto border-t border-outline-variant",
+        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4 mt-auto border-t border-border",
         className,
       )}
       {...props}

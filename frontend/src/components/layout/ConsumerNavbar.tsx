@@ -55,23 +55,23 @@ export function ConsumerNavbar() {
 
   const getLinkClasses = (path: string) =>
     cn(
-      "relative px-3.5 py-2 rounded-full transition-colors text-sm font-medium whitespace-nowrap",
+      "relative px-3 py-1.5 rounded-lg transition-colors duration-[var(--duration-instant)] text-sm font-medium whitespace-nowrap",
       isActive(path)
-        ? "text-on-secondary-container font-bold bg-secondary-container shadow-2xs"
-        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60",
+        ? "text-secondary-foreground font-semibold bg-secondary"
+        : "text-muted-foreground hover:text-foreground hover:bg-popover/60",
     );
 
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky transition-colors duration-[300ms] ease-m3-emphasized",
+        "sticky top-0 z-sticky transition-colors duration-[300ms] ease-default",
         isScrolled
-          ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
-          : "bg-surface border-b border-transparent",
+          ? "bg-secondary/90 backdrop-blur-md border-b border-border shadow-xs"
+          : "bg-background border-b border-transparent",
       )}
     >
       {!userName && <GoogleOneTapPrompt />}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 @min-[960px]/main:gap-6 min-w-0">
           <BrandLogo size="md" href={brandHref} />
 
@@ -107,9 +107,8 @@ export function ConsumerNavbar() {
               <Button
                 variant="filled"
                 size="sm"
-                shape="square"
                 render={<Link href="/auth/login" />}
-                className="shadow-sm shadow-primary/20 whitespace-nowrap shrink-0"
+                className="whitespace-nowrap shrink-0"
               >
                 Đăng nhập
               </Button>
@@ -122,7 +121,7 @@ export function ConsumerNavbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="consumer-mobile-nav"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="@min-[960px]/main:hidden rounded-xl text-muted-foreground hover:bg-muted shrink-0"
+            className="@min-[960px]/main:hidden text-muted-foreground hover:bg-muted shrink-0"
             aria-label={mobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
           >
             {mobileMenuOpen ? (
@@ -138,7 +137,7 @@ export function ConsumerNavbar() {
         <nav
           id="consumer-mobile-nav"
           aria-label="Điều hướng di động"
-          className="@min-[960px]/main:hidden border-t border-outline-variant bg-surface-container/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
+          className="@min-[960px]/main:hidden border-t border-border bg-secondary/95 backdrop-blur-lg px-4 py-4 space-y-1.5 animate-fade-in"
         >
           {navItems.map((item) => (
             <Link
@@ -146,7 +145,7 @@ export function ConsumerNavbar() {
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className={cn("block px-4 py-2.5 rounded-full text-sm", getLinkClasses(item.href))}
+              className={cn("block px-3.5 py-2 rounded-lg text-sm", getLinkClasses(item.href))}
             >
               {item.label}
             </Link>

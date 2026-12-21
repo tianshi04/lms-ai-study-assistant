@@ -1000,10 +1000,10 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                   key={thread.id}
                   id={`thread-${thread.id}`}
                   className={cn(
-                    "bg-surface-container-low text-on-surface rounded-2xl border p-6 transition duration-300",
+                    "bg-muted text-foreground rounded-2xl border p-6 transition duration-300",
                     isTargetThread
                       ? "border-primary ring-4 ring-primary/40 bg-primary/5 shadow-md"
-                      : "border-outline-variant/40 hover:border-primary/40",
+                      : "border-border/40 hover:border-primary/40",
                   )}
                 >
                   {/* Thread Header */}
@@ -1042,7 +1042,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                                 type="button"
                                 onClick={() => setSelectedCourseId(thread.courseId)}
                                 title={`Lọc chỉ xem khóa học: ${courseTitle}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold cursor-pointer hover:opacity-85 transition-opacity max-w-full"
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold cursor-pointer hover:opacity-85 transition-opacity max-w-full"
                               >
                                 <BookOpen className="size-3 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{courseTitle}</span>
@@ -1140,14 +1140,14 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                       className={cn(
                         "group inline-flex flex-col items-center justify-center px-3.5 py-2.5 rounded-xl min-w-13.5 border transition-colors cursor-pointer",
                         thread.isUpvotedByMe
-                          ? "bg-primary text-on-primary border-primary"
-                          : "bg-surface text-on-surface border-input hover:bg-surface-container-high",
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-foreground border-input hover:bg-popover",
                       )}
                     >
                       <ChevronUp
                         aria-hidden="true"
                         className={cn(
-                          "size-4 transition-transform duration-[200ms] ease-m3-emphasized group-hover:-translate-y-0.5",
+                          "size-4 transition-transform duration-[200ms] ease-default group-hover:-translate-y-0.5",
                           thread.isUpvotedByMe
                             ? "text-primary-foreground"
                             : "text-muted-foreground group-hover:text-primary",
@@ -1198,7 +1198,7 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
                               className={cn(
                                 "p-4 rounded-xl text-sm transition-colors border",
                                 reply.isStaffAnswer
-                                  ? "bg-surface-container border-border border-s-2 border-s-warning"
+                                  ? "bg-secondary border-border border-s-2 border-s-warning"
                                   : "bg-background/60 border-border/70",
                               )}
                             >
@@ -1540,7 +1540,9 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
         }}
       >
         <Dialog.Content>
-          <Dialog.Icon icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />} />
+          <Dialog.Icon
+            icon={<AlertTriangle className="size-6 text-destructive" aria-hidden="true" />}
+          />
           <Dialog.Header>
             <Dialog.Title>Xác nhận xóa bài viết</Dialog.Title>
             <Dialog.Description>
@@ -1566,7 +1568,9 @@ function ForumWorkspaceContent({ mode = "learner", fixedCourseId }: ForumWorkspa
         }}
       >
         <Dialog.Content>
-          <Dialog.Icon icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />} />
+          <Dialog.Icon
+            icon={<AlertTriangle className="size-6 text-destructive" aria-hidden="true" />}
+          />
           <Dialog.Header>
             <Dialog.Title>Xác nhận xóa phản hồi</Dialog.Title>
             <Dialog.Description>

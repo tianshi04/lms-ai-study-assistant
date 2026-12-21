@@ -19,15 +19,10 @@ export function HeroCourseSearchForm() {
             aria-label="Từ khóa tìm kiếm khóa học"
             placeholder="Tìm chủ đề muốn học (Python, dữ liệu, AI…)"
             startAdornment={<Search className="size-4" aria-hidden="true" />}
-            className="min-h-12"
+            className="h-11"
           />
         </div>
-        <Button
-          type="submit"
-          variant="filled"
-          size="md"
-          className="min-h-12 h-auto py-3 px-6 shrink-0"
-        >
+        <Button type="submit" variant="filled" size="md" className="h-11 px-5 shrink-0">
           Tìm khóa học
         </Button>
       </form>

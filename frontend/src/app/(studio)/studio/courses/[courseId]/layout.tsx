@@ -10,9 +10,7 @@ export default function CourseStudioLayout({
 }) {
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      <Suspense
-        fallback={<div className="h-26 bg-surface-container-low border-b border-outline-variant" />}
-      >
+      <Suspense fallback={<div className="h-26 bg-muted border-b border-border" />}>
         <CourseStudioNavBar params={params} />
       </Suspense>
       <div className="flex-1 min-w-0">{children}</div>

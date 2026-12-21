@@ -86,7 +86,7 @@ export function ReadingLessonView({
   }, [isPreviewMode, isCompleted, requiredSeconds, remainingSeconds, item.id, submitCompletion]);
 
   return (
-    <div className="w-full p-4 sm:p-6 text-on-surface transition-colors duration-[200ms] ease-m3-emphasized">
+    <div className="w-full p-4 sm:p-6 text-foreground transition-colors duration-[200ms] ease-default">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Reading Header */}
         <div className="pb-4 border-b border-border">
@@ -118,7 +118,7 @@ export function ReadingLessonView({
                 <span>Đã hoàn thành bài đọc</span>
               </div>
             ) : requiredSeconds > 0 ? (
-              <div className="rounded-xl bg-surface-container-low border border-border/80 p-4 space-y-2.5">
+              <div className="rounded-xl bg-muted border border-border/80 p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
                     <Clock

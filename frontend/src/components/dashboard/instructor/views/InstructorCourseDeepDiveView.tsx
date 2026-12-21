@@ -320,7 +320,7 @@ export function InstructorCourseDeepDiveView({
                     setChartTab(val as "bar" | "heatmap" | "funnel" | "certs")
                   }
                 >
-                  <Tabs.List className="border-b-0 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container-low border border-border/70 w-full sm:w-fit max-w-full">
+                  <Tabs.List className="border-b-0 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-muted border border-border/70 w-full sm:w-fit max-w-full">
                     <Tabs.Tab
                       value="bar"
                       className="py-1.5 px-2.5 rounded-lg text-xs font-medium mb-0 after:hidden transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:shadow-2xs data-[selected]:font-semibold"

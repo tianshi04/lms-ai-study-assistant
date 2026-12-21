@@ -69,7 +69,7 @@ export function LearnSidebarWorkspace({
 
   return (
     <div
-      className={`w-full relative lg:overflow-hidden transition-[width,max-width,opacity] duration-300 ease-m3-emphasized ${
+      className={`w-full relative lg:overflow-hidden transition-[width,max-width,opacity] duration-300 ease-default ${
         isPanelOpen === false
           ? "h-auto shrink-0 lg:h-full lg:w-20 opacity-100"
           : isPanelOpen === "auto"
@@ -83,7 +83,7 @@ export function LearnSidebarWorkspace({
       <aside
         id="learn-sidebar-panel"
         inert={isPanelOpen === false}
-        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden transition-[right,transform,opacity,width] duration-300 ease-m3-emphasized ${
+        className={`relative flex-1 min-h-0 w-full lg:w-auto lg:absolute lg:top-0 lg:bottom-0 lg:left-0 lg:z-10 lg:h-full flex-col bg-card text-foreground rounded-2xl border border-border overflow-hidden transition-[right,transform,opacity,width] duration-300 ease-default ${
           isPanelOpen === false
             ? "hidden lg:flex opacity-0 pointer-events-none invisible lg:right-23"
             : isPanelOpen === "auto"
@@ -108,7 +108,7 @@ export function LearnSidebarWorkspace({
         {/* Persistent AI Chatbot View with Smooth Dissolve Transition */}
         {isAiSupported && (
           <div
-            className={`absolute inset-y-0 left-0 h-full max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-m3-emphasized ${
+            className={`absolute inset-y-0 left-0 h-full max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-default ${
               isExpanded ? "w-full" : "w-full lg:w-103 xl:w-113"
             } ${
               isAiActive
@@ -142,7 +142,7 @@ export function LearnSidebarWorkspace({
 
         {/* Standard Non-AI Tabs View with Smooth Dissolve Transition */}
         <div
-          className={`absolute inset-y-0 left-0 h-full w-full lg:w-80 xl:w-90 max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-m3-emphasized ${
+          className={`absolute inset-y-0 left-0 h-full w-full lg:w-80 xl:w-90 max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-default ${
             !isAiActive
               ? "opacity-100 translate-x-0 pointer-events-auto visible"
               : "opacity-0 translate-x-2 pointer-events-none invisible"

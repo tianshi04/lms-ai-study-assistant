@@ -233,11 +233,11 @@ export function SpecializationDetailClient({
         <Surface
           variant="low"
           shape="2xl"
-          className="border border-border p-6 sm:p-8 bg-surface-container-low shadow-xs"
+          className="border border-border p-6 sm:p-8 bg-muted shadow-xs"
         >
           <div className="space-y-4 max-w-3xl min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-info-soft text-info-soft-foreground text-xs font-semibold">
                 <Layers aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="tabular-nums">{`Lộ trình · Chuỗi ${totalCourses} khóa học`}</span>
               </span>
@@ -343,7 +343,7 @@ export function SpecializationDetailClient({
                       className={`relative p-5 border transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${
                         earnedCert
                           ? "border-success/35 bg-success/5"
-                          : "border-border hover:border-outline/70 hover:bg-card"
+                          : "border-border hover:border-border-strong/70 hover:bg-card"
                       }`}
                     >
                       <div className="space-y-1.5 min-w-0">
@@ -510,7 +510,7 @@ export function SpecializationDetailClient({
               className="border border-border p-6 space-y-5 shadow-sm bg-card"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-soft text-info-soft-foreground text-xs font-semibold">
                   <Layers aria-hidden="true" className="size-3.5 shrink-0" />
                   <span>{"Gói Trọn Bộ Lộ trình"}</span>
                 </span>
@@ -521,7 +521,7 @@ export function SpecializationDetailClient({
                 )}
               </div>
 
-              <div className="space-y-1.5 p-4 rounded-xl bg-surface-container-low border border-border/80">
+              <div className="space-y-1.5 p-4 rounded-xl bg-muted border border-border/80">
                 <div className="flex flex-wrap items-baseline gap-2.5 tabular-nums">
                   <span className="text-2xl md:text-3xl font-extrabold text-foreground tracking-tight">
                     {specialization.bundlePrice > 0

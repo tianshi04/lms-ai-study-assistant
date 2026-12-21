@@ -512,7 +512,7 @@ export function PeerAssignmentWorkspace({
             tabs[nextIndex]?.focus();
             tabs[nextIndex]?.click();
           }}
-          className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-border/60 shrink-0 self-start lg:self-center flex-wrap"
+          className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-border/60 shrink-0 self-start lg:self-center flex-wrap"
         >
           <Button
             id="peer-tab-submit"
@@ -548,7 +548,7 @@ export function PeerAssignmentWorkspace({
               {!hasSubmitted ? (
                 <Lock aria-hidden="true" className="size-3 text-muted-foreground" />
               ) : (
-                <span className="px-1.5 rounded-full text-xs bg-primary-container text-on-primary-container font-semibold tabular-nums">
+                <span className="px-1.5 rounded-full text-xs bg-primary-soft text-primary-soft-foreground font-semibold tabular-nums">
                   {targetReviews === 0 && dutyStatus === "WAITING_POOL"
                     ? "Đang chờ bài"
                     : `${completedReviews}/${targetReviews}`}
@@ -670,7 +670,7 @@ export function PeerAssignmentWorkspace({
               {/* Staff Grading Breakdown & Feedback (primary focus when graded by instructor/TA) */}
               {!scoreLockedByDuty &&
                 (statusData.staffFeedback || staffGradedCriteria.length > 0) && (
-                  <div className="rounded-xl border border-border/70 bg-surface-container-lowest p-4 space-y-3 text-xs">
+                  <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3 text-xs">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
@@ -710,7 +710,7 @@ export function PeerAssignmentWorkspace({
 
               {/* Next Action guidance when graded & below passing threshold */}
               {statusData.isGraded && !scoreLockedByDuty && !isPassed && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-muted border-s-2 border-s-warning text-xs text-muted-foreground">
                   <span>
                     {!maxAttemptsReached
                       ? `Bài làm chưa đạt ngưỡng ${passingThreshold}/100 điểm. Bạn còn ${maxAttempts - attemptNumber} lượt nộp lại ở phần Bài làm của bạn bên dưới.`
@@ -770,7 +770,7 @@ export function PeerAssignmentWorkspace({
                       data-open={!isStaffGraded || showPeerFeedbacksOverride ? "true" : "false"}
                     >
                       <div className="ai-smooth-collapse-inner">
-                        <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-surface-container-lowest">
+                        <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-card">
                           {statusData.peerFeedbacks.map((fb, idx) => (
                             <div
                               key={`${fb.feedbackLabel}-${idx}`}
@@ -860,7 +860,7 @@ export function PeerAssignmentWorkspace({
 
               {/* Pending Staff Review notice (outlier or reported peer review) */}
               {isPendingStaffReview && (
-                <div className="px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground leading-relaxed">
+                <div className="px-3.5 py-2.5 rounded-e-xl bg-muted border-s-2 border-s-warning text-xs text-muted-foreground leading-relaxed">
                   Bài làm của bạn đang được chuyển tới giảng viên / trợ giảng thẩm định lại (do điểm
                   chấm chéo có độ chênh lệch cao hoặc có yêu cầu rà soát). Điểm chính thức sẽ hiển
                   thị ngay khi hoàn tất.
@@ -905,7 +905,7 @@ export function PeerAssignmentWorkspace({
               )}
 
               {!isInstructorOnly && dutyStatus === "PENDING" && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-surface-container-low border-s-2 border-s-warning text-xs text-muted-foreground">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 rounded-e-xl bg-muted border-s-2 border-s-warning text-xs text-muted-foreground">
                   <span>
                     {statusData.isGraded
                       ? `Bài của bạn đã có điểm. Hãy hoàn thành chấm thêm ${Math.max(1, targetReviews - completedReviews)} bài của bạn học ở mục 2. Chấm bài bạn học để xem điểm.`
@@ -997,7 +997,7 @@ export function PeerAssignmentWorkspace({
             />
 
             {isResubmitLocked ? (
-              <div className="flex items-center gap-2 rounded-xl bg-surface-container-low px-3.5 py-2.5 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 rounded-xl bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
                 <Lock className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="tabular-nums">
                   {hasPendingAppeal
@@ -1130,7 +1130,7 @@ export function PeerAssignmentWorkspace({
                         <FileText className="size-3.5" aria-hidden="true" />
                         <span>Nội dung bài tự luận</span>
                       </div>
-                      <p className="text-xs text-foreground bg-surface-container-low p-3.5 rounded-xl whitespace-pre-wrap leading-relaxed">
+                      <p className="text-xs text-foreground bg-muted p-3.5 rounded-xl whitespace-pre-wrap leading-relaxed">
                         {peer.textContent}
                       </p>
                     </div>
@@ -1141,7 +1141,7 @@ export function PeerAssignmentWorkspace({
                     <h5 className="text-xs font-semibold text-muted-foreground">
                       Chấm điểm theo từng tiêu chí
                     </h5>
-                    <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-surface-container-lowest">
+                    <div className="rounded-xl border border-border/70 divide-y divide-border/60 bg-card">
                       {peer.rubricCriteria.map((crit, cIdx) => (
                         <div key={crit.criteriaId} className="p-4 space-y-2.5">
                           <div className="flex items-center justify-between gap-4 text-xs">
@@ -1246,7 +1246,7 @@ export function PeerAssignmentWorkspace({
                     {appealInfo.description}
                   </p>
                   {appealInfo.isResolved && statusData.staffFeedback && (
-                    <div className="px-4 py-3 rounded-e-xl bg-surface-container-low border-s-2 border-s-primary space-y-1">
+                    <div className="px-4 py-3 rounded-e-xl bg-muted border-s-2 border-s-primary space-y-1">
                       <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                         <MessageSquare className="size-3.5 text-primary" aria-hidden="true" />
                         <span>Nhận xét từ giảng viên / trợ giảng</span>

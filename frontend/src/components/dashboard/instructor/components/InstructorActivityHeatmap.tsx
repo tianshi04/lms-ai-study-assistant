@@ -95,7 +95,7 @@ export function InstructorActivityHeatmap({
         {loading ? (
           <Skeleton shape="xl" className="h-8 w-52" aria-hidden="true" />
         ) : peakCell && peakCell.count > 0 ? (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low border border-border/70 text-xs text-muted-foreground tabular-nums">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted border border-border/70 text-xs text-muted-foreground tabular-nums">
             <Star className="size-3.5 fill-primary text-primary shrink-0" aria-hidden="true" />
             <span>
               Cao điểm:{" "}
@@ -106,7 +106,7 @@ export function InstructorActivityHeatmap({
             </span>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low border border-border/70 text-xs text-muted-foreground">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted border border-border/70 text-xs text-muted-foreground">
             <Clock className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Chưa ghi nhận thời điểm cao điểm</span>
           </div>

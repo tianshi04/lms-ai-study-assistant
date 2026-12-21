@@ -41,7 +41,7 @@ function DropdownMenuContent({
         <BaseMenu.Popup
           ref={ref}
           className={cn(
-            "min-w-40 overflow-hidden overscroll-contain rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-lg border border-outline-variant origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
+            "min-w-40 overflow-hidden overscroll-contain rounded-xl bg-popover text-foreground p-1.5 shadow-lg border border-border origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
             className,
           )}
           {...props}
@@ -73,10 +73,10 @@ function DropdownMenuItem({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative flex cursor-pointer select-none items-center justify-start gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-m3-emphasized",
+        "relative flex cursor-pointer select-none items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-default",
         destructive
           ? "text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10"
-          : "text-on-surface hover:bg-surface-container-highest data-[highlighted]:bg-surface-container-highest",
+          : "text-foreground hover:bg-accent data-[highlighted]:bg-accent",
         className,
       )}
       {...props}

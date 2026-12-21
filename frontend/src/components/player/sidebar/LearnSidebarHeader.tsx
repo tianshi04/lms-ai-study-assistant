@@ -39,7 +39,7 @@ export function LearnSidebarHeader({
             <MessageSquarePlus className="size-4" aria-hidden="true" />
           </IconButton>
 
-          <span className="h-4 w-px bg-outline-variant/45 mx-0.5 shrink-0" aria-hidden="true" />
+          <span className="h-4 w-px bg-border/45 mx-0.5 shrink-0" aria-hidden="true" />
 
           {/* Expand / Collapse AI 50/50 Focus Mode Toggle (Desktop only) */}
           <IconButton

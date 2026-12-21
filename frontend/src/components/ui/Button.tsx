@@ -8,29 +8,28 @@ import { Spinner } from "@/components/ui/Spinner";
 export const ButtonPrimitive = BaseButton;
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center text-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
+  "inline-flex items-center justify-center text-center font-medium transition-[background-color,color,border-color,box-shadow,transform,scale,opacity,filter] duration-[140ms] ease-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative",
   {
     variants: {
       variant: {
-        filled: "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
-        tonal:
-          "bg-secondary-container text-on-secondary-container hover:brightness-95 active:brightness-90",
+        filled:
+          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
+        tonal: "bg-secondary text-secondary-foreground hover:brightness-95 active:brightness-90",
         elevated:
-          "bg-surface-container-low text-primary shadow-xs hover:shadow-md hover:bg-surface-container active:shadow-xs disabled:shadow-none data-disabled:shadow-none",
+          "bg-muted text-primary shadow-xs hover:shadow-md hover:bg-secondary active:shadow-xs disabled:shadow-none data-disabled:shadow-none",
         outlined:
-          "border border-input text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 hover:border-outline/70 active:bg-surface-container-high",
+          "border border-input text-muted-foreground hover:text-foreground hover:bg-popover/60 hover:border-border-strong/70 active:bg-popover",
         text: "text-primary hover:bg-primary/10 active:bg-primary/15",
-        ghost:
-          "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 active:bg-surface-container-highest",
+        ghost: "text-muted-foreground hover:text-foreground hover:bg-popover/70 active:bg-accent",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active",
       },
       size: {
-        xs: "min-h-8 px-3 py-1.5 text-xs gap-1.5 [&_svg]:size-3.5 active:rounded-md",
-        sm: "min-h-9 px-3.5 py-1.5 text-[13px] font-medium gap-1.5 [&_svg]:size-4 active:rounded-md",
-        md: "min-h-10 px-4 py-2 text-sm font-semibold gap-2 [&_svg]:size-4 active:rounded-lg",
-        lg: "min-h-12 px-5 py-2.5 text-sm sm:text-[15px] font-semibold gap-2 [&_svg]:size-5 active:rounded-xl",
-        xl: "min-h-14 px-7 py-3 text-base font-bold gap-2.5 [&_svg]:size-5 active:rounded-xl",
+        xs: "min-h-7 px-2.5 py-1 text-xs gap-1.5 [&_svg]:size-3.5",
+        sm: "min-h-8 px-3 py-1 text-xs font-medium gap-1.5 [&_svg]:size-3.5",
+        md: "min-h-9 px-3.5 py-1.5 text-sm font-semibold gap-2 [&_svg]:size-4",
+        lg: "min-h-11 px-5 py-2 text-sm sm:text-[15px] font-semibold gap-2 [&_svg]:size-4",
+        xl: "min-h-12 px-6 py-2.5 text-base font-bold gap-2.5 [&_svg]:size-5",
       },
     },
     defaultVariants: {
@@ -40,23 +39,22 @@ export const buttonVariants = cva(
   },
 );
 
-// Round (pill) shape corner radius map matched to half-height so CSS transitions
-// smoothly over the full 200ms instead of snapping across 9999px -> 8px.
+// Pill shape for explicit opt-in (e.g. chips, avatar controls, floating actions)
 const roundShapeMap = {
-  xs: "rounded-xl", // 16px (32px height)
-  sm: "rounded-2xl", // 24px (36px height)
-  md: "rounded-2xl", // 24px (40px height)
-  lg: "rounded-2xl", // 24px (48px height)
-  xl: "rounded-3xl", // 28px (56px height)
+  xs: "rounded-full",
+  sm: "rounded-full",
+  md: "rounded-full",
+  lg: "rounded-full",
+  xl: "rounded-full",
 };
 
-// Square shape corner radius map per M3 Spec: XS/S -> 12dp, M -> 16dp, L/XL -> 28dp
+// Web-standard default rectangular corner radius scale (6px / 8px / 12px)
 const squareShapeMap = {
-  xs: "rounded-lg", // 12dp
-  sm: "rounded-lg", // 12dp
-  md: "rounded-xl", // 16dp
-  lg: "rounded-3xl", // 28dp
-  xl: "rounded-3xl", // 28dp
+  xs: "rounded-md", // 6px
+  sm: "rounded-lg", // 8px
+  md: "rounded-lg", // 8px
+  lg: "rounded-lg", // 8px
+  xl: "rounded-xl", // 12px
 };
 
 const toggleStyles: Record<
@@ -64,36 +62,31 @@ const toggleStyles: Record<
   { selected: string; unselected: string }
 > = {
   elevated: {
-    unselected:
-      "bg-surface-container-low text-primary hover:bg-surface-container active:bg-surface-container-high",
-    selected: "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
+    unselected: "bg-muted text-primary hover:bg-secondary active:bg-popover",
+    selected: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
   },
   filled: {
-    unselected:
-      "bg-surface-container text-on-surface-variant hover:bg-surface-container-high active:bg-surface-container-highest",
-    selected: "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
+    unselected: "bg-secondary text-muted-foreground hover:bg-popover active:bg-accent",
+    selected: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
   },
   tonal: {
-    unselected:
-      "bg-secondary-container text-on-secondary-container hover:brightness-95 active:brightness-90",
-    selected: "bg-secondary text-on-secondary hover:brightness-95 active:brightness-90",
+    unselected: "bg-secondary text-secondary-foreground hover:brightness-95 active:brightness-90",
+    selected: "bg-secondary text-secondary-foreground hover:brightness-95 active:brightness-90",
   },
   outlined: {
     unselected:
-      "border border-outline text-on-surface-variant hover:bg-primary/10 active:bg-primary/15",
+      "border border-border-strong text-muted-foreground hover:bg-primary/10 active:bg-primary/15",
     selected:
-      "bg-inverse-surface text-inverse-on-surface border-transparent hover:brightness-110 active:brightness-125",
+      "bg-foreground text-background border-transparent hover:brightness-110 active:brightness-125",
   },
   text: {
     unselected: "text-primary hover:bg-primary/10 active:bg-primary/15",
     selected:
-      "bg-primary-container text-on-primary-container hover:brightness-95 active:brightness-90",
+      "bg-primary-soft text-primary-soft-foreground hover:brightness-95 active:brightness-90",
   },
   ghost: {
-    unselected:
-      "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/70 active:bg-surface-container-highest",
-    selected:
-      "bg-secondary-container text-on-secondary-container hover:brightness-95 active:brightness-90",
+    unselected: "text-muted-foreground hover:text-foreground hover:bg-popover/70 active:bg-accent",
+    selected: "bg-secondary text-secondary-foreground hover:brightness-95 active:brightness-90",
   },
   destructive: {
     unselected:
@@ -104,11 +97,11 @@ const toggleStyles: Record<
 };
 
 const iconOnlySizeMap = {
-  xs: "size-8 p-0 shrink-0",
-  sm: "size-9 p-0 shrink-0",
-  md: "size-10 p-0 shrink-0",
-  lg: "size-12 p-0 shrink-0",
-  xl: "size-14 p-0 shrink-0",
+  xs: "size-7 p-0 shrink-0",
+  sm: "size-8 p-0 shrink-0",
+  md: "size-9 p-0 shrink-0",
+  lg: "size-11 p-0 shrink-0",
+  xl: "size-12 p-0 shrink-0",
 };
 
 const loadingSpinnerSizeMap = {
@@ -141,7 +134,7 @@ export function Button({
   trailingIcon,
   iconOnly = false,
   selected,
-  shape = "round",
+  shape = "square",
   expandedTouchTarget = false,
   loading = false,
   loadingText,
@@ -162,20 +155,7 @@ export function Button({
       : toggleStyles[activeVariant].unselected
     : "";
 
-  // Shape resolution per M3 Inversion Rule:
-  // - If shape="round": unselected = round (rounded-full), selected = square (12/16/28dp)
-  // - If shape="square": unselected = square (12/16/28dp), selected = round (rounded-full)
-  const isSquareState =
-    (!isToggle && shape === "square") ||
-    (isToggle && ((shape === "round" && selected) || (shape === "square" && !selected)));
-
-  const shapeClass = isSquareState ? squareShapeMap[activeSize] : roundShapeMap[activeSize];
-  const normalizedClassName =
-    typeof className === "string"
-      ? className
-          .replace(/(^|\s)rounded-full(?=\s|$)/g, `$1${roundShapeMap[activeSize]}`)
-          .replace(/(^|\s)transition-colors(?=\s|$)/g, "$1")
-      : className;
+  const shapeClass = shape === "round" ? roundShapeMap[activeSize] : squareShapeMap[activeSize];
 
   const compClasses = cn(
     buttonVariants({ variant: activeVariant, size: activeSize }),
@@ -184,7 +164,7 @@ export function Button({
     iconOnly && iconOnlySizeMap[activeSize],
     expandedTouchTarget &&
       "before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
-    normalizedClassName,
+    className,
   );
 
   const isNativeButton = nativeButton ?? (render ? false : true);

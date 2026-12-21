@@ -25,7 +25,7 @@ export function Divider({
 
   // Base M3 Line Styling
   const lineClasses = cn(
-    "shrink-0 bg-outline-variant transition-colors",
+    "shrink-0 bg-border transition-colors",
     isHorizontal ? "h-px w-full" : "w-px h-full self-stretch",
     // Layout Variants (Horizontal Insets)
     isHorizontal && variant === "inset" && "ml-4 w-[calc(100%-16px)]",

@@ -497,11 +497,11 @@ export function PartnerSelfServiceForm({
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-secondary-container text-on-secondary-container">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-secondary text-secondary-foreground">
                       {sig.department}
                     </span>
                     {sig.isDefault ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary text-on-primary">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary text-primary-foreground">
                         <Check aria-hidden="true" className="size-3" />
                         Mặc định
                       </span>
@@ -694,7 +694,7 @@ export function PartnerSelfServiceForm({
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={executeRotateKeyPair}
               disabled={rotateKeyPairMutation.isPending}
             >

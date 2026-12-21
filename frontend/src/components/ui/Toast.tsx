@@ -61,11 +61,11 @@ const VariantIcons: Record<ToastType, React.ReactNode> = {
 import { cva } from "class-variance-authority";
 
 export const toastVariants = cva(
-  "pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-2xl border p-4 shadow-xl bg-surface-container-high/95 backdrop-blur-md text-foreground will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:-translate-y-2 data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[ending-style]:translate-x-full data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+  "pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-xl border p-4 shadow-lg bg-popover/95 backdrop-blur-md text-foreground will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:-translate-y-2 data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[ending-style]:translate-x-full data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
   {
     variants: {
       type: {
-        default: "border-outline-variant",
+        default: "border-border",
         success: "border-success/30",
         error: "border-destructive/30",
         warning: "border-warning/30",

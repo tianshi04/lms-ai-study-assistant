@@ -65,14 +65,14 @@ export function LearningWorkspacePreview() {
   const selectedOptionObj = QUIZ_OPTIONS.find((opt) => opt.id === selectedQuizOption);
 
   return (
-    <div className="rounded-2xl bg-surface-container-low border border-outline-variant overflow-hidden text-left">
+    <div className="rounded-2xl bg-muted border border-border overflow-hidden text-left">
       {/* Showcase Header */}
-      <div className="px-5 py-4 sm:px-6 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface-container/60">
+      <div className="px-5 py-4 sm:px-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-secondary/60">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-on-surface">
+          <h2 className="text-base sm:text-lg font-bold text-foreground">
             Xem trước trải nghiệm học tập trên nền tảng
           </h2>
-          <p className="text-xs sm:text-sm text-on-surface-variant">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Chọn từng mục bên dưới để xem cách bài giảng, đánh giá, hỗ trợ AI và chứng chỉ hoạt động
           </p>
         </div>
@@ -103,29 +103,27 @@ export function LearningWorkspacePreview() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left: Syllabus + In-video check */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-3">
+              <div className="rounded-xl bg-background border border-border p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-on-surface">Tuần 1 · Kiến thức nền tảng</p>
-                  <span className="text-xs font-medium text-on-surface-variant">
-                    3 mục học liệu
-                  </span>
+                  <p className="text-xs font-bold text-foreground">Tuần 1 · Kiến thức nền tảng</p>
+                  <span className="text-xs font-medium text-muted-foreground">3 mục học liệu</span>
                 </div>
                 <ul className="space-y-2 text-xs">
-                  <li className="flex items-center justify-between gap-2 rounded-lg bg-primary-container/50 text-on-primary-container px-3 py-2 font-medium">
+                  <li className="flex items-center justify-between gap-2 rounded-lg bg-primary-soft/50 text-primary-soft-foreground px-3 py-2 font-medium">
                     <span className="flex items-center gap-2 min-w-0">
                       <Play className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span className="truncate">Video bài giảng kèm phụ đề</span>
                     </span>
                     <span className="font-mono tabular-nums text-xs shrink-0">08:30</span>
                   </li>
-                  <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
+                  <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-muted-foreground">
                     <span className="flex items-center gap-2 min-w-0">
                       <FileText className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài đọc tóm tắt khái niệm</span>
                     </span>
                     <span className="text-xs shrink-0">5 phút</span>
                   </li>
-                  <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-on-surface-variant">
+                  <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-muted-foreground">
                     <span className="flex items-center gap-2 min-w-0">
                       <HelpCircle className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Bài tập ôn luyện (Practice Quiz)</span>
@@ -136,14 +134,14 @@ export function LearningWorkspacePreview() {
               </div>
 
               {/* Interactive In-video quiz sample */}
-              <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-3">
+              <div className="rounded-xl bg-background border border-border p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-on-surface">Câu hỏi kiểm tra trong video</p>
+                  <p className="text-xs font-bold text-foreground">Câu hỏi kiểm tra trong video</p>
                   <span className="font-mono tabular-nums text-xs text-primary font-semibold">
                     02:45
                   </span>
                 </div>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Câu hỏi ngắt ngang video (In-video Quiz) được dùng để làm gì?
                 </p>
                 <div className="space-y-1.5">
@@ -161,10 +159,10 @@ export function LearningWorkspacePreview() {
                         className={cn(
                           "w-full h-auto min-h-9 justify-start text-left px-3 py-2 text-xs font-normal whitespace-normal rounded-lg before:hidden",
                           isSelected && option.correct
-                            ? "border-success bg-success/10 text-on-surface hover:bg-success/15"
+                            ? "border-success bg-success/10 text-foreground hover:bg-success/15"
                             : isSelected && !option.correct
-                              ? "border-destructive bg-destructive/10 text-on-surface hover:bg-destructive/15"
-                              : "border-outline-variant text-on-surface-variant hover:text-on-surface",
+                              ? "border-destructive bg-destructive/10 text-foreground hover:bg-destructive/15"
+                              : "border-border text-muted-foreground hover:text-foreground",
                         )}
                       >
                         {option.label}
@@ -188,13 +186,13 @@ export function LearningWorkspacePreview() {
             </div>
 
             {/* Right: Interactive Transcript & Timestamped Notes */}
-            <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
+            <div className="lg:col-span-7 rounded-xl bg-background border border-border p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                   <Play className="size-3.5 text-primary fill-primary" aria-hidden="true" />
                   <span>Phụ đề cuộn tương tác &amp; Ghi chú gắn mốc thời gian</span>
                 </div>
-                <span className="font-mono tabular-nums text-xs text-on-surface-variant">
+                <span className="font-mono tabular-nums text-xs text-muted-foreground">
                   {TRANSCRIPT_LINES[activeLineIndex]?.time} / 08:30
                 </span>
               </div>
@@ -214,20 +212,20 @@ export function LearningWorkspacePreview() {
                         className={cn(
                           "w-full h-auto min-h-11 justify-start text-left rounded-lg px-3 py-2.5 font-normal whitespace-normal items-start gap-3 before:hidden",
                           isActive
-                            ? "bg-primary-container/70 text-on-primary-container hover:bg-primary-container/85"
-                            : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                            ? "bg-primary-soft/70 text-primary-soft-foreground hover:bg-primary-soft/85"
+                            : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                         )}
                       >
                         <span
                           className={cn(
                             "font-mono tabular-nums text-xs shrink-0 pt-0.5",
-                            isActive ? "font-bold text-primary" : "text-on-surface-variant",
+                            isActive ? "font-bold text-primary" : "text-muted-foreground",
                           )}
                         >
                           {line.time}
                         </span>
                         <span className="text-xs sm:text-sm leading-relaxed">
-                          <span className={cn(isActive && "font-medium text-on-surface")}>
+                          <span className={cn(isActive && "font-medium text-foreground")}>
                             {line.text}
                           </span>
                           {line.note && isActive && (
@@ -243,7 +241,7 @@ export function LearningWorkspacePreview() {
                 })}
               </ul>
 
-              <p className="text-xs text-on-surface-variant leading-relaxed pt-1">
+              <p className="text-xs text-muted-foreground leading-relaxed pt-1">
                 Thử bấm vào các mốc thời gian <span className="font-mono">01:12</span>,{" "}
                 <span className="font-mono">02:45</span> hoặc{" "}
                 <span className="font-mono">04:08</span> để xem cách phụ đề đồng bộ với vị trí phát
@@ -256,14 +254,14 @@ export function LearningWorkspacePreview() {
         {/* Tab 2: Assessments & Flexible Deadlines */}
         <Tabs.Panel value="assessment" className="pt-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant divide-y divide-outline-variant">
+            <div className="lg:col-span-7 rounded-xl bg-background border border-border divide-y divide-border">
               <div className="p-4 flex items-start gap-3.5">
                 <CheckCircle2 className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-on-surface">
+                  <p className="text-sm font-bold text-foreground">
                     Bài kiểm tra tính điểm (Graded Quiz)
                   </p>
-                  <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     Xáo trộn câu hỏi theo ngân hàng đề, tự động lưu nháp khi làm bài và áp dụng quy
                     tắc giữ điểm cao nhất giữa các lần thi.
                   </p>
@@ -273,10 +271,10 @@ export function LearningWorkspacePreview() {
               <div className="p-4 flex items-start gap-3.5">
                 <FileCode2 className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-on-surface">
+                  <p className="text-sm font-bold text-foreground">
                     Bài thực hành chấm tự động (Auto-Graded Lab)
                   </p>
-                  <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     Tải bài thực hành lên môi trường chấm tự động để chạy các bộ kiểm thử (test
                     cases) và xem kết quả đạt/chưa đạt ngay lập tức.
                   </p>
@@ -289,10 +287,10 @@ export function LearningWorkspacePreview() {
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-on-surface">
+                  <p className="text-sm font-bold text-foreground">
                     Bài tập tự luận &amp; Chấm theo bộ tiêu chí (Rubric)
                   </p>
-                  <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     Hỗ trợ chấm chéo ẩn danh cùng bạn học hoặc chấm trực tiếp từ giảng viên/trợ
                     giảng. Cho phép gửi phúc khảo điểm trong vòng 7 ngày nếu cần xem xét lại.
                   </p>
@@ -301,23 +299,23 @@ export function LearningWorkspacePreview() {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-on-surface">
+              <div className="rounded-xl bg-background border border-border p-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                   <CalendarClock className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Gia hạn lịch nộp bài linh hoạt</span>
                 </div>
-                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Mỗi tuần có hạn nộp gợi ý để giữ nhịp học. Nếu bận việc và quá hạn, bạn có thể bấm
                   gia hạn lịch nộp sang đợt mới mà không bị trừ điểm thi.
                 </p>
               </div>
 
-              <div className="rounded-xl bg-surface border border-outline-variant p-4 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-on-surface">
+              <div className="rounded-xl bg-background border border-border p-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                   <ShieldCheck className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Cam kết Liêm chính Học thuật</span>
                 </div>
-                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Trước khi nộp các bài đánh giá tính điểm, học viên xác nhận cam kết tự hoàn thành
                   bài làm (Academic Honor Code) để đảm bảo giá trị chứng chỉ.
                 </p>
@@ -329,38 +327,38 @@ export function LearningWorkspacePreview() {
         {/* Tab 3: AI Study Assistant & Discussion Forum */}
         <Tabs.Panel value="support" className="pt-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-on-surface pb-3 border-b border-outline-variant">
+            <div className="lg:col-span-7 rounded-xl bg-background border border-border p-4 sm:p-5 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-foreground pb-3 border-b border-border">
                 <Bot className="size-4 text-primary shrink-0" aria-hidden="true" />
                 <span>Trợ lý học tập AI theo ngữ cảnh bài giảng</span>
               </div>
 
               <div className="space-y-3 text-xs sm:text-sm">
-                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-xs bg-primary text-on-primary px-3.5 py-2.5 leading-relaxed">
+                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-xs bg-primary text-primary-foreground px-3.5 py-2.5 leading-relaxed">
                   Đoạn 02:45 giải thích khác biệt giữa tập huấn luyện và tập kiểm thử, tóm tắt ngắn
                   giúp mình được không?
                 </div>
-                <div className="max-w-[92%] rounded-2xl rounded-bl-xs bg-surface-container px-3.5 py-2.5 text-on-surface leading-relaxed space-y-1.5">
+                <div className="max-w-[92%] rounded-2xl rounded-bl-xs bg-secondary px-3.5 py-2.5 text-foreground leading-relaxed space-y-1.5">
                   <p>
                     <strong>Tập huấn luyện (Training set)</strong> dùng để mô hình học các quy luật
                     từ dữ liệu, còn <strong>tập kiểm thử (Test set)</strong> được giữ riêng để đo độ
                     chính xác trên dữ liệu chưa từng thấy.
                   </p>
-                  <p className="text-xs text-on-surface-variant">
+                  <p className="text-xs text-muted-foreground">
                     Gợi ý: bạn có thể mở lại bài đọc Tuần 1 để xem ví dụ chia tỷ lệ dữ liệu cụ thể.
                   </p>
                 </div>
               </div>
 
-              <p className="text-xs text-on-surface-variant leading-relaxed pt-1">
+              <p className="text-xs text-muted-foreground leading-relaxed pt-1">
                 Trợ lý AI hỗ trợ giải thích khái niệm và gợi ý hướng tư duy trong lúc học, không làm
                 thay bài kiểm tra tính điểm.
               </p>
             </div>
 
-            <div className="lg:col-span-5 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                <span className="flex items-center gap-2 text-sm font-bold text-on-surface">
+            <div className="lg:col-span-5 rounded-xl bg-background border border-border p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+                <span className="flex items-center gap-2 text-sm font-bold text-foreground">
                   <MessageSquare className="size-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Diễn đàn gắn từng bài học</span>
                 </span>
@@ -370,17 +368,17 @@ export function LearningWorkspacePreview() {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs sm:text-sm font-semibold text-on-surface">
+                <p className="text-xs sm:text-sm font-semibold text-foreground">
                   Lỗi định dạng dữ liệu đầu vào ở bài thực hành Tuần 2
                 </p>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Câu hỏi được gắn trực tiếp với bài học tương ứng. Câu trả lời chuẩn từ Giảng viên
                   hoặc Trợ giảng được ghim nổi bật để bạn học sau dễ tra cứu.
                 </p>
               </div>
 
-              <div className="rounded-lg bg-surface-container-low border border-outline-variant p-3 text-xs text-on-surface-variant space-y-1">
-                <p className="font-semibold text-on-surface">Phản hồi từ Giảng viên / Trợ giảng</p>
+              <div className="rounded-lg bg-muted border border-border p-3 text-xs text-muted-foreground space-y-1">
+                <p className="font-semibold text-foreground">Phản hồi từ Giảng viên / Trợ giảng</p>
                 <p className="leading-relaxed">
                   Hỗ trợ tìm kiếm tiếng Việt có dấu lẫn không dấu và lọc nhanh theo chủ đề đã có lời
                   giải.
@@ -393,45 +391,45 @@ export function LearningWorkspacePreview() {
         {/* Tab 4: Verified Certificate */}
         <Tabs.Panel value="certificate" className="pt-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7 rounded-xl bg-surface border border-outline-variant p-5 sm:p-6 space-y-5">
+            <div className="lg:col-span-7 rounded-xl bg-background border border-border p-5 sm:p-6 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="size-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <div className="size-11 rounded-xl bg-primary-soft text-primary-soft-foreground flex items-center justify-center shrink-0">
                     <Award className="size-6" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-on-surface-variant">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Chứng chỉ hoàn thành khóa học (Mẫu minh họa)
                     </p>
-                    <p className="text-base font-bold text-on-surface mt-0.5">
+                    <p className="text-base font-bold text-foreground mt-0.5">
                       Chứng chỉ xác minh chuẩn OpenBadges 2.0
                     </p>
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-surface-container text-on-surface-variant shrink-0">
+                <div className="p-2 rounded-lg bg-secondary text-muted-foreground shrink-0">
                   <QrCode className="size-7" aria-hidden="true" />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-outline-variant text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border text-xs">
                 <div>
-                  <p className="text-on-surface-variant">Đơn vị phát hành &amp; Ký số</p>
-                  <p className="font-semibold text-on-surface mt-0.5">
+                  <p className="text-muted-foreground">Đơn vị phát hành &amp; Ký số</p>
+                  <p className="font-semibold text-foreground mt-0.5">
                     Logo đối tác &amp; chữ ký giảng viên phụ trách
                   </p>
                 </div>
                 <div>
-                  <p className="text-on-surface-variant">Định dạng &amp; Xác thực</p>
-                  <p className="font-semibold text-on-surface mt-0.5">
+                  <p className="text-muted-foreground">Định dạng &amp; Xác thực</p>
+                  <p className="font-semibold text-foreground mt-0.5">
                     PDF khổ A4 ngang · Mã tra cứu công khai
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-xl bg-surface border border-outline-variant p-4 sm:p-5 space-y-4">
-              <p className="text-sm font-bold text-on-surface">Điều kiện cấp chứng chỉ</p>
-              <ul className="space-y-2.5 text-xs sm:text-sm text-on-surface-variant">
+            <div className="lg:col-span-5 rounded-xl bg-background border border-border p-4 sm:p-5 space-y-4">
+              <p className="text-sm font-bold text-foreground">Điều kiện cấp chứng chỉ</p>
+              <ul className="space-y-2.5 text-xs sm:text-sm text-muted-foreground">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2
                     className="size-4 text-success shrink-0 mt-0.5"

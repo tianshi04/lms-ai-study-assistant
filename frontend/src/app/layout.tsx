@@ -92,7 +92,7 @@ export default function RootLayout({
       <head>
         <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground lg:pr-[var(--ai-sidebar-width,0px)] lg:transition-[padding-right] lg:duration-[200ms] lg:ease-m3-emphasized">
+      <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground lg:pr-[var(--ai-sidebar-width,0px)] lg:transition-[padding-right] lg:duration-[200ms] lg:ease-default">
         <Suspense fallback={null}>
           <NavigationFocusReset />
         </Suspense>

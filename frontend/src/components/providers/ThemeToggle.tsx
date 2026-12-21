@@ -32,7 +32,7 @@ export function ThemeToggle() {
       variant="standard"
       type="button"
       onClick={toggleTheme}
-      className="rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 shrink-0"
+      className="rounded-full text-muted-foreground hover:text-foreground hover:bg-popover/60 shrink-0"
       aria-label="Chuyển đổi giao diện sáng/tối"
       title={isDark ? "Chuyển sang Chế độ Sáng" : "Chuyển sang Chế độ Tối"}
     >

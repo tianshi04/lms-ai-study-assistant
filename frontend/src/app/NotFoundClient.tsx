@@ -37,7 +37,7 @@ export function NotFoundClient() {
               </span>
               {/* Floating Compass / Search SVG overlay */}
               <div
-                className="absolute -top-3 -right-4 sm:-top-4 sm:-right-6 size-12 sm:size-16 rounded-2xl bg-primary-container text-on-primary-container border border-primary/20 shadow-md flex items-center justify-center"
+                className="absolute -top-3 -right-4 sm:-top-4 sm:-right-6 size-12 sm:size-16 rounded-2xl bg-primary-soft text-primary-soft-foreground border border-primary/20 shadow-md flex items-center justify-center"
                 aria-hidden="true"
               >
                 <Search aria-hidden="true" className="size-6 sm:size-8" />

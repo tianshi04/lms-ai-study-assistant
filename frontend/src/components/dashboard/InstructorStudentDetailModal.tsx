@@ -326,14 +326,14 @@ export function InstructorStudentDetailModal({
       <Dialog.Content
         size="2xl"
         showCloseButton={false}
-        className={`p-0 overflow-hidden bg-surface text-foreground border border-border rounded-2xl shadow-2xl flex flex-row relative h-[86vh] max-h-205 ${
+        className={`p-0 overflow-hidden bg-background text-foreground border border-border rounded-2xl shadow-2xl flex flex-row relative h-[86vh] max-h-205 ${
           hasMasterSidebar ? "max-w-6xl" : "max-w-4xl"
         }`}
       >
         {/* CỘT TRÁI: DANH SÁCH HỌC VIÊN (MASTER-DETAIL) */}
         {hasMasterSidebar && (
           <aside className="hidden lg:flex w-68 shrink-0 border-r border-border bg-muted/20 flex-col">
-            <div className="p-3.5 border-b border-border bg-surface space-y-2.5 shrink-0">
+            <div className="p-3.5 border-b border-border bg-background space-y-2.5 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground">Danh sách lớp</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -398,7 +398,7 @@ export function InstructorStudentDetailModal({
                       onClick={() => handleSelectRosterStudent(item)}
                       className={`w-full text-left rounded-xl px-2.5 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer border ${
                         isActive
-                          ? "bg-surface border-border shadow-2xs"
+                          ? "bg-background border-border shadow-2xs"
                           : "bg-transparent border-transparent hover:bg-muted/60"
                       }`}
                     >
@@ -437,7 +437,7 @@ export function InstructorStudentDetailModal({
         )}
 
         {/* CỘT PHẢI: KHÔNG GIAN ĐỌC HỒ SƠ CHI TIẾT (100% TẬP TRUNG QUAN SÁT) */}
-        <div className="flex-1 min-w-0 flex flex-col bg-surface">
+        <div className="flex-1 min-w-0 flex flex-col bg-background">
           {/* 1. Header sạch, trung thực, đầy đủ tên khóa học */}
           <Dialog.Header className="px-4 sm:px-6 py-4 border-b border-border pb-4 shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 relative">
@@ -634,7 +634,7 @@ export function InstructorStudentDetailModal({
                       onClick={() => setMode("30d")}
                       className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                         activeMode === "30d"
-                          ? "bg-surface text-foreground font-semibold shadow-2xs"
+                          ? "bg-background text-foreground font-semibold shadow-2xs"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -645,7 +645,7 @@ export function InstructorStudentDetailModal({
                       onClick={() => setMode("all")}
                       className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                         activeMode === "all"
-                          ? "bg-surface text-foreground font-semibold shadow-2xs"
+                          ? "bg-background text-foreground font-semibold shadow-2xs"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -691,7 +691,7 @@ export function InstructorStudentDetailModal({
               {/* Dải cột hoạt động (chỉ click mới chọn, không đổi khi rê chuột) */}
               <div className="flex items-end gap-1.5 pt-2 w-full">
                 {activityData.buckets.map((b, idx) => {
-                  let barCls = "h-2.5 bg-outline-variant/60";
+                  let barCls = "h-2.5 bg-border/60";
                   if (b.totalMinutes >= DEEP_STUDY_MINUTES) {
                     barCls = "h-9 bg-primary";
                   } else if (b.totalMinutes >= STREAK_MIN_MINUTES) {
@@ -757,7 +757,7 @@ export function InstructorStudentDetailModal({
                   Học ngắn (&lt; {STREAK_MIN_MINUTES}p)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-xs bg-outline-variant/60" aria-hidden="true" />
+                  <span className="size-2.5 rounded-xs bg-border/60" aria-hidden="true" />
                   Không hoạt động
                 </span>
               </div>
@@ -852,7 +852,7 @@ export function InstructorStudentDetailModal({
                           onClick={() => setAssessmentFilter(tab.key)}
                           className={`px-2 py-0.5 rounded-md text-xs transition-colors cursor-pointer ${
                             assessmentFilter === tab.key
-                              ? "bg-surface text-foreground font-semibold shadow-2xs"
+                              ? "bg-background text-foreground font-semibold shadow-2xs"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >

@@ -13,7 +13,7 @@ function AlertDialogBackdrop({
     <BaseAlertDialog.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-0 z-modal bg-scrim/50 backdrop-blur-xs transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        "fixed inset-0 z-modal bg-overlay/50 backdrop-blur-xs transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
         className,
       )}
       {...props}
@@ -34,7 +34,7 @@ function AlertDialogContent({
         <BaseAlertDialog.Popup
           ref={ref}
           className={cn(
-            "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full max-w-md p-6 border border-outline-variant/60 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
+            "bg-popover text-foreground rounded-2xl shadow-2xl w-full max-w-md p-6 border border-border/60 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
             className,
           )}
           {...props}
@@ -58,7 +58,7 @@ function AlertDialogTitle({
   return (
     <BaseAlertDialog.Title
       ref={ref}
-      className={cn("text-xl font-bold text-on-surface leading-tight tracking-tight", className)}
+      className={cn("text-xl font-bold text-foreground leading-tight tracking-tight", className)}
       {...props}
     />
   );
@@ -72,7 +72,7 @@ function AlertDialogDescription({
   return (
     <BaseAlertDialog.Description
       ref={ref}
-      className={cn("text-sm text-on-surface-variant leading-relaxed", className)}
+      className={cn("text-sm text-muted-foreground leading-relaxed", className)}
       {...props}
     />
   );

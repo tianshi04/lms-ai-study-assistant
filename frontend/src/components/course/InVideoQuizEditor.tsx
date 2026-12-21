@@ -220,7 +220,7 @@ export function InVideoQuizEditor({ videoUrl, quizzes, onChange }: InVideoQuizEd
   };
 
   return (
-    <div className="space-y-4 p-4 rounded-xl bg-surface-container-low/50 border border-border/70">
+    <div className="space-y-4 p-4 rounded-xl bg-muted/50 border border-border/70">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
         <h4 className="text-xs font-bold text-foreground">Câu hỏi tương tác trên Video</h4>
         <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">

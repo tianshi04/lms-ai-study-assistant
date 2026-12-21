@@ -107,7 +107,7 @@ function LoginFormContent() {
     <div className="w-full max-w-md relative">
       <Surface
         variant="bright"
-        shape="3xl"
+        shape="2xl"
         padding="lg"
         className="shadow-xl relative overflow-hidden"
       >
@@ -130,10 +130,10 @@ function LoginFormContent() {
           <div className="flex justify-center mb-4">
             <BrandLogo size="md" />
           </div>
-          <Surface.Title className="text-2xl font-bold text-on-surface text-balance text-center w-full">
+          <Surface.Title className="text-2xl font-bold text-foreground text-balance text-center w-full">
             {"Đăng nhập tài khoản"}
           </Surface.Title>
-          <Surface.Description className="text-sm text-on-surface-variant text-center text-pretty w-full">
+          <Surface.Description className="text-sm text-muted-foreground text-center text-pretty w-full">
             {searchParams.get("redirect")
               ? "Vui lòng đăng nhập để tiếp tục bài học"
               : "Chào mừng bạn trở lại với nền tảng LMS AI"}
@@ -195,7 +195,7 @@ function LoginFormContent() {
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       placeholder="learner@example.com"
-                      autoComplete="username"
+                      autoComplete="email"
                       spellCheck={false}
                       disabled={isAnyLoading}
                       error={hasError ? String(field.state.meta.errors[0]) : undefined}
@@ -399,7 +399,7 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <main className="flex-1 flex items-center justify-center px-4 py-12 bg-surface text-on-surface">
+    <main className="flex-1 flex items-center justify-center px-4 py-12 bg-background text-foreground">
       <Suspense
         fallback={
           <div aria-live="polite" className="text-muted-foreground text-sm">

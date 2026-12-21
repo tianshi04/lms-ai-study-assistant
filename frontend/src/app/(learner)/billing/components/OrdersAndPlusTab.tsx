@@ -203,7 +203,7 @@ function MyPurchasesContent() {
       {/* VNPay Inline Cancellation & Action Notice Banner (NO TOAST) */}
       {actionNotice && (
         <div
-          className={`p-4 rounded-xl border border-border flex items-start justify-between gap-4 bg-surface-container-low border-s-2 ${
+          className={`p-4 rounded-xl border border-border flex items-start justify-between gap-4 bg-muted border-s-2 ${
             actionNotice.type === "success" ? "border-s-success" : "border-s-destructive"
           }`}
         >
@@ -238,7 +238,7 @@ function MyPurchasesContent() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="size-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <div className="size-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
                 <Sparkles className="size-4" aria-hidden="true" />
               </div>
               <h2 className="text-lg font-bold text-foreground">{"LMS AI Plus"}</h2>
@@ -588,7 +588,7 @@ function MyPurchasesContent() {
         <Dialog.Content>
           <Dialog.Header>
             <Dialog.Icon
-              icon={<AlertTriangle className="size-6 text-error" aria-hidden="true" />}
+              icon={<AlertTriangle className="size-6 text-destructive" aria-hidden="true" />}
             />
             <Dialog.Title>Xác nhận hủy đơn hàng</Dialog.Title>
             <Dialog.Description>
@@ -619,7 +619,7 @@ function MyPurchasesContent() {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={confirmCancelOrder}
               disabled={cancelVNPayMutation.isPending}
             >

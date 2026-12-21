@@ -227,7 +227,7 @@ function AccountSettingsContent() {
                 width={72}
                 height={72}
                 unoptimized
-                className="size-18 rounded-2xl bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
+                className="size-18 rounded-2xl bg-primary-soft object-cover ring-2 ring-primary/20 shrink-0"
               />
               <div className="space-y-1.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">

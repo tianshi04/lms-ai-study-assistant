@@ -17,7 +17,7 @@ function VfsLoadingPill({ icon, label }: { icon: React.ReactNode; label: string 
       className="my-1 inline-flex items-center gap-2"
     >
       {icon}
-      <span className="text-xs text-on-surface-variant">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
     </Surface>
   );
 }

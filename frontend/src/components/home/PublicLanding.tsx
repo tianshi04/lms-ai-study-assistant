@@ -11,15 +11,15 @@ import { EnrollmentComparisonSection } from "@/components/home/EnrollmentCompari
 
 export function PublicLanding() {
   return (
-    <main className="flex-1 w-full bg-surface text-on-surface">
+    <main className="flex-1 w-full bg-background text-foreground">
       {/* 1. Focused Hero: Value prop + working search + direct CTAs + live subject chips */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-14 sm:pb-12">
         <div className="max-w-3xl space-y-5">
-          <h1 className="text-[clamp(2rem,1.4rem+2.2vw,3.25rem)] font-extrabold tracking-[-0.025em] text-on-surface leading-[1.12] text-balance">
+          <h1 className="text-[clamp(2rem,1.4rem+2.2vw,3.25rem)] font-extrabold tracking-[-0.025em] text-foreground leading-[1.12] text-balance">
             Học trực tuyến có lộ trình, thực hành rõ ràng và chứng chỉ xác minh
           </h1>
 
-          <p className="text-base sm:text-lg text-on-surface-variant max-w-[62ch] leading-[1.65] text-pretty">
+          <p className="text-base sm:text-lg text-muted-foreground max-w-[62ch] leading-[1.65] text-pretty">
             Theo học từng tuần qua video kèm phụ đề tương tác, bài đọc, bài tập chấm điểm và trợ lý
             AI giải đáp theo bài giảng. Bạn có thể học thử miễn phí trước khi đăng ký nhận chứng
             chỉ.
@@ -70,7 +70,7 @@ export function PublicLanding() {
       {/* 3. Live Featured Courses from Catalog */}
       <Suspense
         fallback={
-          <section className="border-t border-outline-variant">
+          <section className="border-t border-border">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
               <CourseGridSkeleton />
             </div>
@@ -84,7 +84,7 @@ export function PublicLanding() {
       <EnrollmentComparisonSection />
 
       {/* 5. For Instructors & Partner Organizations + Quiet Closing CTA */}
-      <section aria-labelledby="ecosystem-heading" className="border-t border-outline-variant">
+      <section aria-labelledby="ecosystem-heading" className="border-t border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-12">
           <h2 id="ecosystem-heading" className="sr-only">
             Dành cho giảng viên và đối tác đào tạo
@@ -96,10 +96,10 @@ export function PublicLanding() {
                 <GraduationCap className="size-4" aria-hidden="true" />
                 <span>Dành cho Giảng viên</span>
               </div>
-              <h3 className="text-xl font-bold text-on-surface">
+              <h3 className="text-xl font-bold text-foreground">
                 Xây dựng khóa học và giảng dạy trực tuyến
               </h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed max-w-[54ch]">
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-[54ch]">
                 Tạo cấu trúc tuần học, tải video kèm phụ đề, thiết lập ngân hàng câu hỏi, bộ tiêu
                 chí chấm bài (Rubric) và theo dõi tiến độ lớp học trong không gian làm việc riêng.
               </p>
@@ -119,10 +119,10 @@ export function PublicLanding() {
                 <Building2 className="size-4" aria-hidden="true" />
                 <span>Dành cho Đối tác &amp; Tổ chức</span>
               </div>
-              <h3 className="text-xl font-bold text-on-surface">
+              <h3 className="text-xl font-bold text-foreground">
                 Phát hành chương trình và quản lý suất học
               </h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed max-w-[54ch]">
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-[54ch]">
                 Trường đại học, viện nghiên cứu và doanh nghiệp có thể phát hành khóa học mang
                 thương hiệu đối tác, cấp phát suất học cho thành viên và ký số chứng chỉ OpenBadges.
               </p>
@@ -138,12 +138,12 @@ export function PublicLanding() {
             </div>
           </div>
 
-          <div className="pt-10 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="pt-10 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1">
-              <p className="text-lg font-bold text-on-surface">
+              <p className="text-lg font-bold text-foreground">
                 Bắt đầu từ một khóa học phù hợp với mục tiêu của bạn
               </p>
-              <p className="text-sm text-on-surface-variant">
+              <p className="text-sm text-muted-foreground">
                 Bạn có thể xem đề cương công khai ngay mà chưa cần đăng nhập.
               </p>
             </div>

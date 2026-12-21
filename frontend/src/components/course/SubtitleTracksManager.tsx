@@ -595,14 +595,14 @@ export function SubtitleTracksManager({
                 <div
                   key={track.language}
                   className={cn(
-                    "group flex items-center justify-between gap-1 transition-colors duration-[var(--duration-instant)] hover:bg-surface-container-low/80",
+                    "group flex items-center justify-between gap-1 transition-colors duration-[var(--duration-instant)] hover:bg-muted/80",
                     !track.isVisible && "opacity-60",
                   )}
                 >
                   <ButtonPrimitive
                     type="button"
                     onClick={() => setVerifyingTrack(track)}
-                    className="flex-1 min-w-0 pl-3 pr-1 py-2.5 text-left cursor-pointer rounded-l-xl focus-visible:outline-none focus-visible:bg-surface-container-low/80"
+                    className="flex-1 min-w-0 pl-3 pr-1 py-2.5 text-left cursor-pointer rounded-l-xl focus-visible:outline-none focus-visible:bg-muted/80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="text-sm font-medium text-foreground truncate">

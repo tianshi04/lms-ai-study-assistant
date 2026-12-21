@@ -151,24 +151,24 @@ function ButtonGroupItem({
     switch (colorStyle) {
       case "filled":
         return cn(
-          "bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high",
-          "data-[pressed]:bg-primary data-[pressed]:text-on-primary",
+          "bg-accent text-muted-foreground hover:bg-popover",
+          "data-[pressed]:bg-primary data-[pressed]:text-primary-foreground",
         );
       case "elevated":
         return cn(
-          "bg-surface-container-low text-on-surface shadow-2xs hover:shadow-xs hover:bg-surface-container-high border border-outline-variant/30",
-          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container data-[pressed]:shadow-md data-[pressed]:border-transparent",
+          "bg-muted text-foreground shadow-2xs hover:shadow-xs hover:bg-popover border border-border/30",
+          "data-[pressed]:bg-secondary data-[pressed]:text-secondary-foreground data-[pressed]:shadow-md data-[pressed]:border-transparent",
         );
       case "outlined":
         return cn(
-          "border border-outline-variant bg-transparent text-on-surface hover:bg-surface-container-lowest",
-          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container data-[pressed]:border-transparent",
+          "border border-border bg-transparent text-foreground hover:bg-card",
+          "data-[pressed]:bg-secondary data-[pressed]:text-secondary-foreground data-[pressed]:border-transparent",
         );
       case "tonal":
       default:
         return cn(
-          "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high",
-          "data-[pressed]:bg-secondary-container data-[pressed]:text-on-secondary-container",
+          "bg-muted text-muted-foreground hover:bg-popover",
+          "data-[pressed]:bg-secondary data-[pressed]:text-secondary-foreground",
         );
     }
   }, [colorStyle]);
@@ -217,7 +217,7 @@ function ButtonGroupItem({
       render={render}
       nativeButton={isNativeButton}
       className={cn(
-        "relative inline-flex items-center justify-center font-bold tracking-wide transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity] duration-[200ms] ease-m3-emphasized cursor-pointer select-none shrink-0",
+        "relative inline-flex items-center justify-center font-bold tracking-wide transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity] duration-[200ms] ease-default cursor-pointer select-none shrink-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-38 data-[disabled]:opacity-38",
         sizeClasses,

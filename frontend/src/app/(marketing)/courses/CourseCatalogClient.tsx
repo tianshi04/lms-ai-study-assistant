@@ -659,7 +659,7 @@ export function CourseCatalogClient({
       {!subject && !level && specializations.length > 0 && (
         <section aria-labelledby="catalog-specializations-heading" className="mb-10 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <Award aria-hidden="true" className="size-4" />
             </div>
             <div>
@@ -687,7 +687,7 @@ export function CourseCatalogClient({
       {/* Content Section: Course Cards Grid */}
       <section aria-labelledby="catalog-courses-heading" className="space-y-4">
         <div className="flex items-center gap-2.5">
-          <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+          <div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
             <BookOpen aria-hidden="true" className="size-4" />
           </div>
           <div>
@@ -740,7 +740,7 @@ export function CourseCatalogClient({
           <>
             <div
               className={cn(
-                "w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6 transition-opacity duration-[200ms] ease-m3-emphasized",
+                "w-full grid grid-cols-1 @min-[640px]/main:grid-cols-2 @min-[960px]/main:grid-cols-3 gap-6 transition-opacity duration-[200ms] ease-default",
                 isFetching && !isFetchingNextPage
                   ? "opacity-60 pointer-events-none"
                   : "opacity-100",
@@ -751,7 +751,7 @@ export function CourseCatalogClient({
               ))}
             </div>
             {isFetchNextPageError ? (
-              <div className="mt-8 bg-surface-container-low border border-border border-s-2 border-s-destructive p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="mt-8 bg-muted border border-border border-s-2 border-s-destructive p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
                 <p className="text-sm font-medium text-foreground">
                   {error || "Không thể tải thêm khóa học. Vui lòng thử lại."}
                 </p>

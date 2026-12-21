@@ -32,11 +32,11 @@ function CurrentTimestampBadge() {
   const currentTime = usePlaybackTime((t) => Math.max(0, Math.floor(t)));
   return (
     <div className="px-3.5 pt-3 pb-1 flex items-center gap-2">
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-primary-container/60 text-primary font-mono text-xs font-semibold tabular-nums">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-primary-soft/60 text-primary font-mono text-xs font-semibold tabular-nums">
         <Clock className="size-3 shrink-0" aria-hidden="true" />
         <span>{formatTimestamp(currentTime)}</span>
       </span>
-      <span className="text-xs text-on-surface-variant">Mốc hiện tại</span>
+      <span className="text-xs text-muted-foreground">Mốc hiện tại</span>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function NotesPanel({
       {/* Unified Single-Field Note Composer */}
       <form
         onSubmit={onSaveNote}
-        className="w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest shadow-xs transition duration-150 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 overflow-hidden"
+        className="w-full rounded-2xl border border-border/60 bg-card shadow-xs transition duration-150 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 overflow-hidden"
       >
         {isVideoItem && <CurrentTimestampBadge />}
 
@@ -80,7 +80,7 @@ export function NotesPanel({
             value={highlightText}
             onChange={(e) => onHighlightTextChange(e.target.value)}
             onKeyDown={handleShortcutKeyDown}
-            className="min-h-20 px-1.5 py-1.5 text-sm text-on-surface placeholder:text-on-surface-variant/75 leading-relaxed"
+            className="min-h-20 px-1.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/75 leading-relaxed"
           />
         </div>
 
@@ -90,8 +90,8 @@ export function NotesPanel({
           </p>
         )}
 
-        <div className="px-3.5 py-2.5 bg-surface-container-low/60 border-t border-outline-variant/40 flex items-center justify-between gap-2">
-          <span className="text-xs text-on-surface-variant/80 font-mono select-none">
+        <div className="px-3.5 py-2.5 bg-muted/60 border-t border-border/40 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground/80 font-mono select-none">
             Ctrl + Enter
           </span>
           <Button
@@ -122,28 +122,28 @@ export function NotesPanel({
         />
       ) : (
         <div className="w-full space-y-3">
-          <p className="text-xs font-semibold text-on-surface-variant px-0.5">
+          <p className="text-xs font-semibold text-muted-foreground px-0.5">
             {`Ghi chú trong bài (${notes.length})`}
           </p>
           <div className="w-full space-y-2.5">
             {notes.map((note) => (
               <article
                 key={note.id}
-                className="w-full group rounded-2xl border border-outline-variant/55 bg-surface-container-lowest p-3.5 space-y-2 shadow-2xs transition duration-150 hover:border-outline-variant/90 hover:shadow-xs"
+                className="w-full group rounded-2xl border border-border/55 bg-card p-3.5 space-y-2 shadow-2xs transition duration-150 hover:border-border/90 hover:shadow-xs"
               >
                 <div className="flex items-center justify-between gap-2 min-h-6">
                   {note.timestampSeconds > 0 ? (
                     <ButtonPrimitive
                       type="button"
                       onClick={() => onSeekVideo?.(note.timestampSeconds)}
-                      className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-primary-container/60 text-primary hover:bg-primary-container transition-colors duration-150 text-xs font-mono font-semibold tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-primary-soft/60 text-primary hover:bg-primary-soft transition-colors duration-150 text-xs font-mono font-semibold tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       title="Nhảy tới mốc thời gian này trong video"
                     >
                       <Play className="size-2.5 fill-current shrink-0" aria-hidden="true" />
                       <span>{formatTimestamp(note.timestampSeconds)}</span>
                     </ButtonPrimitive>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <StickyNote className="size-3.5 text-primary/70" aria-hidden="true" />
                       <span>Ghi chú</span>
                     </span>
@@ -155,7 +155,7 @@ export function NotesPanel({
                       variant="standard"
                       size="xs"
                       onClick={() => onDeleteNote(note.id)}
-                      className="size-7 rounded-lg shrink-0 text-on-surface-variant hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150"
+                      className="size-7 rounded-lg shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150"
                       title="Xóa ghi chú này"
                       aria-label="Xóa ghi chú"
                     >
@@ -164,12 +164,12 @@ export function NotesPanel({
                   )}
                 </div>
 
-                <p className="text-xs text-on-surface leading-relaxed whitespace-pre-wrap text-pretty">
+                <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap text-pretty">
                   {note.highlightedText}
                 </p>
 
                 {note.noteComment && (
-                  <p className="text-xs text-on-surface-variant leading-relaxed whitespace-pre-wrap text-pretty">
+                  <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap text-pretty">
                     {note.noteComment}
                   </p>
                 )}

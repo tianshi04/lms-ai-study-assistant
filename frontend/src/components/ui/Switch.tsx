@@ -19,17 +19,17 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
         ref={ref}
         className={cn(
           // M3 Anatomy 1: Track (Container) - 52dp x 32dp, Outline width: 2dp, Shape: corner.full (rounded-full)
-          "group peer relative inline-flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full border-2 transition-[background-color,border-color] duration-[300ms] ease-m3-emphasized box-border overflow-visible",
+          "group peer relative inline-flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full border-2 transition-[background-color,border-color] duration-[300ms] ease-default box-border overflow-visible",
           // Color Role 1: Surface container highest & Color Role 2: Outline (Unselected Track)
-          "border-outline bg-surface-container-highest hover:border-on-surface hover:bg-surface-container-highest/80",
+          "border-border-strong bg-accent hover:border-foreground hover:bg-accent/80",
           // Color Role 4: Primary (Selected Track)
           "data-[checked]:border-primary data-[checked]:bg-primary data-[checked]:hover:border-primary-hover data-[checked]:hover:bg-primary-hover",
           // State 3: Focused
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           // State 5: Disabled
           "disabled:cursor-not-allowed data-[disabled]:cursor-not-allowed disabled:opacity-38 data-[disabled]:opacity-38",
-          "disabled:border-on-surface/12 data-[disabled]:border-on-surface/12 disabled:bg-surface-container-highest/38 data-[disabled]:bg-surface-container-highest/38",
-          "data-[checked]:disabled:border-transparent data-[checked]:data-[disabled]:border-transparent data-[checked]:disabled:bg-on-surface/12 data-[checked]:data-[disabled]:bg-on-surface/12",
+          "disabled:border-foreground/12 data-[disabled]:border-foreground/12 disabled:bg-accent/38 data-[disabled]:bg-accent/38",
+          "data-[checked]:disabled:border-transparent data-[checked]:data-[disabled]:border-transparent data-[checked]:disabled:bg-foreground/12 data-[checked]:data-[disabled]:bg-foreground/12",
           className,
         )}
         {...props}
@@ -37,35 +37,35 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
         {/* M3 Anatomy 2: Handle (formerly "thumb") - Circular disc */}
         <BaseSwitch.Thumb
           className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-[left,width,height,background-color,box-shadow,transform] duration-[300ms] ease-m3-emphasized shadow-xs",
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-[left,width,height,background-color,box-shadow,transform] duration-[300ms] ease-default shadow-xs",
             // M3 State Layer: 40dp x 40dp translucent overlay circle centered on handle
             "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-10 after:w-10 after:rounded-full after:opacity-0 after:transition-opacity after:duration-200",
-            "group-hover:after:opacity-100 group-hover:after:bg-on-surface/8 group-hover:data-[checked]:after:bg-primary/12",
+            "group-hover:after:opacity-100 group-hover:after:bg-foreground/8 group-hover:data-[checked]:after:bg-primary/12",
 
             // Config 1 & 2: Color Role 3 Outline (Unselected Handle 16dp x 16dp, left inset 6px inside 2px border -> Center X = 14px)
             "data-[unchecked]:h-4",
             "data-[unchecked]:w-4",
             "data-[unchecked]:left-1.5",
-            "data-[unchecked]:bg-outline",
+            "data-[unchecked]:bg-border-strong",
             // State 2: Hovered OFF without icon
-            "group-hover:data-[unchecked]:bg-on-surface-variant",
+            "group-hover:data-[unchecked]:bg-muted-foreground",
 
-            // Config 3 (OFF with icon): 24dp x 24dp, bg-outline (Role 3), text-surface-container-highest icon, left inset 2px inside border
+            // Config 3 (OFF with icon): 24dp x 24dp, bg-border-strong (Role 3), text-accent icon, left inset 2px inside border
             hasUncheckedIcon && [
               "data-[unchecked]:h-6",
               "data-[unchecked]:w-6",
               "data-[unchecked]:left-0.5",
-              "data-[unchecked]:bg-outline",
-              "data-[unchecked]:text-surface-container-highest",
+              "data-[unchecked]:bg-border-strong",
+              "data-[unchecked]:text-accent",
             ],
 
             // Color Role 5: On primary (Selected Handle 24dp x 24dp, left inset 22px leaves 2px right padding inside border)
             "data-[checked]:h-6",
             "data-[checked]:w-6",
             "data-[checked]:left-5.5",
-            "data-[checked]:bg-on-primary",
+            "data-[checked]:bg-primary-foreground",
             // State 2: Hovered ON
-            "group-hover:data-[checked]:bg-primary-container",
+            "group-hover:data-[checked]:bg-primary-soft",
 
             // State 4: Pressed OFF (28dp x 28dp): Positioned at left-[0px]
             "group-active:data-[unchecked]:h-7",
@@ -78,20 +78,20 @@ export function Switch({ checkedIcon, uncheckedIcon, className = "", ref, ...pro
             "group-active:data-[checked]:left-5",
 
             // State 5: Disabled Handle
-            "group-disabled:data-[unchecked]:bg-on-surface/38 group-data-[disabled]:data-[unchecked]:bg-on-surface/38",
-            "group-disabled:data-[checked]:bg-surface group-data-[disabled]:data-[checked]:bg-surface",
+            "group-disabled:data-[unchecked]:bg-foreground/38 group-data-[disabled]:data-[unchecked]:bg-foreground/38",
+            "group-disabled:data-[checked]:bg-background group-data-[disabled]:data-[checked]:bg-background",
           )}
         >
           {/* M3 Anatomy 3: Icon inside handle (16dp x 16dp) */}
           {/* Config 2 & 3: Checked Icon - Color Role 6: On primary container (dark navy blue) with bold 2.5px stroke */}
           {hasCheckedIcon && (
-            <span className="hidden group-data-[checked]:inline-flex items-center justify-center size-4 text-on-primary-container [&>svg]:stroke-[2.5]">
+            <span className="hidden group-data-[checked]:inline-flex items-center justify-center size-4 text-primary-soft-foreground [&>svg]:stroke-[2.5]">
               {checkedIcon}
             </span>
           )}
           {/* Config 3: Unchecked Icon - Shown strictly when unchecked */}
           {hasUncheckedIcon && (
-            <span className="inline-flex group-data-[checked]:hidden items-center justify-center size-4 text-surface-container-highest [&>svg]:stroke-[2.5]">
+            <span className="inline-flex group-data-[checked]:hidden items-center justify-center size-4 text-accent [&>svg]:stroke-[2.5]">
               {uncheckedIcon}
             </span>
           )}
