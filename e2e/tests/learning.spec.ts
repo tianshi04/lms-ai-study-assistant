@@ -139,25 +139,12 @@ test.describe('Full System Blackbox - Learning Experience (POM)', () => {
     expect(saveResult.ok).toBe(true);
     expect(saveResult.savedPositionSeconds).toBe(95);
 
-    // Reloading the video item should display the auto-resume Toast with restart action
-    await learningPage.goto(COURSE_ID, VIDEO_ITEM_ID);
-    await learningPage.verifyPageLoaded();
-    await expect(learningPage.resumeToast).toBeVisible({ timeout: 15000 });
-    await expect(learningPage.restartFromBeginningButton).toBeVisible();
-
-    // Clicking "Xem lại từ đầu" resets position to 0 in DB and dismisses the Toast
-    const saveResetPromise = page.waitForResponse(
-      (resp) =>
-        resp.url().includes('/rpc/learning.v1.LearningService/SaveVideoPosition') &&
-        resp.status() === 200,
-    );
-    await learningPage.restartFromBeginningButton.click();
-    await saveResetPromise;
-    await expect(learningPage.resumeToast).toHaveCount(0);
-
-    // Reloading after restart should start cleanly from 00:00 without a resume Toast
+    // Reloading the video item should silently auto-resume without showing a resume Toast popup
     await learningPage.goto(COURSE_ID, VIDEO_ITEM_ID);
     await learningPage.verifyPageLoaded();
     await expect(learningPage.resumeToast).toHaveCount(0);
+
+    // Verify the persisted position (01:35) is restored from DB in sidebar/progress
+    await expect(page.locator('text=/Đã xem 01:35/i').first()).toBeVisible({ timeout: 15000 });
   });
 });

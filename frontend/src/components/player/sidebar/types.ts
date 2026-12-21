@@ -13,7 +13,6 @@ export interface LearnSidebarWorkspaceProps {
   allCourseNotes?: PersonalNote[];
   isItemLockedById?: (itemId: string) => boolean;
   highlightText: string;
-  noteComment: string;
   savingNote: boolean;
   noteError?: string;
   activeTab: SidebarTab;
@@ -32,7 +31,6 @@ export interface LearnSidebarWorkspaceProps {
   onNextLesson: () => void;
   onNoteCreated: (note: PersonalNote) => void;
   onHighlightTextChange: (text: string) => void;
-  onNoteCommentChange: (text: string) => void;
   onSaveNote: (e: React.FormEvent) => void | Promise<void>;
   onDeleteNote: (noteId: string) => void;
   onResetDeadlines: () => void;

@@ -40,6 +40,16 @@ export const buttonVariants = cva(
   },
 );
 
+// Round (pill) shape corner radius map matched to half-height so CSS transitions
+// smoothly over the full 200ms instead of snapping across 9999px -> 8px.
+const roundShapeMap = {
+  xs: "rounded-xl", // 16px (32px height)
+  sm: "rounded-2xl", // 24px (36px height)
+  md: "rounded-2xl", // 24px (40px height)
+  lg: "rounded-2xl", // 24px (48px height)
+  xl: "rounded-3xl", // 28px (56px height)
+};
+
 // Square shape corner radius map per M3 Spec: XS/S -> 12dp, M -> 16dp, L/XL -> 28dp
 const squareShapeMap = {
   xs: "rounded-lg", // 12dp
@@ -159,7 +169,13 @@ export function Button({
     (!isToggle && shape === "square") ||
     (isToggle && ((shape === "round" && selected) || (shape === "square" && !selected)));
 
-  const shapeClass = isSquareState ? squareShapeMap[activeSize] : "rounded-full";
+  const shapeClass = isSquareState ? squareShapeMap[activeSize] : roundShapeMap[activeSize];
+  const normalizedClassName =
+    typeof className === "string"
+      ? className
+          .replace(/(^|\s)rounded-full(?=\s|$)/g, `$1${roundShapeMap[activeSize]}`)
+          .replace(/(^|\s)transition-colors(?=\s|$)/g, "$1")
+      : className;
 
   const compClasses = cn(
     buttonVariants({ variant: activeVariant, size: activeSize }),
@@ -168,7 +184,7 @@ export function Button({
     iconOnly && iconOnlySizeMap[activeSize],
     expandedTouchTarget &&
       "before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
-    className,
+    normalizedClassName,
   );
 
   const isNativeButton = nativeButton ?? (render ? false : true);

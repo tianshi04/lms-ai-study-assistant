@@ -184,7 +184,6 @@ function CoursePlayerContent({
       : null,
   );
   const lastInitializedItemIdRef = useRef<string | null>(null);
-  const prevToastItemIdRef = useRef<string | null>(null);
   const lastForwardSeekBlockedAtRef = useRef<number>(0);
 
   const resolvedCourseId = course?.id || courseId;
@@ -409,7 +408,6 @@ function CoursePlayerContent({
 
   // Personal Note & Locking State
   const [highlightText, setHighlightText] = useState("");
-  const [noteComment, setNoteComment] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState("");
   const [lockNotice, setLockNotice] = useState(initialLockNotice ?? "");
@@ -506,39 +504,6 @@ function CoursePlayerContent({
       durationSeconds: Number.isFinite(dur) ? dur : 0,
     };
   }, []);
-
-  const handleRestartVideoFromBeginning = useCallback(() => {
-    if (!activeItem) return;
-    const player = videoRef.current as UniversalVideoRef | null;
-    const preservedMaxWatched = Math.max(
-      maxTimeRef.current,
-      player?.getMaxWatchedTime?.() ?? 0,
-      initialVideoMaxWatched,
-    );
-    maxTimeRef.current = preservedMaxWatched;
-    pendingSeekRef.current = { target: 0, expiresAt: Date.now() + 2000 };
-    playbackTimeStore.set(0);
-    setAnsweredQuizTimestamps(new Set());
-    setActiveQuiz(null);
-    setSelectedOption(null);
-    setQuizSubmitted(false);
-
-    const { durationSeconds } = readPlayerMetrics();
-    setActiveResumeSnapshot((prev) =>
-      prev && prev.itemId === activeItem.id
-        ? { ...prev, positionSeconds: 0, maxWatchedSeconds: preservedMaxWatched }
-        : prev,
-    );
-    videoTracker.resetToZero(durationSeconds, preservedMaxWatched);
-
-    if (player) {
-      if (typeof player.seekTo === "function") {
-        player.seekTo(0);
-      } else {
-        player.currentTime = 0;
-      }
-    }
-  }, [activeItem, initialVideoMaxWatched, readPlayerMetrics, videoTracker]);
 
   const selectLearningItem = useCallback(
     (
@@ -975,10 +940,8 @@ function CoursePlayerContent({
 
   // Reset / restore playback & in-video quiz state when switching learning items
   const activeItemId = activeItem?.id;
-  const restartHandlerRef = useRef(handleRestartVideoFromBeginning);
   const toastRef = useRef(toast);
   useEffect(() => {
-    restartHandlerRef.current = handleRestartVideoFromBeginning;
     toastRef.current = toast;
   });
 
@@ -986,10 +949,6 @@ function CoursePlayerContent({
     if (!activeItemId) return;
     if (lastInitializedItemIdRef.current === activeItemId) return;
     lastInitializedItemIdRef.current = activeItemId;
-
-    if (prevToastItemIdRef.current && prevToastItemIdRef.current !== activeItemId) {
-      toastRef.current.dismiss(`video-resume-${prevToastItemIdRef.current}`);
-    }
 
     const resumeSec =
       activeResumeSnapshot && activeResumeSnapshot.itemId === activeItemId
@@ -1018,32 +977,11 @@ function CoursePlayerContent({
     }
     setAnsweredQuizTimestamps(skippedTimestamps);
     /* eslint-enable react-hooks/set-state-in-effect */
-
-    if (resumeSec >= VIDEO_RESUME_MIN_SECONDS) {
-      const toastId = `video-resume-${activeItemId}`;
-      prevToastItemIdRef.current = activeItemId;
-      toastRef.current.info(`Đã tiếp tục từ ${formatTime(resumeSec)}`, {
-        id: toastId,
-        timeout: 6000,
-        action: {
-          label: "Xem lại từ đầu",
-          onClick: () => {
-            toastRef.current.dismiss(toastId);
-            restartHandlerRef.current();
-          },
-        },
-      });
-    } else {
-      prevToastItemIdRef.current = null;
-    }
   }, [activeItemId, activeItem, activeResumeSnapshot]);
 
   // Dismiss any active video player toasts if user navigates away from the player
   useEffect(() => {
     return () => {
-      if (prevToastItemIdRef.current) {
-        toastRef.current.dismiss(`video-resume-${prevToastItemIdRef.current}`);
-      }
       toastRef.current.dismiss("video-seek-blocked");
       toastRef.current.dismiss("video-visibility-paused");
     };
@@ -1247,13 +1185,12 @@ function CoursePlayerContent({
         courseId: resolvedCourseId,
         itemId: activeItem.id,
         highlightedText: highlightText,
-        noteComment: noteComment,
+        noteComment: "",
         timestampSeconds: currentSeconds,
       });
       if (res.note) {
         setNotes((prev) => [res.note!, ...prev]);
         setHighlightText("");
-        setNoteComment("");
       }
     } catch (err) {
       console.error("Failed to save note:", err);
@@ -1637,7 +1574,6 @@ function CoursePlayerContent({
               allCourseNotes={notes}
               isItemLockedById={isItemLockedById}
               highlightText={highlightText}
-              noteComment={noteComment}
               savingNote={savingNote}
               noteError={noteError}
               activeTab={activeTab as SidebarTab}
@@ -1662,10 +1598,6 @@ function CoursePlayerContent({
               onNoteCreated={(newNote) => setNotes((prev) => [newNote, ...prev])}
               onHighlightTextChange={(text) => {
                 setHighlightText(text);
-                if (noteError) setNoteError("");
-              }}
-              onNoteCommentChange={(text) => {
-                setNoteComment(text);
                 if (noteError) setNoteError("");
               }}
               onSaveNote={handleSaveNote}

@@ -347,10 +347,14 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
             appliedInitialSeekTargetRef.current = floorInitial;
             lastKnownTimeRef.current = floorInitial;
             hasYtInitialTimeSettledRef.current = false;
-            if (typeof ytPlayerRef.current.cueVideoById === "function") {
-              ytPlayerRef.current.cueVideoById({ videoId, startSeconds: floorInitial });
-            } else if (typeof ytPlayerRef.current.seekTo === "function") {
+            ytPendingSeekRef.current = { target: floorInitial, expiresAt: Date.now() + 2500 };
+            if (
+              !(pauseOnHiddenRef.current && isPageInactive()) &&
+              typeof ytPlayerRef.current.seekTo === "function"
+            ) {
               ytPlayerRef.current.seekTo(floorInitial, true);
+            } else if (typeof ytPlayerRef.current.cueVideoById === "function") {
+              ytPlayerRef.current.cueVideoById({ videoId, startSeconds: floorInitial });
             }
           }
         } catch {}
@@ -695,11 +699,20 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
               : 0;
           activeVideoIdRef.current = videoId;
           appliedInitialSeekTargetRef.current = startSeconds;
-          ytPlayerRef.current.cueVideoById({ videoId, startSeconds });
+          if (
+            startSeconds >= 5 &&
+            !(pauseOnHiddenRef.current && isPageInactive()) &&
+            typeof ytPlayerRef.current.loadVideoById === "function"
+          ) {
+            ytPendingSeekRef.current = { target: startSeconds, expiresAt: Date.now() + 2500 };
+            ytPlayerRef.current.loadVideoById({ videoId, startSeconds });
+          } else {
+            ytPendingSeekRef.current = null;
+            ytPlayerRef.current.cueVideoById({ videoId, startSeconds });
+          }
           lastKnownTimeRef.current = startSeconds;
           maxWatchedTimeRef.current = Math.max(startSeconds, seedMaxWatched);
           lastYtTimeWallMsRef.current = 0;
-          ytPendingSeekRef.current = null;
           hasYtInitialTimeSettledRef.current = startSeconds < 5;
         } catch {
           try {
@@ -753,6 +766,24 @@ export const UniversalVideoPlayer = forwardRef<UniversalVideoRef, UniversalVideo
                   if (isUnmountedRef.current) return;
                   ytPlayerRef.current = event.target;
                   setIsYtReady(true);
+                  const pendingStart =
+                    initialTimeRef.current >= 5 ? Math.floor(initialTimeRef.current) : 0;
+                  if (
+                    pendingStart >= 5 &&
+                    !hasUserInteractedWithPlaybackRef.current &&
+                    !(pauseOnHiddenRef.current && isPageInactive())
+                  ) {
+                    appliedInitialSeekTargetRef.current = pendingStart;
+                    lastKnownTimeRef.current = pendingStart;
+                    hasYtInitialTimeSettledRef.current = false;
+                    ytPendingSeekRef.current = {
+                      target: pendingStart,
+                      expiresAt: Date.now() + 2500,
+                    };
+                    try {
+                      event.target?.seekTo?.(pendingStart, true);
+                    } catch {}
+                  }
                 },
                 onStateChange: (event: { data: number; target?: any }) => {
                   if (isUnmountedRef.current) return;
