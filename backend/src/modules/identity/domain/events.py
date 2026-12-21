@@ -47,3 +47,11 @@ class EnterpriseSeatAssignedDomainEvent(DomainEvent):
     user_id: str = ""
     partner_name: str = ""
     seat_key: str = ""
+
+
+@dataclass
+class EnterpriseSeatRevokedDomainEvent(DomainEvent):
+    user_id: str = ""
+    partner_name: str = ""
+    seat_key: str = ""
+    organization_id: str = ""

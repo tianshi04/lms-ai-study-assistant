@@ -17,6 +17,7 @@ from src.modules.catalog.domain import (
 )
 from src.modules.certificate.domain import (
     CertificateIssuedDomainEvent,
+    CertificateRevokedDomainEvent,
     FinancialAidReviewedDomainEvent,
 )
 from src.modules.forum.domain import ForumReplyCreatedDomainEvent
@@ -25,6 +26,7 @@ from src.modules.identity.domain import (
     INTERNAL_SYSTEM_ORG_NAME,
     EmailOtpRequestedDomainEvent,
     EnterpriseSeatAssignedDomainEvent,
+    EnterpriseSeatRevokedDomainEvent,
     InstructorApplicationReviewedDomainEvent,
     InvitationSentDomainEvent,
     UserRegisteredDomainEvent,
@@ -477,6 +479,70 @@ async def handle_certificate_issued(event: CertificateIssuedDomainEvent) -> None
         )
 
 
+async def handle_certificate_revoked(event: CertificateRevokedDomainEvent) -> None:
+    if not event.user_id:
+        return
+    is_spec = event.certificate_type == "SPECIALIZATION" or bool(
+        event.specialization_id
+    )
+    course_title_text = f' "{event.course_title}"' if event.course_title else ""
+    reason = event.revoked_reason or "Vi phạm quy chế liêm chính học thuật"
+    cert_code = event.certificate_code or event.certificate_id
+    verify_path = f"/verify/{event.certificate_id}"
+    notif_title = (
+        "Thông báo thu hồi Chứng chỉ Lộ trình"
+        if is_spec
+        else "Thông báo thu hồi Chứng chỉ xác minh"
+    )
+    notif_content = (
+        f"Chứng chỉ Lộ trình{course_title_text} (mã {cert_code}) của bạn đã bị thu hồi. Lý do: {reason}."
+        if is_spec
+        else f"Chứng chỉ xác minh khóa học{course_title_text} (mã {cert_code}) của bạn đã bị thu hồi. Lý do: {reason}."
+    )
+    await NotificationUseCase().send_notification(
+        recipient_id=event.user_id,
+        category=NotificationCategory.ACADEMIC,
+        title=notif_title,
+        content=notif_content,
+        action_url=verify_path,
+    )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        verify_base = str(
+            getattr(settings, "CERTIFICATE_VERIFY_BASE_URL", "") or _frontend_base()
+        ).rstrip("/")
+        verify_url = f"{verify_base}{verify_path}"
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] {notif_title} ({cert_code})",
+            heading=notif_title,
+            content=(
+                f"{notif_content}\n\n"
+                "Liên kết xác thực công khai và tệp PDF của chứng chỉ này hiện không còn hiệu lực. "
+                "Nếu bạn cho rằng đây là nhầm lẫn hoặc cần hỗ trợ, vui lòng liên hệ quản trị viên hệ thống."
+            ),
+            recipient_name=full_name,
+            badge_label=(
+                "Thu hồi Chứng chỉ Lộ trình" if is_spec else "Thu hồi Chứng chỉ"
+            ),
+            header_subtitle="Thông báo Liêm chính Học thuật",
+            action_label="Xem trạng thái xác thực",
+            action_url=verify_url,
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+            idempotency_key=f"cert_revoked:{event.certificate_id}",
+        )
+
+
 async def handle_payment_completed(event: PaymentCompletedDomainEvent) -> None:
     if not event.user_id:
         return
@@ -697,6 +763,57 @@ async def handle_enterprise_seat_assigned(
         )
 
 
+async def handle_enterprise_seat_revoked(
+    event: EnterpriseSeatRevokedDomainEvent,
+) -> None:
+    if not event.user_id:
+        return
+    notif_uc = NotificationUseCase()
+    title = "Thông báo thu hồi Suất học Doanh nghiệp"
+    if event.partner_name and event.seat_key:
+        content = f"Suất học Doanh nghiệp thuộc đối tác {event.partner_name} (mã {event.seat_key}) của bạn đã được quản trị viên thu hồi."
+    elif event.partner_name:
+        content = f"Suất học Doanh nghiệp thuộc đối tác {event.partner_name} của bạn đã được quản trị viên thu hồi."
+    else:
+        content = "Suất học Doanh nghiệp trên tài khoản của bạn đã được quản trị viên thu hồi."
+    action_path = "/billing?tab=redeem"
+    await notif_uc.send_notification(
+        recipient_id=event.user_id,
+        category=NotificationCategory.SYSTEM,
+        title=title,
+        content=content,
+        action_url=action_path,
+    )
+    contacts, _ = await _load_users_and_prefs([event.user_id])
+    contact = contacts.get(event.user_id)
+    if contact:
+        email_addr, full_name = contact
+        brand = _brand_name()
+        rendered = render_notification_email(
+            subject=f"[{brand}] {title}",
+            heading=title,
+            content=(
+                f"{content}\n\n"
+                "Các quyền truy cập khóa học trả phí gắn với suất học này đã chấm dứt. "
+                "Toàn bộ tiến độ học tập đã hoàn thành của bạn vẫn được bảo lưu và bạn có thể kích hoạt mã suất học khác hoặc đăng ký gói học cá nhân tại trang Thanh toán."
+            ),
+            recipient_name=full_name,
+            badge_label="Thu hồi Enterprise Seat",
+            header_subtitle="Cập nhật quyền lợi Doanh nghiệp",
+            action_label="Kiểm tra trạng thái gói học",
+            action_url=_public_url(action_path),
+            brand_name=brand,
+        )
+        await EmailOutboxUseCase().enqueue_email(
+            recipient_email=email_addr,
+            recipient_name=full_name,
+            subject=rendered.subject,
+            html_body=rendered.html_body,
+            text_body=rendered.text_body,
+            category=EmailCategory.TRANSACTIONAL,
+        )
+
+
 async def handle_forum_reply_created(event: ForumReplyCreatedDomainEvent) -> None:
     recipient_id = event.thread_author_id
     if not recipient_id or recipient_id == event.author_id:
@@ -785,6 +902,7 @@ def register_notification_event_handlers() -> None:
     EventBus.subscribe(StudentReminderSentDomainEvent, handle_student_reminder_sent)
     EventBus.subscribe(FinancialAidReviewedDomainEvent, handle_financial_aid_reviewed)
     EventBus.subscribe(CertificateIssuedDomainEvent, handle_certificate_issued)
+    EventBus.subscribe(CertificateRevokedDomainEvent, handle_certificate_revoked)
     EventBus.subscribe(PaymentCompletedDomainEvent, handle_payment_completed)
     EventBus.subscribe(
         InstructorApplicationReviewedDomainEvent,
@@ -795,6 +913,7 @@ def register_notification_event_handlers() -> None:
     EventBus.subscribe(
         EnterpriseSeatAssignedDomainEvent, handle_enterprise_seat_assigned
     )
+    EventBus.subscribe(EnterpriseSeatRevokedDomainEvent, handle_enterprise_seat_revoked)
     EventBus.subscribe(ForumReplyCreatedDomainEvent, handle_forum_reply_created)
     EventBus.subscribe(
         LearningItemRevisionReviewedDomainEvent,

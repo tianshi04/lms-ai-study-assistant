@@ -9,6 +9,7 @@ from src.modules.identity.domain import (
     DEFAULT_ENTERPRISE_KEY_TOTAL_SEATS,
     EnterpriseLicense,
     EnterpriseSeatAssignedDomainEvent,
+    EnterpriseSeatRevokedDomainEvent,
     EnterpriseSeatSummary,
     OrganizationSeatHolder,
     OrganizationSeatHoldersPage,
@@ -394,6 +395,10 @@ class EnterpriseLicenseUseCase:
                 return False, eligibility.reason
 
             seat_key = user.enterprise_seat_key
+            partner_name = license_entity.partner_name if license_entity else ""
+            organization_id = (
+                (license_entity.organization_id or "") if license_entity else ""
+            )
             user.enterprise_seat_key = None
             user.seat_assigned_at = None
             await repo.save(user)
@@ -407,4 +412,13 @@ class EnterpriseLicenseUseCase:
                 seat_key,
                 user_id,
             )
-            return True, f"Đã thu hồi suất học Enterprise Key '{seat_key}' thành công!"
+
+        await EventBus.publish(
+            EnterpriseSeatRevokedDomainEvent(
+                user_id=user_id,
+                partner_name=partner_name,
+                seat_key=seat_key,
+                organization_id=organization_id,
+            )
+        )
+        return True, f"Đã thu hồi suất học Enterprise Key '{seat_key}' thành công!"
