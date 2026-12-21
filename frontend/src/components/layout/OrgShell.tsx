@@ -20,6 +20,7 @@ import { ShellTopbar } from "@/components/layout/ShellTopbar";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Menu } from "@/components/ui/Menu";
 import { useMyOrganizationsQuery, usePartnersQuery } from "@/lib/query_hooks";
+import { canViewOrgAnalytics, hasOrgTeachingRole, isOrgOwner } from "@/lib/org_permissions";
 
 function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
   const pathname = usePathname();
@@ -105,8 +106,9 @@ function OrgSidebarBody() {
   const { data: myOrgs = [] } = useMyOrganizationsQuery({ enabled: isAuthenticated });
 
   const currentMembership = myOrgs.find((o) => o.slug === activeSlug || o.id === activeSlug);
-  const roleUpper = (currentMembership?.roleInOrg || "").toUpperCase();
-  const isOwnerOrAdmin = isSuperAdmin || roleUpper.includes("OWNER") || roleUpper.includes("ADMIN");
+  const isOwnerOrAdmin = isSuperAdmin || isOrgOwner(currentMembership);
+  const canViewAnalytics = isSuperAdmin || canViewOrgAnalytics(currentMembership);
+  const canOpenStudio = isSuperAdmin || hasOrgTeachingRole(myOrgs);
 
   const isActive = (href: string, exact = false) => {
     if (!pathname) return false;
@@ -131,7 +133,7 @@ function OrgSidebarBody() {
                     LMS Partner
                   </p>
                   <p className="text-xs font-medium text-muted-foreground tracking-wide leading-tight">
-                    Cổng Tổ chức B2B
+                    Cổng tổ chức
                   </p>
                 </div>
               </div>
@@ -145,52 +147,62 @@ function OrgSidebarBody() {
 
       <Sidebar.Content>
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Danh sách</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Điều hành</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/org"
             label="Tổ chức của tôi"
             icon={Building2}
             active={isActive("/org", true)}
           />
-        </Sidebar.Group>
-
-        {activeSlug && (
-          <Sidebar.Group>
-            <Sidebar.GroupLabel>Quản trị Tổ chức</Sidebar.GroupLabel>
+          {activeSlug && (
             <Sidebar.Item
               href={`/org/${activeSlug}`}
               label="Tổng quan"
               icon={LayoutDashboard}
               active={isActive(`/org/${activeSlug}`, true)}
             />
+          )}
+        </Sidebar.Group>
+
+        {activeSlug && canViewAnalytics && (
+          <Sidebar.Group>
+            <Sidebar.GroupLabel>Học thuật</Sidebar.GroupLabel>
             <Sidebar.Item
               href={`/org/${activeSlug}/courses`}
-              label="Khóa học & Phê duyệt"
+              label="Khóa học"
               icon={BookOpen}
               active={isActive(`/org/${activeSlug}/courses`)}
             />
             <Sidebar.Item
-              href={`/org/${activeSlug}/seats`}
-              label="Suất học Enterprise"
-              icon={KeyRound}
-              active={isActive(`/org/${activeSlug}/seats`)}
-            />
-            <Sidebar.Item
               href={`/org/${activeSlug}/certificates`}
-              label="Chứng chỉ đã cấp"
+              label="Chứng chỉ"
               icon={Award}
               active={isActive(`/org/${activeSlug}/certificates`)}
             />
+          </Sidebar.Group>
+        )}
+
+        {activeSlug && (
+          <Sidebar.Group>
+            <Sidebar.GroupLabel>Tổ chức</Sidebar.GroupLabel>
             <Sidebar.Item
               href={`/org/${activeSlug}/members`}
-              label="Thành viên & Lời mời"
+              label="Thành viên"
               icon={Users}
               active={isActive(`/org/${activeSlug}/members`)}
             />
+            {canViewAnalytics && (
+              <Sidebar.Item
+                href={`/org/${activeSlug}/seats`}
+                label="Suất học"
+                icon={KeyRound}
+                active={isActive(`/org/${activeSlug}/seats`)}
+              />
+            )}
             {isOwnerOrAdmin && (
               <Sidebar.Item
                 href={`/org/${activeSlug}/settings`}
-                label="Thương hiệu & Khóa ECDSA"
+                label="Cài đặt"
                 icon={Settings}
                 active={isActive(`/org/${activeSlug}/settings`)}
               />
@@ -200,7 +212,8 @@ function OrgSidebarBody() {
       </Sidebar.Content>
 
       <Sidebar.Footer>
-        <Sidebar.Item href="/my-learning" label="Giao diện Học viên" icon={GraduationCap} />
+        {canOpenStudio && <Sidebar.Item href="/studio" label="Studio giảng dạy" icon={BookOpen} />}
+        <Sidebar.Item href="/my-learning" label="Giao diện học viên" icon={GraduationCap} />
       </Sidebar.Footer>
     </>
   );
@@ -209,10 +222,10 @@ function OrgSidebarBody() {
 export function OrgSidebarShell() {
   return (
     <>
-      <Sidebar.Root aria-label="Điều hướng Tổ chức B2B">
+      <Sidebar.Root aria-label="Điều hướng Tổ chức">
         <OrgSidebarBody />
       </Sidebar.Root>
-      <Sidebar.MobileDrawer title="Điều hướng Tổ chức B2B">
+      <Sidebar.MobileDrawer title="Điều hướng Tổ chức">
         <OrgSidebarBody />
       </Sidebar.MobileDrawer>
     </>
@@ -223,11 +236,7 @@ export function OrgTopbar() {
   return (
     <ShellTopbar
       plane="org"
-      left={
-        <span className="text-sm font-bold text-foreground truncate">
-          Quản trị Tổ chức &amp; Đối tác B2B
-        </span>
-      }
+      left={<span className="text-sm font-bold text-foreground truncate">Quản trị tổ chức</span>}
     />
   );
 }

@@ -102,7 +102,7 @@ export function WorkspaceSwitcher({
     if (canAccessStudio) {
       items.push({
         id: "studio",
-        label: "Studio Giảng dạy",
+        label: "Studio giảng dạy",
         description: "Biên soạn, chấm bài & học viên",
         href: "/studio",
         icon: GraduationCap,
@@ -112,7 +112,7 @@ export function WorkspaceSwitcher({
     if (canAccessOrg) {
       items.push({
         id: "org",
-        label: "Tổ chức B2B",
+        label: "Tổ chức",
         description: primaryOwnedOrg?.name || "Quản trị thành viên & suất học",
         href: primaryOwnedOrg?.slug ? `/org/${primaryOwnedOrg.slug}` : "/org",
         icon: Building2,

@@ -421,7 +421,7 @@ class IdentityHandler(IdentityService):
             item = await self._use_case.create_enterprise_seat(
                 partner_name=request.partner_name,
                 seat_key=request.seat_key,
-                scope_type=request.scope_type or "ALL_COURSES",
+                scope_type=request.scope_type,
                 allowed_course_ids=list(request.allowed_course_ids),
                 organization_id=request.organization_id,
                 total_seats=request.total_seats,
@@ -851,11 +851,14 @@ class IdentityHandler(IdentityService):
             if request.type != pb.InvitationType.UNSPECIFIED
             else ""
         )
-        invs = await self._use_case.list_sent_invitations(
-            invitation_type=type_str,
-            target_id=request.target_id,
-            current_user=current_user,
-        )
+        try:
+            invs = await self._use_case.list_sent_invitations(
+                invitation_type=type_str,
+                target_id=request.target_id,
+                current_user=current_user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
         return pb.ListSentInvitationsResponse(
             invitations=[_dict_to_pb_invitation(inv) for inv in invs]
         )

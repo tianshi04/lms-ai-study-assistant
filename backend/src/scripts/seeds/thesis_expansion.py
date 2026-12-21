@@ -242,15 +242,16 @@ async def _upsert_licenses(
         ("ENT-NEU-FINTECH-2026", "NEU FinTech & Quant Lab", "neu-business-school", 350),
     ]
     for key, pname, pslug, total in licenses:
+        bound_org_id = org_id_by_slug.get(pslug)
         await session.merge(
             EnterpriseLicenseModel(
                 key=key,
                 partner_name=pname,
-                organization_id=org_id_by_slug.get(pslug),
+                organization_id=bound_org_id,
                 total_seats=total,
                 used_seats=0,
                 is_active=True,
-                scope_type="ALL_COURSES",
+                scope_type="ORG_COURSES" if bound_org_id else "ALL_COURSES",
                 allowed_course_ids=[],
             )
         )

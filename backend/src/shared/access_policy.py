@@ -4,7 +4,7 @@ import functools
 from typing import Any
 
 from src.modules.certificate.domain import ICertificateRepository
-from src.modules.identity.domain import UserRole
+from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID, UserRole
 from src.shared.infrastructure.database import async_session_scope
 
 
@@ -32,6 +32,10 @@ class AccessPolicyService:
         if user_entity.role == UserRole.ADMIN:
             return True, ""
 
+        resolved_course_id = course_id
+        course_org_id = ""
+        course_issuer_partner_id = ""
+
         # Course-scoped staff override: only instructors/co-instructors/TAs of THIS course bypass paid access.
         if course_id:
             from sqlalchemy import exists, or_, select
@@ -47,16 +51,64 @@ class AccessPolicyService:
                     CourseCollaboratorModel.user_id == user_id,
                 )
             )
-            staff_stmt = select(CourseModel.id).where(
+            course_stmt = select(
+                CourseModel.id,
+                CourseModel.organization_id,
+                CourseModel.issuer_partner_id,
+                or_(CourseModel.owner_id == user_id, collab_exists).label("is_staff"),
+            ).where(
                 or_(CourseModel.id == course_id, CourseModel.slug == course_id),
-                or_(CourseModel.owner_id == user_id, collab_exists),
             )
-            if (await session.execute(staff_stmt)).scalar_one_or_none() is not None:
-                return True, ""
+            course_row = (await session.execute(course_stmt)).first()
+            if course_row is not None:
+                resolved_course_id = str(course_row[0] or course_id)
+                course_org_id = str(course_row[1] or "")
+                course_issuer_partner_id = str(course_row[2] or "")
+                if bool(course_row[3]):
+                    return True, ""
 
-        # 2. Enterprise Seat Key attribute & Scope Filtering (BR_ACCESS_002)
+        # 2a. Organization MEMBER / OWNER Paid Access for courses owned/issued by that organization
+        target_org_ids = {
+            oid.strip()
+            for oid in (course_org_id, course_issuer_partner_id)
+            if oid and oid.strip() and oid.strip() != INTERNAL_SYSTEM_ORG_ID
+        }
+        if target_org_ids:
+            from sqlalchemy import func, select
+
+            from src.modules.identity.infrastructure.models import (
+                OrganizationMemberModel,
+            )
+            from src.modules.partner.infrastructure.models import PartnerModel
+            from src.shared.permissions import OrgRole, normalize_org_role
+
+            member_stmt = (
+                select(OrganizationMemberModel.role_id, PartnerModel.status)
+                .outerjoin(
+                    PartnerModel,
+                    PartnerModel.id == OrganizationMemberModel.organization_id,
+                )
+                .where(
+                    OrganizationMemberModel.user_id == user_id,
+                    OrganizationMemberModel.organization_id.in_(target_org_ids),
+                    func.upper(OrganizationMemberModel.status) == "ACTIVE",
+                )
+            )
+            member_rows = (await session.execute(member_stmt)).all()
+            for role_id, partner_status in member_rows:
+                if str(partner_status or "").strip().upper() == "SUSPENDED":
+                    continue
+                if normalize_org_role(str(role_id or "")) in {
+                    OrgRole.MEMBER,
+                    OrgRole.OWNER,
+                }:
+                    return True, ""
+
+        # 2b. Enterprise Seat Key attribute & Scope Filtering (BR_ACCESS_002)
+        out_of_scope_org_seat_partner = ""
         if user_entity.enterprise_seat_key and user_entity.enterprise_seat_key.strip():
             clean_key = user_entity.enterprise_seat_key.strip().upper()
+            from sqlalchemy import or_ as sa_or
             from sqlalchemy import select
 
             from src.modules.identity.domain import (
@@ -66,6 +118,7 @@ class AccessPolicyService:
             from src.modules.identity.infrastructure.models import (
                 EnterpriseLicenseModel,
             )
+            from src.modules.partner.infrastructure.models import PartnerModel
 
             stmt = select(EnterpriseLicenseModel).where(
                 EnterpriseLicenseModel.key == clean_key
@@ -74,10 +127,6 @@ class AccessPolicyService:
             lic_model = lic_res.scalar_one_or_none()
 
             if lic_model and lic_model.is_active:
-                from sqlalchemy import or_ as sa_or
-
-                from src.modules.partner.infrastructure.models import PartnerModel
-
                 partner_conditions = []
                 if lic_model.organization_id:
                     partner_conditions.append(
@@ -101,10 +150,18 @@ class AccessPolicyService:
                         partner_suspended = True
 
                 if not partner_suspended:
-                    try:
-                        scope = ScopeType(lic_model.scope_type)
-                    except ValueError:
-                        scope = ScopeType.ALL_COURSES
+                    raw_scope = str(lic_model.scope_type or "").strip().upper()
+                    if not raw_scope:
+                        scope = (
+                            ScopeType.ORG_COURSES
+                            if lic_model.organization_id
+                            and lic_model.organization_id != INTERNAL_SYSTEM_ORG_ID
+                            else ScopeType.ALL_COURSES
+                        )
+                    elif raw_scope in ScopeType._value2member_map_:
+                        scope = ScopeType(raw_scope)
+                    else:
+                        scope = ScopeType.CURATED_COURSES
 
                     domain_lic = EnterpriseLicense(
                         key=lic_model.key,
@@ -114,9 +171,16 @@ class AccessPolicyService:
                         is_active=lic_model.is_active,
                         scope_type=scope,
                         allowed_course_ids=set(lic_model.allowed_course_ids or []),
+                        organization_id=lic_model.organization_id,
                     )
-                    if domain_lic.is_course_allowed(course_id):
+                    if domain_lic.is_course_allowed(
+                        resolved_course_id,
+                        course_org_id=course_org_id,
+                        course_issuer_partner_id=course_issuer_partner_id,
+                    ):
                         return True, ""
+                    if domain_lic.is_org_scoped:
+                        out_of_scope_org_seat_partner = domain_lic.partner_name
 
         # 3. Personal Paid Mode (BR_ACCESS_004 - Coursera Plus Subscription & Single Course Purchase)
         payment_repo_factory = __import__(
@@ -128,8 +192,10 @@ class AccessPolicyService:
         if active_sub and active_sub.is_currently_active():
             return True, ""
 
-        if course_id:
-            has_purchase = await payment_repo.has_active_purchase(user_id, course_id)
+        if resolved_course_id:
+            has_purchase = await payment_repo.has_active_purchase(
+                user_id, resolved_course_id
+            )
             if has_purchase:
                 return True, ""
 
@@ -139,13 +205,25 @@ class AccessPolicyService:
             fromlist=["CertificateRepository"],
         ).CertificateRepository
         cert_repo: ICertificateRepository = cert_repo_factory(session)
-        fa_apps = await cert_repo.list_financial_aids_by_user(user_id, course_id)
+        fa_apps = await cert_repo.list_financial_aids_by_user(
+            user_id, resolved_course_id
+        )
         for fa in fa_apps:
             if fa.is_currently_valid():
                 return True, ""
             if fa.auto_approve_if_overdue():
                 await cert_repo.save_financial_aid(fa)
                 return True, ""
+
+        if out_of_scope_org_seat_partner:
+            return (
+                False,
+                (
+                    "Tài khoản đang ở chế độ Audit Mode (Miễn phí) cho khóa học này. "
+                    f"Suất học Enterprise từ {out_of_scope_org_seat_partner} chỉ mở khóa các khóa học do tổ chức đó phát hành. "
+                    "Vui lòng nâng cấp Paid Mode hoặc đăng ký Hỗ trợ tài chính để làm bài kiểm tra tính điểm."
+                ),
+            )
 
         return (
             False,
