@@ -89,6 +89,9 @@ export function AuthProvider({
       prevUserIdRef.current = auth.userId;
       void queryClient.invalidateQueries({ queryKey: ["courses"] });
       void queryClient.invalidateQueries({ queryKey: ["courseDetail"] });
+      void queryClient.invalidateQueries({ queryKey: ["myOrganizations"] });
+      void queryClient.invalidateQueries({ queryKey: ["myInvitations"] });
+      void queryClient.invalidateQueries({ queryKey: ["instructorCourses"] });
     }
   }, [auth.userId, queryClient]);
 
