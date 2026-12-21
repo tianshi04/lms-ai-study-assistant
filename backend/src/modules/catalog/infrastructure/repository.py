@@ -113,6 +113,7 @@ from src.modules.catalog.infrastructure.models import (
     UserSearchHistoryModel,
     WeekModuleModel,
 )
+from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
 from src.modules.identity.infrastructure.models import UserModel
 from src.shared.auth import get_current_user
 from src.shared.domain import TREND_DATE_PREFIX_LEN, escape_like_pattern
@@ -577,8 +578,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
 
         if search_query:
-            escaped = escape_like_pattern(search_query.strip())
-            pattern = f"%{escaped}%"
+            pattern = escape_like_pattern(search_query.strip())
             stmt = stmt.where(
                 CourseModel.title.ilike(pattern, escape="\\")
                 | CourseModel.description.ilike(pattern, escape="\\")
@@ -1022,6 +1022,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             if partner_row:
                 resolved_issuer_id = partner_row.id
 
+        public_org_id = INTERNAL_SYSTEM_ORG_ID if resolved_issuer_id else clean_org_id
         model = SpecializationModel(
             id=spec_id,
             title=title,
@@ -1030,7 +1031,7 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             partner_logo_url=partner_logo_url,
             course_ids=course_ids,
             owner_id=owner_id,
-            organization_id=clean_org_id,
+            organization_id=public_org_id,
             issuer_partner_id=resolved_issuer_id,
         )
         self.session.add(model)
@@ -1341,10 +1342,31 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         model.status = status
         model.rejection_reason = rejection_reason
         model.updated_at = now
-        if status == CourseStatus.PUBLISHED and model.published_at is None:
-            model.published_at = now
-
         if status == CourseStatus.PUBLISHED:
+            if model.published_at is None:
+                model.published_at = now
+            if (
+                model.organization_id
+                and model.organization_id != INTERNAL_SYSTEM_ORG_ID
+            ):
+                if not model.issuer_partner_id:
+                    from src.modules.partner.infrastructure.models import PartnerModel
+
+                    partner_row = (
+                        await self.session.execute(
+                            select(PartnerModel).where(
+                                or_(
+                                    PartnerModel.id == model.organization_id,
+                                    PartnerModel.slug == model.organization_id,
+                                )
+                            )
+                        )
+                    ).scalar_one_or_none()
+                    if partner_row:
+                        model.issuer_partner_id = partner_row.id
+                if model.issuer_partner_id:
+                    model.organization_id = INTERNAL_SYSTEM_ORG_ID
+
             try:
                 from src.modules.catalog.infrastructure.embedding_service import (
                     sync_course_embedding,

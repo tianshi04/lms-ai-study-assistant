@@ -4,13 +4,14 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getRpcClient } from "@/lib/connect_client";
-import { CatalogService } from "@/gen/catalog/v1/catalog_pb";
+import { CatalogService, type Category } from "@/gen/catalog/v1/catalog_pb";
 import { IdentityService } from "@/gen/identity/v1/identity_pb";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import {
   invalidateCourseCatalogCaches,
+  useCategoriesQuery,
   useMyOrganizationsQuery,
   usePartnersQuery,
 } from "@/lib/query_hooks";
@@ -28,6 +29,47 @@ import { PartnerLogo } from "@/components/course/PartnerLogo";
 import { Progress } from "@/components/ui/Progress";
 import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
 import { canCreateCourseInOrg } from "@/lib/org_permissions";
+
+const LEVEL_ALIAS_TERMS: Record<string, string[]> = {
+  beginner: ["sơ cấp", "cơ bản", "nhập môn", "người mới", "beginner"],
+  intermediate: ["trung cấp", "trung bình", "intermediate"],
+  advanced: ["nâng cao", "chuyên sâu", "advanced"],
+};
+
+const SUBJECT_ALIAS_TERMS: Record<string, string[]> = {
+  "computer-science": ["khoa học máy tính", "lập trình", "computer science"],
+  "data-science": ["khoa học dữ liệu", "phân tích dữ liệu", "data science"],
+  ai: ["trí tuệ nhân tạo", "machine learning", "deep learning", "artificial intelligence", "ai"],
+  business: ["kinh doanh", "quản trị", "kinh tế", "business"],
+  "information-technology": ["công nghệ thông tin", "information technology"],
+};
+
+function resolveCategoryByInput(
+  categories: Category[],
+  rawInput: string,
+  aliases: Record<string, string[]>,
+): Category | undefined {
+  const lower = rawInput.trim().toLowerCase();
+  if (!lower) return undefined;
+  const direct = categories.find(
+    (c) =>
+      c.id.toLowerCase() === lower ||
+      c.slug.toLowerCase() === lower ||
+      c.name.toLowerCase() === lower ||
+      c.name.toLowerCase().includes(lower),
+  );
+  if (direct) return direct;
+  for (const [canonicalSlug, terms] of Object.entries(aliases)) {
+    if (terms.some((term) => lower.includes(term))) {
+      const matched = categories.find(
+        (c) =>
+          c.slug.toLowerCase() === canonicalSlug || c.slug.toLowerCase().includes(canonicalSlug),
+      );
+      if (matched) return matched;
+    }
+  }
+  return undefined;
+}
 
 function NewCourseContent() {
   const router = useRouter();
@@ -75,13 +117,17 @@ function NewCourseContent() {
       }));
   }, [isSuperAdmin, allPartners, myOrgs]);
 
+  const { data: subjectCategories = [], isLoading: loadingSubjects } =
+    useCategoriesQuery("SUBJECT");
+  const { data: levelCategories = [], isLoading: loadingLevels } = useCategoriesQuery("LEVEL");
+
   // Form State
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [selectedOrgId, setSelectedOrgId] = useState("");
-  const [subject, setSubject] = useState("Khoa học Máy tính");
-  const [level, setLevel] = useState("Sơ cấp");
+  const [selectedSubjectId, setSelectedSubjectId] = useState("");
+  const [selectedLevelId, setSelectedLevelId] = useState("");
   const [tags, setTags] = useState<string[]>(["Python", "Machine Learning"]);
   const [tagInput, setTagInput] = useState("");
   const [financialAidEnabled, setFinancialAidEnabled] = useState(true);
@@ -160,6 +206,31 @@ function NewCourseContent() {
       ? "LMS AI Platform"
       : "Chưa có tổ chức bảo chứng";
 
+  const effectiveSubjectId = useMemo(() => {
+    if (selectedSubjectId && subjectCategories.some((c) => c.id === selectedSubjectId)) {
+      return selectedSubjectId;
+    }
+    return (
+      subjectCategories.find((c) => c.slug === "computer-science" || c.id === "cat-subj-cs")?.id ??
+      subjectCategories[0]?.id ??
+      ""
+    );
+  }, [selectedSubjectId, subjectCategories]);
+
+  const effectiveLevelId = useMemo(() => {
+    if (selectedLevelId && levelCategories.some((c) => c.id === selectedLevelId)) {
+      return selectedLevelId;
+    }
+    return (
+      levelCategories.find((c) => c.slug === "beginner" || c.id === "cat-lvl-beg")?.id ??
+      levelCategories[0]?.id ??
+      ""
+    );
+  }, [selectedLevelId, levelCategories]);
+
+  const selectedSubjectCategory = subjectCategories.find((c) => c.id === effectiveSubjectId);
+  const selectedLevelCategory = levelCategories.find((c) => c.id === effectiveLevelId);
+
   usePageAction({
     id: "fill-new-course-form",
     label: "Điền nháp thông tin khóa học mới vào biểu mẫu",
@@ -186,8 +257,18 @@ function NewCourseContent() {
         );
       }
       if (nextDesc) setDescription(nextDesc);
-      if (nextSubject) setSubject(nextSubject);
-      if (nextLevel) setLevel(nextLevel);
+      if (nextSubject) {
+        const matchedSubject = resolveCategoryByInput(
+          subjectCategories,
+          nextSubject,
+          SUBJECT_ALIAS_TERMS,
+        );
+        if (matchedSubject) setSelectedSubjectId(matchedSubject.id);
+      }
+      if (nextLevel) {
+        const matchedLevel = resolveCategoryByInput(levelCategories, nextLevel, LEVEL_ALIAS_TERMS);
+        if (matchedLevel) setSelectedLevelId(matchedLevel.id);
+      }
       return "Đã điền nháp thông tin khóa học vào biểu mẫu. Hãy rà lại và bấm Tạo khóa học khi sẵn sàng.";
     },
   });
@@ -196,7 +277,7 @@ function NewCourseContent() {
     if (e?.preventDefault) {
       e.preventDefault();
     }
-    if (loadingOrgs) {
+    if (loadingOrgs || loadingSubjects || loadingLevels) {
       return;
     }
     if (!title.trim()) {
@@ -233,8 +314,8 @@ function NewCourseContent() {
         description: description.trim(),
         partnerName: partnerDisplayName,
         partnerLogoUrl: selectedPartner?.logoUrl || "",
-        subject,
-        level,
+        subject: effectiveSubjectId,
+        level: effectiveLevelId,
         financialAidEnabled,
         organizationId: effectiveOrgId,
       });
@@ -462,27 +543,33 @@ function NewCourseContent() {
               >
                 Lĩnh vực chuyên môn
               </label>
-              <Select
-                value={subject}
-                onValueChange={(val) => {
-                  if (val) setSubject(val as string);
-                }}
-              >
-                <Select.Trigger
-                  id="courseSubject"
-                  aria-label="Lĩnh vực chuyên môn"
-                  className="w-full"
+              {loadingSubjects ? (
+                <div className="h-10 bg-muted rounded-xl animate-pulse" />
+              ) : (
+                <Select
+                  value={effectiveSubjectId}
+                  onValueChange={(val) => {
+                    if (val) setSelectedSubjectId(val as string);
+                  }}
                 >
-                  <Select.Value placeholder="Chọn lĩnh vực">{subject}</Select.Value>
-                </Select.Trigger>
-                <Select.Content>
-                  <Select.Item value="Khoa học Máy tính">Khoa học Máy tính</Select.Item>
-                  <Select.Item value="Trí tuệ Nhân tạo & AI">Trí tuệ Nhân tạo & AI</Select.Item>
-                  <Select.Item value="Khoa học Dữ liệu">Khoa học Dữ liệu</Select.Item>
-                  <Select.Item value="Kinh doanh & Quản trị">Kinh doanh & Quản trị</Select.Item>
-                  <Select.Item value="Thiết kế & Đồ họa">Thiết kế & Đồ họa</Select.Item>
-                </Select.Content>
-              </Select>
+                  <Select.Trigger
+                    id="courseSubject"
+                    aria-label="Lĩnh vực chuyên môn"
+                    className="w-full"
+                  >
+                    <Select.Value placeholder="Chọn lĩnh vực">
+                      {selectedSubjectCategory?.name || "Chọn lĩnh vực"}
+                    </Select.Value>
+                  </Select.Trigger>
+                  <Select.Content>
+                    {subjectCategories.map((cat) => (
+                      <Select.Item key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select>
+              )}
             </div>
 
             {/* Level */}
@@ -490,21 +577,29 @@ function NewCourseContent() {
               <label htmlFor="courseLevel" className="block text-xs font-semibold text-foreground">
                 Trình độ yêu cầu
               </label>
-              <Select
-                value={level}
-                onValueChange={(val) => {
-                  if (val) setLevel(val as string);
-                }}
-              >
-                <Select.Trigger id="courseLevel" aria-label="Trình độ yêu cầu" className="w-full">
-                  <Select.Value placeholder="Chọn trình độ">{level}</Select.Value>
-                </Select.Trigger>
-                <Select.Content>
-                  <Select.Item value="Sơ cấp">Sơ cấp</Select.Item>
-                  <Select.Item value="Trung cấp">Trung cấp</Select.Item>
-                  <Select.Item value="Nâng cao">Nâng cao</Select.Item>
-                </Select.Content>
-              </Select>
+              {loadingLevels ? (
+                <div className="h-10 bg-muted rounded-xl animate-pulse" />
+              ) : (
+                <Select
+                  value={effectiveLevelId}
+                  onValueChange={(val) => {
+                    if (val) setSelectedLevelId(val as string);
+                  }}
+                >
+                  <Select.Trigger id="courseLevel" aria-label="Trình độ yêu cầu" className="w-full">
+                    <Select.Value placeholder="Chọn trình độ">
+                      {selectedLevelCategory?.name || "Chọn trình độ"}
+                    </Select.Value>
+                  </Select.Trigger>
+                  <Select.Content>
+                    {levelCategories.map((cat) => (
+                      <Select.Item key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select>
+              )}
             </div>
 
             {/* Course Skills & Tag Inputs */}
@@ -602,7 +697,9 @@ function NewCourseContent() {
               type="submit"
               variant="filled"
               size="sm"
-              disabled={submitting || loadingOrgs || !effectiveOrgId}
+              disabled={
+                submitting || loadingOrgs || loadingSubjects || loadingLevels || !effectiveOrgId
+              }
               className="gap-1.5"
             >
               <Rocket className="size-3.5 shrink-0" aria-hidden="true" />
