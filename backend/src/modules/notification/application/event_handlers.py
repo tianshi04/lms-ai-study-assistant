@@ -649,6 +649,7 @@ async def handle_invitation_sent(event: InvitationSentDomainEvent) -> None:
     target = event.target_name or "không gian làm việc"
     inviter = event.inviter_name or "Quản trị viên"
     accept_path = f"/invitations/{event.raw_token}" if event.raw_token else ""
+    type_label, role_label = _format_invitation_labels(event.invitation_type, role)
 
     if event.invitee_id:
         notif_uc = NotificationUseCase()
@@ -656,13 +657,12 @@ async def handle_invitation_sent(event: InvitationSentDomainEvent) -> None:
             recipient_id=event.invitee_id,
             category=NotificationCategory.SYSTEM,
             title=f"Lời mời tham gia {target}",
-            content=f"{inviter} đã mời bạn tham gia {target} với vai trò {role}.",
+            content=f"{inviter} đã mời bạn tham gia {target} với vai trò {role_label}.",
             action_url=accept_path,
             actor_avatar_url=event.actor_avatar_url,
         )
 
     if event.email and accept_path:
-        type_label, role_label = _format_invitation_labels(event.invitation_type, role)
         rendered = render_invitation_email(
             inviter_name=inviter,
             target_name=target,

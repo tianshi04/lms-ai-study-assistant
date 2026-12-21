@@ -950,6 +950,8 @@ class InvitationRepository(IInvitationRepository):
             model.status = status_val
             model.invitee_id = invitation.invitee_id
             model.responded_at = invitation.responded_at
+            model.token_hash = invitation.token_hash
+            model.expires_at = invitation.expires_at
 
         await self._session.flush()
         return self._to_entity(model)
@@ -972,7 +974,9 @@ class InvitationRepository(IInvitationRepository):
         inv_type: str | None = None,
         target_id: str | None = None,
     ) -> list[Invitation]:
-        stmt = select(InvitationModel).where(InvitationModel.inviter_id == inviter_id)
+        stmt = select(InvitationModel)
+        if inviter_id:
+            stmt = stmt.where(InvitationModel.inviter_id == inviter_id)
         if inv_type and inv_type != "INVITATION_TYPE_UNSPECIFIED":
             stmt = stmt.where(InvitationModel.type == inv_type)
         if target_id:

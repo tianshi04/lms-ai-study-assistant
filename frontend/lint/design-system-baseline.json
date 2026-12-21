@@ -4,7 +4,7 @@
     "src/app/(account)/settings/page.tsx": 3,
     "src/app/(admin)/admin/announcements/page.tsx": 14,
     "src/app/(admin)/admin/emails/page.tsx": 13,
-    "src/app/(admin)/admin/partners/page.tsx": 19,
+    "src/app/(admin)/admin/partners/page.tsx": 18,
     "src/app/(admin)/admin/reviews/courses/page.tsx": 10,
     "src/app/(admin)/admin/reviews/instructors/page.tsx": 6,
     "src/app/(admin)/admin/taxonomy/page.tsx": 4,

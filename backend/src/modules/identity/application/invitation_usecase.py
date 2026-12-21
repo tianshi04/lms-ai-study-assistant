@@ -122,14 +122,16 @@ class InvitationUseCase:
             type_str = str(invitation_type).upper()
             if "ORGANIZATION" in type_str or type_str == "1":
                 clean_role = (role_id or "INSTRUCTOR").upper().strip()
+                if clean_role == "ORG_OWNER":
+                    clean_role = OrgRole.OWNER.value
                 valid_org_roles = [r.value for r in OrgRole]
-                if clean_role not in valid_org_roles and clean_role != "ORG_OWNER":
+                if clean_role not in valid_org_roles:
                     raise ValueError(
                         f"Vai trò '{role_id}' không thuộc danh sách vai trò hợp lệ của Tổ chức ({', '.join(valid_org_roles)})."
                     )
-                if clean_role in [OrgRole.OWNER.value, "ORG_OWNER"]:
+                if clean_role == OrgRole.OWNER.value and not current_user.is_admin:
                     raise PermissionError(
-                        "Không thể gửi lời mời trực tiếp cho vai trò Chủ sở hữu Tổ chức (OWNER)."
+                        "Chỉ Quản trị viên hệ thống mới có quyền gửi lời mời vai trò Chủ sở hữu Tổ chức (OWNER)."
                     )
                 role_id = clean_role
                 type_enum = InvitationType.ORGANIZATION_MEMBER
@@ -216,9 +218,20 @@ class InvitationUseCase:
             if invitee_user and type_enum == InvitationType.ORGANIZATION_MEMBER:
                 existing_member = await org_repo.get_member(invitee_user.id, target_id)
                 if existing_member and existing_member.status == "ACTIVE":
-                    raise ValueError(
-                        f"Người dùng '{invitee_email_clean}' đã là thành viên của Tổ chức này."
+                    existing_is_owner = (
+                        "OWNER" in (existing_member.role_id or "").upper()
                     )
+                    if role_id == OrgRole.OWNER.value and not existing_is_owner:
+                        # Allow Super Admin to invite an existing org member/instructor to become OWNER
+                        pass
+                    elif existing_is_owner and role_id == OrgRole.OWNER.value:
+                        raise ValueError(
+                            f"Người dùng '{invitee_email_clean}' đã là Chủ sở hữu của Tổ chức này."
+                        )
+                    else:
+                        raise ValueError(
+                            f"Người dùng '{invitee_email_clean}' đã là thành viên của Tổ chức này."
+                        )
 
             # Check if a PENDING invitation already exists for this email and target
             existing_invite = await inv_repo.find_pending_invitation(
@@ -293,7 +306,9 @@ class InvitationUseCase:
                 )
                 clean_target_id = resolved_id or clean_target_id
             invs = await inv_repo.list_sent_invitations(
-                inviter_id=current_user.id,
+                inviter_id=""
+                if (current_user.is_admin and clean_target_id)
+                else current_user.id,
                 inv_type=invitation_type,
                 target_id=clean_target_id,
             )

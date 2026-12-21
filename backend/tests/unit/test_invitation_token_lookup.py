@@ -8,13 +8,17 @@ from src.modules.identity.application import invitation_usecase as inv_uc_module
 from src.modules.identity.application.invitation_usecase import InvitationUseCase
 from src.modules.identity.domain import (
     Invitation,
+    InvitationSentDomainEvent,
     InvitationStatus,
     InvitationType,
+    Organization,
+    OrganizationMember,
     User,
     UserRole,
     hash_invitation_token,
 )
 from src.modules.identity.infrastructure import repository as repo_module
+from src.shared.auth import CurrentUser
 
 
 def _build_invitation(
@@ -156,3 +160,202 @@ async def test_get_invitation_by_token_resolves_existing_account_and_marks_expir
     res = await InvitationUseCase().get_invitation_by_token(raw_token)
     assert res["status"] == InvitationStatus.EXPIRED.value
     assert res["invitee_id"] == existing_user.id
+
+
+@pytest.mark.asyncio
+async def test_super_admin_can_invite_partner_owner_including_unregistered_and_non_owner_member(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    published: list[object] = []
+
+    async def _capture_publish(event: object) -> None:
+        published.append(event)
+
+    @asynccontextmanager
+    async def _fake_session_scope():
+        yield object()
+
+    org = Organization(id="partner-uit", name="UIT", slug="uit")
+    admin_user = CurrentUser(
+        id="u_admin", email="admin@lms.ai", full_name="Super Admin", role="ADMIN"
+    )
+    non_admin_user = CurrentUser(
+        id="u_org_owner",
+        email="owner@uit.edu.vn",
+        full_name="Org Owner",
+        role="LEARNER",
+    )
+
+    users_by_id: dict[str, User] = {
+        "u_admin": User(
+            id="u_admin",
+            email="admin@lms.ai",
+            full_name="Super Admin",
+            role=UserRole.ADMIN,
+        ),
+        "u_org_owner": User(
+            id="u_org_owner",
+            email="owner@uit.edu.vn",
+            full_name="Org Owner",
+            role=UserRole.LEARNER,
+        ),
+        "u_instructor": User(
+            id="u_instructor",
+            email="gv@uit.edu.vn",
+            full_name="Giảng viên UIT",
+            role=UserRole.INSTRUCTOR,
+        ),
+    }
+    users_by_email = {u.email: u for u in users_by_id.values()}
+    members_by_key: dict[tuple[str, str], OrganizationMember] = {
+        ("u_org_owner", "partner-uit"): OrganizationMember(
+            id="m_1",
+            user_id="u_org_owner",
+            organization_id="partner-uit",
+            role_id="OWNER",
+            status="ACTIVE",
+        ),
+        ("u_instructor", "partner-uit"): OrganizationMember(
+            id="m_2",
+            user_id="u_instructor",
+            organization_id="partner-uit",
+            role_id="INSTRUCTOR",
+            status="ACTIVE",
+        ),
+    }
+    saved_invitations: list[Invitation] = []
+
+    class _FakeIdentityRepo:
+        def __init__(self, _session: object) -> None:
+            pass
+
+        async def get_by_id(self, uid: str) -> User | None:
+            return users_by_id.get(uid)
+
+        async def get_by_email(self, email: str) -> User | None:
+            return users_by_email.get(email)
+
+    class _FakeOrgRepo:
+        def __init__(self, _session: object) -> None:
+            pass
+
+        async def get_organization_by_id(self, org_id: str) -> Organization | None:
+            return org if org_id in (org.id, org.slug) else None
+
+        async def get_member(
+            self, user_id: str, org_id: str
+        ) -> OrganizationMember | None:
+            return members_by_key.get((user_id, org_id))
+
+    class _FakeInvRepo:
+        def __init__(self, _session: object) -> None:
+            pass
+
+        async def find_pending_invitation(
+            self, email: str, target_id: str, inv_type: str
+        ) -> Invitation | None:
+            for item in saved_invitations:
+                if (
+                    item.invitee_email == email
+                    and item.target_id == target_id
+                    and item.type.value == inv_type
+                    and item.status == InvitationStatus.PENDING
+                ):
+                    return item
+            return None
+
+        async def save(self, inv: Invitation) -> Invitation:
+            saved_invitations.append(inv)
+            return inv
+
+        async def list_sent_invitations(
+            self,
+            inviter_id: str,
+            inv_type: str | None = None,
+            target_id: str | None = None,
+        ) -> list[Invitation]:
+            return [
+                i
+                for i in saved_invitations
+                if (not inviter_id or i.inviter_id == inviter_id)
+                and (not target_id or i.target_id == target_id)
+            ]
+
+    async def _allow_org_perm(*_args, **_kwargs) -> None:
+        return None
+
+    monkeypatch.setattr(inv_uc_module.EventBus, "publish", _capture_publish)
+    monkeypatch.setattr(
+        inv_uc_module.database, "async_session_scope", _fake_session_scope
+    )
+    monkeypatch.setattr(repo_module, "IdentityRepository", _FakeIdentityRepo)
+    monkeypatch.setattr(repo_module, "OrganizationRepository", _FakeOrgRepo)
+    monkeypatch.setattr(repo_module, "InvitationRepository", _FakeInvRepo)
+    monkeypatch.setattr(
+        inv_uc_module.permissions,
+        "enforce_strict_organization_permission",
+        _allow_org_perm,
+    )
+
+    uc = InvitationUseCase()
+
+    # 1. Non-admin cannot invite OWNER
+    with pytest.raises(PermissionError, match="Chủ sở hữu Tổ chức"):
+        await uc.create_invitation(
+            invitation_type=InvitationType.ORGANIZATION_MEMBER.value,
+            invitee_email="newowner@uit.edu.vn",
+            target_id="partner-uit",
+            role_id="OWNER",
+            current_user=non_admin_user,
+        )
+
+    # 2. Super Admin can invite an unregistered email as OWNER
+    res_new = await uc.create_invitation(
+        invitation_type=InvitationType.ORGANIZATION_MEMBER.value,
+        invitee_email="newowner@uit.edu.vn",
+        target_id="partner-uit",
+        target_name="UIT",
+        role_id="ORG_OWNER",
+        current_user=admin_user,
+    )
+    assert res_new["role_id"] == "OWNER"
+    assert res_new["invitee_id"] == ""
+    assert res_new["token"].startswith("inv_tok_")
+    assert len(published) == 1
+    assert isinstance(published[0], InvitationSentDomainEvent)
+    assert published[0].role == "OWNER"
+
+    # 3. Super Admin can invite an existing non-owner INSTRUCTOR to upgrade to OWNER
+    res_upgrade = await uc.create_invitation(
+        invitation_type=InvitationType.ORGANIZATION_MEMBER.value,
+        invitee_email="gv@uit.edu.vn",
+        target_id="partner-uit",
+        role_id="OWNER",
+        current_user=admin_user,
+    )
+    assert res_upgrade["role_id"] == "OWNER"
+    assert res_upgrade["invitee_id"] == "u_instructor"
+
+    # 4. Super Admin cannot invite someone who is already an OWNER
+    with pytest.raises(ValueError, match="đã là Chủ sở hữu"):
+        await uc.create_invitation(
+            invitation_type=InvitationType.ORGANIZATION_MEMBER.value,
+            invitee_email="owner@uit.edu.vn",
+            target_id="partner-uit",
+            role_id="OWNER",
+            current_user=admin_user,
+        )
+
+    # 5. Another Super Admin listing sent invitations for the partner sees all pending invites
+    other_admin = CurrentUser(
+        id="u_admin_2", email="admin2@lms.ai", full_name="Admin 2", role="ADMIN"
+    )
+    all_partner_invites = await uc.list_sent_invitations(
+        invitation_type=InvitationType.ORGANIZATION_MEMBER.value,
+        target_id="partner-uit",
+        current_user=other_admin,
+    )
+    assert {i["invitee_email"] for i in all_partner_invites} == {
+        "newowner@uit.edu.vn",
+        "gv@uit.edu.vn",
+    }

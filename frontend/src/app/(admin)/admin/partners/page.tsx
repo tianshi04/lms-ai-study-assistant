@@ -9,11 +9,15 @@ import {
   Ban,
   Building2,
   CheckCircle2,
+  Clock,
   Eye,
   LayoutDashboard,
+  Mail,
   Pencil,
   PenTool,
   Plus,
+  RotateCw,
+  Send,
   Trash2,
   Users,
   X,
@@ -34,23 +38,27 @@ import { Surface } from "@/components/ui/Surface";
 import { Table } from "@/components/ui/Table";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { InvitationStatus, InvitationType } from "@/gen/identity/v1/identity_pb";
 import { type Partner } from "@/gen/partner/v1/partner_pb";
 import { mapConnectError } from "@/lib/connect_error_mapper";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
+import { cn } from "@/lib/utils";
 import {
-  useAddOrganizationMemberMutation,
+  useCancelInvitationMutation,
+  useCreateInvitationMutation,
   useCreatePartnerMutation,
   useDeletePartnerMutation,
   useOrganizationMembersQuery,
   usePartnersQuery,
   useRemoveOrganizationMemberMutation,
+  useResendInvitationMutation,
+  useSentInvitationsQuery,
   useSetPartnerStatusMutation,
   useUpdatePartnerMutation,
 } from "@/lib/query_hooks";
 
 interface StagedPartnerAdmin {
   id: string;
-  name: string;
   email: string;
 }
 
@@ -103,7 +111,9 @@ export default function AdminPartnersPage() {
   const updateMutation = useUpdatePartnerMutation();
   const deleteMutation = useDeletePartnerMutation();
   const setStatusMutation = useSetPartnerStatusMutation();
-  const addMemberMutation = useAddOrganizationMemberMutation();
+  const createInviteMutation = useCreateInvitationMutation();
+  const resendInviteMutation = useResendInvitationMutation();
+  const cancelInviteMutation = useCancelInvitationMutation();
   const removeMemberMutation = useRemoveOrganizationMemberMutation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -114,6 +124,13 @@ export default function AdminPartnersPage() {
   const { data: orgMembers = [] } = useOrganizationMembersQuery(editingPartner?.id || "", {
     enabled: isModalOpen && Boolean(editingPartner?.id),
   });
+  const { data: sentInvitations = [] } = useSentInvitationsQuery(
+    InvitationType.ORGANIZATION_MEMBER,
+    editingPartner?.id || "",
+    {
+      enabled: isModalOpen && Boolean(editingPartner?.id),
+    },
+  );
 
   // Form State
   const [name, setName] = useState("");
@@ -129,11 +146,12 @@ export default function AdminPartnersPage() {
   const [publicKeyPem, setPublicKeyPem] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Staged Organization Admins while creating a brand-new Partner
+  // Staged Organization Owners to invite via email while creating a brand-new Partner
   const [stagedAdmins, setStagedAdmins] = useState<StagedPartnerAdmin[]>([]);
-  const [newAdminName, setNewAdminName] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [adminErrorMsg, setAdminErrorMsg] = useState("");
+  const [resendingInviteId, setResendingInviteId] = useState<string | null>(null);
+  const [cancellingInviteId, setCancellingInviteId] = useState<string | null>(null);
 
   if (partnersLoading) {
     return (
@@ -178,7 +196,6 @@ export default function AdminPartnersPage() {
     setPublicKeyPem("");
     setErrorMsg("");
     setStagedAdmins([]);
-    setNewAdminName("");
     setNewAdminEmail("");
     setAdminErrorMsg("");
   };
@@ -204,7 +221,6 @@ export default function AdminPartnersPage() {
     setPublicKeyPem(partner.publicKeyPem || "");
     setErrorMsg("");
     setStagedAdmins([]);
-    setNewAdminName("");
     setNewAdminEmail("");
     setAdminErrorMsg("");
     setIsModalOpen(true);
@@ -221,50 +237,95 @@ export default function AdminPartnersPage() {
       email: m.email,
     }));
 
-  const currentPartnerAdmins = editingPartner ? persistedOrgAdmins : stagedAdmins;
+  const pendingOwnerInvitations = editingPartner
+    ? sentInvitations.filter((inv) => {
+        const roleVal = (inv.roleId || "").toUpperCase();
+        return (
+          (roleVal === "OWNER" || roleVal === "ORG_OWNER") &&
+          (inv.status === InvitationStatus.PENDING || inv.status === InvitationStatus.EXPIRED)
+        );
+      })
+    : [];
 
-  const handleAddPartnerAdmin = async () => {
+  const handleInvitePartnerAdmin = async () => {
     setAdminErrorMsg("");
     const cleanEmail = newAdminEmail.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setAdminErrorMsg("Vui lòng nhập địa chỉ email hợp lệ.");
       return;
     }
 
     if (editingPartner) {
+      if (persistedOrgAdmins.some((a) => a.email.toLowerCase() === cleanEmail)) {
+        setAdminErrorMsg("Email này đã là Chủ sở hữu của đối tác.");
+        return;
+      }
+      if (
+        pendingOwnerInvitations.some(
+          (inv) =>
+            inv.inviteeEmail.toLowerCase() === cleanEmail &&
+            inv.status === InvitationStatus.PENDING,
+        )
+      ) {
+        setAdminErrorMsg("Đã có lời mời đang chờ xác nhận cho email này.");
+        return;
+      }
       try {
-        await addMemberMutation.mutateAsync({
-          email: cleanEmail,
+        await createInviteMutation.mutateAsync({
+          type: InvitationType.ORGANIZATION_MEMBER,
+          inviteeEmail: cleanEmail,
+          targetId: editingPartner.id,
+          targetName: editingPartner.name,
           roleId: "OWNER",
-          organizationId: editingPartner.id,
         });
-        toast.success(`Đã gán quyền Quản trị viên Tổ chức cho ${cleanEmail}.`);
-        setNewAdminName("");
+        toast.success(`Đã gửi email lời mời Chủ sở hữu tới ${cleanEmail}.`);
         setNewAdminEmail("");
       } catch (err) {
         setAdminErrorMsg(
-          mapConnectError(
-            err,
-            "Không thể gán Quản trị viên Tổ chức (tài khoản email cần tồn tại trên hệ thống).",
-          ),
+          mapConnectError(err, "Không thể gửi lời mời Chủ sở hữu tổ chức qua email."),
         );
       }
       return;
     }
 
-    setStagedAdmins((prev) => {
-      if (prev.some((a) => a.email === cleanEmail)) return prev;
-      return [
-        ...prev,
-        {
-          id: `staged-${Date.now()}`,
-          name: newAdminName.trim() || cleanEmail.split("@")[0],
-          email: cleanEmail,
-        },
-      ];
-    });
-    setNewAdminName("");
+    if (stagedAdmins.some((a) => a.email === cleanEmail)) {
+      setAdminErrorMsg("Email này đã có trong danh sách mời.");
+      return;
+    }
+    setStagedAdmins((prev) => [
+      ...prev,
+      {
+        id: `staged-${Date.now()}`,
+        email: cleanEmail,
+      },
+    ]);
     setNewAdminEmail("");
+  };
+
+  const handleResendOwnerInvite = async (invitationId: string) => {
+    setAdminErrorMsg("");
+    setResendingInviteId(invitationId);
+    try {
+      const res = await resendInviteMutation.mutateAsync({ invitationId });
+      toast.success(res.message || "Đã gửi lại email lời mời.");
+    } catch (err) {
+      setAdminErrorMsg(mapConnectError(err, "Không thể gửi lại email lời mời."));
+    } finally {
+      setResendingInviteId(null);
+    }
+  };
+
+  const handleCancelOwnerInvite = async (invitationId: string) => {
+    setAdminErrorMsg("");
+    setCancellingInviteId(invitationId);
+    try {
+      await cancelInviteMutation.mutateAsync({ invitationId });
+      toast.success("Đã hủy lời mời Chủ sở hữu.");
+    } catch (err) {
+      setAdminErrorMsg(mapConnectError(err, "Không thể hủy lời mời."));
+    } finally {
+      setCancellingInviteId(null);
+    }
   };
 
   const handleRemovePartnerAdmin = async (adminId: string) => {
@@ -308,6 +369,7 @@ export default function AdminPartnersPage() {
           signerTitle,
           publicKeyPem,
         });
+        toast.success("Đã cập nhật thông tin đối tác.");
       } else {
         const res = await createMutation.mutateAsync({
           name,
@@ -323,19 +385,35 @@ export default function AdminPartnersPage() {
           publicKeyPem,
         });
         if (res?.id && stagedAdmins.length > 0) {
+          let sentCount = 0;
+          const failedEmails: string[] = [];
           for (const admin of stagedAdmins) {
             try {
-              await addMemberMutation.mutateAsync({
-                email: admin.email,
+              await createInviteMutation.mutateAsync({
+                type: InvitationType.ORGANIZATION_MEMBER,
+                inviteeEmail: admin.email,
+                targetId: res.id,
+                targetName: res.name || name,
                 roleId: "OWNER",
-                organizationId: res.id,
               });
+              sentCount += 1;
             } catch {
-              toast.error(
-                `Đã tạo đối tác nhưng chưa thể gán ${admin.email} (email chưa đăng ký tài khoản).`,
-              );
+              failedEmails.push(admin.email);
             }
           }
+          if (failedEmails.length === 0) {
+            toast.success(`Đã tạo đối tác và gửi ${sentCount} email mời Chủ sở hữu!`);
+          } else if (sentCount > 0) {
+            toast.warning(
+              `Đã tạo đối tác và gửi ${sentCount} lời mời, nhưng chưa thể gửi tới: ${failedEmails.join(", ")}.`,
+            );
+          } else {
+            toast.error(
+              `Đã tạo đối tác nhưng chưa thể gửi lời mời tới: ${failedEmails.join(", ")}.`,
+            );
+          }
+        } else {
+          toast.success("Đã tạo đối tác thành công!");
         }
       }
       await refetchPartners();
@@ -836,16 +914,24 @@ export default function AdminPartnersPage() {
                 </div>
               </div>
 
-              {/* Nhóm 3: Quản lý Quản trị viên Tổ chức (Organization Admin) */}
+              {/* Nhóm 3: Quản lý Quản trị viên Tổ chức (Chủ sở hữu) qua lời mời email */}
               <div className="rounded-2xl bg-background/60 border border-border/80 p-4 space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-foreground flex items-center gap-2">
-                    <Users className="size-4 text-primary shrink-0" aria-hidden="true" />
-                    Quản trị viên tổ chức (Chủ sở hữu)
-                  </h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
-                    {currentPartnerAdmins.length} tài khoản
-                  </span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-foreground flex items-center gap-2">
+                      <Users className="size-4 text-primary shrink-0" aria-hidden="true" />
+                      Quản trị viên tổ chức (Chủ sở hữu)
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
+                      {editingPartner
+                        ? `${persistedOrgAdmins.length} tài khoản`
+                        : `${stagedAdmins.length} lời mời`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Hệ thống sẽ gửi email kèm đường dẫn để người nhận đăng ký (nếu chưa có tài
+                    khoản) hoặc đăng nhập và xác nhận quyền Chủ sở hữu.
+                  </p>
                 </div>
 
                 {adminErrorMsg && (
@@ -854,64 +940,188 @@ export default function AdminPartnersPage() {
                   </div>
                 )}
 
-                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                  {currentPartnerAdmins.length === 0 ? (
-                    <p className="text-xs text-muted-foreground italic py-1">
-                      Chưa gán Quản trị viên tổ chức nào.
-                    </p>
-                  ) : (
-                    currentPartnerAdmins.map((admin) => (
-                      <div
-                        key={admin.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="size-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
-                            {admin.name.charAt(0).toUpperCase()}
+                {editingPartner ? (
+                  <>
+                    <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                      {persistedOrgAdmins.length === 0 ? (
+                        <p className="text-xs text-muted-foreground italic py-1">
+                          Chưa có Chủ sở hữu nào xác nhận lời mời.
+                        </p>
+                      ) : (
+                        persistedOrgAdmins.map((admin) => (
+                          <div
+                            key={admin.id}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="size-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
+                                {admin.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-semibold text-foreground truncate">
+                                  {admin.name}
+                                </p>
+                                <p className="text-muted-foreground font-mono text-xs truncate">
+                                  {admin.email}
+                                </p>
+                              </div>
+                            </div>
+                            <IconButton
+                              variant="standard"
+                              size="xs"
+                              type="button"
+                              disabled={removeMemberMutation.isPending}
+                              onClick={() => handleRemovePartnerAdmin(admin.id)}
+                              className="text-destructive hover:bg-destructive/10 shrink-0"
+                              aria-label="Gỡ Quản trị viên"
+                            >
+                              <X className="size-4" aria-hidden="true" />
+                            </IconButton>
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-foreground truncate">{admin.name}</p>
-                            <p className="text-muted-foreground font-mono text-xs truncate">
-                              {admin.email}
-                            </p>
-                          </div>
-                        </div>
-                        <IconButton
-                          variant="standard"
-                          size="xs"
-                          type="button"
-                          disabled={removeMemberMutation.isPending}
-                          onClick={() => handleRemovePartnerAdmin(admin.id)}
-                          className="text-destructive hover:bg-destructive/10 shrink-0"
-                          aria-label="Gỡ Quản trị viên"
-                        >
-                          <X className="size-4" aria-hidden="true" />
-                        </IconButton>
-                      </div>
-                    ))
-                  )}
-                </div>
+                        ))
+                      )}
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.25fr_auto] items-end gap-3 pt-1">
-                  <Input
-                    id="newAdminName"
-                    label="Tên hiển thị (tuỳ chọn)"
-                    type="text"
-                    value={newAdminName}
-                    onChange={(e) => {
-                      setNewAdminName(e.target.value);
-                      if (adminErrorMsg) setAdminErrorMsg("");
-                    }}
-                    placeholder="VD: Ban Đào tạo"
-                  />
+                    {pendingOwnerInvitations.length > 0 && (
+                      <div className="space-y-2 pt-2 border-t border-border/60">
+                        <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          Lời mời đang chờ xác nhận ({pendingOwnerInvitations.length})
+                        </p>
+                        <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+                          {pendingOwnerInvitations.map((inv) => {
+                            const isExpired = inv.status === InvitationStatus.EXPIRED;
+                            const isUnregistered = !inv.inviteeId;
+                            return (
+                              <div
+                                key={inv.id}
+                                className="flex items-center justify-between gap-2 px-3.5 py-2 bg-muted/40 rounded-xl border border-dashed border-border text-xs"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <Mail
+                                    className="size-4 text-primary shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-mono text-foreground truncate">
+                                      {inv.inviteeEmail}
+                                    </p>
+                                    <div className="mt-0.5">
+                                      <Badge
+                                        variant={
+                                          isExpired
+                                            ? "error"
+                                            : isUnregistered
+                                              ? "warning"
+                                              : "primary"
+                                        }
+                                        size="sm"
+                                      >
+                                        {isExpired
+                                          ? "Hết hạn"
+                                          : isUnregistered
+                                            ? "Chờ đăng ký & xác nhận"
+                                            : "Chờ xác nhận"}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <IconButton
+                                    variant="standard"
+                                    size="xs"
+                                    type="button"
+                                    disabled={
+                                      resendingInviteId === inv.id || cancellingInviteId === inv.id
+                                    }
+                                    onClick={() => handleResendOwnerInvite(inv.id)}
+                                    aria-label="Gửi lại email lời mời"
+                                    title="Gửi lại email lời mời"
+                                  >
+                                    <RotateCw
+                                      className={cn(
+                                        "size-3.5",
+                                        resendingInviteId === inv.id && "animate-spin",
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                  </IconButton>
+                                  <IconButton
+                                    variant="standard"
+                                    size="xs"
+                                    type="button"
+                                    disabled={
+                                      cancellingInviteId === inv.id || resendingInviteId === inv.id
+                                    }
+                                    onClick={() => handleCancelOwnerInvite(inv.id)}
+                                    className="shrink-0"
+                                    aria-label="Hủy lời mời"
+                                    title="Hủy lời mời"
+                                  >
+                                    <X className="size-4 text-destructive" aria-hidden="true" />
+                                  </IconButton>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {stagedAdmins.length === 0 ? (
+                      <p className="text-xs text-muted-foreground italic py-1">
+                        Chưa có email Chủ sở hữu nào trong danh sách mời.
+                      </p>
+                    ) : (
+                      stagedAdmins.map((admin) => (
+                        <div
+                          key={admin.id}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Mail className="size-4 text-primary shrink-0" aria-hidden="true" />
+                            <div className="min-w-0 flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-medium text-foreground truncate">
+                                {admin.email}
+                              </span>
+                              <Badge variant="primary" size="sm">
+                                Sẽ gửi email mời
+                              </Badge>
+                            </div>
+                          </div>
+                          <IconButton
+                            variant="standard"
+                            size="xs"
+                            type="button"
+                            onClick={() => handleRemovePartnerAdmin(admin.id)}
+                            className="shrink-0"
+                            aria-label="Bỏ khỏi danh sách mời"
+                          >
+                            <X className="size-4 text-destructive" aria-hidden="true" />
+                          </IconButton>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] items-end gap-3 pt-1">
                   <Input
                     id="newAdminEmail"
-                    label="Email tài khoản"
+                    label="Email Chủ sở hữu"
                     type="email"
                     value={newAdminEmail}
                     onChange={(e) => {
                       setNewAdminEmail(e.target.value);
                       if (adminErrorMsg) setAdminErrorMsg("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleInvitePartnerAdmin();
+                      }
                     }}
                     placeholder="partner@domain.edu.vn"
                     className="font-mono"
@@ -919,13 +1129,19 @@ export default function AdminPartnersPage() {
                   <Button
                     type="button"
                     variant="tonal"
-                    size="sm"
-                    disabled={addMemberMutation.isPending}
-                    onClick={handleAddPartnerAdmin}
-                    className="h-10.5 px-4 text-xs font-semibold shrink-0"
+                    size="md"
+                    loading={createInviteMutation.isPending}
+                    leadingIcon={
+                      editingPartner ? (
+                        <Send className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Plus className="size-4" aria-hidden="true" />
+                      )
+                    }
+                    onClick={handleInvitePartnerAdmin}
+                    className="shrink-0"
                   >
-                    <Plus className="size-4" aria-hidden="true" />
-                    Gán quyền
+                    {editingPartner ? "Gửi lời mời" : "Thêm email mời"}
                   </Button>
                 </div>
               </div>
