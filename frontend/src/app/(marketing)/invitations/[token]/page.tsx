@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useGetInvitationByTokenQuery, useRespondToInvitationMutation } from "@/lib/query_hooks";
@@ -29,6 +29,15 @@ function AcceptInvitationContent() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const { data: invitation, isLoading, isError, error } = useGetInvitationByTokenQuery(token);
 
@@ -42,7 +51,10 @@ function AcceptInvitationContent() {
             data.message ||
             (isAccepted ? "Đã chấp nhận lời mời thành công!" : "Đã từ chối lời mời."),
         });
-        setTimeout(() => {
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+        }
+        redirectTimerRef.current = setTimeout(() => {
           if (!isAccepted) {
             router.push("/my-learning");
             return;
@@ -55,7 +67,7 @@ function AcceptInvitationContent() {
           } else {
             router.push("/my-learning");
           }
-        }, 2000);
+        }, 1200);
       } else {
         setFeedback({
           type: "error",
@@ -237,7 +249,7 @@ function AcceptInvitationContent() {
                   <Button
                     type="button"
                     variant="outlined"
-                    disabled={respondMutation.isPending}
+                    disabled={respondMutation.isPending || feedback?.type === "success"}
                     onClick={() => handleAction(InvitationAction.DECLINE)}
                     className="w-full"
                   >
@@ -245,7 +257,7 @@ function AcceptInvitationContent() {
                   </Button>
                   <Button
                     type="button"
-                    disabled={respondMutation.isPending}
+                    disabled={respondMutation.isPending || feedback?.type === "success"}
                     onClick={() => handleAction(InvitationAction.ACCEPT)}
                     className="w-full"
                   >

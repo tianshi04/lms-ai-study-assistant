@@ -7,6 +7,7 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
+import { broadcastCatalogInvalidation } from "@/lib/catalog_cache_sync";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   IdentityService,
@@ -484,6 +485,20 @@ export function useGetInvitationByTokenQuery(
   });
 }
 
+const INVITATION_RESPONSE_INVALIDATION_KEYS = [
+  "myOrganizations",
+  "myInvitations",
+  "invitationByToken",
+  "organizationMembers",
+  "organizationIdentityStats",
+  "instructorCourses",
+  "myEnrolledCourses",
+  "courses",
+  "paymentAccess",
+  "userProfile",
+  "enterpriseSeats",
+];
+
 export function useCreateInvitationMutation(
   options?: UseMutationOptions<
     Invitation,
@@ -499,7 +514,9 @@ export function useCreateInvitationMutation(
   >,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation({
+    ...restOptions,
     mutationFn: async (vars) => {
       const client = getRpcClient(IdentityService);
       const res = await client.createInvitation({
@@ -513,13 +530,14 @@ export function useCreateInvitationMutation(
       if (!res.invitation) throw new Error("Không thể khởi tạo lời mời.");
       return res.invitation;
     },
-    onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["sentInvitations"] });
-      queryClient.invalidateQueries({ queryKey: ["myInvitations"] });
-      queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] });
-      options?.onSuccess?.(data, variables, context as unknown as never, queryClient as never);
+    onSuccess: async (data, variables, context, mutationContext) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sentInvitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["myInvitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] }),
+      ]);
+      await onSuccess?.(data, variables, context, mutationContext);
     },
-    ...options,
   });
 }
 
@@ -531,7 +549,9 @@ export function useRespondToInvitationMutation(
   >,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation({
+    ...restOptions,
     mutationFn: async (vars) => {
       const client = getRpcClient(IdentityService);
       const res = await client.respondToInvitation({
@@ -545,12 +565,31 @@ export function useRespondToInvitationMutation(
         message: res.message,
       };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["myInvitations"] });
-      queryClient.invalidateQueries({ queryKey: ["organizationMembers"] });
-      queryClient.invalidateQueries({ queryKey: ["myEnrolledCourses"] });
+    onSuccess: async (data, variables, context, mutationContext) => {
+      if (data.success) {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ["myOrganizations"],
+            refetchType: "all",
+          }),
+          queryClient.invalidateQueries({
+            queryKey: ["myInvitations"],
+            refetchType: "all",
+          }),
+          queryClient.invalidateQueries({ queryKey: ["invitationByToken"] }),
+          queryClient.invalidateQueries({ queryKey: ["organizationMembers"] }),
+          queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] }),
+          queryClient.invalidateQueries({ queryKey: ["instructorCourses"] }),
+          queryClient.invalidateQueries({ queryKey: ["myEnrolledCourses"] }),
+          queryClient.invalidateQueries({ queryKey: ["courses"] }),
+          queryClient.invalidateQueries({ queryKey: ["paymentAccess"] }),
+          queryClient.invalidateQueries({ queryKey: ["userProfile"] }),
+          queryClient.invalidateQueries({ queryKey: ["enterpriseSeats"] }),
+        ]);
+        broadcastCatalogInvalidation(INVITATION_RESPONSE_INVALIDATION_KEYS);
+      }
+      await onSuccess?.(data, variables, context, mutationContext);
     },
-    ...options,
   });
 }
 
@@ -558,16 +597,22 @@ export function useCancelInvitationMutation(
   options?: UseMutationOptions<boolean, Error, { invitationId: string }>,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation({
+    ...restOptions,
     mutationFn: async ({ invitationId }) => {
       const client = getRpcClient(IdentityService);
       const res = await client.cancelInvitation({ invitationId });
       return res.success;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sentInvitations"] });
+    onSuccess: async (data, variables, context, mutationContext) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sentInvitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["myInvitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["organizationIdentityStats"] }),
+      ]);
+      await onSuccess?.(data, variables, context, mutationContext);
     },
-    ...options,
   });
 }
 
@@ -579,16 +624,21 @@ export function useResendInvitationMutation(
   >,
 ) {
   const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options || {};
   return useMutation({
+    ...restOptions,
     mutationFn: async ({ invitationId }) => {
       const client = getRpcClient(IdentityService);
       const res = await client.resendInvitation({ invitationId });
       return { success: res.success, message: res.message };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sentInvitations"] });
+    onSuccess: async (data, variables, context, mutationContext) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sentInvitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["myInvitations"] }),
+      ]);
+      await onSuccess?.(data, variables, context, mutationContext);
     },
-    ...options,
   });
 }
 
@@ -603,7 +653,7 @@ export function useMyOrganizationsQuery(
       const res = await client.listMyOrganizations({});
       return res.organizations || [];
     },
-    enabled: isAuthenticated && (options?.enabled ?? true),
     ...options,
+    enabled: isAuthenticated && (options?.enabled ?? true),
   });
 }
