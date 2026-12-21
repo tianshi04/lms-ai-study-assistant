@@ -20,6 +20,15 @@ import { resolvePostLoginDestination } from "@/lib/post_login_redirect";
 function LoginFormContent() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect");
+  const initialEmail = (searchParams.get("email") || "").trim();
+
+  const registerHref = (() => {
+    const params = new URLSearchParams();
+    if (initialEmail) params.set("email", initialEmail);
+    if (rawRedirect) params.set("redirect", rawRedirect);
+    const qs = params.toString();
+    return qs ? `/auth/register?${qs}` : "/auth/register";
+  })();
 
   const toast = useToast();
   const { setAuth } = useAuth();
@@ -35,7 +44,7 @@ function LoginFormContent() {
 
   const form = useForm({
     defaultValues: {
-      email: "",
+      email: initialEmail,
       password: "",
     },
     onSubmit: async ({ value }) => {
@@ -134,9 +143,11 @@ function LoginFormContent() {
             {"Đăng nhập tài khoản"}
           </Surface.Title>
           <Surface.Description className="text-sm text-on-surface-variant text-center text-pretty w-full">
-            {searchParams.get("redirect")
-              ? "Vui lòng đăng nhập để tiếp tục bài học"
-              : "Chào mừng bạn trở lại với nền tảng LMS AI"}
+            {rawRedirect?.startsWith("/invitations/")
+              ? "Vui lòng đăng nhập để tiếp nhận lời mời"
+              : rawRedirect
+                ? "Vui lòng đăng nhập để tiếp tục bài học"
+                : "Chào mừng bạn trở lại với nền tảng LMS AI"}
           </Surface.Description>
         </Surface.Header>
 
@@ -386,7 +397,7 @@ function LoginFormContent() {
           <div className="mt-6 text-center pt-4 border-t border-border">
             <p className="text-sm text-muted-foreground">
               {"Chưa có tài khoản?"}{" "}
-              <Link href="/auth/register" className="font-semibold text-primary hover:underline">
+              <Link href={registerHref} className="font-semibold text-primary hover:underline">
                 {"Đăng ký miễn phí"}
               </Link>
             </p>

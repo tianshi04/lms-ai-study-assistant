@@ -58,12 +58,16 @@ export default function GoogleCallbackPage() {
           ? "/auth/forgot-password"
           : "/auth/login";
 
+    const retryPathWithRedirect = redirect
+      ? `${retryPath}?redirect=${encodeURIComponent(redirect)}`
+      : retryPath;
+
     const run = async () => {
       try {
         if (intent === "login") {
           const res = await googleLoginAction(code, nonce, redirectUri);
           if (!res.success || !res.user) {
-            fail(res.error || "Xác thực Google thất bại.", retryPath);
+            fail(res.error || "Xác thực Google thất bại.", retryPathWithRedirect);
             return;
           }
           setAuth({
@@ -81,11 +85,18 @@ export default function GoogleCallbackPage() {
         if (intent === "register") {
           const res = await googleRegisterVerifyAction(code, nonce, redirectUri);
           if (res.success && res.isAlreadyRegistered) {
-            fail("Email này đã có tài khoản. Vui lòng đăng nhập.", "/auth/login");
+            const loginParams = new URLSearchParams();
+            if (res.email) loginParams.set("email", res.email);
+            if (redirect) loginParams.set("redirect", redirect);
+            const loginQuery = loginParams.toString();
+            fail(
+              "Email này đã có tài khoản. Vui lòng đăng nhập.",
+              loginQuery ? `/auth/login?${loginQuery}` : "/auth/login",
+            );
             return;
           }
           if (!res.success || !res.tempToken) {
-            fail(res.error || "Xác minh Google thất bại.", retryPath);
+            fail(res.error || "Xác minh Google thất bại.", retryPathWithRedirect);
             return;
           }
           storePendingGoogleVerification({
@@ -94,13 +105,15 @@ export default function GoogleCallbackPage() {
             email: res.email,
             fullName: res.fullName,
           });
-          window.location.replace("/auth/register");
+          window.location.replace(
+            redirect ? `/auth/register?redirect=${encodeURIComponent(redirect)}` : "/auth/register",
+          );
           return;
         }
 
         const res = await googleResetPasswordVerifyAction(code, nonce, redirectUri);
         if (!res.success || !res.tempToken) {
-          fail(res.error || "Xác minh Google thất bại.", retryPath);
+          fail(res.error || "Xác minh Google thất bại.", retryPathWithRedirect);
           return;
         }
         storePendingGoogleVerification({
@@ -115,7 +128,10 @@ export default function GoogleCallbackPage() {
             : "/auth/forgot-password",
         );
       } catch (err: unknown) {
-        fail(err instanceof Error ? err.message : "Xác thực Google thất bại.", retryPath);
+        fail(
+          err instanceof Error ? err.message : "Xác thực Google thất bại.",
+          retryPathWithRedirect,
+        );
       }
     };
 
@@ -134,7 +150,7 @@ export default function GoogleCallbackPage() {
           </p>
           <p className="text-xs text-muted-foreground">
             {errorMsg
-              ? `Đang chuyển về ${failurePath === "/auth/login" ? "trang đăng nhập" : "trang trước"}...`
+              ? `Đang chuyển về ${failurePath.startsWith("/auth/login") ? "trang đăng nhập" : "trang trước"}...`
               : "Vui lòng đợi trong giây lát"}
           </p>
         </div>

@@ -12,6 +12,7 @@ import React, {
 import { useQueryClient } from "@tanstack/react-query";
 import { logoutAction } from "@/lib/actions/auth";
 import { normalizeUserRole } from "@/lib/jwt";
+import { sanitizeRedirectPath } from "@/lib/safe_redirect";
 
 export interface UserAuth {
   userId: string | null;
@@ -23,7 +24,7 @@ export interface UserAuth {
 
 interface AuthContextType extends UserAuth {
   setAuth: (auth: UserAuth) => void;
-  logout: () => void;
+  logout: (redirectTo?: string) => Promise<void>;
   isAuthenticated: boolean;
   isInstructorOrAdmin: boolean;
   isStaff: boolean;
@@ -99,7 +100,7 @@ export function AuthProvider({
     setAuthState(newAuth);
   }, []);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (redirectTo?: string) => {
     await logoutAction();
     clearSessionStorageData();
     setAuthState({
@@ -109,7 +110,9 @@ export function AuthProvider({
       userRole: null,
       userAvatar: null,
     });
-    window.location.href = "/";
+    const destination =
+      typeof redirectTo === "string" ? sanitizeRedirectPath(redirectTo, "/") : "/";
+    window.location.href = destination;
   }, []);
 
   const isAuthenticated = Boolean(auth.userId || auth.userEmail);

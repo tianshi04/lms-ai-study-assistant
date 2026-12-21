@@ -321,6 +321,7 @@ class InvitationUseCase:
         token_hash = hash_invitation_token(token)
         async with database.async_session_scope() as session:
             inv_repo = repo_module.InvitationRepository(session)
+            user_repo = repo_module.IdentityRepository(session)
             inv = await inv_repo.get_by_token_hash(token_hash)
             if not inv:
                 raise ValueError("Lời mời không tồn tại hoặc đã hết hạn.")
@@ -334,7 +335,12 @@ class InvitationUseCase:
                 except Exception:  # noqa: BLE001, S110
                     pass
 
-            return self._invitation_to_dict(inv)
+            res = self._invitation_to_dict(inv)
+            clean_email = (inv.invitee_email or "").strip().lower()
+            if clean_email:
+                existing_user = await user_repo.get_by_email(clean_email)
+                res["invitee_id"] = existing_user.id if existing_user else ""
+            return res
 
     async def respond_to_invitation(
         self,
