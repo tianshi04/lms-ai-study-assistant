@@ -36,21 +36,21 @@ export function RadioItem({
       id={radioId}
       className={cn(
         // Base layout & shape (Fixed MD3 Icon Size: 20dp -> h-5 w-5)
-        "peer relative size-5 shrink-0 rounded-full border-2 transition-[background-color,border-color,transform,scale] duration-[200ms] ease-m3-emphasized flex items-center justify-center cursor-pointer select-none mt-0.5",
+        "peer relative size-5 shrink-0 rounded-full border-2 transition-[background-color,border-color,transform,scale] duration-[200ms] ease-default flex items-center justify-center cursor-pointer select-none mt-0.5",
         // Focus ring
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
         // Color Roles - Unselected
-        "border-outline bg-transparent text-transparent hover:border-on-surface",
+        "border-border-strong bg-transparent text-transparent hover:border-foreground",
         // Color Roles - Selected
         "data-[checked]:border-primary data-[checked]:bg-transparent",
         // State layer (Fixed MD3 State Layer Size: 40dp -> 40px circular overlay)
         "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-10 before:h-10 before:rounded-full before:content-[''] before:transition-colors",
-        "hover:before:bg-on-surface-variant/10 data-[checked]:hover:before:bg-primary/10",
-        "active:scale-[0.98] disabled:active:scale-100 active:before:bg-on-surface-variant/15 data-[checked]:active:before:bg-primary/20",
+        "hover:before:bg-muted-foreground/10 data-[checked]:hover:before:bg-primary/10",
+        "active:scale-[0.98] disabled:active:scale-100 active:before:bg-muted-foreground/15 data-[checked]:active:before:bg-primary/20",
         // Touch Target (Fixed MD3 Target Size: 48dp -> 48px touch target area for accessibility)
         "after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:w-12 after:h-12 after:content-['']",
         // Disabled state (0.38 opacity, no state layer)
-        "disabled:cursor-not-allowed disabled:border-on-surface/38 disabled:opacity-38 data-disabled:opacity-38 disabled:before:hidden disabled:after:hidden",
+        "disabled:cursor-not-allowed disabled:border-foreground/38 disabled:opacity-38 data-disabled:opacity-38 disabled:before:hidden disabled:after:hidden",
         className,
       )}
       {...props}
@@ -67,17 +67,17 @@ export function RadioItem({
     <label
       htmlFor={radioId}
       className={cn(
-        "group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-[200ms] hover:bg-surface-container-low/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38",
+        "group flex items-start gap-3 cursor-pointer select-none py-1 px-1 rounded-lg transition-colors duration-[200ms] hover:bg-muted/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38",
         containerClassName,
       )}
     >
       {radioElement}
       <div className="flex-1 min-w-0">
         {label && (
-          <span className="text-sm font-medium text-on-surface leading-tight block">{label}</span>
+          <span className="text-sm font-medium text-foreground leading-tight block">{label}</span>
         )}
         {description && (
-          <p className="text-xs text-on-surface-variant leading-normal mt-0.5">{description}</p>
+          <p className="text-xs text-muted-foreground leading-normal mt-0.5">{description}</p>
         )}
       </div>
     </label>
@@ -137,10 +137,10 @@ function RadioGroupComponent({
   return (
     <Field.Root invalid={!!error} className={cn("space-y-2", containerClassName)}>
       {label && (
-        <Field.Label className="text-sm font-bold text-on-surface mb-1">{label}</Field.Label>
+        <Field.Label className="text-sm font-bold text-foreground mb-1">{label}</Field.Label>
       )}
       {description && (
-        <Field.Description className="text-xs text-on-surface-variant mb-2">
+        <Field.Description className="text-xs text-muted-foreground mb-2">
           {description}
         </Field.Description>
       )}

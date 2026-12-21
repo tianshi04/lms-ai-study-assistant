@@ -71,7 +71,7 @@ export function DeadlinesPanel({ progress, onResetDeadlines }: DeadlinesPanelPro
                   ? "bg-destructive/10 border-destructive/30 text-destructive font-medium"
                   : d.status === 3
                     ? "bg-success/10 border-success/30 text-foreground"
-                    : "bg-surface-container-low/50 border-border/80 text-foreground hover:border-primary/40"
+                    : "bg-muted/50 border-border/80 text-foreground hover:border-primary/40"
               }`}
             >
               <div>

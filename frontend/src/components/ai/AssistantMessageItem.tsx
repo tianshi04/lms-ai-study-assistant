@@ -100,7 +100,7 @@ export function AssistantMessageItem({
 
   return (
     <div className="flex flex-col items-start w-full py-1 group">
-      <div className="w-full text-sm text-on-surface leading-relaxed">
+      <div className="w-full text-sm text-foreground leading-relaxed">
         {parts.map((part, idx) =>
           part.kind === "spec" ? (
             <JsonRenderBlock
@@ -121,7 +121,7 @@ export function AssistantMessageItem({
           variant="standard"
           size="xs"
           onClick={handleCopy}
-          className="size-6 text-on-surface-variant/70 hover:text-primary mt-1 animate-fade-in"
+          className="size-6 text-muted-foreground/70 hover:text-primary mt-1 animate-fade-in"
           title="Sao chép câu trả lời"
           aria-label="Sao chép câu trả lời"
         >

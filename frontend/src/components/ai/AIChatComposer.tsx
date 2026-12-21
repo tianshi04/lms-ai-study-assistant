@@ -196,12 +196,12 @@ export function AIChatComposer({
       }}
       autoComplete="off"
       aria-label="Khung gửi tin nhắn cho Trợ lý AI"
-      className="p-3 bg-surface-container-lowest flex flex-col gap-2 shrink-0 relative z-20"
+      className="p-3 bg-card flex flex-col gap-2 shrink-0 relative z-20"
     >
       {/* Bottom Floating Gradient Fade Overlay */}
       <div
         className={cn(
-          "absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
+          "absolute bottom-full inset-x-0 h-10 bg-gradient-to-t from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
           canScrollDown ? "opacity-100" : "opacity-0",
         )}
         aria-hidden="true"
@@ -217,7 +217,7 @@ export function AIChatComposer({
           tabIndex={canScrollDown ? 0 : -1}
           aria-hidden={!canScrollDown}
           className={cn(
-            "absolute -top-10 left-1/2 -translate-x-1/2 z-30 size-8 rounded-full inline-flex items-center justify-center bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-[opacity,transform,background-color] duration-150 cursor-pointer",
+            "absolute -top-10 left-1/2 -translate-x-1/2 z-30 size-8 rounded-full inline-flex items-center justify-center bg-card text-foreground border border-border/60 shadow-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-[opacity,transform,background-color] duration-150 cursor-pointer",
             canScrollDown
               ? "opacity-100 translate-y-0 pointer-events-auto"
               : "opacity-0 translate-y-1 pointer-events-none",
@@ -263,17 +263,17 @@ export function AIChatComposer({
         </div>
       )}
 
-      <p className="text-xs text-center text-on-surface-variant/70">AI có thể mắc sai sót.</p>
+      <p className="text-xs text-center text-muted-foreground/70">AI có thể mắc sai sót.</p>
 
       {/* 2-Row Stacked Composer Card (ChatGPT / Claude / Gemini / CopilotKit v2 pattern) */}
       <div
         className={cn(
-          "flex flex-col gap-1.5 bg-surface-container-low border rounded-2xl px-3 pt-2.5 pb-2 focus-within:ring-2 transition-colors",
+          "flex flex-col gap-1.5 bg-muted border rounded-2xl px-3 pt-2.5 pb-2 focus-within:ring-2 transition-colors",
           isDragging
             ? "border-primary bg-primary/5 focus-within:border-primary focus-within:ring-primary/20"
             : autoApproveWrites
               ? "border-warning/70 focus-within:border-warning focus-within:ring-warning/25"
-              : "border-outline-variant/40 focus-within:border-primary focus-within:ring-primary/20",
+              : "border-border/40 focus-within:border-primary focus-within:ring-primary/20",
         )}
       >
         {/* Inside-card Attachment Previews */}
@@ -282,7 +282,7 @@ export function AIChatComposer({
             {attachments.map((att) => (
               <div
                 key={att.id}
-                className="relative group inline-flex items-center gap-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 p-1 pr-6 max-w-44"
+                className="relative group inline-flex items-center gap-1.5 rounded-xl bg-card border border-border/40 p-1 pr-6 max-w-44"
               >
                 {att.kind === "image" && att.previewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -296,7 +296,7 @@ export function AIChatComposer({
                     <FileText className="size-4" aria-hidden="true" />
                   </div>
                 )}
-                <span className="text-xs text-on-surface truncate">{att.filename}</span>
+                <span className="text-xs text-foreground truncate">{att.filename}</span>
                 <IconButton
                   type="button"
                   variant="standard"
@@ -366,7 +366,7 @@ export function AIChatComposer({
                   "inline-flex items-center justify-center rounded-full text-xs font-medium transition-colors cursor-pointer select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
                   autoApproveWrites
                     ? "h-8 px-2.5 gap-1 bg-warning/15 text-warning-text border border-warning/45 hover:bg-warning/25"
-                    : "size-8 text-on-surface-variant hover:bg-on-surface-variant/10 active:bg-on-surface-variant/15",
+                    : "size-8 text-muted-foreground hover:bg-muted-foreground/10 active:bg-muted-foreground/15",
                 )}
                 title={
                   autoApproveWrites

@@ -110,7 +110,7 @@ export function InstructorRecentReviewsCard({
 
         {/* Footer Xem tất cả đánh giá */}
         {!loading && reviews.length > 0 && (
-          <div className="px-3 py-2 border-t border-border/70 bg-surface-container-low/40">
+          <div className="px-3 py-2 border-t border-border/70 bg-muted/40">
             <Button
               type="button"
               variant="text"

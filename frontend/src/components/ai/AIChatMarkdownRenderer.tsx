@@ -47,7 +47,7 @@ export function AIChatMarkdownRenderer({
   return (
     <Wrapper
       className={cn(
-        "w-full text-on-surface leading-relaxed",
+        "w-full text-foreground leading-relaxed",
         compact
           ? "text-xs [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ol]:my-1"
           : "text-sm",
@@ -65,7 +65,7 @@ export function AIChatMarkdownRenderer({
         tableMaxHeight={Infinity}
         components={{
           table: ({ children, className: tableClassName, ...props }) => (
-            <div className="my-2 w-full overflow-x-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest">
+            <div className="my-2 w-full overflow-x-auto rounded-xl border border-border/40 bg-card">
               <table className={cn("w-full border-collapse text-left", tableClassName)} {...props}>
                 {children}
               </table>

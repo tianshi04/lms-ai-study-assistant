@@ -8,8 +8,7 @@ export const emptyStateVariants = cva(
   {
     variants: {
       variant: {
-        standalone:
-          "rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest/60",
+        standalone: "rounded-xl border border-dashed border-border bg-card/60",
         embedded: "rounded-none border-0 bg-transparent",
       },
       size: {
@@ -51,12 +50,12 @@ export function EmptyState({
       className={cn(emptyStateVariants({ variant, size, className }))}
       {...props}
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
+      <div className="flex size-11 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
         {icon ?? <Inbox className="size-6" aria-hidden="true" />}
       </div>
       <div className="space-y-1 max-w-md">
-        <h3 className="text-card-title text-on-surface">{title}</h3>
-        {description && <p className="text-body text-on-surface-variant">{description}</p>}
+        <h3 className="text-card-title text-foreground">{title}</h3>
+        {description && <p className="text-body text-muted-foreground">{description}</p>}
       </div>
       {action && (
         <div className="pt-1 flex flex-wrap items-center justify-center gap-2">{action}</div>

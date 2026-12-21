@@ -24,7 +24,7 @@ export default function GlobalError({
           {/* Hero Icon */}
           <div className="flex justify-center">
             <div
-              className="size-20 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
+              className="size-20 rounded-2xl bg-destructive-soft text-destructive-soft-foreground border border-destructive/20 flex items-center justify-center shadow-inner"
               aria-hidden="true"
             >
               <AlertTriangle aria-hidden="true" className="size-10 text-destructive" />

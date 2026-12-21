@@ -66,7 +66,7 @@ export function LearningItemRow({
         : item.type === ItemType.AUTO_GRADED_LAB
           ? { icon: Code2, label: "Lab", tone: "text-primary" }
           : item.type === ItemType.PEER_REVIEW
-            ? { icon: FileEdit, label: "Tự luận", tone: "text-tertiary" }
+            ? { icon: FileEdit, label: "Tự luận", tone: "text-info" }
             : { icon: HelpCircle, label: "Kiểm tra", tone: "text-warning-text" };
   const TypeIcon = typeMeta.icon;
 

@@ -39,7 +39,7 @@ function ScrollBar({
       ref={ref}
       orientation={orientation}
       className={cn(
-        "flex touch-none select-none transition-colors duration-[var(--duration-fast)] ease-m3-decelerate",
+        "flex touch-none select-none transition-colors duration-[var(--duration-fast)] ease-out-expo",
         orientation === "vertical" && "h-full w-2.5 border-l border-l-transparent p-px",
         orientation === "horizontal" && "h-2.5 flex-col border-t border-t-transparent p-px",
         className,

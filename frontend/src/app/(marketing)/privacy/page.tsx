@@ -92,7 +92,7 @@ export default function PrivacyPolicyPage() {
         {/* Hero Section */}
         <Surface
           variant="low"
-          shape="3xl"
+          shape="2xl"
           padding="lg"
           className="relative overflow-hidden text-center sm:text-left"
         >
@@ -129,7 +129,7 @@ export default function PrivacyPolicyPage() {
           {/* Sticky Table of Contents Sidebar */}
           <Surface
             variant="low"
-            shape="3xl"
+            shape="2xl"
             padding="sm"
             className="lg:col-span-1 p-5 lg:sticky lg:top-24 space-y-3"
           >
@@ -166,7 +166,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 1 */}
             <section
               id="tong-quan"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -193,7 +193,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 2 */}
             <section
               id="du-lieu-thu-thap"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -234,7 +234,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 3 */}
             <section
               id="muc-dich-su-dung"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -277,7 +277,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 4 */}
             <section
               id="ai-assistant"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -307,7 +307,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 5 */}
             <section
               id="openbadges"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -333,7 +333,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 6 */}
             <section
               id="thanh-toan"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -359,7 +359,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 7 */}
             <section
               id="quyen-nguoi-dung"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -398,7 +398,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 8 */}
             <section
               id="bao-mat-luu-tru"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -424,7 +424,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 9 */}
             <section
               id="lien-he"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">

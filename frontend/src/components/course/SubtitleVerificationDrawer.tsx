@@ -244,7 +244,7 @@ export function SubtitleVerificationDrawer({
                   type="button"
                   onClick={handleDownloadVtt}
                   disabled={downloadingVtt}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-popover transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Download className="size-3.5" aria-hidden="true" />
                   {downloadingVtt ? "Đang tải…" : "Tải .VTT"}
@@ -275,7 +275,7 @@ export function SubtitleVerificationDrawer({
                 </div>
               ) : null}
 
-              <div className="rounded-xl border border-border bg-surface-container-low/40 p-3.5 space-y-3 shrink-0">
+              <div className="rounded-xl border border-border bg-muted/40 p-3.5 space-y-3 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                     <Replace className="size-3.5 text-primary" aria-hidden="true" />
@@ -373,7 +373,7 @@ export function SubtitleVerificationDrawer({
 
                         {isSideBySide ? (
                           <>
-                            <div className="col-span-9 sm:col-span-5 rounded-lg bg-surface-container-low/70 px-3 py-2 text-xs text-muted-foreground leading-relaxed">
+                            <div className="col-span-9 sm:col-span-5 rounded-lg bg-muted/70 px-3 py-2 text-xs text-muted-foreground leading-relaxed">
                               {refCue?.text || "(Không có câu tương ứng)"}
                             </div>
                             <div className="col-span-12 sm:col-span-5">

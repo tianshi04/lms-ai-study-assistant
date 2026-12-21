@@ -23,11 +23,11 @@ import { useToast } from "@/components/ui/Toast";
 import { Tooltip } from "@/components/ui/Tooltip";
 
 const COLOR_SWATCHES = [
-  { name: "Primary", bg: "bg-primary", fg: "text-on-primary", note: "Primary CTA" },
+  { name: "Primary", bg: "bg-primary", fg: "text-primary-foreground", note: "Primary CTA" },
   {
     name: "Secondary Container",
-    bg: "bg-secondary-container",
-    fg: "text-on-secondary-container",
+    bg: "bg-secondary",
+    fg: "text-secondary-foreground",
     note: "Tonal action",
   },
   { name: "Success", bg: "bg-success", fg: "text-success-foreground", note: "WCAG AA" },
@@ -144,10 +144,10 @@ export function DesignSystemShowcaseClient() {
               </Button>
             </div>
             <div className="flex flex-wrap items-end gap-2 pt-2 border-t border-border">
-              <Button size="xs">xs (32px)</Button>
-              <Button size="sm">sm (36px)</Button>
-              <Button size="md">md (40px mặc định)</Button>
-              <Button size="lg">lg (48px)</Button>
+              <Button size="xs">xs (28px)</Button>
+              <Button size="sm">sm (32px)</Button>
+              <Button size="md">md (36px mặc định)</Button>
+              <Button size="lg">lg (44px)</Button>
             </div>
           </Card>
 
@@ -344,7 +344,8 @@ export function DesignSystemShowcaseClient() {
                 Interactive Card (prop interactive)
               </div>
               <p className="text-body text-muted-foreground mt-1">
-                Nâng nhẹ -2px và hiện bóng mượt khi hover, dùng cho CourseCard hoặc thẻ chọn được.
+                Nhấn viền rõ nét và hiện bóng siêu nhẹ khi hover, dùng cho CourseCard hoặc thẻ chọn
+                được.
               </p>
             </Card>
           </div>

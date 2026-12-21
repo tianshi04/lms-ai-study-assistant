@@ -147,7 +147,7 @@ export function InstructorDateRangeForm({
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5 animate-fade-in", className)}>
       {/* Khối Từ ngày (Ngày / Tháng / Năm) */}
-      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-outline-variant shadow-2xs">
+      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-background border border-border shadow-2xs">
         <span className="text-xs text-muted-foreground font-bold tracking-tight">Từ ngày:</span>
         <input
           type="number"
@@ -157,7 +157,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, day: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Ngày bắt đầu"
           title={`Ngày (1 - ${maxStartDays})`}
         />
@@ -170,7 +170,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, month: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Tháng bắt đầu"
           title="Tháng (1 - 12)"
         />
@@ -183,7 +183,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setStartInput((prev) => ({ ...prev, year: e.target.value }))}
           onBlur={commitStart}
           onKeyDown={(e) => e.key === "Enter" && commitStart()}
-          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Năm bắt đầu"
           title="Năm"
         />
@@ -215,7 +215,7 @@ export function InstructorDateRangeForm({
       <span className="text-muted-foreground font-bold text-xs">→</span>
 
       {/* Khối Đến ngày (Ngày / Tháng / Năm) */}
-      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface border border-outline-variant shadow-2xs">
+      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-background border border-border shadow-2xs">
         <span className="text-xs text-muted-foreground font-bold tracking-tight">Đến ngày:</span>
         <input
           type="number"
@@ -225,7 +225,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, day: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Ngày kết thúc"
           title={`Ngày (1 - ${maxEndDays})`}
         />
@@ -238,7 +238,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, month: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-8 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Tháng kết thúc"
           title="Tháng (1 - 12)"
         />
@@ -251,7 +251,7 @@ export function InstructorDateRangeForm({
           onChange={(e) => setEndInput((prev) => ({ ...prev, year: e.target.value }))}
           onBlur={commitEnd}
           onKeyDown={(e) => e.key === "Enter" && commitEnd()}
-          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-outline-variant/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-14 text-center font-mono font-bold text-foreground bg-muted/60 rounded border border-border/60 focus:border-primary outline-hidden py-0.5 px-0.5 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           aria-label="Năm kết thúc"
           title="Năm"
         />

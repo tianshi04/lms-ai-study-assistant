@@ -236,8 +236,8 @@ export function InstructorPacingModal({
               onClick={() => setSelectedPace("ALL")}
               className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "ALL"
-                  ? "bg-surface border-primary ring-2 ring-primary/20 shadow-xs"
-                  : "bg-surface-container-low border-outline-variant/60 hover:border-primary/50 hover:bg-surface-container-low"
+                  ? "bg-background border-primary ring-2 ring-primary/20 shadow-xs"
+                  : "bg-muted border-border/60 hover:border-primary/50 hover:bg-muted"
               }`}
             >
               <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
@@ -261,7 +261,7 @@ export function InstructorPacingModal({
               className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "AHEAD"
                   ? "bg-success/10 border-success ring-2 ring-success/20 shadow-xs hover:bg-success/10"
-                  : "bg-surface-container-low border-outline-variant/60 hover:border-success/50 hover:bg-surface-container-low"
+                  : "bg-muted border-border/60 hover:border-success/50 hover:bg-muted"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -300,7 +300,7 @@ export function InstructorPacingModal({
               className={`h-auto block p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                 selectedPace === "ON_TRACK"
                   ? "bg-primary/10 border-primary ring-2 ring-primary/20 shadow-xs hover:bg-primary/10"
-                  : "bg-surface-container-low border-outline-variant/60 hover:border-primary/50 hover:bg-surface-container-low"
+                  : "bg-muted border-border/60 hover:border-primary/50 hover:bg-muted"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -340,8 +340,8 @@ export function InstructorPacingModal({
                 selectedPace === "BEHIND"
                   ? "bg-warning/10 border-warning ring-2 ring-warning/20 shadow-xs hover:bg-warning/10"
                   : counts.behind > 0
-                    ? "bg-surface-container-low border-outline-variant/60 hover:border-warning/60 hover:bg-surface-container-low"
-                    : "bg-surface-container-low border-outline-variant/60 hover:border-outline-variant hover:bg-surface-container-low"
+                    ? "bg-muted border-border/60 hover:border-warning/60 hover:bg-muted"
+                    : "bg-muted border-border/60 hover:border-border hover:bg-muted"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -403,7 +403,7 @@ export function InstructorPacingModal({
                     </button>
                   ) : null
                 }
-                className="h-8.5 text-xs rounded-xl bg-surface border-outline-variant"
+                className="h-8.5 text-xs rounded-xl bg-background border-border"
               />
             </div>
 
@@ -444,11 +444,11 @@ export function InstructorPacingModal({
           {/* Bảng Danh Sách Học Viên Chi Tiết với Thanh cuộn tải động 25 học viên */}
           <div
             onScroll={handleScroll}
-            className="flex-1 overflow-y-auto overflow-x-auto rounded-2xl border border-outline-variant/60 bg-surface min-h-75"
+            className="flex-1 overflow-y-auto overflow-x-auto rounded-2xl border border-border/60 bg-background min-h-75"
           >
             <Table className="min-w-162.5 w-full">
-              <Table.Header className="sticky top-0 z-10 bg-surface shadow-xs">
-                <Table.Row className="text-xs text-muted-foreground border-b border-outline-variant/60">
+              <Table.Header className="sticky top-0 z-10 bg-background shadow-xs">
+                <Table.Row className="text-xs text-muted-foreground border-b border-border/60">
                   <Table.Head>Học viên & Môn học</Table.Head>
                   <Table.Head>Tiến độ & Bài học</Table.Head>
                   <Table.Head>Phân loại nhịp độ</Table.Head>
@@ -595,7 +595,7 @@ export function InstructorPacingModal({
                                   ? "bg-success/15 text-success border border-success/30 cursor-default"
                                   : st.pace === "BEHIND"
                                     ? "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground border border-primary/25 shadow-xs"
-                                    : "bg-surface-container-high hover:bg-primary hover:text-on-primary text-foreground border border-outline-variant"
+                                    : "bg-popover hover:bg-primary hover:text-primary-foreground text-foreground border border-border"
                               }`}
                             >
                               {isNudged ? (
@@ -629,7 +629,7 @@ export function InstructorPacingModal({
 
             {/* Thanh trạng thái tải trang & Nút tải thêm 25 */}
             {filteredStudents.length > 0 && (
-              <div className="p-3 border-t border-outline-variant/60 bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground px-4">
+              <div className="p-3 border-t border-border/60 bg-muted flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground px-4">
                 <span>
                   Đang hiển thị <strong className="text-foreground">{pagedStudents.length}</strong>{" "}
                   trên tổng số{" "}
@@ -641,7 +641,7 @@ export function InstructorPacingModal({
                     onClick={() =>
                       setVisibleCount((prev) => Math.min(prev + 25, filteredStudents.length))
                     }
-                    className="px-3 py-1 rounded-xl text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+                    className="px-3 py-1 rounded-xl text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
                   >
                     Tải thêm 25 học viên
                   </button>

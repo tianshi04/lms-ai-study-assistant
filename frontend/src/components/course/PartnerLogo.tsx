@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Building2 } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
@@ -12,11 +12,22 @@ interface PartnerLogoProps {
 
 export function PartnerLogo({ logoUrl, partnerName }: PartnerLogoProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const imgError = Boolean(logoUrl && failedUrl === logoUrl);
+
+  // Catch images that already failed during SSR before client hydration attaches onError
+  useEffect(() => {
+    if (!logoUrl || imgError) return;
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      setFailedUrl(logoUrl);
+    }
+  }, [logoUrl, imgError]);
 
   if (!imgError && logoUrl) {
     return (
       <Image
+        ref={imgRef}
         src={logoUrl}
         alt={partnerName || "Partner"}
         width={140}
@@ -31,8 +42,10 @@ export function PartnerLogo({ logoUrl, partnerName }: PartnerLogoProps) {
   return (
     <Chip
       variant="assist"
-      className="h-7 max-w-full min-w-0 text-xs sm:text-xs font-bold bg-primary-container text-on-primary-container border-primary/20 hover:bg-primary-container pointer-events-none cursor-default shadow-xs"
-      leadingIcon={<Building2 className="size-3.5 text-primary shrink-0" aria-hidden="true" />}
+      className="h-7 max-w-full min-w-0 text-xs font-semibold bg-secondary text-muted-foreground border-border hover:bg-secondary pointer-events-none cursor-default shadow-none"
+      leadingIcon={
+        <Building2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+      }
     >
       <span className="truncate">{partnerName || "Đối tác LMS AI"}</span>
     </Chip>

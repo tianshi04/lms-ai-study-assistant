@@ -110,7 +110,7 @@ function MyOrganizationsContent() {
         </nav>
 
         {/* Header Banner */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-sm">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
               <Building2 className="size-4" aria-hidden="true" />
@@ -149,16 +149,16 @@ function MyOrganizationsContent() {
           </div>
 
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center p-12 bg-card border border-border rounded-3xl space-y-4">
+            <div className="flex flex-col items-center justify-center p-12 bg-card border border-border rounded-2xl space-y-4">
               <Loader2 className="size-8 text-primary animate-spin" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">Đang tải danh sách tổ chức…</p>
             </div>
           ) : error ? (
-            <div className="p-6 bg-destructive/10 text-destructive border border-destructive/20 rounded-3xl text-sm font-medium">
+            <div className="p-6 bg-destructive/10 text-destructive border border-destructive/20 rounded-2xl text-sm font-medium">
               Không thể tải danh sách tổ chức: {error.message}
             </div>
           ) : organizations.length === 0 ? (
-            <div className="p-12 text-center bg-card border border-border rounded-3xl space-y-4">
+            <div className="p-12 text-center bg-card border border-border rounded-2xl space-y-4">
               <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
                 <Building2 className="size-8" aria-hidden="true" />
               </div>
@@ -178,7 +178,7 @@ function MyOrganizationsContent() {
                       ? "/studio/courses"
                       : `/org/${org.slug || org.id}`
                   }
-                  className="p-6 rounded-3xl bg-card border border-border shadow-xs hover:border-primary/50 hover:shadow-md group transition flex flex-col justify-between space-y-6"
+                  className="p-6 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/50 hover:shadow-md group transition flex flex-col justify-between space-y-6"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-4">

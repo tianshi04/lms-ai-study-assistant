@@ -768,7 +768,7 @@ export function StudioGradingCockpit({ courseId }: StudioGradingCockpitProps) {
               <dd
                 className={cn(
                   "text-xl font-bold tabular-nums leading-tight",
-                  counts.appealed > 0 ? "text-tertiary" : "text-muted-foreground",
+                  counts.appealed > 0 ? "text-info" : "text-muted-foreground",
                 )}
               >
                 {counts.appealed}

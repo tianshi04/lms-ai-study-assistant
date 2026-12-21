@@ -198,7 +198,7 @@ export function AdminTopbar() {
     <ShellTopbar
       plane="admin"
       left={
-        <span className="text-sm font-bold text-on-surface truncate">
+        <span className="text-sm font-bold text-foreground truncate">
           Trung tâm Điều hành Hệ thống (Super Admin)
         </span>
       }

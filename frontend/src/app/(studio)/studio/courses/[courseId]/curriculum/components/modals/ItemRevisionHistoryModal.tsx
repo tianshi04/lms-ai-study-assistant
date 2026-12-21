@@ -208,7 +208,7 @@ export function ItemRevisionHistoryModal({
                 />
               </div>
             ) : (
-              <div className="rounded-xl border border-border/70 bg-surface-container-low/40 divide-y divide-border/60 overflow-hidden">
+              <div className="rounded-xl border border-border/70 bg-muted/40 divide-y divide-border/60 overflow-hidden">
                 {filtered.map((rev) => {
                   const meta = getRevisionStatusMeta(rev.status);
                   const itemTitle =

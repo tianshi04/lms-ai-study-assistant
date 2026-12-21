@@ -44,7 +44,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
     return (
       <div className="rounded-xl border border-border/70 overflow-hidden min-h-85 max-h-102.5 overflow-y-auto overscroll-contain">
         <Table>
-          <Table.Header className="sticky top-0 z-10 bg-surface-container-low/95 backdrop-blur-xs">
+          <Table.Header className="sticky top-0 z-10 bg-muted/95 backdrop-blur-xs">
             <Table.Row className="text-xs border-b border-border/70">
               <Table.Head className="py-2.5">Học viên</Table.Head>
               <Table.Head className="py-2.5">Khóa học</Table.Head>
@@ -94,7 +94,7 @@ export function InstructorCertificatesTab(props: InstructorCertificatesTabProps)
   return (
     <div className="rounded-xl border border-border/70 overflow-hidden min-h-85 max-h-102.5 overflow-y-auto overscroll-contain">
       <Table>
-        <Table.Header className="sticky top-0 z-10 bg-surface-container-low/95 backdrop-blur-xs">
+        <Table.Header className="sticky top-0 z-10 bg-muted/95 backdrop-blur-xs">
           <Table.Row className="text-xs border-b border-border/70">
             <Table.Head className="py-2.5">Học viên</Table.Head>
             <Table.Head className="py-2.5">Ngày ghi danh</Table.Head>

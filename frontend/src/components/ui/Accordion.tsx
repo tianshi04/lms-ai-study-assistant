@@ -23,7 +23,7 @@ function AccordionTrigger({
       <BaseAccordion.Trigger
         ref={ref}
         className={cn(
-          "flex flex-1 items-center justify-between py-4 px-1 font-medium transition-colors duration-[var(--duration-fast)] ease-m3-emphasized hover:no-underline text-foreground cursor-pointer group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg",
+          "flex flex-1 items-center justify-between py-4 px-1 font-medium transition-colors duration-[var(--duration-fast)] ease-default hover:no-underline text-foreground cursor-pointer group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg",
           className,
         )}
         {...props}
@@ -31,7 +31,7 @@ function AccordionTrigger({
         {children}
         <ChevronDown
           aria-hidden="true"
-          className="size-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-m3-emphasized group-data-[panel-open]:rotate-180 text-muted-foreground"
+          className="size-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-default group-data-[panel-open]:rotate-180 text-muted-foreground"
         />
       </BaseAccordion.Trigger>
     </BaseAccordion.Header>

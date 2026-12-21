@@ -91,7 +91,7 @@ export default function TermsOfServicePage() {
         {/* Hero Section */}
         <Surface
           variant="low"
-          shape="3xl"
+          shape="2xl"
           padding="lg"
           className="relative overflow-hidden text-center sm:text-left"
         >
@@ -129,7 +129,7 @@ export default function TermsOfServicePage() {
           {/* Sticky Table of Contents Sidebar */}
           <Surface
             variant="low"
-            shape="3xl"
+            shape="2xl"
             padding="sm"
             className="lg:col-span-1 p-5 lg:sticky lg:top-24 space-y-3"
           >
@@ -165,7 +165,7 @@ export default function TermsOfServicePage() {
             {/* Section 1 */}
             <section
               id="tong-quan-terms"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -191,7 +191,7 @@ export default function TermsOfServicePage() {
             {/* Section 2 */}
             <section
               id="tai-khoan"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -223,7 +223,7 @@ export default function TermsOfServicePage() {
             {/* Section 3 */}
             <section
               id="hoc-vien"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -256,7 +256,7 @@ export default function TermsOfServicePage() {
             {/* Section 4 */}
             <section
               id="giang-vien"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -292,7 +292,7 @@ export default function TermsOfServicePage() {
             {/* Section 5 */}
             <section
               id="thanh-toan-hoan-tien"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -329,7 +329,7 @@ export default function TermsOfServicePage() {
             {/* Section 6 */}
             <section
               id="so-huu-tri-tue"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -351,7 +351,7 @@ export default function TermsOfServicePage() {
             {/* Section 7 */}
             <section
               id="ai-assistant-terms"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -375,7 +375,7 @@ export default function TermsOfServicePage() {
             {/* Section 8 */}
             <section
               id="vi-pham-cham-dut"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">
@@ -401,7 +401,7 @@ export default function TermsOfServicePage() {
             {/* Section 9 */}
             <section
               id="luat-ap-dung"
-              className="bg-card rounded-3xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
+              className="bg-card rounded-2xl p-6 sm:p-8 border border-border space-y-4 scroll-mt-24"
             >
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2.5 rounded-2xl bg-primary/10">

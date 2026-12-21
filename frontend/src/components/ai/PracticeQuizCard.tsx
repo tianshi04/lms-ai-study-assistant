@@ -58,9 +58,9 @@ export function PracticeQuizLoadingCard({ title }: { title?: string }) {
     <Surface
       variant="low"
       shape="xl"
-      className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
+      className="my-1.5 p-3 border border-border/35 space-y-2.5 w-full"
     >
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <HelpCircle className="size-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span className="truncate">
           {title ? `Đang tạo câu hỏi: ${title}…` : "Đang tạo câu hỏi thực hành…"}
@@ -149,14 +149,14 @@ export function PracticeQuizCard({
     <Surface
       variant="low"
       shape="2xl"
-      className="my-1.5 p-3 border border-outline-variant/40 space-y-3 w-full shadow-2xs"
+      className="my-1.5 p-3 border border-border/40 space-y-3 w-full shadow-2xs"
     >
       {/* Header & Progress */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <HelpCircle className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-on-surface truncate">
+            <span className="text-xs font-bold text-foreground truncate">
               {args?.title || "Câu hỏi luyện tập nhanh"}
             </span>
           </div>
@@ -212,15 +212,14 @@ export function PracticeQuizCard({
           const isThisCorrect = optIdx === currentQ.correctIndex;
 
           let stateStyle =
-            "bg-surface-container-lowest border-outline-variant/40 text-on-surface hover:bg-surface-container hover:border-primary/40";
+            "bg-card border-border/40 text-foreground hover:bg-secondary hover:border-primary/40";
           if (isAnswered) {
             if (isThisCorrect) {
-              stateStyle = "bg-success/10 border-success/40 text-on-surface";
+              stateStyle = "bg-success/10 border-success/40 text-foreground";
             } else if (isThisSelected && !isThisCorrect) {
-              stateStyle = "bg-destructive/10 border-destructive/40 text-on-surface";
+              stateStyle = "bg-destructive/10 border-destructive/40 text-foreground";
             } else {
-              stateStyle =
-                "bg-surface-container-lowest/60 border-outline-variant/25 text-on-surface-variant opacity-75";
+              stateStyle = "bg-card/60 border-border/25 text-muted-foreground opacity-75";
             }
           }
 
@@ -236,7 +235,7 @@ export function PracticeQuizCard({
                 isAnswered ? "cursor-default" : "cursor-pointer"
               } ${stateStyle}`}
             >
-              <span className="size-5 rounded-md bg-surface-container text-on-surface-variant text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="size-5 rounded-md bg-secondary text-muted-foreground text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {OPTION_LETTERS[optIdx] ?? optIdx + 1}
               </span>
               <span className="flex-1 min-w-0">
@@ -315,7 +314,7 @@ export function PracticeQuizCard({
 
       {/* Footer Stepper & Summary */}
       {(validQuestions.length > 1 || isAllAnswered) && (
-        <div className="pt-2 border-t border-outline-variant/25 flex items-center justify-between gap-2 flex-wrap">
+        <div className="pt-2 border-t border-border/25 flex items-center justify-between gap-2 flex-wrap">
           {isAllAnswered ? (
             <div className="flex items-center gap-2">
               <Badge
@@ -337,7 +336,7 @@ export function PracticeQuizCard({
               </Button>
             </div>
           ) : (
-            <span className="text-xs text-on-surface-variant">
+            <span className="text-xs text-muted-foreground">
               Đã trả lời {answeredCount}/{validQuestions.length}
             </span>
           )}

@@ -106,7 +106,7 @@ function DialogBackdrop({
       ref={ref}
       style={style}
       className={cn(
-        "fixed inset-y-0 left-0 right-0 bg-scrim/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
+        "fixed inset-y-0 left-0 right-0 bg-overlay/40 backdrop-blur-xs transition-[opacity,right] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)]",
         allowCopilot && "lg:right-[var(--ai-sidebar-width,0px)]",
         resolvedLayer,
         className,
@@ -117,7 +117,7 @@ function DialogBackdrop({
 }
 
 export const dialogSizeVariants = cva(
-  "bg-surface-container-high text-on-surface rounded-[28px] shadow-2xl w-full min-w-70 max-w-140 p-6 border border-outline-variant/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
+  "bg-popover text-foreground rounded-2xl shadow-2xl w-full min-w-70 max-w-140 p-6 border border-border/50 will-change-[opacity,scale,translate] transition-[opacity,scale,translate,transform] duration-[var(--duration-normal)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.99] data-[ending-style]:translate-y-1 data-[ending-style]:duration-[var(--duration-fast)] data-[ending-style]:ease-[var(--ease-default)] relative outline-none flex flex-col max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain",
   {
     variants: {
       size: {
@@ -126,7 +126,7 @@ export const dialogSizeVariants = cva(
         lg: "max-w-lg", // 512px (Within 280dp - 560dp)
         xl: "max-w-2xl",
         "2xl": "max-w-4xl",
-        full: "max-w-none w-full h-dvh rounded-none my-0 border-none p-0 overflow-y-auto overscroll-contain bg-surface-container shadow-none max-h-none",
+        full: "max-w-none w-full h-dvh rounded-none my-0 border-none p-0 overflow-y-auto overscroll-contain bg-secondary shadow-none max-h-none",
       },
     },
     defaultVariants: {
@@ -179,7 +179,7 @@ function DialogContent({
                 <IconButton
                   variant="standard"
                   aria-label="Đóng cửa sổ"
-                  className="absolute top-4 right-4 z-10 text-on-surface-variant hover:text-on-surface"
+                  className="absolute top-4 right-4 z-10 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </IconButton>
@@ -242,7 +242,7 @@ function DialogFullScreenHeader({
   return (
     <div
       className={cn(
-        "h-16 px-6 border-b border-outline-variant/50 bg-surface-container flex items-center justify-between sticky top-0 z-10 shrink-0",
+        "h-16 px-6 border-b border-border/50 bg-secondary flex items-center justify-between sticky top-0 z-10 shrink-0",
         className,
       )}
       {...props}
@@ -253,21 +253,21 @@ function DialogFullScreenHeader({
             variant="standard"
             aria-label="Đóng"
             onClick={onClose}
-            className="text-on-surface"
+            className="text-foreground"
           >
             <X className="size-5" aria-hidden="true" />
           </IconButton>
         ) : (
           <BaseDialog.Close
             render={
-              <IconButton variant="standard" aria-label="Đóng" className="text-on-surface">
+              <IconButton variant="standard" aria-label="Đóng" className="text-foreground">
                 <X className="size-5" aria-hidden="true" />
               </IconButton>
             }
           />
         )}
         {title && (
-          <span className="text-xl font-semibold text-on-surface tracking-tight">{title}</span>
+          <span className="text-xl font-semibold text-foreground tracking-tight">{title}</span>
         )}
       </div>
       {action && <div>{action}</div>}
@@ -280,7 +280,7 @@ DialogFullScreenHeader.displayName = "DialogFullScreenHeader";
 function DialogDivider({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("border-b border-outline-variant/50 h-px my-4 -mx-6 shrink-0", className)}
+      className={cn("border-b border-border/50 h-px my-4 -mx-6 shrink-0", className)}
       {...props}
     />
   );
@@ -303,7 +303,7 @@ function DialogTitle({ className, ref, ...props }: React.ComponentProps<typeof B
     <BaseDialog.Title
       ref={ref}
       className={cn(
-        "text-2xl font-semibold text-on-surface leading-tight tracking-tight",
+        "text-2xl font-semibold text-foreground leading-tight tracking-tight",
         className,
       )}
       {...props}
@@ -319,7 +319,7 @@ function DialogDescription({
   return (
     <BaseDialog.Description
       ref={ref}
-      className={cn("text-sm text-on-surface-variant mt-4 leading-relaxed", className)}
+      className={cn("text-sm text-muted-foreground mt-4 leading-relaxed", className)}
       {...props}
     />
   );

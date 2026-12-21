@@ -371,7 +371,7 @@ export default function AdminEmailsPage() {
         </PageHeader>
 
         {/* Sender & SMTP Runtime Configuration Summary */}
-        <Surface variant="low" shape="2xl" className="p-5 border border-outline-variant/60">
+        <Surface variant="low" shape="2xl" className="p-5 border border-border/60">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -419,46 +419,26 @@ export default function AdminEmailsPage() {
 
         {/* Overview KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="p-5 space-y-1 border border-outline-variant/50"
-          >
+          <Surface variant="low" shape="2xl" className="p-5 space-y-1 border border-border/50">
             <p className="text-xs font-medium text-muted-foreground">Tổng số Email đã tạo</p>
             <p className="text-2xl font-bold text-foreground">{overview?.totalCount ?? 0}</p>
           </Surface>
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="p-5 space-y-1 border border-outline-variant/50"
-          >
+          <Surface variant="low" shape="2xl" className="p-5 space-y-1 border border-border/50">
             <p className="text-xs font-medium text-success">Đã gửi thành công</p>
             <p className="text-2xl font-bold text-success">{overview?.sentCount ?? 0}</p>
           </Surface>
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="p-5 space-y-1 border border-outline-variant/50"
-          >
+          <Surface variant="low" shape="2xl" className="p-5 space-y-1 border border-border/50">
             <p className="text-xs font-medium text-warning-text">Đang chờ / Thử lại</p>
             <p className="text-2xl font-bold text-warning-text">{overview?.pendingCount ?? 0}</p>
           </Surface>
-          <Surface
-            variant="low"
-            shape="2xl"
-            className="p-5 space-y-1 border border-outline-variant/50"
-          >
+          <Surface variant="low" shape="2xl" className="p-5 space-y-1 border border-border/50">
             <p className="text-xs font-medium text-destructive">Thất bại vĩnh viễn</p>
             <p className="text-2xl font-bold text-destructive">{overview?.failedCount ?? 0}</p>
           </Surface>
         </div>
 
         {/* Outbox Filter Bar & Table */}
-        <Surface
-          variant="low"
-          shape="2xl"
-          className="p-5 space-y-5 border border-outline-variant/60"
-        >
+        <Surface variant="low" shape="2xl" className="p-5 space-y-5 border border-border/60">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <form onSubmit={handleSearchSubmit} className="flex flex-1 items-center gap-2 max-w-xl">
               <div className="flex-1">
@@ -627,7 +607,7 @@ export default function AdminEmailsPage() {
 
           {/* Pagination */}
           {totalOutbox > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-outline-variant/50">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-border/50">
               <p className="text-xs text-muted-foreground">
                 Hiển thị trang <strong className="text-foreground">{page}</strong> /{" "}
                 <strong className="text-foreground">{totalPages}</strong> (Tổng{" "}
@@ -687,7 +667,7 @@ export default function AdminEmailsPage() {
               <Tabs.Trigger value="text">Văn bản thuần (Plain Text)</Tabs.Trigger>
             </Tabs.List>
             <Tabs.Content value="html" className="pt-3">
-              <div className="rounded-xl border border-outline-variant bg-background overflow-hidden">
+              <div className="rounded-xl border border-border bg-background overflow-hidden">
                 <iframe
                   title="Xem trước HTML Email"
                   sandbox=""

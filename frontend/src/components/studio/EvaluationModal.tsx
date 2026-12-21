@@ -551,7 +551,7 @@ export function EvaluationWorkspace({
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Quay lại</span>
           </Button>
-          <div className="size-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+          <div className="size-9 rounded-xl bg-primary-soft text-primary-soft-foreground flex items-center justify-center shrink-0">
             <BookOpen className="size-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 space-y-0.5">
@@ -579,11 +579,11 @@ export function EvaluationWorkspace({
               className={cn(
                 "flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium border",
                 isLockedByOther
-                  ? "bg-surface-container-low text-warning-text border-border border-s-2 border-s-warning"
+                  ? "bg-muted text-warning-text border-border border-s-2 border-s-warning"
                   : remainingSeconds !== null && remainingSeconds <= 120
-                    ? "bg-error-container text-on-error-container border-destructive/40 border-s-2 border-s-destructive"
+                    ? "bg-destructive-soft text-destructive-soft-foreground border-destructive/40 border-s-2 border-s-destructive"
                     : remainingSeconds !== null && remainingSeconds <= 300
-                      ? "bg-surface-container-low text-warning-text border-border border-s-2 border-s-warning"
+                      ? "bg-muted text-warning-text border-border border-s-2 border-s-warning"
                       : "bg-muted/60 text-foreground border-border",
               )}
             >
@@ -735,7 +735,7 @@ export function EvaluationWorkspace({
 
               {/* Read-Only Callout (when locked by another staff member) */}
               {isLockedByOther && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning space-y-1">
+                <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-warning space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-xs text-foreground">
                     <Lock className="size-4 shrink-0 text-warning-text" aria-hidden="true" />
                     <span>
@@ -752,7 +752,7 @@ export function EvaluationWorkspace({
 
               {/* Overdue Alert Callout */}
               {isOverdue && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive space-y-1">
+                <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-destructive space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-xs text-foreground">
                     <Clock className="size-4 shrink-0 text-destructive" aria-hidden="true" />
                     <span>Bài nộp quá hạn {coldHours} giờ — cần can thiệp chấm bài</span>
@@ -766,9 +766,9 @@ export function EvaluationWorkspace({
 
               {/* Appeal Reason Callout */}
               {detail.submission?.isAppeal && detail.submission?.appealReason && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-tertiary space-y-1">
+                <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-tertiary space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-xs text-foreground">
-                    <AlertTriangle className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
+                    <AlertTriangle className="size-4 shrink-0 text-info" aria-hidden="true" />
                     <span>Lý do học viên khiếu nại phúc khảo</span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed ps-6">
@@ -779,7 +779,7 @@ export function EvaluationWorkspace({
 
               {/* Outlier Alert Callout */}
               {detail.submission?.isOutlier && (
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning space-y-1">
+                <div className="p-3.5 rounded-xl bg-muted border border-border border-s-2 border-s-warning space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-xs text-foreground">
                     <AlertTriangle
                       className="size-4 shrink-0 text-warning-text"
@@ -836,7 +836,7 @@ export function EvaluationWorkspace({
               {detail.submissionUrl && (
                 <div className="p-4 rounded-2xl bg-card border border-border/80 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="size-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                    <div className="size-9 rounded-xl bg-primary-soft text-primary-soft-foreground flex items-center justify-center shrink-0">
                       <ExternalLink className="size-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
@@ -907,7 +907,7 @@ export function EvaluationWorkspace({
                           className={cn(
                             "p-4 rounded-xl border space-y-3 text-xs",
                             isLatest
-                              ? "bg-surface-container border-border border-s-2 border-s-primary"
+                              ? "bg-secondary border-border border-s-2 border-s-primary"
                               : "bg-muted/25 border-border/70",
                           )}
                         >
@@ -1118,7 +1118,7 @@ export function EvaluationWorkspace({
             <div className="@4xl:w-[44%] flex flex-col min-h-0 bg-card">
               <div className="@4xl:flex-1 @4xl:overflow-y-auto @4xl:overscroll-contain p-5 sm:p-6 space-y-5">
                 {/* Score Overview Banner */}
-                <div className="p-4 rounded-xl bg-surface-container-low border border-border/80 space-y-3">
+                <div className="p-4 rounded-xl bg-muted border border-border/80 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-muted-foreground">
                       {isLockedByOther ? "Điểm dự thảo (chế độ xem)" : "Tổng điểm đánh giá"}

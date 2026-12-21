@@ -266,7 +266,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
             />
           </div>
 
-          <div className="p-4 rounded-xl bg-surface-container-low/60 border border-border/70 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-muted/60 border border-border/70 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-foreground">Cho phép xin Hỗ trợ Tài chính</p>
               <p className="text-xs text-muted-foreground mt-0.5">

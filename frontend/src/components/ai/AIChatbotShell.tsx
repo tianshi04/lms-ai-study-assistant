@@ -555,8 +555,8 @@ function AIChatbotShellInner({
           style={isDockedOpen ? { width: `min(100vw, ${sidebarWidth}px)` } : undefined}
           className={
             isDockedOpen
-              ? "relative h-dvh w-full bg-surface-container-lowest border-l border-outline-variant/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized animate-slide-in-right"
-              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-surface-container-lowest border border-outline-variant/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-m3-emphasized origin-bottom-right animate-scale-up"
+              ? "relative h-dvh w-full bg-card border-l border-border/40 shadow-xl lg:shadow-none flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-default animate-slide-in-right"
+              : "mb-3 w-90 sm:w-100 max-w-[calc(100vw-2rem)] h-130 max-h-[calc(100dvh-9rem)] bg-card border border-border/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden overscroll-contain transition-colors duration-[200ms] ease-default origin-bottom-right animate-scale-up"
           }
         >
           {/* Left-edge Resize Handle (Desktop Docked Mode) */}
@@ -574,11 +574,11 @@ function AIChatbotShellInner({
           )}
 
           {/* Header Bar */}
-          <div className="min-h-12 px-4 py-2 bg-surface-container-lowest flex flex-col justify-center shrink-0 relative z-20 gap-1.5">
+          <div className="min-h-12 px-4 py-2 bg-card flex flex-col justify-center shrink-0 relative z-20 gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
-                <h3 className="font-bold text-sm text-on-surface truncate">{title}</h3>
+                <h3 className="font-bold text-sm text-foreground truncate">{title}</h3>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <IconButton
@@ -598,10 +598,7 @@ function AIChatbotShellInner({
                   onSelectThread={(thread) => void selectThread(thread)}
                   onDeletedThread={handleDeletedThread}
                 />
-                <span
-                  className="h-4 w-px bg-outline-variant/45 mx-0.5 shrink-0"
-                  aria-hidden="true"
-                />
+                <span className="h-4 w-px bg-border/45 mx-0.5 shrink-0" aria-hidden="true" />
                 <IconButton
                   type="button"
                   variant="standard"
@@ -641,7 +638,7 @@ function AIChatbotShellInner({
 
             <div
               className={cn(
-                "absolute top-full inset-x-0 h-6 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
+                "absolute top-full inset-x-0 h-6 bg-gradient-to-b from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200",
                 canScrollUp ? "opacity-100" : "opacity-0",
               )}
               aria-hidden="true"
@@ -655,7 +652,7 @@ function AIChatbotShellInner({
             role="log"
             aria-live="polite"
             aria-label={`Nội dung cuộc trò chuyện với ${title}`}
-            className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
+            className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-card scrollbar-none"
           >
             {displayMessages && displayMessages.length > 0 ? (
               (() => {
@@ -667,7 +664,7 @@ function AIChatbotShellInner({
                         ref={idx === lastUserMsgIndex ? lastUserMessageRef : undefined}
                         className="flex flex-col items-end w-full my-1"
                       >
-                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
+                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-soft text-primary-soft-foreground rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
                           <UserMessageContent content={msg.content} />
                         </div>
                       </div>
@@ -684,9 +681,9 @@ function AIChatbotShellInner({
                     if (!isExpanded && !renderedActivity) return null;
                     return (
                       <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
-                        <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
-                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
-                            <span className="text-xs font-medium text-on-surface-variant truncate">
+                        <div className="w-full rounded-2xl overflow-hidden border border-border/35 bg-card">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-border/25 bg-muted/60">
+                            <span className="text-xs font-medium text-muted-foreground truncate">
                               Trực quan hóa tương tác
                             </span>
                             <Button
@@ -702,7 +699,7 @@ function AIChatbotShellInner({
                             </Button>
                           </div>
                           {isExpanded ? (
-                            <p className="px-3 py-4 text-xs text-center text-on-surface-variant">
+                            <p className="px-3 py-4 text-xs text-center text-muted-foreground">
                               Đang mở ở chế độ phóng to…
                             </p>
                           ) : (
@@ -789,8 +786,8 @@ function AIChatbotShellInner({
                 >
                   <Sparkles aria-hidden="true" className="size-6" />
                 </div>
-                <h3 className="text-base font-semibold text-on-surface mb-1">{welcomeTitle}</h3>
-                <p className="text-xs text-on-surface-variant max-w-xs leading-relaxed mb-6">
+                <h3 className="text-base font-semibold text-foreground mb-1">{welcomeTitle}</h3>
+                <p className="text-xs text-muted-foreground max-w-xs leading-relaxed mb-6">
                   {welcomeDescription}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 w-full max-w-md">
@@ -863,7 +860,7 @@ function AIChatbotShellInner({
             >
               {isOpen ? (
                 <X
-                  className="size-6 transform transition-transform duration-[200ms] ease-m3-emphasized"
+                  className="size-6 transform transition-transform duration-[200ms] ease-default"
                   aria-hidden="true"
                 />
               ) : (

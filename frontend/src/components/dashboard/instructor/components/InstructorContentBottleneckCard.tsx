@@ -184,7 +184,7 @@ export function InstructorContentBottleneckCard({
           )}
 
           {/* 3. Tín hiệu bài kiểm tra & đánh giá */}
-          <div className="px-4 py-3 bg-surface-container-low/40 flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground tabular-nums">
+          <div className="px-4 py-3 bg-muted/40 flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground tabular-nums">
             <span>
               Điểm TB kiểm tra:{" "}
               <strong className="text-foreground font-semibold">

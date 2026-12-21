@@ -70,7 +70,7 @@ export function useScreenTools({ agentId }: { agentId?: string } = {}) {
               className="my-1 inline-flex items-center gap-2"
             >
               <Zap className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-              <span className="text-xs text-on-surface-variant">
+              <span className="text-xs text-muted-foreground">
                 Đang thực hiện thao tác trên trang…
               </span>
             </Surface>
@@ -92,7 +92,7 @@ export function useScreenTools({ agentId }: { agentId?: string } = {}) {
             ) : (
               <AlertCircle className="size-3.5 text-destructive shrink-0" aria-hidden="true" />
             )}
-            <span className="text-xs text-on-surface font-medium">
+            <span className="text-xs text-foreground font-medium">
               {parsed?.message || `Đã thực hiện: ${args?.actionId ?? ""}`}
             </span>
           </Surface>

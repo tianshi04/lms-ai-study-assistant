@@ -4,22 +4,22 @@ import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const chipVariants = cva(
-  "inline-flex items-center justify-start gap-2 h-8 max-w-full rounded-lg text-xs sm:text-sm font-medium transition-[background-color,color,border-color,box-shadow,transform,scale,opacity] duration-[var(--duration-fast)] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:active:scale-100 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
+  "inline-flex items-center justify-start gap-2 h-8 max-w-full rounded-lg text-xs sm:text-sm font-medium transition-[background-color,color,border-color,box-shadow,transform,scale,opacity] duration-[var(--duration-fast)] ease-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:active:scale-100 disabled:opacity-38 disabled:pointer-events-none select-none cursor-pointer shrink-0",
   {
     variants: {
       variant: {
         assist:
-          "border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container-high active:scale-[0.98]",
+          "border border-border bg-muted text-foreground hover:bg-popover active:scale-[0.98]",
         filter:
-          "border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface active:scale-[0.98] data-[selected=true]:bg-secondary-container data-[selected=true]:text-on-secondary-container data-[selected=true]:border-transparent",
+          "border border-border bg-muted text-muted-foreground hover:bg-popover hover:text-foreground active:scale-[0.98] data-[selected=true]:bg-secondary data-[selected=true]:text-secondary-foreground data-[selected=true]:border-transparent",
         input:
-          "border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface active:scale-[0.98] data-[selected=true]:bg-secondary-container data-[selected=true]:text-on-secondary-container data-[selected=true]:border-transparent",
+          "border border-border bg-muted text-muted-foreground hover:bg-popover hover:text-foreground active:scale-[0.98] data-[selected=true]:bg-secondary data-[selected=true]:text-secondary-foreground data-[selected=true]:border-transparent",
         suggestion:
-          "border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container-high active:scale-[0.98]",
+          "border border-border bg-muted text-foreground hover:bg-popover active:scale-[0.98]",
       },
       elevation: {
         flat: "shadow-none",
-        elevated: "shadow-xs hover:shadow-md border-transparent bg-surface-container-low",
+        elevated: "shadow-xs hover:shadow-md border-transparent bg-muted",
       },
     },
     defaultVariants: {
@@ -95,7 +95,7 @@ export function Chip({
             e.stopPropagation();
             onRemove(e);
           }}
-          className="relative ml-0.5 rounded-full p-0.5 hover:bg-on-surface/12 active:bg-on-surface/20 transition-colors cursor-pointer inline-flex items-center justify-center border-none bg-transparent before:absolute before:-inset-2.5 before:rounded-full before:content-['']"
+          className="relative ml-0.5 rounded-full p-0.5 hover:bg-foreground/12 active:bg-foreground/20 transition-colors cursor-pointer inline-flex items-center justify-center border-none bg-transparent before:absolute before:-inset-2.5 before:rounded-full before:content-['']"
         >
           <X aria-hidden="true" className="w-4.5 h-4.5 stroke-[2.5]" />
         </button>

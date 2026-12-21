@@ -43,21 +43,21 @@ export function AccountHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky h-16 shrink-0 transition-colors duration-[300ms] ease-m3-emphasized",
+        "sticky top-0 z-sticky h-16 shrink-0 transition-colors duration-[300ms] ease-default",
         isScrolled
-          ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
-          : "bg-surface border-b border-transparent",
+          ? "bg-secondary/90 backdrop-blur-md border-b border-border shadow-xs"
+          : "bg-background border-b border-transparent",
       )}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <BrandLogo size="sm" href={returnTarget.href} />
-          <span className="text-outline-variant hidden sm:inline" aria-hidden="true">
+          <span className="text-border hidden sm:inline" aria-hidden="true">
             /
           </span>
           <Link
             href={returnTarget.href}
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors truncate"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors truncate"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{returnTarget.label}</span>
@@ -96,8 +96,8 @@ export function AccountSidebar() {
             className={cn(
               "flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm transition-colors whitespace-nowrap",
               active
-                ? "bg-secondary-container text-on-secondary-container font-bold"
-                : "text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container-high/60",
+                ? "bg-secondary text-secondary-foreground font-bold"
+                : "text-muted-foreground font-medium hover:text-foreground hover:bg-popover/60",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />

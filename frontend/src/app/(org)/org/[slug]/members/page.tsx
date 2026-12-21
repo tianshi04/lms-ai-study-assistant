@@ -756,7 +756,9 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
         >
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon
+                icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />}
+              />
               <Dialog.Title>Xóa thành viên khỏi Tổ chức</Dialog.Title>
               <Dialog.Description>
                 {removingMember
@@ -790,7 +792,9 @@ function OrgMembersContent({ params }: { params: Promise<{ slug: string }> }) {
         <Dialog.Root open={isLeaveConfirmOpen} onOpenChange={setIsLeaveConfirmOpen}>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Icon icon={<LogOut className="size-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon
+                icon={<LogOut className="size-6 text-destructive" aria-hidden="true" />}
+              />
               <Dialog.Title>Rời khỏi Tổ chức {orgName}</Dialog.Title>
               <Dialog.Description>
                 Bạn có chắc chắn muốn tự nguyện rời khỏi tổ chức <strong>{orgName}</strong> không?

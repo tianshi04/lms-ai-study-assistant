@@ -51,7 +51,7 @@ export function EnterpriseRedeemTab() {
       data-ai-private="true"
     >
       <div className="flex items-start gap-3.5">
-        <div className="size-9 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0 mt-0.5">
+        <div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0 mt-0.5">
           <Building2 className="size-4" aria-hidden="true" />
         </div>
         <div className="space-y-1">
@@ -70,7 +70,7 @@ export function EnterpriseRedeemTab() {
         <div
           role={message.type === "error" ? "alert" : "status"}
           className={cn(
-            "p-3.5 rounded-xl border border-border bg-surface-container-low border-s-2 flex items-start justify-between gap-3",
+            "p-3.5 rounded-xl border border-border bg-muted border-s-2 flex items-start justify-between gap-3",
             message.type === "success" ? "border-s-success" : "border-s-destructive",
           )}
         >

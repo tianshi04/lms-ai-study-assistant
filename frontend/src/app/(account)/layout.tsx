@@ -6,7 +6,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <Suspense
         fallback={
-          <header className="sticky top-0 z-sticky h-16 bg-surface-container/90 border-b border-outline-variant" />
+          <header className="sticky top-0 z-sticky h-16 bg-secondary/90 border-b border-border" />
         }
       >
         <AccountHeader />

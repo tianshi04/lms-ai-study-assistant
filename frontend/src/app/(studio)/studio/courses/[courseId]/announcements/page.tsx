@@ -710,7 +710,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
 
                       {/* Dải thẻ người nhận đã chọn (luôn nhìn thấy dù đang tìm kiếm người khác) */}
                       {selectedCustomStudents.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
+                        <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-muted border border-border/50">
                           <span className="text-xs font-semibold text-muted-foreground mr-1">
                             Đã chọn:
                           </span>
@@ -782,7 +782,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
                                   className={
                                     isChecked
                                       ? "p-2 rounded-xl bg-primary/5 border border-primary/40"
-                                      : "p-2 rounded-xl bg-surface-container-low border border-outline-variant/40"
+                                      : "p-2 rounded-xl bg-muted border border-border/40"
                                   }
                                 >
                                   <Checkbox

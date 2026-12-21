@@ -32,9 +32,9 @@ export function FlashcardDeckLoadingCard({ title }: { title?: string }) {
     <Surface
       variant="low"
       shape="xl"
-      className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
+      className="my-1.5 p-3 border border-border/35 space-y-2.5 w-full"
     >
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <Layers className="size-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span className="truncate">
           {title ? `Đang tạo bộ thẻ: ${title}…` : "Đang tạo bộ thẻ ghi nhớ…"}
@@ -107,13 +107,13 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
       variant="low"
       shape="2xl"
       onKeyDown={handleKeyDown}
-      className="my-1.5 p-3 border border-outline-variant/40 space-y-2.5 w-full shadow-2xs"
+      className="my-1.5 p-3 border border-border/40 space-y-2.5 w-full shadow-2xs"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Layers className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-          <span className="text-xs font-bold text-on-surface truncate">
+          <span className="text-xs font-bold text-foreground truncate">
             {args?.title || "Bộ thẻ ghi nhớ"}
           </span>
         </div>
@@ -128,10 +128,10 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
           if (typeof window !== "undefined" && window.getSelection()?.toString()) return;
           setIsFlipped((prev) => !prev);
         }}
-        className={`w-full min-h-29 p-3.5 rounded-xl border text-left transition-colors duration-[200ms] ease-m3-emphasized cursor-pointer flex flex-col justify-between gap-2.5 ${
+        className={`w-full min-h-29 p-3.5 rounded-xl border text-left transition-colors duration-[200ms] ease-default cursor-pointer flex flex-col justify-between gap-2.5 ${
           isFlipped
-            ? "bg-primary-container/35 border-primary/35"
-            : "bg-surface-container-lowest border-outline-variant/40 hover:border-primary/40"
+            ? "bg-primary-soft/35 border-primary/35"
+            : "bg-card border-border/40 hover:border-primary/40"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -168,7 +168,7 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
               setIsFlipped((prev) => !prev);
             }}
             leadingIcon={<RotateCw className="size-3" aria-hidden="true" />}
-            className="h-6 px-2 text-xs text-on-surface-variant hover:text-on-surface"
+            className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             {isFlipped ? "Nhấn để xem câu hỏi" : "Nhấn để lật xem đáp án"}
           </Button>
@@ -201,13 +201,13 @@ export function FlashcardDeckCard({ args }: { args?: Partial<FlashcardDeckArgs> 
       )}
 
       {/* Navigation & Summary Footer */}
-      <div className="pt-1.5 border-t border-outline-variant/25 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+      <div className="pt-1.5 border-t border-border/25 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {assessedCount > 0 ? (
             <>
               <span>
                 Đã thuộc{" "}
-                <strong className="text-on-surface">
+                <strong className="text-foreground">
                   {knownCount}/{validCards.length}
                 </strong>
                 {reviewCount > 0 ? ` · Cần ôn ${reviewCount}` : ""}

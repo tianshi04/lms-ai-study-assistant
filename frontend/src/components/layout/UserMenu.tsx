@@ -17,8 +17,8 @@ import { useListUserPurchasesQuery, useMyOrganizationsQuery } from "@/lib/query_
 import { computeSubscriptionStatus } from "@/lib/subscription";
 
 const itemClasses =
-  "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest font-medium justify-start gap-3 w-full rounded-xl px-3.5 py-2.5 my-0.5 transition-colors cursor-pointer";
-const iconClasses = "w-4 h-4 text-on-surface-variant shrink-0";
+  "text-muted-foreground hover:text-foreground hover:bg-accent font-medium justify-start gap-3 w-full rounded-xl px-3.5 py-2.5 my-0.5 transition-colors cursor-pointer";
+const iconClasses = "w-4 h-4 text-muted-foreground shrink-0";
 
 export interface UserMenuProps {
   /**
@@ -129,7 +129,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
     <Menu open={open} onOpenChange={setOpen}>
       <Menu.Trigger
         id="user-menu-trigger"
-        className="relative inline-flex items-center justify-center size-9 rounded-full overflow-hidden outline-none ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring transition cursor-pointer shrink-0 bg-primary-container"
+        className="relative inline-flex items-center justify-center size-9 rounded-full overflow-hidden outline-none ring-1 ring-border hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring transition cursor-pointer shrink-0 bg-primary-soft"
         aria-label={displayUserName || "Tài khoản người dùng"}
       >
         <Image
@@ -145,28 +145,28 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
       <Menu.Content
         sideOffset={12}
         align="end"
-        className="w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2 rounded-2xl bg-card border border-outline-variant shadow-xl"
+        className="w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2 rounded-2xl bg-card border border-border shadow-xl"
       >
         {/* Profile Identity Header */}
-        <div className="flex items-center gap-3 px-3 py-2.5 mb-1.5 border-b border-outline-variant/40">
+        <div className="flex items-center gap-3 px-3 py-2.5 mb-1.5 border-b border-border/40">
           <Image
             src={avatarSrc}
             alt={displayUserName}
             width={44}
             height={44}
             unoptimized
-            className="size-11 rounded-full bg-primary-container object-cover ring-2 ring-primary/20 shrink-0"
+            className="size-11 rounded-full bg-primary-soft object-cover ring-2 ring-primary/20 shrink-0"
           />
           <div className="min-w-0 flex-1">
             <p
               title={displayUserName}
-              className="text-sm font-bold text-on-surface truncate leading-tight"
+              className="text-sm font-bold text-foreground truncate leading-tight"
             >
               {displayUserName}
             </p>
             <p
               title={userEmail ?? undefined}
-              className="text-xs text-on-surface-variant truncate leading-tight mt-0.5"
+              className="text-xs text-muted-foreground truncate leading-tight mt-0.5"
             >
               {userEmail}
             </p>
@@ -195,7 +195,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
         {/* Consumer-only Plus banner */}
         {isConsumer &&
           (isPlusActive ? (
-            <div className="mx-1 my-1.5 p-3 rounded-xl bg-primary-container/20 border border-primary/20 flex flex-col gap-2">
+            <div className="mx-1 my-1.5 p-3 rounded-xl bg-primary-soft/20 border border-primary/20 flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
                   <Sparkles className="size-4 text-primary" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
               </Link>
             </div>
           ) : (
-            <div className="mx-1 my-1.5 p-3 rounded-xl bg-surface-container-high border border-outline-variant/40 flex flex-col gap-2">
+            <div className="mx-1 my-1.5 p-3 rounded-xl bg-popover border border-border/40 flex flex-col gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
                 <Sparkles className="size-4 text-primary" aria-hidden="true" />
                 <span>LMS AI Plus</span>
@@ -275,16 +275,16 @@ export function UserMenu({ variant = "workspace" }: UserMenuProps) {
           <span>Cài đặt tài khoản</span>
         </Menu.Item>
 
-        <Menu.Separator className="my-1 h-px bg-outline-variant/40" />
+        <Menu.Separator className="my-1 h-px bg-border/40" />
 
         <Menu.Item
           onClick={() => {
             setOpen(false);
             handleLogout();
           }}
-          className="text-error hover:bg-error-container/40 cursor-pointer px-3.5 py-2.5 text-sm font-medium justify-start gap-3 w-full rounded-xl my-0.5 transition-colors"
+          className="text-destructive hover:bg-destructive-soft/40 cursor-pointer px-3.5 py-2.5 text-sm font-medium justify-start gap-3 w-full rounded-xl my-0.5 transition-colors"
         >
-          <LogOut aria-hidden="true" className="size-4 text-error shrink-0" />
+          <LogOut aria-hidden="true" className="size-4 text-destructive shrink-0" />
           <span>Đăng xuất</span>
         </Menu.Item>
       </Menu.Content>

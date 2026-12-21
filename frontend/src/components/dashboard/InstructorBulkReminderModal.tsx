@@ -236,7 +236,7 @@ export function InstructorBulkReminderModal({
               <span className="text-xs text-muted-foreground font-mono">Nhóm: Cần hỗ trợ</span>
             </div>
 
-            <div className="max-h-28 overflow-y-auto rounded-xl border border-outline-variant/60 bg-surface p-2 divide-y divide-outline-variant/30 scrollbar-thin">
+            <div className="max-h-28 overflow-y-auto rounded-xl border border-border/60 bg-background p-2 divide-y divide-border/30 scrollbar-thin">
               {students.map((st) => {
                 const paceConfig = getStudentPaceConfig(st.pace);
                 return (
@@ -286,7 +286,7 @@ export function InstructorBulkReminderModal({
           </div>
 
           {/* Khu vực soạn thảo nội dung */}
-          <div className="space-y-3 p-4 rounded-2xl bg-surface border border-outline-variant/60">
+          <div className="space-y-3 p-4 rounded-2xl bg-background border border-border/60">
             <div className="space-y-1">
               <label htmlFor="bulk-reminder-subject" className="text-xs font-bold text-foreground">
                 Tiêu đề thông báo:

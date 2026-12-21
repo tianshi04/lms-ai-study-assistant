@@ -709,13 +709,13 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     return (
       <section
         aria-label="Trợ lý AI Học Tập"
-        className="flex flex-col size-full bg-surface-container-lowest text-on-surface rounded-3xl overflow-hidden relative"
+        className="flex flex-col size-full bg-card text-foreground rounded-2xl overflow-hidden relative"
       >
         {/* Drawer Header (right padding reserves space for floating LearnSidebarHeader controls) */}
-        <div className="h-12 pl-4 pr-24 lg:pr-32 bg-surface-container-lowest flex items-center justify-between shrink-0 relative z-20">
+        <div className="h-12 pl-4 pr-24 lg:pr-32 bg-card flex items-center justify-between shrink-0 relative z-20">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" aria-hidden="true" />
-            <span className="font-bold text-sm text-on-surface">Trợ lý AI</span>
+            <span className="font-bold text-sm text-foreground">Trợ lý AI</span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <AIChatHistoryPopover
@@ -729,7 +729,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
           {/* Top Floating Gradient Fade Overlay */}
           <div
-            className={`absolute top-full inset-x-0 h-6 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+            className={`absolute top-full inset-x-0 h-6 bg-gradient-to-b from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
               canScrollUp ? "opacity-100" : "opacity-0"
             }`}
             aria-hidden="true"
@@ -743,7 +743,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
           role="log"
           aria-live="polite"
           aria-label="Nội dung cuộc trò chuyện với Trợ lý AI"
-          className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest scrollbar-none"
+          className="relative flex-1 overflow-y-auto p-4 space-y-4 bg-card scrollbar-none"
         >
           {displayMessages && displayMessages.length > 0 ? (
             (() => {
@@ -752,7 +752,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                 const dividerNode = switchedLessonTitle ? (
                   <div className="my-2 flex flex-col items-center gap-1">
                     <Divider variant="middle-inset" />
-                    <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                    <span className="text-xs font-medium text-muted-foreground px-2.5 py-0.5 rounded-full bg-muted border border-border/30 max-w-full truncate">
                       Đã chuyển sang bài: {switchedLessonTitle}
                     </span>
                   </div>
@@ -767,7 +767,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                     >
                       {dividerNode}
                       <div className="flex flex-col items-end w-full my-1">
-                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-container text-on-primary-container rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
+                        <div className="text-sm px-3.5 py-2 max-w-[85%] rounded-2xl bg-primary-soft text-primary-soft-foreground rounded-tr-xs font-medium border border-primary/15 shadow-2xs">
                           <UserMessageContent content={msg.content} />
                         </div>
                       </div>
@@ -785,9 +785,9 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                     <div key={msg.id} className="w-full flex flex-col gap-1.5 my-1">
                       {dividerNode}
                       {(isExpanded || renderedActivity) && (
-                        <div className="w-full rounded-2xl overflow-hidden border border-outline-variant/35 bg-surface-container-lowest">
-                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-outline-variant/25 bg-surface-container-low/60">
-                            <span className="text-xs font-medium text-on-surface-variant truncate">
+                        <div className="w-full rounded-2xl overflow-hidden border border-border/35 bg-card">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-border/25 bg-muted/60">
+                            <span className="text-xs font-medium text-muted-foreground truncate">
                               Minh họa tương tác
                             </span>
                             <Button
@@ -795,7 +795,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                               variant="text"
                               size="sm"
                               onClick={() => setExpandedActivityId(msg.id)}
-                              className="h-6 px-2 text-xs gap-1 text-on-surface-variant hover:text-primary rounded-full shrink-0"
+                              className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-primary rounded-full shrink-0"
                               title="Phóng to toàn khung"
                               aria-label="Phóng to minh họa tương tác"
                             >
@@ -804,7 +804,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                             </Button>
                           </div>
                           {isExpanded ? (
-                            <p className="px-3 py-4 text-xs text-center text-on-surface-variant">
+                            <p className="px-3 py-4 text-xs text-center text-muted-foreground">
                               Đang mở ở chế độ phóng to…
                             </p>
                           ) : (
@@ -867,7 +867,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
                     {dividerByIndex.has(displayMessages.length) && (
                       <div className="my-2 flex flex-col items-center gap-1">
                         <Divider variant="middle-inset" />
-                        <span className="text-xs font-medium text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/30 max-w-full truncate">
+                        <span className="text-xs font-medium text-muted-foreground px-2.5 py-0.5 rounded-full bg-muted border border-border/30 max-w-full truncate">
                           Đã chuyển sang bài: {dividerByIndex.get(displayMessages.length)}
                         </span>
                       </div>
@@ -909,10 +909,10 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
               >
                 <Sparkles aria-hidden="true" className="size-6" />
               </div>
-              <h3 className="text-base font-semibold text-on-surface mb-1">
+              <h3 className="text-base font-semibold text-foreground mb-1">
                 Xin chào. Tôi có thể giúp gì?
               </h3>
-              <p className="text-xs text-on-surface-variant mb-6 max-w-xs">
+              <p className="text-xs text-muted-foreground mb-6 max-w-xs">
                 Hỏi bất cứ điều gì về bài học hoặc chọn một gợi ý bên dưới để bắt đầu.
               </p>
 
@@ -960,14 +960,14 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         >
           <Dialog.Content
             size="2xl"
-            className="p-0 overflow-hidden max-h-[85dvh] flex flex-col bg-surface-container-lowest"
+            className="p-0 overflow-hidden max-h-[85dvh] flex flex-col bg-card"
           >
-            <Dialog.Header className="px-6 py-4 pr-14 border-b border-outline-variant/40 bg-surface-container-low/60">
-              <Dialog.Title className="text-base font-semibold text-on-surface">
+            <Dialog.Header className="px-6 py-4 pr-14 border-b border-border/40 bg-muted/60">
+              <Dialog.Title className="text-base font-semibold text-foreground">
                 Minh họa tương tác
               </Dialog.Title>
             </Dialog.Header>
-            <div className="flex-1 min-h-[60vh] overflow-y-auto p-4 bg-surface-container-lowest">
+            <div className="flex-1 min-h-[60vh] overflow-y-auto p-4 bg-card">
               {expandedActivityMessage && renderActivityMessage(expandedActivityMessage)}
             </div>
           </Dialog.Content>

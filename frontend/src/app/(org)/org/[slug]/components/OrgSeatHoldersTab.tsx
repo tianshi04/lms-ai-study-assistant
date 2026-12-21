@@ -320,7 +320,7 @@ export function OrgSeatHoldersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-container-low px-4 py-3 text-xs text-muted-foreground">
+      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted px-4 py-3 text-xs text-muted-foreground">
         <Info className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
           Mã Suất học (Enterprise Seat) thuộc <strong>{organizationName}</strong> mở khóa chế độ học
@@ -480,7 +480,9 @@ export function OrgSeatHoldersTab({
       >
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Icon icon={<ShieldAlert className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon
+              icon={<ShieldAlert className="size-6 text-destructive" aria-hidden="true" />}
+            />
             <Dialog.Title>Xác nhận thu hồi Seat tài trợ</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn thu hồi suất học của{" "}
@@ -494,7 +496,7 @@ export function OrgSeatHoldersTab({
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               disabled={revokeMutation.isPending}
               onClick={handleConfirmRevoke}
             >

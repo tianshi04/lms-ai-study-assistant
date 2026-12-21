@@ -203,12 +203,9 @@ export function MyInvitationsDrawer({ isOpen, onClose }: MyInvitationsDrawerProp
                     ) : (
                       <Chip
                         variant="assist"
-                        className="h-6 text-xs sm:text-xs bg-surface-container-high text-on-surface-variant border-outline-variant hover:bg-surface-container-high pointer-events-none cursor-default font-semibold"
+                        className="h-6 text-xs sm:text-xs bg-popover text-muted-foreground border-border hover:bg-popover pointer-events-none cursor-default font-semibold"
                         leadingIcon={
-                          <XCircle
-                            className="size-3.5 text-on-surface-variant"
-                            aria-hidden="true"
-                          />
+                          <XCircle className="size-3.5 text-muted-foreground" aria-hidden="true" />
                         }
                       >
                         Từ chối/Hủy

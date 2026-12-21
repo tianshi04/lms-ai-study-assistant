@@ -14,9 +14,9 @@ export function PlayerToolLoadingCard({ label }: { label: string }) {
     <Surface
       variant="low"
       shape="xl"
-      className="my-1.5 p-3 border border-outline-variant/35 space-y-2 w-full"
+      className="my-1.5 p-3 border border-border/35 space-y-2 w-full"
     >
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <Sparkles className="size-3.5 text-primary animate-pulse shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </div>
@@ -71,13 +71,13 @@ export function SaveNoteCard({
     <Surface
       variant="low"
       shape="xl"
-      className="my-1.5 p-3 flex flex-col gap-2 border border-outline-variant/40 w-full"
+      className="my-1.5 p-3 flex flex-col gap-2 border border-border/40 w-full"
     >
-      <div className="text-xs text-on-surface-variant font-medium flex items-center gap-1.5">
+      <div className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
         <BookmarkPlus className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>Gợi ý lưu vào Ghi chú cá nhân:</span>
       </div>
-      <blockquote className="text-xs text-on-surface italic bg-surface/50 p-2 rounded-lg border-l-2 border-primary whitespace-pre-wrap break-words">
+      <blockquote className="text-xs text-foreground italic bg-background/50 p-2 rounded-lg border-l-2 border-primary whitespace-pre-wrap break-words">
         &ldquo;{content}&rdquo;
       </blockquote>
       {saveError && (
@@ -137,9 +137,9 @@ export function TimestampSeekCard({
     <Surface
       variant="low"
       shape="xl"
-      className="my-1.5 p-3 flex flex-col gap-2 border border-outline-variant/40 w-full"
+      className="my-1.5 p-3 flex flex-col gap-2 border border-border/40 w-full"
     >
-      <div className="text-xs text-on-surface-variant font-medium flex items-center gap-1.5">
+      <div className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
         <Sparkles className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>{reason || "Gợi ý xem đoạn video liên quan:"}</span>
       </div>

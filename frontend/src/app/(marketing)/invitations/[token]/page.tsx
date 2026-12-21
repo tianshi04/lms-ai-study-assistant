@@ -125,10 +125,10 @@ function AcceptInvitationContent() {
           <div className="p-3 rounded-full bg-primary/10 mb-2">
             <Mail className="size-8 text-primary" aria-hidden="true" />
           </div>
-          <Surface.Title className="text-2xl font-bold tracking-tight text-on-surface">
+          <Surface.Title className="text-2xl font-bold tracking-tight text-foreground">
             Lời mời tham gia
           </Surface.Title>
-          <Surface.Description className="text-sm text-on-surface-variant">
+          <Surface.Description className="text-sm text-muted-foreground">
             Hệ thống đào tạo trực tuyến LMS
           </Surface.Description>
         </Surface.Header>

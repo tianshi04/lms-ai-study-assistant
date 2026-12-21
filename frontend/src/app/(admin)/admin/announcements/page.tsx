@@ -382,7 +382,7 @@ export default function AdminAnnouncementsPage() {
                       className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                         scheduleMode === "NOW"
                           ? "bg-primary/15 text-primary border-primary/40"
-                          : "bg-surface-container text-muted-foreground border-border hover:bg-muted"
+                          : "bg-secondary text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
                       Gửi ngay
@@ -393,7 +393,7 @@ export default function AdminAnnouncementsPage() {
                       className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                         scheduleMode === "LATER"
                           ? "bg-primary/15 text-primary border-primary/40"
-                          : "bg-surface-container text-muted-foreground border-border hover:bg-muted"
+                          : "bg-secondary text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
                       Hẹn giờ
@@ -449,7 +449,7 @@ export default function AdminAnnouncementsPage() {
               </div>
             )}
 
-            <div className="p-3.5 rounded-xl bg-surface-container border border-border/60 space-y-1.5 text-xs text-muted-foreground">
+            <div className="p-3.5 rounded-xl bg-secondary border border-border/60 space-y-1.5 text-xs text-muted-foreground">
               <p>
                 <span className="font-semibold text-foreground">Đối tượng nhận:</span> Người dùng
                 đang bật nhận thông báo trong phần Cài đặt thông báo.
@@ -670,7 +670,7 @@ export default function AdminAnnouncementsPage() {
       >
         <Dialog.Content size="sm">
           <Dialog.Header>
-            <Dialog.Icon className="bg-error/10 text-error">
+            <Dialog.Icon className="bg-destructive/10 text-destructive">
               <AlertTriangle className="size-6" aria-hidden="true" />
             </Dialog.Icon>
             <Dialog.Title>Huỷ thông báo đã lên lịch</Dialog.Title>
@@ -685,7 +685,7 @@ export default function AdminAnnouncementsPage() {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-error/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleConfirmCancel}
               disabled={cancelMutation.isPending}
             >

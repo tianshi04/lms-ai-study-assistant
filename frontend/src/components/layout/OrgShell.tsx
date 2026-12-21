@@ -68,15 +68,15 @@ function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
       <Menu open={open} onOpenChange={setOpen}>
         <Menu.Trigger
           aria-label="Chọn tổ chức quản trị"
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-left transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-popover hover:bg-accent border border-border text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
             <Building2 className="size-4 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-on-surface truncate">
+            <span className="text-xs font-bold text-foreground truncate">
               {currentOrg?.name || "Chọn Tổ chức"}
             </span>
           </div>
-          <ChevronDown className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+          <ChevronDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
         </Menu.Trigger>
 
         <Menu.Content sideOffset={6} align="start" className="w-60 p-1.5 max-h-72 overflow-y-auto">
@@ -236,7 +236,7 @@ export function OrgTopbar() {
   return (
     <ShellTopbar
       plane="org"
-      left={<span className="text-sm font-bold text-on-surface truncate">Quản trị tổ chức</span>}
+      left={<span className="text-sm font-bold text-foreground truncate">Quản trị tổ chức</span>}
     />
   );
 }

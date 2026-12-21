@@ -66,7 +66,7 @@ export function LessonFormModal({
           />
 
           {isAutoDerived ? (
-            <div className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-border/70 text-xs text-muted-foreground leading-relaxed">
+            <div className="px-3.5 py-2.5 rounded-xl bg-muted border border-border/70 text-xs text-muted-foreground leading-relaxed">
               Thời lượng bài học đang được tự động tính từ tổng các học liệu bên trong:{" "}
               <span className="font-semibold text-foreground tabular-nums">
                 {derivedItemsMinutes} phút

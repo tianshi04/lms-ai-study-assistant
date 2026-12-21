@@ -2,7 +2,9 @@
 
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { Button } from "@/components/ui/Button";
-import { X, ChevronDown, ChevronUp, CheckCircle2, Lock } from "lucide-react";
+import { Collapsible } from "@/components/ui/Collapsible";
+import { cn } from "@/lib/utils";
+import { X, ChevronDown, CheckCircle2, Lock } from "lucide-react";
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import type { LearningProgress } from "@/gen/learning/v1/learning_pb";
 import type { ResponsivePanelState } from "@/lib/player_initial_state";
@@ -73,7 +75,7 @@ export function CourseSyllabusDrawer({
   return (
     <div
       inert={isSidebarOpen === false}
-      className={`h-full flex flex-col w-full lg:w-80 xl:w-90 lg:min-w-80 xl:min-w-90 shrink-0 transition-[transform,opacity,width] duration-300 ease-m3-emphasized relative ${
+      className={`h-full flex flex-col w-full lg:w-80 xl:w-90 lg:min-w-80 xl:min-w-90 shrink-0 transition-[transform,opacity] duration-[var(--duration-fast)] ease-default relative ${
         isSidebarOpen === true
           ? "opacity-100 translate-x-0 visible"
           : isSidebarOpen === "auto"
@@ -82,9 +84,9 @@ export function CourseSyllabusDrawer({
       }`}
     >
       {/* Dynamic Header */}
-      <div className="p-4 pb-2 bg-surface-container-lowest flex items-start justify-between gap-2 shrink-0 relative z-20">
+      <div className="p-4 pb-2 bg-card flex items-start justify-between gap-2 shrink-0 relative z-20">
         <h2
-          className="font-bold text-lg text-on-surface leading-snug break-words pr-8"
+          className="font-bold text-lg text-foreground leading-snug break-words pr-8"
           title={course.title}
         >
           {course.title}
@@ -94,7 +96,7 @@ export function CourseSyllabusDrawer({
           variant="text"
           iconOnly
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full shrink-0"
+          className="absolute top-2.5 right-2.5 size-7 text-muted-foreground hover:text-foreground hover:bg-popover rounded-lg shrink-0"
           title="Ẩn Lộ trình Bài học"
           aria-label="Ẩn Lộ trình Bài học"
         >
@@ -103,7 +105,7 @@ export function CourseSyllabusDrawer({
 
         {/* Top Floating Gradient Fade Overlay */}
         <div
-          className={`absolute top-full inset-x-0 h-8 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+          className={`absolute top-full inset-x-0 h-8 bg-gradient-to-b from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
             canScrollUp ? "opacity-100" : "opacity-0"
           }`}
           aria-hidden="true"
@@ -125,41 +127,43 @@ export function CourseSyllabusDrawer({
               : `Tuần ${week.weekNumber}: ${week.title}`;
 
           return (
-            <div key={week.id} className="space-y-3">
-              {/* Module / Week Accordion Header */}
-              <Button
-                type="button"
-                variant="text"
-                onClick={() => onToggleWeek(week.id)}
-                className="w-full text-left justify-start items-start p-2.5 rounded-2xl hover:bg-surface-container-high/60 h-auto group"
-              >
+            <Collapsible.Root
+              key={week.id}
+              open={!isCollapsed}
+              onOpenChange={() => onToggleWeek(week.id)}
+              className="space-y-2"
+            >
+              {/* Module / Week Collapsible Header */}
+              <Collapsible.Trigger className="w-full text-left items-start p-2.5 rounded-xl hover:bg-popover/60 transition-colors duration-[var(--duration-fast)] ease-default group">
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold tracking-wide text-on-surface-variant group-hover:text-primary transition-colors">
+                    <span className="text-xs font-bold tracking-wide text-muted-foreground group-hover:text-primary transition-colors">
                       {`Module ${week.weekNumber}`}
                     </span>
                     {!unlocked && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground bg-secondary px-2 py-0.5 rounded-md">
                         <Lock aria-hidden="true" className="size-3" /> Bị khóa
                       </span>
                     )}
                   </div>
-                  <div className="text-sm font-extrabold text-on-surface group-hover:text-primary transition-colors leading-snug break-words mt-0.5">
+                  <div className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug break-words mt-0.5">
                     {displayWeekTitle}
                   </div>
                 </div>
-                <div className="text-on-surface-variant group-hover:text-on-surface transition-colors p-1 shrink-0 mt-0.5">
-                  {isCollapsed ? (
-                    <ChevronDown aria-hidden="true" className="size-4" />
-                  ) : (
-                    <ChevronUp aria-hidden="true" className="size-4" />
-                  )}
+                <div className="text-muted-foreground group-hover:text-foreground transition-colors p-1 shrink-0 mt-0.5">
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4 transition-transform duration-[var(--duration-fast)] ease-default",
+                      !isCollapsed && "rotate-180",
+                    )}
+                  />
                 </div>
-              </Button>
+              </Collapsible.Trigger>
 
-              {/* Collapsible Lessons & Items List */}
-              {!isCollapsed && (
-                <div className="space-y-4 pl-1">
+              {/* Smooth Base UI Collapsible Lessons & Items List */}
+              <Collapsible.Panel>
+                <div className="space-y-4 pl-1 pt-1">
                   {week.lessons.map((lesson, lessonIndex) => {
                     const displayLessonTitle =
                       lesson.title.startsWith("Bài") || lesson.title.startsWith("Lesson")
@@ -169,7 +173,7 @@ export function CourseSyllabusDrawer({
                     return (
                       <div key={lesson.id} className="space-y-1.5">
                         {/* Lesson Subheading */}
-                        <div className="text-xs font-bold text-on-surface-variant px-2 pt-1 break-words leading-snug">
+                        <div className="text-xs font-bold text-muted-foreground px-2 pt-1 break-words leading-snug">
                           {displayLessonTitle}
                         </div>
 
@@ -220,21 +224,21 @@ export function CourseSyllabusDrawer({
                                     onClose();
                                   }
                                 }}
-                                className={`w-full text-left justify-start items-center gap-3 p-3 rounded-xl h-auto whitespace-normal ${
+                                className={`w-full text-left justify-start items-center gap-3 p-3 rounded-lg h-auto whitespace-normal ${
                                   itemLocked
                                     ? "opacity-60 cursor-not-allowed hover:bg-transparent"
                                     : isActive
-                                      ? "bg-primary-container text-on-primary-container shadow-xs font-bold hover:bg-primary-container"
-                                      : "hover:bg-surface-container-high/60 text-on-surface"
+                                      ? "bg-primary-soft text-primary-soft-foreground shadow-xs font-bold hover:bg-primary-soft"
+                                      : "hover:bg-popover/60 text-foreground"
                                 }`}
                               >
                                 {/* Status Icon */}
                                 <div className="shrink-0 flex items-center justify-center">
                                   {itemLocked ? (
-                                    <div className="size-5 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+                                    <div className="size-5 rounded-full bg-secondary flex items-center justify-center shrink-0">
                                       <Lock
                                         aria-hidden="true"
-                                        className="size-3 text-on-surface-variant"
+                                        className="size-3 text-muted-foreground"
                                       />
                                     </div>
                                   ) : isDone ? (
@@ -243,7 +247,7 @@ export function CourseSyllabusDrawer({
                                       className="size-5 text-success fill-success/15 shrink-0"
                                     />
                                   ) : (
-                                    <div className="size-5 rounded-full border-2 border-outline-variant/70 shrink-0" />
+                                    <div className="size-5 rounded-full border-2 border-border/70 shrink-0" />
                                   )}
                                 </div>
 
@@ -252,10 +256,10 @@ export function CourseSyllabusDrawer({
                                   <div
                                     className={`text-xs leading-snug break-words ${
                                       isActive
-                                        ? "font-bold text-on-primary-container"
+                                        ? "font-bold text-primary-soft-foreground"
                                         : isDone
-                                          ? "font-medium text-on-surface"
-                                          : "font-normal text-on-surface-variant"
+                                          ? "font-medium text-foreground"
+                                          : "font-normal text-muted-foreground"
                                     }`}
                                   >
                                     {item.title}
@@ -263,8 +267,8 @@ export function CourseSyllabusDrawer({
                                   <div
                                     className={`text-xs mt-0.5 font-normal ${
                                       isActive
-                                        ? "text-on-primary-container/80"
-                                        : "text-on-surface-variant"
+                                        ? "text-primary-soft-foreground/80"
+                                        : "text-muted-foreground"
                                     }`}
                                   >
                                     {itemLocked
@@ -286,15 +290,15 @@ export function CourseSyllabusDrawer({
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </Collapsible.Panel>
+            </Collapsible.Root>
           );
         })}
       </div>
 
       {/* Bottom Floating Gradient Fade Overlay */}
       <div
-        className={`absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-10 transition-opacity duration-200 ${
+        className={`absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-card via-card/80 to-transparent pointer-events-none z-10 transition-opacity duration-200 ${
           canScrollDown ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"

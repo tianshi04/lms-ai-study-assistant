@@ -132,8 +132,8 @@ export function InstructorWeeklyFunnelTab({
                   isSelected
                     ? "bg-primary/5 border-primary/50"
                     : isBottleneck
-                      ? "bg-surface-container-low/40 border-border/70 border-s-2 border-s-warning hover:bg-muted/40"
-                      : "bg-surface-container-low/40 border-border/70 hover:bg-muted/40 hover:border-border",
+                      ? "bg-muted/40 border-border/70 border-s-2 border-s-warning hover:bg-muted/40"
+                      : "bg-muted/40 border-border/70 hover:bg-muted/40 hover:border-border",
                 )}
               >
                 {/* Header bước */}

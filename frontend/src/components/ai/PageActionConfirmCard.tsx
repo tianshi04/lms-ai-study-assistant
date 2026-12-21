@@ -236,7 +236,7 @@ export function PageActionConfirmCard({
         padding="sm"
         className="my-1.5 space-y-2 w-full"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <ShieldCheck className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Đang chuẩn bị yêu cầu xác nhận…</span>
         </div>
@@ -259,13 +259,13 @@ export function PageActionConfirmCard({
         className="my-1.5 flex items-center gap-2 w-full"
       >
         {isRejected ? (
-          <X className="size-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+          <X className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
         ) : isFailed ? (
           <AlertCircle className="size-4 text-destructive shrink-0" aria-hidden="true" />
         ) : (
           <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
         )}
-        <span className="text-xs leading-snug text-on-surface font-medium">
+        <span className="text-xs leading-snug text-foreground font-medium">
           {parsed?.message || `Đã xử lý hành động: ${displayLabel}.`}
         </span>
       </Surface>
@@ -321,16 +321,16 @@ export function PageActionConfirmCard({
           <ShieldCheck className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-xs font-semibold text-on-surface leading-snug">{displayLabel}</p>
+              <p className="text-xs font-semibold text-foreground leading-snug">{displayLabel}</p>
               <Badge variant={riskInfo.variant} size="sm">
                 {riskInfo.label}
               </Badge>
             </div>
             {args?.scopeSummary && (
-              <p className="text-xs font-medium text-on-surface-variant">{args.scopeSummary}</p>
+              <p className="text-xs font-medium text-muted-foreground">{args.scopeSummary}</p>
             )}
             {args?.reason && (
-              <p className="text-xs text-on-surface-variant leading-relaxed">{args.reason}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{args.reason}</p>
             )}
           </div>
         </div>
@@ -356,20 +356,20 @@ export function PageActionConfirmCard({
 
       {/* Simple value fallback */}
       {args?.value && fields.length === 0 && items.length === 0 && (
-        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant/40 px-2.5 py-2 text-xs text-on-surface-variant">
-          Giá trị: <span className="font-medium text-on-surface">{args.value}</span>
+        <div className="rounded-lg bg-card border border-border/40 px-2.5 py-2 text-xs text-muted-foreground">
+          Giá trị: <span className="font-medium text-foreground">{args.value}</span>
         </div>
       )}
 
       {/* Structured Key-Value Fields Preview (with optional inline editing) */}
       {fields.length > 0 && (
-        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2.5 space-y-2">
+        <div className="rounded-lg bg-card border border-border/40 p-2.5 space-y-2">
           {fields.map((field) => {
             const val = currentFieldValues[field.key] ?? "";
             const canEditField = isEditing && field.editable !== false;
             return (
               <div key={field.key} className="space-y-1">
-                <p className="text-xs font-medium text-on-surface-variant">{field.label}</p>
+                <p className="text-xs font-medium text-muted-foreground">{field.label}</p>
                 {canEditField ? (
                   <Input
                     type="text"
@@ -380,7 +380,7 @@ export function PageActionConfirmCard({
                     }
                   />
                 ) : (
-                  <p className="text-xs text-on-surface whitespace-pre-wrap leading-relaxed">
+                  <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
                     {val || "—"}
                   </p>
                 )}
@@ -392,8 +392,8 @@ export function PageActionConfirmCard({
 
       {/* Structured Checklist Items (Partial Acceptance) */}
       {items.length > 0 && (
-        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2.5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
+        <div className="rounded-lg bg-card border border-border/40 p-2.5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium">Chọn mục áp dụng</span>
             <span>
               Đã chọn {selectedIds.length}/{items.length}
@@ -409,10 +409,10 @@ export function PageActionConfirmCard({
                   onCheckedChange={(checked) =>
                     setDeselectedIds((prev) => ({ ...prev, [item.id]: !checked }))
                   }
-                  label={<span className="text-xs font-medium text-on-surface">{item.title}</span>}
+                  label={<span className="text-xs font-medium text-foreground">{item.title}</span>}
                   description={
                     item.subtitle ? (
-                      <span className="text-xs text-on-surface-variant">{item.subtitle}</span>
+                      <span className="text-xs text-muted-foreground">{item.subtitle}</span>
                     ) : undefined
                   }
                 />

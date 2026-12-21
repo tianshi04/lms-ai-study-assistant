@@ -238,8 +238,8 @@ export function TimecodeField({
 
       <div
         className={cn(
-          "flex items-center gap-1.5 w-full min-h-10.5 px-3 py-1 bg-background border border-input rounded-xl transition-colors duration-[var(--duration-fast)] ease-m3-emphasized",
-          "hover:border-outline/70 focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary",
+          "flex items-center gap-1.5 w-full min-h-9 px-3 py-1 bg-background border border-input rounded-lg transition-colors duration-[var(--duration-fast)] ease-default",
+          "hover:border-border-strong/70 focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary",
           error &&
             "border-destructive focus-within:ring-destructive/50 focus-within:border-destructive",
           disabled && "opacity-50 cursor-not-allowed",

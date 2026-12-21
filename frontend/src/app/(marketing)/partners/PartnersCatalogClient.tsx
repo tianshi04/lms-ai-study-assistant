@@ -223,7 +223,7 @@ export function PartnersCatalogClient({
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 space-y-12">
         {/* Search Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-4 sm:p-6 rounded-3xl shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-4 sm:p-6 rounded-2xl shadow-xs">
           {/* Search Input */}
           <div className="relative flex-1 max-w-md">
             <Search
@@ -273,7 +273,7 @@ export function PartnersCatalogClient({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="bg-card border border-border rounded-3xl p-6 space-y-4 animate-pulse"
+                className="bg-card border border-border rounded-2xl p-6 space-y-4 animate-pulse"
               >
                 <div className="h-32 bg-muted rounded-2xl w-full" />
                 <div className="h-6 bg-muted rounded-md w-3/4" />
@@ -283,7 +283,7 @@ export function PartnersCatalogClient({
             ))}
           </div>
         ) : filteredPartners.length === 0 ? (
-          <div className="text-center py-16 bg-card border border-border rounded-3xl p-8 max-w-md mx-auto">
+          <div className="text-center py-16 bg-card border border-border rounded-2xl p-8 max-w-md mx-auto">
             <Building2
               aria-hidden="true"
               className="size-12 text-muted-foreground mx-auto mb-3 opacity-60"
@@ -315,7 +315,7 @@ export function PartnersCatalogClient({
                     render={
                       <Link
                         href={`/partners/${partner.slug || partner.id}`}
-                        className="rounded-3xl overflow-hidden hover:border-primary/40 transition-colors duration-300 flex flex-col justify-between group cursor-pointer"
+                        className="rounded-2xl overflow-hidden hover:border-primary/40 transition-colors duration-300 flex flex-col justify-between group cursor-pointer"
                       />
                     }
                   >
@@ -444,7 +444,7 @@ export function PartnersCatalogClient({
         )}
 
         {/* OpenBadges Certification Value Section */}
-        <section className="bg-card border border-border rounded-3xl p-8 sm:p-10 shadow-xs relative overflow-hidden">
+        <section className="bg-card border border-border rounded-2xl p-8 sm:p-10 shadow-xs relative overflow-hidden">
           <div className="max-w-3xl space-y-4 relative">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
               <Award className="size-4" aria-hidden="true" />
@@ -491,7 +491,7 @@ export function PartnersCatalogClient({
         </section>
 
         {/* Become a Partner Call-To-Action (CTA) */}
-        <section className="bg-gradient-to-r from-primary to-primary-hover text-primary-foreground rounded-3xl p-8 sm:p-12 shadow-lg flex flex-col md:flex-row items-center justify-between gap-8">
+        <section className="bg-gradient-to-r from-primary to-primary-hover text-primary-foreground rounded-2xl p-8 sm:p-12 shadow-lg flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="space-y-3 text-center md:text-left max-w-xl">
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
               Bạn là Trường Đại học hoặc Tổ chức Doanh nghiệp?

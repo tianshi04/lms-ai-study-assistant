@@ -15,20 +15,20 @@ interface LearnSidebarRailProps {
 
 function getTabIconClasses(isPanelOpen: ResponsivePanelState, isCurrentTab: boolean): string {
   if (!isCurrentTab || isPanelOpen === false) {
-    return "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface";
+    return "text-muted-foreground group-hover:bg-popover group-hover:text-foreground";
   }
   if (isPanelOpen === "auto") {
-    return "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface min-[1440px]:bg-primary-container min-[1440px]:text-on-primary-container min-[1440px]:font-bold";
+    return "text-muted-foreground group-hover:bg-popover group-hover:text-foreground min-[1440px]:bg-primary-soft min-[1440px]:text-primary-soft-foreground min-[1440px]:font-bold";
   }
-  return "bg-primary-container text-on-primary-container font-bold";
+  return "bg-primary-soft text-primary-soft-foreground font-bold";
 }
 
 function getTabLabelClasses(isPanelOpen: ResponsivePanelState, isCurrentTab: boolean): string {
   if (!isCurrentTab || isPanelOpen === false) {
-    return "text-on-surface-variant group-hover:text-on-surface";
+    return "text-muted-foreground group-hover:text-foreground";
   }
   if (isPanelOpen === "auto") {
-    return "text-on-surface-variant group-hover:text-on-surface min-[1440px]:text-primary min-[1440px]:font-bold";
+    return "text-muted-foreground group-hover:text-foreground min-[1440px]:text-primary min-[1440px]:font-bold";
   }
   return "text-primary font-bold";
 }
@@ -46,7 +46,7 @@ export function LearnSidebarRail({
   }
 
   return (
-    <div className="w-full h-14 bg-surface-container-lowest flex flex-row items-center justify-around px-2 py-1.5 rounded-2xl shadow-xs shrink-0 select-none z-0 lg:absolute lg:top-0 lg:bottom-0 lg:right-0 lg:w-20 lg:h-auto lg:bg-surface-container-low lg:flex-col lg:items-center lg:justify-start lg:px-0 lg:py-5 lg:gap-5 lg:rounded-3xl lg:shadow-none">
+    <div className="w-full h-14 bg-card flex flex-row items-center justify-around px-2 py-1.5 rounded-xl shadow-xs shrink-0 select-none z-0 lg:absolute lg:top-0 lg:bottom-0 lg:right-0 lg:w-20 lg:h-auto lg:bg-muted lg:flex-col lg:items-center lg:justify-start lg:px-0 lg:py-5 lg:gap-5 lg:rounded-2xl lg:shadow-none">
       {/* Transcript Button: Only for Video Items */}
       {isVideoItem && (
         <button

@@ -304,7 +304,7 @@ export const CourseCollaboratorsModal: React.FC<CourseCollaboratorsModalProps> =
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-error/90 active:bg-error/80"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80"
               onClick={executeRemoveCollaborator}
               disabled={removeCollaboratorMutation.isPending}
             >

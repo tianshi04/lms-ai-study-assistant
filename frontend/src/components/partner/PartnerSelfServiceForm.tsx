@@ -501,7 +501,7 @@ export function PartnerSelfServiceForm({
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={executeRotateKeyPair}
               disabled={rotateKeyPairMutation.isPending}
             >

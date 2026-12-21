@@ -176,7 +176,7 @@ export function ImageUploadField({
           )}
         </div>
       ) : value ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-container/50 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/50 px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
             <span className="text-sm font-medium text-foreground truncate">

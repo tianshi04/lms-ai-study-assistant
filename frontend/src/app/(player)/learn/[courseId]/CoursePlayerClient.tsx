@@ -55,6 +55,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/utils";
 import { Menu, Sparkles, X, CheckCircle2, ChevronRight } from "lucide-react";
 
 interface CoursePlayerClientProps {
@@ -1279,7 +1280,7 @@ function CoursePlayerContent({
     return (
       <div
         data-page="learn"
-        className="min-h-dvh bg-surface-container-low text-muted-foreground flex items-center justify-center"
+        className="min-h-dvh bg-muted text-muted-foreground flex items-center justify-center"
       >
         <div className="flex items-center gap-3">
           <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1296,10 +1297,10 @@ function CoursePlayerContent({
   return (
     <div
       data-page="learn"
-      className="h-dvh bg-surface-container-low text-on-surface flex flex-col overflow-hidden transition-colors duration-[200ms] ease-m3-emphasized"
+      className="h-dvh bg-muted text-foreground flex flex-col overflow-hidden transition-colors duration-[200ms] ease-default"
     >
       {/* Top Player Navbar - Compact Seamless Borderless Header */}
-      <header className="h-12 bg-surface-container-low px-2.5 sm:px-3 flex items-center justify-between flex-shrink-0 relative z-sticky">
+      <header className="h-12 bg-muted px-2.5 sm:px-3 flex items-center justify-between flex-shrink-0 relative z-sticky">
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {!isPreviewMode && !isQuizActive && (
             <IconButton
@@ -1356,10 +1357,10 @@ function CoursePlayerContent({
             aria-label="Bật/tắt Trợ lý AI"
             className={`p-2 rounded-full size-9 shrink-0 ${
               !isAiSupported
-                ? "text-on-surface-variant/30 opacity-40 cursor-not-allowed"
+                ? "text-muted-foreground/30 opacity-40 cursor-not-allowed"
                 : isPanelOpen === true && activeTab === "ai_assistant"
                   ? "bg-primary/15 text-primary"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60"
+                  : "text-muted-foreground hover:text-foreground hover:bg-popover/60"
             }`}
             title={
               isAiSupported
@@ -1372,7 +1373,7 @@ function CoursePlayerContent({
             }
           >
             <Sparkles
-              className={`size-5 ${isAiSupported ? "text-primary" : "text-on-surface-variant/30"}`}
+              className={`size-5 ${isAiSupported ? "text-primary" : "text-muted-foreground/30"}`}
               aria-hidden="true"
             />
           </Button>
@@ -1389,7 +1390,7 @@ function CoursePlayerContent({
             {/* Mobile Backdrop Overlay for Course Syllabus Drawer */}
             {isSidebarOpen === true && (
               <div
-                className="fixed inset-0 bg-scrim backdrop-blur-xs z-[60] lg:hidden animate-fade-in"
+                className="fixed inset-0 bg-overlay backdrop-blur-xs z-[60] lg:hidden animate-fade-in"
                 onClick={() => setIsSidebarOpen(false)}
                 aria-hidden="true"
               />
@@ -1397,7 +1398,7 @@ function CoursePlayerContent({
 
             <aside
               inert={isLeftRailHiddenDesktop}
-              className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-3xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-3xl lg:shadow-xs bg-surface-container-lowest text-on-surface overflow-hidden shrink-0 flex flex-col transition duration-300 ease-m3-emphasized ${
+              className={`fixed top-12 bottom-0 left-0 z-[70] w-80 max-w-[85vw] rounded-r-2xl rounded-l-none shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:h-full lg:rounded-2xl lg:border lg:border-border lg:shadow-none bg-card text-foreground overflow-hidden shrink-0 flex flex-col transition-[width,transform,opacity,margin] duration-[var(--duration-slow)] ease-[var(--ease-out-expo)] ${
                 isSidebarOpen === true
                   ? "translate-x-0 visible lg:w-80 xl:w-90 lg:max-w-[calc(100vw-24px)]"
                   : isSidebarOpen === "auto"
@@ -1408,8 +1409,17 @@ function CoursePlayerContent({
               }`}
               aria-label="Lộ trình khóa học"
             >
-              {/* Collapsed Learning Mini-Rail (Desktop only, hidden in Focus AI Mode) */}
-              {isSidebarOpen === false && !isAiFocusExpanded && (
+              {/* Collapsed Learning Mini-Rail (Desktop only, overlaid cleanly so it never shifts drawer layout) */}
+              <div
+                inert={!(isSidebarOpen === false && !isAiFocusExpanded)}
+                aria-hidden={!(isSidebarOpen === false && !isAiFocusExpanded)}
+                className={cn(
+                  "hidden lg:block absolute inset-0 z-10 transition-opacity duration-[var(--duration-fast)] ease-default",
+                  isSidebarOpen === false && !isAiFocusExpanded
+                    ? "opacity-100 pointer-events-auto delay-75"
+                    : "opacity-0 pointer-events-none",
+                )}
+              >
                 <CourseSyllabusMiniRail
                   course={course}
                   progress={progress}
@@ -1425,7 +1435,7 @@ function CoursePlayerContent({
                   onPrevLesson={handlePrevLesson}
                   onNextLesson={handleNextLesson}
                 />
-              )}
+              </div>
 
               {/* Expanded Full Drawer Content - Isolated Subcomponent to prevent parent re-renders */}
               <CourseSyllabusDrawer
@@ -1453,7 +1463,7 @@ function CoursePlayerContent({
         )}
 
         {/* Center Workspace & Bottom Panels */}
-        <main className="flex-1 flex flex-col overflow-hidden relative z-0 isolate text-on-surface min-w-0 h-full">
+        <main className="flex-1 flex flex-col overflow-hidden relative z-0 isolate text-foreground min-w-0 h-full">
           {/* Lock Notice Banner */}
           {lockNotice && !isQuizActive && (
             <div className="p-3 bg-warning/10 text-warning-text text-xs font-semibold flex items-center justify-between px-4 sm:px-6 z-1 animate-fade-in gap-3 rounded-2xl mb-2">
@@ -1485,7 +1495,7 @@ function CoursePlayerContent({
           <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0 gap-1.5 sm:gap-2">
             {/* Left/Center Video Media Viewer Canvas - MD3 Floating Surface Card */}
             <div
-              className={`min-w-0 bg-surface-container-lowest text-on-surface rounded-3xl shadow-xs overflow-hidden flex flex-col relative min-h-0 ${
+              className={`min-w-0 bg-card text-foreground rounded-2xl border border-border overflow-hidden flex flex-col relative min-h-0 ${
                 isPanelOpen === true
                   ? isVideoItem
                     ? "shrink-0 lg:flex-1 lg:shrink"
@@ -1548,12 +1558,12 @@ function CoursePlayerContent({
 
               {/* Bottom Next Lesson Action Bar (non-overlapping) */}
               {nextItem && !isQuizActive && (
-                <div className="shrink-0 border-t border-outline-variant/60 bg-surface-container-lowest px-4 py-2 flex items-center justify-end">
+                <div className="shrink-0 border-t border-border/60 bg-card px-4 py-2 flex items-center justify-end">
                   <Button
                     type="button"
                     variant="tonal"
                     onClick={handleNextLesson}
-                    className="px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container border border-outline-variant/60 hover:border-primary/40 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-1.5 rounded-full text-xs font-semibold bg-popover hover:bg-primary-soft hover:text-primary-soft-foreground border border-border/60 hover:border-primary/40 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                     title={`Chuyển sang: ${nextItem.title}`}
                     aria-label={`Chuyển sang: ${nextItem.title}`}
                   >
@@ -1628,7 +1638,7 @@ export function CoursePlayerClient(props: CoursePlayerClientProps) {
       fallback={
         <div
           data-page="learn"
-          className="min-h-dvh bg-surface-container-low flex items-center justify-center text-muted-foreground"
+          className="min-h-dvh bg-muted flex items-center justify-center text-muted-foreground"
         >
           <div className="flex items-center gap-3">
             <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />

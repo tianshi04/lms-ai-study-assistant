@@ -76,9 +76,9 @@ export function AskUserCard({
       <Surface
         variant="low"
         shape="xl"
-        className="my-1.5 p-3 border border-outline-variant/35 space-y-2.5 w-full"
+        className="my-1.5 p-3 border border-border/35 space-y-2.5 w-full"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <SlidersHorizontal className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Đang chuẩn bị các lựa chọn…</span>
         </div>
@@ -109,13 +109,13 @@ export function AskUserCard({
       <Surface
         variant="low"
         shape="xl"
-        className="my-1.5 px-3 py-2.5 border border-outline-variant/35 flex items-center gap-2 text-xs text-on-surface-variant w-full"
+        className="my-1.5 px-3 py-2.5 border border-border/35 flex items-center gap-2 text-xs text-muted-foreground w-full"
       >
         <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
         {parsed?.skipped ? (
           <span>Đã bỏ qua lựa chọn.</span>
         ) : summaryParts.length > 0 ? (
-          <span className="leading-snug text-on-surface font-medium">
+          <span className="leading-snug text-foreground font-medium">
             {summaryParts.join(" · ")}
           </span>
         ) : (
@@ -187,11 +187,11 @@ export function AskUserCard({
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold text-on-surface leading-snug">
+          <p className="text-xs font-bold text-foreground leading-snug">
             {args?.title || "Vui lòng chọn tùy chọn phù hợp"}
           </p>
           {args?.description && (
-            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
               {args.description}
             </p>
           )}
@@ -204,7 +204,7 @@ export function AskUserCard({
         const useRowLayout = group.options.some((opt) => opt.length > 32);
         return (
           <div key={group.id} className="space-y-1.5">
-            <p className="text-xs font-semibold text-on-surface-variant">{group.label}</p>
+            <p className="text-xs font-semibold text-muted-foreground">{group.label}</p>
             {useRowLayout ? (
               <div className="flex flex-col gap-1.5">
                 {group.options.map((option) => {
@@ -218,15 +218,15 @@ export function AskUserCard({
                       onClick={() => toggleOption(group.id, option, isMulti)}
                       className={`w-full min-h-9 py-2 px-2.5 rounded-xl border text-left text-xs leading-snug transition-colors flex items-start gap-2 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                         isSelected
-                          ? "bg-secondary-container border-primary/35 text-on-secondary-container font-medium"
-                          : "bg-surface-container-lowest border-outline-variant/40 text-on-surface hover:bg-surface-container"
+                          ? "bg-secondary border-primary/35 text-secondary-foreground font-medium"
+                          : "bg-card border-border/40 text-foreground hover:bg-secondary"
                       }`}
                     >
                       <span
                         className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected
                             ? "bg-primary border-primary text-primary-foreground"
-                            : "border-outline-variant bg-transparent"
+                            : "border-border bg-transparent"
                         }`}
                         aria-hidden="true"
                       >
@@ -258,7 +258,7 @@ export function AskUserCard({
         );
       })}
 
-      <div className="pt-1 flex items-center justify-end gap-2 border-t border-outline-variant/25">
+      <div className="pt-1 flex items-center justify-end gap-2 border-t border-border/25">
         {allowSkip && (
           <Button
             type="button"
