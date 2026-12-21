@@ -253,7 +253,7 @@ export function ImageUploadField({
         </button>
       )}
 
-      {isUploading && <LinearProgress value={uploadProgress} className="h-1.5" />}
+      {isUploading && <LinearProgress value={uploadProgress} />}
     </div>
   );
 }

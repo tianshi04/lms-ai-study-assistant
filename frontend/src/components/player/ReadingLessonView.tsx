@@ -147,11 +147,7 @@ export function ReadingLessonView({
                     {isLocked ? `Còn lại ${formatReadingCountdown(remainingSeconds)}` : "100%"}
                   </span>
                 </div>
-                <Progress.Linear
-                  value={progressPercent}
-                  label="Tiến độ thời gian đọc bài"
-                  showStopIndicator={false}
-                />
+                <Progress.Linear value={progressPercent} label="Tiến độ thời gian đọc bài" />
                 {isAutoCompleteFailed ? (
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
                     <p className="text-xs text-muted-foreground leading-relaxed">

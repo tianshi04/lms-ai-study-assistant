@@ -76,6 +76,7 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 | **`Card`** | Mặc định là thẻ tĩnh (**không** có hover shadow giả). | Chỉ truyền prop `interactive` cho thẻ bấm được (`CourseCard`) để bật hiệu ứng nâng nhẹ + đổi màu viền. Luôn đi kèm `focus-within:ring-2` cho thẻ bọc `<Link>`. |
 | **`Badge`** | Default variant: `outlined`. Cỡ `sm` / `large` / `pill` tối thiểu `12px`. | Variant `success`, `warning`, `destructive` ở cỡ `sm`/`large`/`pill` dùng **Status Dot + Neutral Surface**; ở cỡ `dot`/`counter` dùng nền màu đặc gọn gàng. |
 | **`Input` / `Select`** | Dùng `--input` dịu mắt, `hover:border-outline/70`, `focus-visible:border-primary`. | Ưu tiên `startAdornment` / `endAdornment` của `Input` thay vì tự bọc `div relative` bên ngoài. |
+| **`Progress`** | `Progress.Linear` tối giản liền mạch 1 track (`rounded-full bg-muted`, fill `bg-primary`), 3 cỡ `sm (4px)`, `default (6px)`, `thick (8px)`, hỗ trợ indeterminate với `animate-progress-indeterminate`. | Không còn khe hở hay chấm tròn stop indicator kiểu M3; tôn trọng `prefers-reduced-motion`. |
 | **`Skeleton`** | Dùng `.skeleton-shimmer` (GPU `translateX` sweep). | Tự động tắt animation khi `prefers-reduced-motion: reduce`. |
 | **Overlays** | `Dialog`, `AlertDialog`, `Drawer`, `Popover`, `Select`, `Menu`, `Tooltip`, `Toast`, `NavigationMenu`, `Accordion`, `Collapsible`. | Toàn bộ đã chuẩn hóa Base UI native transitions + `origin-[var(--transform-origin)]`. |
 
