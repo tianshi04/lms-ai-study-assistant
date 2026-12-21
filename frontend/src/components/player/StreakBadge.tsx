@@ -133,7 +133,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
               {formatDuration(todaySeconds)} / 5p
             </span>
           </div>
-          <LinearProgress value={progressPercent} className="h-1.5" />
+          <LinearProgress value={progressPercent} />
           <p className="text-xs text-muted-foreground">
             {isTodayGoalMet
               ? "Tuyệt vời! Bạn đã hoàn thành mục tiêu học tập hôm nay 🎉"
