@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const iconButtonVariants = cva(
-  "inline-flex items-center justify-center rounded-full font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative shrink-0",
+  "inline-flex items-center justify-center font-medium transition-[background-color,color,border-color,border-radius,box-shadow,transform,scale,opacity,filter] duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:active:scale-100 data-disabled:active:scale-100 disabled:opacity-38 data-disabled:opacity-38 disabled:pointer-events-none data-disabled:pointer-events-none cursor-pointer select-none relative shrink-0",
   {
     variants: {
       variant: {
@@ -92,6 +92,16 @@ const targetInsetMap: Record<
   },
 };
 
+// Round (circle/pill) radius matched to half-height so active border-radius morphs
+// smoothly instead of snapping from 9999px.
+const roundShapeMap = {
+  xs: "rounded-xl", // 16px (32dp height)
+  sm: "rounded-2xl", // 24px (40dp height)
+  md: "rounded-3xl", // 28px (56dp height)
+  lg: "rounded-full", // 96dp height
+  xl: "rounded-full", // 136dp height
+};
+
 const squareShapeMap = {
   xs: "rounded-lg", // 12dp
   sm: "rounded-lg", // 12dp
@@ -162,9 +172,15 @@ export function IconButton({
     (!isToggle && shape === "square") ||
     (isToggle && ((shape === "round" && selected) || (shape === "square" && !selected)));
 
-  const shapeClass = isSquareState ? squareShapeMap[activeSize] : "rounded-full";
+  const shapeClass = isSquareState ? squareShapeMap[activeSize] : roundShapeMap[activeSize];
   const widthClass = widthMap[width][activeSize];
   const targetInsetClass = targetInsetMap[width][activeSize];
+  const normalizedClassName =
+    typeof className === "string"
+      ? className
+          .replace(/(^|\s)rounded-full(?=\s|$)/g, `$1${roundShapeMap[activeSize]}`)
+          .replace(/(^|\s)transition-colors(?=\s|$)/g, "$1")
+      : className;
 
   const compClasses = cn(
     iconButtonVariants({ variant: activeVariant, size: activeSize }),
@@ -172,7 +188,7 @@ export function IconButton({
     targetInsetClass,
     shapeClass,
     isToggle && toggleStyleClass,
-    className,
+    normalizedClassName,
   );
 
   const isNativeButton = nativeButton ?? (render ? false : true);

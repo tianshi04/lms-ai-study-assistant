@@ -57,6 +57,7 @@ test.describe('Full System Blackbox - Discussion Forum Flows (POM)', () => {
     await expect(learningPage.forumTab).toBeVisible();
 
     const playerQuestion = `Player Forum Question ${Date.now()}`;
+    await page.getByRole('button', { name: /Đặt câu hỏi/i }).first().click();
     const questionInput = page.locator('input[placeholder*="Đặt câu hỏi thảo luận"]');
     await expect(questionInput).toBeVisible();
     await questionInput.fill(playerQuestion);

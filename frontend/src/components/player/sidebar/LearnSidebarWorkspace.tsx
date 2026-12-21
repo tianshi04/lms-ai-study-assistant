@@ -19,7 +19,6 @@ export function LearnSidebarWorkspace({
   allCourseNotes,
   isItemLockedById,
   highlightText,
-  noteComment,
   savingNote,
   noteError,
   activeTab,
@@ -38,7 +37,6 @@ export function LearnSidebarWorkspace({
   onNextLesson,
   onNoteCreated,
   onHighlightTextChange,
-  onNoteCommentChange,
   onSaveNote,
   onDeleteNote,
   onResetDeadlines,
@@ -110,7 +108,9 @@ export function LearnSidebarWorkspace({
         {/* Persistent AI Chatbot View with Smooth Dissolve Transition */}
         {isAiSupported && (
           <div
-            className={`absolute inset-0 h-full w-full max-w-none shrink-0 flex flex-col transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
+            className={`absolute inset-y-0 left-0 h-full max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-m3-emphasized ${
+              isExpanded ? "w-full" : "w-full lg:w-103 xl:w-113"
+            } ${
               isAiActive
                 ? "opacity-100 translate-x-0 pointer-events-auto visible"
                 : "opacity-0 -translate-x-2 pointer-events-none invisible"
@@ -142,7 +142,7 @@ export function LearnSidebarWorkspace({
 
         {/* Standard Non-AI Tabs View with Smooth Dissolve Transition */}
         <div
-          className={`absolute inset-0 h-full w-full max-w-none shrink-0 flex flex-col transition-[transform,opacity,width] duration-300 ease-m3-emphasized ${
+          className={`absolute inset-y-0 left-0 h-full w-full lg:w-80 xl:w-90 max-w-none shrink-0 flex flex-col transition-[transform,opacity] duration-300 ease-m3-emphasized ${
             !isAiActive
               ? "opacity-100 translate-x-0 pointer-events-auto visible"
               : "opacity-0 translate-x-2 pointer-events-none invisible"
@@ -154,7 +154,6 @@ export function LearnSidebarWorkspace({
             progress={progress}
             notes={notes}
             highlightText={highlightText}
-            noteComment={noteComment}
             savingNote={savingNote}
             noteError={noteError}
             activeTab={activeTab}
@@ -164,7 +163,6 @@ export function LearnSidebarWorkspace({
             urlThreadId={urlThreadId}
             onSeekVideo={onSeekVideo}
             onHighlightTextChange={onHighlightTextChange}
-            onNoteCommentChange={onNoteCommentChange}
             onSaveNote={onSaveNote}
             onDeleteNote={onDeleteNote}
             onResetDeadlines={onResetDeadlines}

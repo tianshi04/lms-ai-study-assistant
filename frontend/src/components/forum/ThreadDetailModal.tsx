@@ -316,6 +316,7 @@ export function ThreadDetailModal({
                 placeholder="Viết câu trả lời hoặc thảo luận của bạn…"
                 aria-label="Nội dung phản hồi"
                 rows={2}
+                className="max-h-36"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                     e.preventDefault();
@@ -339,7 +340,7 @@ export function ThreadDetailModal({
               disabled={!replyContent.trim() || submittingReply}
               className="shrink-0"
             >
-              {submittingReply ? "Đang gửi…" : "Đăng phản hồi"}
+              {submittingReply ? "Đang gửi…" : "Gửi"}
             </Button>
           </div>
         </div>

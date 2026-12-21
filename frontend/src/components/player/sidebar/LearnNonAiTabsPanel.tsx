@@ -15,7 +15,6 @@ interface LearnNonAiTabsPanelProps {
   progress: LearningProgress | null;
   notes: PersonalNote[];
   highlightText: string;
-  noteComment: string;
   savingNote: boolean;
   noteError?: string;
   activeTab: SidebarTab;
@@ -25,7 +24,6 @@ interface LearnNonAiTabsPanelProps {
   urlThreadId: string | null;
   onSeekVideo: (seconds: number) => void;
   onHighlightTextChange: (text: string) => void;
-  onNoteCommentChange: (text: string) => void;
   onSaveNote: (e: React.FormEvent) => void | Promise<void>;
   onDeleteNote: (noteId: string) => void;
   onResetDeadlines: () => void;
@@ -37,7 +35,6 @@ export function LearnNonAiTabsPanel({
   progress,
   notes,
   highlightText,
-  noteComment,
   savingNote,
   noteError,
   activeTab,
@@ -47,7 +44,6 @@ export function LearnNonAiTabsPanel({
   urlThreadId,
   onSeekVideo,
   onHighlightTextChange,
-  onNoteCommentChange,
   onSaveNote,
   onDeleteNote,
   onResetDeadlines,
@@ -58,11 +54,11 @@ export function LearnNonAiTabsPanel({
   const getTabTitle = () => {
     switch (activeTab) {
       case "transcript":
-        return "Phụ đề Tương tác";
+        return "Phụ đề";
       case "forum":
-        return "Thảo luận Bài học";
+        return "Thảo luận";
       case "notes":
-        return "Ghi chú Cá nhân";
+        return "Ghi chú";
       case "deadlines":
         return "Thời hạn & Tiến độ";
       default:
@@ -78,6 +74,11 @@ export function LearnNonAiTabsPanel({
           <span className="font-bold text-xs text-on-surface uppercase tracking-wider">
             {getTabTitle()}
           </span>
+          {activeTab === "notes" && notes.length > 0 && (
+            <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold tabular-nums">
+              {notes.length}
+            </span>
+          )}
         </div>
 
         {/* Top Floating Gradient Fade Overlay */}
@@ -111,12 +112,11 @@ export function LearnNonAiTabsPanel({
         {!isPreviewMode && activeTab === "notes" && isLectureItem && (
           <NotesPanel
             notes={notes}
+            isVideoItem={isVideoItem}
             highlightText={highlightText}
-            noteComment={noteComment}
             savingNote={savingNote}
             noteError={noteError}
             onHighlightTextChange={onHighlightTextChange}
-            onNoteCommentChange={onNoteCommentChange}
             onSaveNote={onSaveNote}
             onDeleteNote={onDeleteNote}
             onSeekVideo={onSeekVideo}
