@@ -111,7 +111,7 @@ export function CourseHeaderBanner({
                 className="gap-1.5 shrink-0"
               >
                 <Check className="size-4" aria-hidden="true" />
-                <span>Gửi duyệt mở lớp</span>
+                <span>Gửi duyệt khóa học</span>
               </Button>
             )}
 
@@ -162,7 +162,7 @@ export function CourseHeaderBanner({
                 </span>
               </p>
               <p className="text-muted-foreground">
-                Hoàn thiện học liệu theo góp ý và bấm &ldquo;Gửi duyệt mở lớp&rdquo; để nộp lại.
+                Hoàn thiện học liệu theo góp ý và bấm &ldquo;Gửi duyệt khóa học&rdquo; để nộp lại.
               </p>
             </div>
           </div>
