@@ -15,10 +15,10 @@ export class PaymentPage {
     this.page = page;
     this.upgradeButton = page.locator('button:has-text("Mua khóa học / Nâng cấp"), button:has-text("Nâng cấp"), button:has-text("Coursera Plus")').first();
     this.checkoutModal = page.locator('text=/Nâng cấp quyền truy cập đầy đủ|Nâng Cấp Quyền Truy Cập Paid Mode/i').first();
-    this.singlePurchaseOption = page.locator('text=/Mua Lẻ Khóa/i').first();
-    this.monthlySubscriptionOption = page.locator('text=/Gói Theo Tháng/i').first();
-    this.yearlySubscriptionOption = page.locator('text=/Gói Theo Năm/i').first();
-    this.submitPaymentButton = page.locator('button:has-text("Thanh Toán VNPay"), button:has-text("Thanh Toán Ngay")').first();
+    this.singlePurchaseOption = page.getByRole('radio', { name: 'Mua lẻ khóa học này' });
+    this.monthlySubscriptionOption = page.getByRole('radio', { name: 'LMS AI Plus theo tháng' });
+    this.yearlySubscriptionOption = page.getByRole('radio', { name: 'LMS AI Plus theo năm' });
+    this.submitPaymentButton = page.getByRole('button', { name: 'Thanh toán qua VNPay' });
     this.cancelButton = page.locator('button:has-text("Hủy bỏ")').first();
     this.paidModeBadge = page.locator('text=/Đã mua khóa học|Đã mở khóa đầy đủ|Paid Mode/i').first();
   }
