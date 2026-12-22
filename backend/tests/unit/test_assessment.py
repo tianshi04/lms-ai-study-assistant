@@ -3473,3 +3473,52 @@ async def test_restarting_after_passing_records_no_submission():
     assert restarted["attempts_left"] == 3
     submissions = await repo.get_quiz_submissions(user_id, item_id)
     assert [s.passed for s in submissions] == [True]
+
+
+@pytest.mark.asyncio
+async def test_restart_keeps_best_result_and_charges_nothing_without_questions(
+    monkeypatch,
+):
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart-best"
+    item_id = "item-restart-best"
+    await repo.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id="bank_test_1",
+        time_limit_minutes=45,
+        passing_threshold_percent=80.0,
+        easy_count=3,
+        medium_count=2,
+        hard_count=0,
+        shuffle_options=True,
+    )
+    await usecase.submit_honor_code(user_id, item_id, True)
+
+    first = await usecase.start_graded_quiz_session(user_id, item_id)
+
+    # A restart that cannot draw a new paper charges nothing
+    async def no_questions(*_args, **_kwargs):
+        return []
+
+    with monkeypatch.context() as patched:
+        patched.setattr(usecase, "generate_quiz_session_questions", no_questions)
+        with pytest.raises(ValueError, match="ngân hàng câu hỏi"):
+            await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    active = await repo.get_quiz_active_session(user_id, item_id)
+    assert active is not None
+    assert active.session_id == first["session_id"]
+    assert await repo.get_quiz_submissions(user_id, item_id) == []
+
+    # The abandoned 0-score session does not replace the best result
+    answers = [q["shuffled_correct_indices"] for q in first["questions"]]
+    answers[0] = []
+    answers[1] = []
+    await usecase.submit_graded_quiz(
+        user_id, item_id, question_answers=answers, session_id=first["session_id"]
+    )
+    await usecase.start_graded_quiz_session(user_id, item_id)
+    restarted = await usecase.start_graded_quiz_session(
+        user_id, item_id, force_new=True
+    )
+    assert restarted["previous_result"]["score_percent"] == 60.0

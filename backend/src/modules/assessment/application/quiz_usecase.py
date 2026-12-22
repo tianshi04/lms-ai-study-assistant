@@ -312,10 +312,9 @@ class QuizUseCase(BaseAssessmentUseCase):
             return None
 
         has_passed = any(s.passed for s in prev_submissions)
-        target_sub = (
-            max(prev_submissions, key=lambda s: s.score_percent)
-            if has_passed
-            else max(prev_submissions, key=lambda s: s.created_at)
+        # Highest score wins; the newest attempt breaks a tie
+        target_sub = max(
+            prev_submissions, key=lambda s: (s.score_percent, s.created_at)
         )
         sub_answers = await repo.get_quiz_submission_answers(target_sub.id)
         explanations: list[str] = []
@@ -681,6 +680,28 @@ class QuizUseCase(BaseAssessmentUseCase):
                 "auto_submitted_expired_draft": auto_submitted_expired,
             }
 
+    async def _draw_session_questions(
+        self,
+        repo: AssessmentRepositoryInterface,
+        user_id: str,
+        item_id: str,
+        now: datetime,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        """BR_QUIZ_002: N-sampled, option-shuffled questions with a per-attempt seed."""
+        seed_val = (
+            abs(hash(f"{user_id}:{item_id}:{now.isoformat()}:{uuid7().hex}"))
+            % (2**31 - 1)
+            + 1
+        )
+        questions = await self.generate_quiz_session_questions(
+            repo, item_id, seed=seed_val
+        )
+        if not questions:
+            raise ValueError(
+                "Bài kiểm tra chưa được cấu hình ngân hàng câu hỏi. Vui lòng liên hệ Giảng viên."
+            )
+        return seed_val, questions
+
     async def start_graded_quiz_session(
         self,
         user_id: str,
@@ -773,6 +794,7 @@ class QuizUseCase(BaseAssessmentUseCase):
             ) = await self._compute_cooldown_and_attempts(
                 repo, user_id, item_id, is_graded, has_passed, max_attempts, now
             )
+            drawn: tuple[int, list[dict[str, Any]]] | None = None
             # BR_QUIZ_001: restarting an open graded session costs one failed attempt
             if existing and is_graded and force_new:
                 if not has_passed and attempts_left <= 1:
@@ -780,6 +802,8 @@ class QuizUseCase(BaseAssessmentUseCase):
                         "Đây là lượt làm bài cuối cùng nên không thể làm lại từ đầu. "
                         "Vui lòng tiếp tục bài đang làm."
                     )
+                # Draw first: an attempt is only charged when a new paper exists
+                drawn = await self._draw_session_questions(repo, user_id, item_id, now)
                 if has_passed:
                     # Nothing to penalise, so the abandoned session leaves no record
                     await repo.delete_quiz_active_session(
@@ -852,19 +876,9 @@ class QuizUseCase(BaseAssessmentUseCase):
                 if not can_att:
                     raise ValueError(reason)
 
-            # BR_QUIZ_002: Generate N-sampled and option-shuffled questions using unique user/attempt seed
-            seed_val = (
-                abs(hash(f"{user_id}:{item_id}:{now.isoformat()}:{uuid7().hex}"))
-                % (2**31 - 1)
-                + 1
+            seed_val, questions = drawn or await self._draw_session_questions(
+                repo, user_id, item_id, now
             )
-            questions = await self.generate_quiz_session_questions(
-                repo, item_id, seed=seed_val
-            )
-            if not questions:
-                raise ValueError(
-                    "Bài kiểm tra chưa được cấu hình ngân hàng câu hỏi. Vui lòng liên hệ Giảng viên."
-                )
             session_id = f"qsess-{uuid7().hex}"
             empty_draft = [[] for _ in questions]
 
