@@ -6,7 +6,6 @@ import os
 import re
 import secrets
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -22,7 +21,6 @@ from src.modules.identity.domain import (
     PASSWORD_MIN_LENGTH,
     TEMP_TOKEN_SINGLE_USE_TTL_SECONDS,
     EmailOtpRequestedDomainEvent,
-    EnterpriseSeatAssignedDomainEvent,
     IOtpStore,
     User,
     UserRegisteredDomainEvent,
@@ -232,55 +230,6 @@ class AuthUseCase:
     ) -> None:
         self._partner_repo_factory = partner_repo_factory
         self._otp_store: IOtpStore = otp_store or RedisOtpStore()
-
-    async def _try_auto_assign_partner_seat(
-        self, session: Any, user: User
-    ) -> EnterpriseSeatAssignedDomainEvent | None:
-        """Auto-assigns an active Enterprise Seat when email matches Partner.allowed_domains (BR_PARTNER_001, BR_ACCESS_002)."""
-        if (
-            self._partner_repo_factory is None
-            or not user.email
-            or user.enterprise_seat_key
-        ):
-            return None
-
-        partner_repo = self._partner_repo_factory(session)
-        partners = await partner_repo.list_all()
-        matched_partner = next(
-            (
-                p
-                for p in partners
-                if (getattr(p, "status", "ACTIVE") or "ACTIVE").upper() != "SUSPENDED"
-                and p.matches_email_domain(user.email)
-            ),
-            None,
-        )
-        if not matched_partner:
-            return None
-
-        license_repo = repo_module.EnterpriseLicenseRepository(session)
-        license_entity = await license_repo.get_active_available_license_for_org(
-            matched_partner.id
-        )
-        if not license_entity:
-            return None
-
-        if not await license_repo.increment_enterprise_seat(license_entity.key):
-            return None
-
-        user.enterprise_seat_key = license_entity.key
-        user.seat_assigned_at = datetime.now(UTC).isoformat()
-        logger.info(
-            "Auto-assigned enterprise seat %s (%s) to user %s via email domain match",
-            license_entity.key,
-            matched_partner.id,
-            user.id,
-        )
-        return EnterpriseSeatAssignedDomainEvent(
-            user_id=user.id,
-            partner_name=license_entity.partner_name,
-            seat_key=license_entity.key,
-        )
 
     async def login(
         self, email: str, password: str
@@ -520,14 +469,12 @@ class AuthUseCase:
             google_id=google_id,
         )
 
-        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             existing = await repo.get_by_email(email)
             if existing:
                 return None, "", "", "Tài khoản với email này đã tồn tại."
 
-            seat_event = await self._try_auto_assign_partner_seat(session, new_user)
             saved_user = await repo.save(new_user)
 
         await EventBus.publish(
@@ -537,8 +484,6 @@ class AuthUseCase:
                 full_name=final_name,
             )
         )
-        if seat_event is not None:
-            await EventBus.publish(seat_event)
 
         access_token = auth.create_access_token(
             user_id=saved_user.id,
@@ -699,13 +644,11 @@ class AuthUseCase:
             google_id=None,
         )
 
-        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             existing = await repo.get_by_email(email)
             if existing:
                 return None, "", "", "Tài khoản với email này đã tồn tại."
-            seat_event = await self._try_auto_assign_partner_seat(session, new_user)
             saved_user = await repo.save(new_user)
 
         await EventBus.publish(
@@ -715,8 +658,6 @@ class AuthUseCase:
                 full_name=final_name,
             )
         )
-        if seat_event is not None:
-            await EventBus.publish(seat_event)
 
         access_token = auth.create_access_token(
             user_id=saved_user.id,
@@ -755,7 +696,6 @@ class AuthUseCase:
             )
 
         just_registered = False
-        seat_event: EnterpriseSeatAssignedDomainEvent | None = None
         async with database.async_session_scope() as session:
             repo = repo_module.IdentityRepository(session)
             user = await repo.get_by_google_id(google_id)
@@ -773,7 +713,6 @@ class AuthUseCase:
                     password_hash="",
                     google_id=google_id,
                 )
-                seat_event = await self._try_auto_assign_partner_seat(session, user)
                 user = await repo.save(user)
                 just_registered = True
             else:
@@ -795,8 +734,6 @@ class AuthUseCase:
                     full_name=full_name,
                 )
             )
-            if seat_event is not None:
-                await EventBus.publish(seat_event)
 
         access_token = auth.create_access_token(
             user_id=user.id,
