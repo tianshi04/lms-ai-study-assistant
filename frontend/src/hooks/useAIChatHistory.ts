@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getMessageText } from "@/components/ai/utils";
-import type { FollowUpSuggestionItem } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import type { ChatAttachment } from "@/lib/ai_attachments";
 import { fetchChatThreadMessages, useSaveChatTurnMutation } from "@/lib/queries/useAiChatQueries";
 import { ChatMessageRole, type ChatThreadItem } from "@/gen/ai_chat/v1/ai_chat_pb";
@@ -94,7 +93,7 @@ export function useAIChatHistory({
   const { isAuthenticated } = useAuth();
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [isLoadingThread, setIsLoadingThread] = useState(false);
-  const [restoredSuggestions, setRestoredSuggestions] = useState<FollowUpSuggestionItem[]>([]);
+  const [restoredSuggestions, setRestoredSuggestions] = useState<string[]>([]);
 
   const activeThreadIdRef = useRef<string | null>(null);
   const pendingTurnRef = useRef<PendingTurn | null>(null);
@@ -276,11 +275,7 @@ export function useAIChatHistory({
           agentObj.setMessages(hydrated);
         }
         updateActiveThreadId(thread.id);
-        const savedSuggestions: FollowUpSuggestionItem[] = (fetchedThread?.lastSuggestions ?? [])
-          .filter((item) => item.title?.trim() && item.message?.trim())
-          .slice(0, 3)
-          .map((item) => ({ title: item.title.trim(), message: item.message.trim() }));
-        setRestoredSuggestions(savedSuggestions);
+        setRestoredSuggestions(fetchedThread?.lastSuggestions ?? []);
         onThreadHydrated?.();
       } catch {
         // Keep current thread untouched if fetch fails

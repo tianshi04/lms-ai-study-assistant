@@ -2,11 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export interface FollowUpSuggestionItem {
-  title: string;
-  message: string;
-}
-
 export interface GenerateSuggestionsInput {
   threadId?: string;
   lastUserMessage: string;
@@ -19,7 +14,7 @@ export interface GenerateSuggestionsInput {
  * When `threadId` is supplied, the server also persists `last_suggestions` via Next.js `after()`.
  */
 export function useDynamicFollowUpSuggestions() {
-  const [followUpSuggestions, setFollowUpSuggestions] = useState<FollowUpSuggestionItem[]>([]);
+  const [followUpSuggestions, setFollowUpSuggestions] = useState<string[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const clearFollowUpSuggestions = useCallback(() => {
@@ -50,17 +45,10 @@ export function useDynamicFollowUpSuggestions() {
       });
       if (!res.ok || controller.signal.aborted) return;
 
-      const data = (await res.json()) as { suggestions?: FollowUpSuggestionItem[] };
+      const data = (await res.json()) as { suggestions?: string[] };
       if (controller.signal.aborted) return;
 
-      const valid = (data.suggestions ?? [])
-        .filter((item) => item.title?.trim() && item.message?.trim())
-        .slice(0, 3)
-        .map((item) => ({
-          title: item.title.trim(),
-          message: item.message.trim(),
-        }));
-      setFollowUpSuggestions(valid);
+      setFollowUpSuggestions(data.suggestions ?? []);
     } catch {
       // Ignore abort or transient suggestion fetch errors
     } finally {

@@ -140,6 +140,7 @@ GOOGLE_API_KEY=your_gemini_api_key_o_day
 COPILOT_MODEL=google/gemini-3.5-flash-lite
 # Tùy chọn model riêng cho AI Import câu hỏi (mặc định dùng COPILOT_LEARN_MODEL hoặc COPILOT_MODEL):
 COPILOT_IMPORT_MODEL=
+COPILOT_IMPORT_CONCURRENCY=
 GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 

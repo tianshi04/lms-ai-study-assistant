@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
-from src.modules.ai_chat.domain.entities import ChatMessage, ChatSuggestion, ChatThread
+from src.modules.ai_chat.domain.entities import ChatMessage, ChatThread
 
 
 class AiChatRepository(ABC):
@@ -56,6 +56,6 @@ class AiChatRepository(ABC):
 
     @abstractmethod
     async def update_thread_suggestions(
-        self, thread_id: str, suggestions: list[ChatSuggestion]
+        self, thread_id: str, suggestions: list[str]
     ) -> ChatThread:
         """Persist the latest follow-up suggestions on a thread without altering ordering."""

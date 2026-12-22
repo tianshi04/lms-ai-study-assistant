@@ -152,13 +152,15 @@ export type ExtractionStreamEvent =
 // Unified Regex-Free Overlapping Sliding-Window Chunker (All Lanes: Text, Table, Vision)
 // ---------------------------------------------------------------------------
 
-const TABULAR_ROWS_PER_CHUNK = 20;
-const SINGLE_PASS_MAX_CHARS = 15_000;
+// Extraction time is dominated by output length, so chunks stay small and run in parallel.
+export const TABULAR_ROWS_PER_CHUNK = 10;
+const SINGLE_PASS_MAX_CHARS = 4_000;
 const LINEAR_WINDOW_MAX_BLOCKS = 30;
-const LINEAR_WINDOW_MAX_CHARS = 10_000;
+const LINEAR_WINDOW_MAX_CHARS = 6_000;
 const LINEAR_WINDOW_OVERLAP_BLOCKS = 6;
 const VISION_PAGES_PER_CHUNK = 3;
 const VISION_OVERLAP_PAGES = 1;
+const REFERENCE_TAIL_MAX_CHARS = 2_000;
 
 function sliceOverlappingWindows(
   blocks: ParsedBlockInput[],
@@ -219,14 +221,14 @@ export function buildExtractionChunks(
     );
   }
 
-  // Lane 1b (Tabular): Excel / CSV rows -> W=20 rows, Overlap=0
+  // Lane 1b (Tabular): Excel / CSV rows -> W=10 rows, Overlap=0
   if (detectedFormat === "xlsx" || detectedFormat === "csv") {
     const dataBlocks = blocks.filter((b) => b.blockKind !== "HEADING");
     return sliceOverlappingWindows(dataBlocks, TABULAR_ROWS_PER_CHUNK, 0, 0, "Dòng");
   }
 
-  // Lane 1a (Linear Text: DOCX / PDF): Single-pass if compact (<= 15k chars),
-  // otherwise uniform overlapping sliding window (W=10k chars / 30 blocks, Overlap=6 blocks)
+  // Lane 1a (Linear Text: DOCX / PDF): Single-pass if compact (<= 4k chars),
+  // otherwise uniform overlapping sliding window (W=6k chars / 30 blocks, Overlap=6 blocks)
   const totalLinearChars = blocks.reduce((sum, b) => sum + b.text.length, 0);
   if (totalLinearChars <= SINGLE_PASS_MAX_CHARS) {
     const firstRef = blocks[0].sourceRef;
@@ -250,6 +252,26 @@ export function buildExtractionChunks(
     LINEAR_WINDOW_OVERLAP_BLOCKS,
     "Đoạn",
   );
+}
+
+/**
+ * Closing blocks of a linear document that `chunk` does not contain. Answer keys usually sit there,
+ * so every chunk gets them as read-only context to resolve its own answers.
+ */
+export function getReferenceTail(
+  blocks: ParsedBlockInput[],
+  chunk: ExtractionChunkPlan,
+): ParsedBlockInput[] {
+  const ownIds = new Set(chunk.blockIds);
+  const tail: ParsedBlockInput[] = [];
+  let chars = 0;
+  for (let i = blocks.length - 1; i >= 0; i -= 1) {
+    const block = blocks[i];
+    chars += block.text.length;
+    if (chars > REFERENCE_TAIL_MAX_CHARS || ownIds.has(block.blockId)) break;
+    tail.unshift(block);
+  }
+  return tail;
 }
 
 /**
@@ -603,7 +625,7 @@ export function annotateContentDuplicates(
 
     let duplicateWarning: string | null = null;
     if (key.length >= 8 && existingSet.has(key)) {
-      duplicateWarning = "Có thể trùng với câu hỏi đã có trong ngân hàng này.";
+      duplicateWarning = "Có thể trùng với câu hỏi đã có trong khóa học này.";
     } else if (key.length >= 8 && seenInDraft.has(compositeKey)) {
       const firstIdx = (seenInDraft.get(compositeKey) ?? 0) + 1;
       duplicateWarning = `Trùng nội dung với câu #${firstIdx} trong cùng tệp.`;

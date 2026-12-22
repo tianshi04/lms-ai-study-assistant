@@ -6,6 +6,7 @@ import {
   applyAnswerKeyEntries,
   buildExtractionChunks,
   findUncoveredQuestionSpans,
+  getReferenceTail,
   mergeAndDeduplicateChunkItems,
   type ParsedBlockInput,
   type QuestionDraftItem,
@@ -39,8 +40,25 @@ function makeDraft(overrides: Partial<QuestionDraftItem> = {}): QuestionDraftIte
   };
 }
 
+describe("getReferenceTail", () => {
+  it("gives early chunks the closing answer key but never repeats a chunk's own blocks", () => {
+    const blocks: ParsedBlockInput[] = Array.from({ length: 100 }, (_, i) => ({
+      blockId: i + 1,
+      sourceRef: `Đoạn ${i + 1}`,
+      sectionHeading: "",
+      text: i === 99 ? "Đáp án: 1A 2B 3C" : `Nội dung ${i + 1} ${"x".repeat(90)}`,
+      blockKind: "PARAGRAPH",
+    }));
+    const chunks = buildExtractionChunks("docx", blocks);
+    const firstTail = getReferenceTail(blocks, chunks[0]);
+    assert.equal(firstTail.at(-1)?.text, "Đáp án: 1A 2B 3C");
+    assert.ok(firstTail.reduce((sum, b) => sum + b.text.length, 0) <= 2_000);
+    assert.deepEqual(getReferenceTail(blocks, chunks[chunks.length - 1]), []);
+  });
+});
+
 describe("buildExtractionChunks (2-Lane Unified Overlapping Sliding Window)", () => {
-  it("keeps compact 10-question linear docs (<= 15k chars) in a single pass", () => {
+  it("keeps compact 10-question linear docs (<= 4k chars) in a single pass", () => {
     const blocks: ParsedBlockInput[] = Array.from({ length: 50 }, (_, i) => ({
       blockId: i + 1,
       sourceRef: `Đoạn ${i + 1}`,
@@ -54,7 +72,7 @@ describe("buildExtractionChunks (2-Lane Unified Overlapping Sliding Window)", ()
     assert.equal(chunks[0].blocks.length, 50);
   });
 
-  it("slices large unnumbered linear docs (> 15k chars) with 6-block overlap", () => {
+  it("slices large unnumbered linear docs (> 4k chars) with 6-block overlap", () => {
     const blocks: ParsedBlockInput[] = Array.from({ length: 90 }, (_, i) => ({
       blockId: i + 1,
       sourceRef: `Đoạn ${i + 1}`,
@@ -117,7 +135,7 @@ describe("buildExtractionChunks (2-Lane Unified Overlapping Sliding Window)", ()
     assert.equal(buildExtractionChunks("pdf_scan", makeVision(3)).length, 1);
     assert.equal(buildExtractionChunks("pdf_scan", makeVision(4)).length, 2);
 
-    // Tabular exact cap: 20 rows = 1 chunk; 21 rows = 2 chunks
+    // Tabular exact cap: 10 rows = 1 chunk; 11 rows = 2 chunks
     const makeRows = (n: number): ParsedBlockInput[] =>
       Array.from({ length: n }, (_, i) => ({
         blockId: i + 1,
@@ -126,15 +144,15 @@ describe("buildExtractionChunks (2-Lane Unified Overlapping Sliding Window)", ()
         text: `Q${i + 1} | A | B`,
         blockKind: "TABLE_ROW",
       }));
-    assert.equal(buildExtractionChunks("xlsx", makeRows(20)).length, 1);
-    assert.equal(buildExtractionChunks("xlsx", makeRows(21)).length, 2);
+    assert.equal(buildExtractionChunks("xlsx", makeRows(10)).length, 1);
+    assert.equal(buildExtractionChunks("xlsx", makeRows(11)).length, 2);
 
-    // Large blocks (~2.5k chars each -> 4 blocks/window): overlap clamps to floor(4/2)=2 so step=2
+    // Large blocks (~1.4k chars each -> 4 blocks/window): overlap clamps to floor(4/2)=2 so step=2
     const largeBlocks: ParsedBlockInput[] = Array.from({ length: 10 }, (_, i) => ({
       blockId: i + 1,
       sourceRef: `Đoạn ${i + 1}`,
       sectionHeading: "",
-      text: `Block ${i + 1} ${"y".repeat(2400)}`,
+      text: `Block ${i + 1} ${"y".repeat(1400)}`,
       blockKind: "PARAGRAPH",
     }));
     const largeChunks = buildExtractionChunks("docx", largeBlocks);
@@ -409,6 +427,6 @@ describe("findUncoveredQuestionSpans & annotateContentDuplicates", () => {
     assert.equal(annotated.length, 3);
     assert.equal(annotated[0].duplicateWarning, null);
     assert.ok(annotated[1].duplicateWarning?.includes("#1"));
-    assert.ok(annotated[2].duplicateWarning?.includes("ngân hàng"));
+    assert.ok(annotated[2].duplicateWarning?.includes("khóa học này"));
   });
 });

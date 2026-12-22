@@ -258,18 +258,12 @@ async def test_handler_connectrpc_mapping(db_session: AsyncSession) -> None:
         sug_res = await handler.update_chat_thread_suggestions(
             pb.UpdateChatThreadSuggestionsRequest(
                 thread_id=save_res.thread.id,
-                suggestions=[
-                    pb.ChatSuggestionItem(
-                        title="Tìm khóa học mới",
-                        message="Gợi ý cho tôi khóa học phù hợp",
-                    )
-                ],
+                suggestions=["  Khóa nào  hợp với tôi? ", "", "x" * 121],
             ),
             dummy_ctx,
         )
         assert sug_res.thread is not None
-        assert len(sug_res.thread.last_suggestions) == 1
-        assert sug_res.thread.last_suggestions[0].title == "Tìm khóa học mới"
+        assert list(sug_res.thread.last_suggestions) == ["Khóa nào hợp với tôi?"]
 
         with pytest.raises(ConnectError) as exc_info:
             await handler.list_chat_threads(
