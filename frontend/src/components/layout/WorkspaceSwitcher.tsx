@@ -102,7 +102,7 @@ export function WorkspaceSwitcher({
     if (canAccessStudio) {
       items.push({
         id: "studio",
-        label: "Studio Giảng dạy",
+        label: "Studio giảng dạy",
         description: "Biên soạn, chấm bài & học viên",
         href: "/studio",
         icon: GraduationCap,
@@ -112,7 +112,7 @@ export function WorkspaceSwitcher({
     if (canAccessOrg) {
       items.push({
         id: "org",
-        label: "Tổ chức B2B",
+        label: "Tổ chức",
         description: primaryOwnedOrg?.name || "Quản trị thành viên & suất học",
         href: primaryOwnedOrg?.slug ? `/org/${primaryOwnedOrg.slug}` : "/org",
         icon: Building2,
@@ -143,17 +143,17 @@ export function WorkspaceSwitcher({
         id="workspace-switcher-trigger"
         aria-label="Chuyển không gian làm việc"
         className={cn(
-          "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0",
+          "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-popover hover:bg-accent text-foreground border border-border transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0",
           className,
         )}
       >
         <CurrentIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
         <span className="hidden sm:inline max-w-35 truncate">{currentOption.label}</span>
-        <ChevronDown className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+        <ChevronDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
       </Menu.Trigger>
 
       <Menu.Content sideOffset={10} align="end" className="w-72 p-1.5">
-        <div className="px-3 py-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/50 mb-1">
+        <div className="px-3 py-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/50 mb-1">
           <LayoutGrid className="size-3.5" aria-hidden="true" />
           <span>Không gian làm việc</span>
         </div>
@@ -168,7 +168,7 @@ export function WorkspaceSwitcher({
               onClick={() => setOpen(false)}
               className={cn(
                 "w-full rounded-xl px-3 py-2.5 flex items-center gap-3",
-                isCurrent && "bg-secondary-container/70 text-on-secondary-container",
+                isCurrent && "bg-secondary/70 text-secondary-foreground",
               )}
             >
               <div
@@ -176,14 +176,14 @@ export function WorkspaceSwitcher({
                   "size-8 rounded-lg flex items-center justify-center shrink-0",
                   isCurrent
                     ? "bg-primary text-primary-foreground"
-                    : "bg-surface-container text-on-surface-variant",
+                    : "bg-secondary text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold leading-tight truncate">{ws.label}</p>
-                <p className="text-xs text-on-surface-variant truncate mt-0.5">{ws.description}</p>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">{ws.description}</p>
               </div>
               {isCurrent && <Check className="size-4 text-primary shrink-0" aria-hidden="true" />}
             </Menu.Item>

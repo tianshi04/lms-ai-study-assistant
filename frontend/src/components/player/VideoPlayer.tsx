@@ -198,7 +198,7 @@ export function VideoPlayer({
 
   if (!activeItem) {
     return (
-      <div className="size-full flex items-center justify-center text-muted-foreground bg-surface-container-lowest">
+      <div className="size-full flex items-center justify-center text-muted-foreground bg-card">
         {"Chọn bài học từ danh sách bên trái để bắt đầu."}
       </div>
     );
@@ -216,7 +216,7 @@ export function VideoPlayer({
       (activeItem.type === 4 || activeItem.type === 5 || activeItem.type === 6)
     ) {
       return (
-        <div className="w-full min-h-100 p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-surface-container-low text-on-surface rounded-2xl border border-border shadow-xs space-y-6 animate-fade-in">
+        <div className="w-full min-h-100 p-6 sm:p-10 flex flex-col items-center justify-center text-center bg-muted text-foreground rounded-xl border border-border shadow-xs space-y-6 animate-fade-in">
           <div className="size-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center shadow-inner">
             <Lock className="size-8 stroke-[2.5]" aria-hidden="true" />
           </div>
@@ -273,7 +273,7 @@ export function VideoPlayer({
 
     if (isPracticeQuiz || isGradedQuiz) {
       return (
-        <div className="w-full p-2 sm:p-4 text-on-surface">
+        <div className="w-full p-2 sm:p-4 text-foreground">
           <GradedQuizRunner
             key={activeItem.id}
             itemId={activeItem.id}
@@ -291,7 +291,7 @@ export function VideoPlayer({
     // 3. Auto-Graded Lab Item
     if (activeItem.type === 5) {
       return (
-        <div className="w-full flex-1 flex flex-col min-h-0 p-1 sm:p-2 text-on-surface">
+        <div className="w-full flex-1 flex flex-col min-h-0 p-1 sm:p-2 text-foreground">
           <AutoGradedLabRunner
             key={activeItem.id}
             itemId={activeItem.id}
@@ -310,7 +310,7 @@ export function VideoPlayer({
     // 4. Peer Review Item
     if (activeItem.type === 6) {
       return (
-        <div className="w-full flex-1 flex flex-col min-h-0 p-1 sm:p-2 text-on-surface">
+        <div className="w-full flex-1 flex flex-col min-h-0 p-1 sm:p-2 text-foreground">
           <PeerAssignmentWorkspace
             key={activeItem.id}
             itemId={activeItem.id}
@@ -328,7 +328,7 @@ export function VideoPlayer({
 
     return (
       <div className="w-full flex flex-col gap-3 min-h-0">
-        <div className="w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-surface-container-high rounded-2xl overflow-hidden shadow-xs transition-colors duration-[200ms] ease-m3-emphasized mx-auto">
+        <div className="w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-popover rounded-xl overflow-hidden shadow-xs transition-colors duration-[200ms] ease-default mx-auto">
           <UniversalVideoPlayer
             key={activeItem.id}
             ref={videoRef}
@@ -368,7 +368,7 @@ export function VideoPlayer({
           {/* In-Video Quiz Overlay */}
           {activeQuiz && (
             <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex items-center justify-center p-6 animate-fade-in">
-              <div className="bg-surface-container-high border border-outline-variant rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 text-foreground">
+              <div className="bg-popover border border-border rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 text-foreground">
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <span className="text-xs font-extrabold text-primary uppercase tracking-wider">
                     In-Video Quiz ({activeQuiz.timestampSeconds}s)
@@ -396,7 +396,7 @@ export function VideoPlayer({
                       }
                     } else if (isSelected) {
                       optionStyle =
-                        "border-primary bg-primary-container text-on-primary-container font-bold";
+                        "border-primary bg-primary-soft text-primary-soft-foreground font-bold";
                     }
 
                     return (
@@ -418,7 +418,7 @@ export function VideoPlayer({
                 </div>
 
                 {quizSubmitted && (
-                  <div className="p-3 rounded-xl bg-surface-container-highest text-xs text-foreground space-y-1">
+                  <div className="p-3 rounded-xl bg-accent text-xs text-foreground space-y-1">
                     <span className="font-bold text-primary">{"Giải thích: "}</span>
                     <span>{activeQuiz.explanation}</span>
                   </div>
@@ -476,7 +476,7 @@ export function VideoPlayer({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold text-on-surface">
+              <span className="text-xs font-bold text-foreground">
                 Tìm hiểu sâu hơn về chủ đề này
               </span>
             </div>
@@ -485,7 +485,7 @@ export function VideoPlayer({
               variant="standard"
               size="xs"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="p-1 size-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+              className="p-1 size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-popover"
               title={isExpanded ? "Thu gọn gợi ý AI" : "Mở rộng gợi ý AI"}
               aria-label={isExpanded ? "Thu gọn gợi ý AI" : "Mở rộng gợi ý AI"}
             >
@@ -511,7 +511,7 @@ export function VideoPlayer({
                   variant="outlined"
                   size="sm"
                   onClick={() => onSelectAiPrompt?.(text)}
-                  className="text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-surface-container-high hover:bg-primary-container text-on-surface hover:text-primary border-outline-variant/40 hover:border-primary/40 shadow-2xs leading-snug w-full sm:w-fit h-auto justify-start text-left whitespace-normal"
+                  className="text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-popover hover:bg-primary-soft text-foreground hover:text-primary border-border/40 hover:border-primary/40 shadow-2xs leading-snug w-full sm:w-fit h-auto justify-start text-left whitespace-normal"
                 >
                   <span>{text}</span>
                 </Button>
@@ -527,7 +527,7 @@ export function VideoPlayer({
     <div className="size-full flex flex-col min-h-0 relative">
       {/* Top Floating Gradient Fade Overlay (Dynamically appears when scrolling down) */}
       <div
-        className={`absolute top-0 inset-x-0 h-8 bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+        className={`absolute top-0 inset-x-0 h-8 bg-gradient-to-b from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
           canCenterScrollUp ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"
@@ -546,7 +546,7 @@ export function VideoPlayer({
 
       {/* Bottom Floating Gradient Fade Overlay (Dynamically appears when content extends below) */}
       <div
-        className={`absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+        className={`absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-card via-card/80 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
           canCenterScrollDown ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"

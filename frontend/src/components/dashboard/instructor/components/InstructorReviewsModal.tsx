@@ -126,12 +126,12 @@ export function InstructorReviewsModal({
         </div>
 
         {/* Tổng quan & Thống kê điểm số (outer 24px = inner 12px + 12px padding) */}
-        <div className="p-3 bg-surface-container-low rounded-2xl surface-pane my-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
+        <div className="p-3 bg-muted rounded-2xl surface-pane my-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3.5 pl-1">
             <span className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tabular-nums leading-none">
               {calculatedAvg.toFixed(1)}
             </span>
-            <div className="h-8 w-px bg-outline-variant/60 shrink-0" aria-hidden="true" />
+            <div className="h-8 w-px bg-border/60 shrink-0" aria-hidden="true" />
             <div>
               <RatingStars rating={calculatedAvg} size="sm" />
               <p className="text-xs text-muted-foreground mt-0.5">Điểm đánh giá trung bình</p>
@@ -139,7 +139,7 @@ export function InstructorReviewsModal({
           </div>
 
           <div className="flex items-center gap-2 text-xs self-end sm:self-center">
-            <span className="px-3 py-1.5 rounded-lg bg-surface-container-lowest surface-pane text-foreground font-semibold text-xs inline-flex items-center gap-1.5 tabular-nums">
+            <span className="px-3 py-1.5 rounded-lg bg-card surface-pane text-foreground font-semibold text-xs inline-flex items-center gap-1.5 tabular-nums">
               <span className="font-mono font-bold">{stats.total}</span>
               <span className="text-muted-foreground font-medium">lượt đánh giá</span>
             </span>
@@ -295,7 +295,7 @@ export function InstructorReviewsModal({
                     "p-4 rounded-2xl transition-[box-shadow,background-color] duration-[var(--duration-fast)] ease-out space-y-3",
                     isHighlighted
                       ? "border border-primary/60 bg-primary/5 ring-1 ring-primary/30"
-                      : "bg-surface-container-lowest border border-transparent [box-shadow:var(--shadow-surface-border)] hover:[box-shadow:var(--shadow-surface-border-hover)]",
+                      : "bg-card border border-transparent [box-shadow:var(--shadow-surface-border)] hover:[box-shadow:var(--shadow-surface-border-hover)]",
                   )}
                 >
                   {/* Top info row */}
@@ -329,7 +329,7 @@ export function InstructorReviewsModal({
                   </div>
 
                   {/* Comment Body (concentric: outer 24px - 16px padding = 8px rounded-md) */}
-                  <div className="text-xs sm:text-sm text-foreground/90 bg-surface-container-low/80 p-3 rounded-md leading-relaxed italic border border-outline-variant/40">
+                  <div className="text-xs sm:text-sm text-foreground/90 bg-muted/80 p-3 rounded-md leading-relaxed italic border border-border/40">
                     &ldquo;{rev.comment}&rdquo;
                   </div>
                 </article>
@@ -339,7 +339,7 @@ export function InstructorReviewsModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="pt-4 mt-3 border-t border-outline-variant/50 flex items-center justify-between gap-3 shrink-0">
+        <div className="pt-4 mt-3 border-t border-border/50 flex items-center justify-between gap-3 shrink-0">
           <p className="text-xs text-muted-foreground tabular-nums">
             {hasActiveFilters
               ? `Hiển thị ${filteredReviews.length} / ${reviews.length} đánh giá`

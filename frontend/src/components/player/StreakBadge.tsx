@@ -77,7 +77,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
     <Popover.Root>
       <Popover.Trigger
         className={cn(
-          "inline-flex items-center gap-1 h-8 px-2 rounded-full text-sm font-bold tabular-nums transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:bg-surface-container",
+          "inline-flex items-center gap-1 h-8 px-2 rounded-full text-sm font-bold tabular-nums transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:bg-secondary",
           currentStreak === 0 ? "text-muted-foreground" : "text-warning-text",
           className,
         )}
@@ -117,7 +117,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
         </div>
 
         {/* Mục tiêu hôm nay */}
-        <div className="p-3 rounded-2xl bg-surface-container/60 border border-border/40 space-y-2">
+        <div className="p-3 rounded-2xl bg-secondary/60 border border-border/40 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-foreground flex items-center gap-1.5">
               <Clock className="size-3.5 text-primary" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function StreakBadge({ className }: StreakBadgeProps) {
                         "w-full h-8 rounded-lg flex items-end justify-center pb-1 transition-colors",
                         isMet
                           ? "bg-warning/20 border border-warning/40 text-warning-text"
-                          : "bg-surface-container border border-border/30 text-muted-foreground/40",
+                          : "bg-secondary border border-border/30 text-muted-foreground/40",
                       )}
                       title={`${day.date}: ${formatDuration(day.totalSeconds)}`}
                     >

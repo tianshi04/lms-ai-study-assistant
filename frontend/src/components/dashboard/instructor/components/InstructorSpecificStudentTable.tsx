@@ -294,7 +294,7 @@ export function InstructorSpecificStudentTable({
         </div>
 
         {/* 3 Phân nhóm nhịp độ phẳng chia hairline (đồng bộ với InstructorPacingCohortsCard) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70 overflow-hidden bg-surface-container-low/40">
+        <div className="grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70 overflow-hidden bg-muted/40">
           <ButtonPrimitive
             type="button"
             aria-pressed={studentPacingFilter === "AHEAD"}
@@ -499,7 +499,7 @@ export function InstructorSpecificStudentTable({
 
       {/* Dải trạng thái bộ lọc đang kích hoạt */}
       {hasActiveFilter && (
-        <div className="px-5 py-2 border-t border-border/70 bg-surface-container-low/60 text-xs flex items-center justify-between gap-2">
+        <div className="px-5 py-2 border-t border-border/70 bg-muted/60 text-xs flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-muted-foreground min-w-0 truncate">
             <Filter className="size-3.5 text-primary shrink-0" aria-hidden="true" />
             <span>
@@ -523,7 +523,7 @@ export function InstructorSpecificStudentTable({
       {/* Bảng danh sách học viên phẳng liền khối */}
       <div className="border-t border-border/70 overflow-x-auto min-h-85 max-h-96 overflow-y-auto overscroll-contain">
         <Table className="table-fixed min-w-180 w-full">
-          <Table.Header className="sticky top-0 z-10 bg-surface-container-low/95 backdrop-blur-xs">
+          <Table.Header className="sticky top-0 z-10 bg-muted/95 backdrop-blur-xs">
             <Table.Row className="text-xs text-muted-foreground border-b border-border/70">
               <Table.Head className="w-[28%] min-w-47.5">Học viên &amp; Gói</Table.Head>
               <Table.Head

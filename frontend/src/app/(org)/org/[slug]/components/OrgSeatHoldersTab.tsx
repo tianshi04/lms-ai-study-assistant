@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { Lock, Send, ShieldAlert, UserMinus } from "lucide-react";
+import { Info, Lock, Send, ShieldAlert, UserMinus } from "lucide-react";
 
 import { AdminDataTable } from "@/components/dashboard/admin/AdminDataTable";
 import { AdminPagination } from "@/components/dashboard/admin/AdminPagination";
@@ -320,6 +320,16 @@ export function OrgSeatHoldersTab({
 
   return (
     <div className="space-y-4">
+      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted px-4 py-3 text-xs text-muted-foreground">
+        <Info className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="leading-relaxed">
+          Mã Suất học (Enterprise Seat) thuộc <strong>{organizationName}</strong> mở khóa chế độ học
+          đầy đủ (làm bài kiểm tra tính điểm và nhận chứng chỉ) cho các khóa học do{" "}
+          <strong>{organizationName}</strong> phát hành — tương đương quyền lợi học tập của vai trò
+          Thành viên (MEMBER).
+        </p>
+      </div>
+
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex-1">
           <AdminTableFilters
@@ -396,7 +406,8 @@ export function OrgSeatHoldersTab({
             <Dialog.Title>Cấp Seat Doanh nghiệp qua Email</Dialog.Title>
             <Dialog.Description>
               Gửi lời mời kích hoạt suất học tài trợ cho sinh viên hoặc nhân sự thuộc{" "}
-              <strong>{organizationName}</strong>.
+              <strong>{organizationName}</strong>. Suất học áp dụng cho các khóa học do{" "}
+              <strong>{organizationName}</strong> phát hành.
             </Dialog.Description>
           </Dialog.Header>
           <form onSubmit={handleSendSeatInvite} className="space-y-4 pt-2">
@@ -469,7 +480,9 @@ export function OrgSeatHoldersTab({
       >
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Icon icon={<ShieldAlert className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon
+              icon={<ShieldAlert className="size-6 text-destructive" aria-hidden="true" />}
+            />
             <Dialog.Title>Xác nhận thu hồi Seat tài trợ</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn thu hồi suất học của{" "}
@@ -483,7 +496,7 @@ export function OrgSeatHoldersTab({
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               disabled={revokeMutation.isPending}
               onClick={handleConfirmRevoke}
             >

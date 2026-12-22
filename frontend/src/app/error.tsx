@@ -37,7 +37,7 @@ export default function ErrorPage({
         {/* M3 Tonal Hero Icon Avatar */}
         <div className="relative flex items-center justify-center">
           <div
-            className="size-20 sm:size-24 rounded-3xl bg-error-container text-on-error-container border border-error/20 flex items-center justify-center shadow-inner"
+            className="size-20 sm:size-24 rounded-2xl bg-destructive-soft text-destructive-soft-foreground border border-destructive/20 flex items-center justify-center shadow-inner"
             aria-hidden="true"
           >
             <AlertTriangle aria-hidden="true" className="size-10 sm:size-12" />
@@ -62,7 +62,7 @@ export default function ErrorPage({
               type="button"
               variant="text"
               onClick={() => setShowDetails((prev) => !prev)}
-              className="w-full justify-between px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-xs font-medium text-muted-foreground transition-colors cursor-pointer"
+              className="w-full justify-between px-4 py-2.5 rounded-xl bg-secondary hover:bg-popover border border-border text-xs font-medium text-muted-foreground transition-colors cursor-pointer"
               aria-expanded={showDetails}
             >
               <span className="flex items-center gap-2">
@@ -70,13 +70,13 @@ export default function ErrorPage({
                 <span>Chi tiết kỹ thuật (dành cho quản trị viên)</span>
               </span>
               <ChevronDown
-                className={`w-4 h-4 transition-transform duration-[200ms] ease-m3-emphasized ${showDetails ? "rotate-180" : ""}`}
+                className={`w-4 h-4 transition-transform duration-[200ms] ease-default ${showDetails ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </Button>
 
             {showDetails && (
-              <div className="mt-2 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant space-y-2 text-xs font-mono text-muted-foreground break-all animate-fade-in">
+              <div className="mt-2 p-4 rounded-xl bg-card border border-border space-y-2 text-xs font-mono text-muted-foreground break-all animate-fade-in">
                 {error.digest && (
                   <div>
                     <span className="font-semibold text-foreground">

@@ -270,16 +270,33 @@ async def test_super_admin_can_invite_partner_owner_including_unregistered_and_n
 
         async def list_sent_invitations(
             self,
-            inviter_id: str,
+            inviter_id: str | None = None,
             inv_type: str | None = None,
             target_id: str | None = None,
+            target_ids: list[str] | None = None,
         ) -> list[Invitation]:
             return [
                 i
                 for i in saved_invitations
                 if (not inviter_id or i.inviter_id == inviter_id)
-                and (not target_id or i.target_id == target_id)
+                and (not inv_type or i.type.value == inv_type)
+                and (
+                    (target_ids is not None and i.target_id in target_ids)
+                    or (
+                        target_ids is None
+                        and (not target_id or i.target_id == target_id)
+                    )
+                )
             ]
+
+    class _FakeLicenseRepo:
+        def __init__(self, _session: object) -> None:
+            pass
+
+        async def list_licenses(
+            self, partner_name: str = "", organization_id: str = ""
+        ) -> list[object]:
+            return []
 
     async def _allow_org_perm(*_args, **_kwargs) -> None:
         return None
@@ -291,6 +308,7 @@ async def test_super_admin_can_invite_partner_owner_including_unregistered_and_n
     monkeypatch.setattr(repo_module, "IdentityRepository", _FakeIdentityRepo)
     monkeypatch.setattr(repo_module, "OrganizationRepository", _FakeOrgRepo)
     monkeypatch.setattr(repo_module, "InvitationRepository", _FakeInvRepo)
+    monkeypatch.setattr(repo_module, "EnterpriseLicenseRepository", _FakeLicenseRepo)
     monkeypatch.setattr(
         inv_uc_module.permissions,
         "enforce_strict_organization_permission",

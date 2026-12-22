@@ -31,7 +31,7 @@ function mapToneToBadgeVariant(tone?: Tone): BadgeProps["variant"] {
 }
 
 const METRIC_TONE_CLASS: Record<Tone, string> = {
-  neutral: "text-on-surface",
+  neutral: "text-foreground",
   primary: "text-primary",
   success: "text-success",
   warning: "text-warning-text",
@@ -43,11 +43,11 @@ const ALERT_TONE_STYLES: Record<
   { box: string; icon: typeof Info }
 > = {
   info: {
-    box: "bg-primary/8 border-primary/25 text-on-surface",
+    box: "bg-primary/8 border-primary/25 text-foreground",
     icon: Info,
   },
   success: {
-    box: "bg-success/10 border-success/25 text-on-surface",
+    box: "bg-success/10 border-success/25 text-foreground",
     icon: CheckCircle2,
   },
   warning: {
@@ -87,19 +87,17 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
       const hasHeader = Boolean(props.title || props.subtitle || props.badge || safeHref);
 
       return (
-        <div className="w-full rounded-2xl border border-outline-variant/45 bg-surface-container-lowest p-3 text-on-surface shadow-2xs flex flex-col gap-2">
+        <div className="w-full rounded-2xl border border-border/45 bg-card p-3 text-foreground shadow-2xs flex flex-col gap-2">
           {hasHeader && (
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1 flex flex-col gap-0.5">
                 {props.title && (
-                  <div className="text-sm font-semibold text-on-surface leading-snug">
+                  <div className="text-sm font-semibold text-foreground leading-snug">
                     {props.title}
                   </div>
                 )}
                 {props.subtitle && (
-                  <div className="text-xs text-on-surface-variant leading-snug">
-                    {props.subtitle}
-                  </div>
+                  <div className="text-xs text-muted-foreground leading-snug">{props.subtitle}</div>
                 )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -132,16 +130,16 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
       switch (props.variant) {
         case "title":
           return (
-            <div className="text-sm font-semibold text-on-surface leading-snug">
+            <div className="text-sm font-semibold text-foreground leading-snug">
               {props.content}
             </div>
           );
         case "muted":
-          return <p className="text-xs text-on-surface-variant leading-relaxed">{props.content}</p>;
+          return <p className="text-xs text-muted-foreground leading-relaxed">{props.content}</p>;
         case "caption":
-          return <span className="text-xs text-on-surface-variant/85">{props.content}</span>;
+          return <span className="text-xs text-muted-foreground/85">{props.content}</span>;
         default:
-          return <p className="text-sm text-on-surface leading-relaxed">{props.content}</p>;
+          return <p className="text-sm text-foreground leading-relaxed">{props.content}</p>;
       }
     },
 
@@ -152,8 +150,8 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
     ),
 
     Metric: ({ props }) => (
-      <div className="flex-1 min-w-28 rounded-xl border border-outline-variant/35 bg-surface-container-low/65 px-3 py-2 flex flex-col gap-0.5">
-        <span className="text-xs text-on-surface-variant truncate">{props.label}</span>
+      <div className="flex-1 min-w-28 rounded-xl border border-border/35 bg-muted/65 px-3 py-2 flex flex-col gap-0.5">
+        <span className="text-xs text-muted-foreground truncate">{props.label}</span>
         <span
           className={cn(
             "text-base font-bold leading-tight",
@@ -163,7 +161,7 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
           {props.value}
         </span>
         {props.detail && (
-          <span className="text-xs text-on-surface-variant/85 truncate">{props.detail}</span>
+          <span className="text-xs text-muted-foreground/85 truncate">{props.detail}</span>
         )}
       </div>
     ),
@@ -178,8 +176,8 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
         <div className="w-full flex flex-col gap-1">
           {(props.label || props.caption) && (
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-on-surface truncate">{props.label ?? ""}</span>
-              <span className="text-on-surface-variant shrink-0">{props.caption ?? `${pct}%`}</span>
+              <span className="font-medium text-foreground truncate">{props.label ?? ""}</span>
+              <span className="text-muted-foreground shrink-0">{props.caption ?? `${pct}%`}</span>
             </div>
           )}
           <Progress value={pct} max={100} />
@@ -191,14 +189,14 @@ export const { registry: lmsJsonRenderRegistry } = defineRegistry(lmsJsonRenderC
       const items = Array.isArray(props.items) ? props.items : [];
       if (items.length === 0) return null;
       return (
-        <dl className="w-full divide-y divide-outline-variant/25 text-xs">
+        <dl className="w-full divide-y divide-border/25 text-xs">
           {items.map((item, idx) => (
             <div
               key={`${item?.label ?? idx}-${idx}`}
               className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
             >
-              <dt className="text-on-surface-variant shrink-0">{item?.label ?? ""}</dt>
-              <dd className="text-on-surface font-medium text-right break-words min-w-0">
+              <dt className="text-muted-foreground shrink-0">{item?.label ?? ""}</dt>
+              <dd className="text-foreground font-medium text-right break-words min-w-0">
                 {item?.value ?? ""}
               </dd>
             </div>

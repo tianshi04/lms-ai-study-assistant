@@ -688,9 +688,9 @@ export function CourseDetailClient({
 
             {/* Specialization Combo Anchor Callout (concentric rounded-xl inside p-6 rounded-2xl) */}
             {specialization && (
-              <div className="p-3.5 rounded-xl bg-surface-container-low border border-border space-y-2">
+              <div className="p-3.5 rounded-xl bg-muted border border-border space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-semibold">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info-soft text-info-soft-foreground font-semibold">
                     <Layers className="size-3 shrink-0" aria-hidden="true" />
                     {"Lộ trình"}
                   </span>
@@ -848,7 +848,7 @@ export function CourseDetailClient({
           >
             {/* Section Header */}
             <div className="mb-6">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold tracking-wide mb-3">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-info-soft text-info-soft-foreground text-xs font-semibold tracking-wide mb-3">
                 <Layers className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="tabular-nums">{`Lộ trình · Chuỗi ${specialization.courses.length} khóa học`}</span>
               </div>
@@ -926,7 +926,7 @@ export function CourseDetailClient({
                             "relative p-5 border transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40",
                             isCurrent
                               ? "border-primary/40 shadow-sm bg-card"
-                              : "border-border hover:border-outline/70 hover:bg-card",
+                              : "border-border hover:border-border-strong/70 hover:bg-card",
                           )}
                         >
                           <div className="space-y-1.5 min-w-0">
@@ -1129,7 +1129,7 @@ export function CourseDetailClient({
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-soft text-info-soft-foreground text-xs font-semibold">
                         <Layers className="size-3.5 shrink-0" aria-hidden="true" />
                         <span>{"Gói Trọn Bộ Lộ trình"}</span>
                       </span>
@@ -1150,7 +1150,7 @@ export function CourseDetailClient({
                   </div>
 
                   {/* Pricing Breakdown (concentric rounded-xl inside p-6 rounded-2xl) */}
-                  <div className="p-4 rounded-xl bg-surface-container-low border border-border/80 space-y-2.5">
+                  <div className="p-4 rounded-xl bg-muted border border-border/80 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>{`Tổng giá lẻ (${specialization.courses.length} môn)`}</span>
                       <span className="line-through font-medium tabular-nums shrink-0">

@@ -519,7 +519,7 @@ function NewCourseContent() {
                 Đường dẫn tĩnh <span className="text-destructive">*</span>
               </label>
               <div className="flex items-center">
-                <span className="px-3.5 py-2.5 text-xs text-muted-foreground bg-surface-container-low border border-r-0 border-input rounded-l-xl font-mono shrink-0">
+                <span className="px-3.5 py-2.5 text-xs text-muted-foreground bg-muted border border-r-0 border-input rounded-l-xl font-mono shrink-0">
                   /courses/
                 </span>
                 <Input

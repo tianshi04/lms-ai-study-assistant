@@ -123,7 +123,7 @@ export function InstructorCourseComparisonTab({
               type="button"
               key={course.id}
               onClick={() => onSelectCourse(course.id)}
-              className="w-full text-left group p-4 rounded-xl border border-border/70 bg-surface-container-low/40 hover:bg-muted/40 hover:border-border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full text-left group p-4 rounded-xl border border-border/70 bg-muted/40 hover:bg-muted/40 hover:border-border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="space-y-2 w-full">
                 <div className="flex items-center justify-between gap-2">

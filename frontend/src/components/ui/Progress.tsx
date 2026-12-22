@@ -150,13 +150,13 @@ export function CircularProgress({
         )}
         viewBox="0 0 40 40"
       >
-        {/* Anatomy 2: Track circle (Secondary Container Color Role: stroke-secondary-container) */}
+        {/* Anatomy 2: Track circle (Secondary Container Color Role: stroke-secondary) */}
         <circle
           cx="20"
           cy="20"
           r={radius}
           fill="none"
-          className="stroke-secondary-container"
+          className="stroke-secondary"
           strokeWidth={strokeWidth}
         />
 
@@ -167,7 +167,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-m3-emphasized stroke-primary"
+            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-default stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
             strokeLinecap="round"
@@ -178,7 +178,7 @@ export function CircularProgress({
             cy="20"
             r={radius}
             fill="none"
-            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-m3-emphasized stroke-primary"
+            className="transition-[stroke-dashoffset,stroke-dasharray,opacity] duration-[400ms] ease-default stroke-primary"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}

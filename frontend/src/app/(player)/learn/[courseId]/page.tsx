@@ -168,7 +168,7 @@ export default function CoursePlayerPage({
       fallback={
         <div
           data-page="learn"
-          className="min-h-dvh bg-surface-container-low flex items-center justify-center text-muted-foreground"
+          className="min-h-dvh bg-muted flex items-center justify-center text-muted-foreground"
         >
           <div className="flex items-center gap-3">
             <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />

@@ -278,15 +278,12 @@ export function AutoGradedLabRunner({
 
         {/* Problem Description Accordion (if provided) */}
         {description && (
-          <details
-            className="rounded-xl border border-border/80 bg-surface-container-low/30 overflow-hidden"
-            open
-          >
-            <summary className="flex items-center gap-2 px-4 py-2 cursor-pointer text-xs font-bold uppercase tracking-wider text-foreground bg-surface-container-low/70 hover:bg-surface-container-low transition-colors select-none">
+          <details className="rounded-xl border border-border/80 bg-muted/30 overflow-hidden" open>
+            <summary className="flex items-center gap-2 px-4 py-2 cursor-pointer text-xs font-bold uppercase tracking-wider text-foreground bg-muted/70 hover:bg-muted transition-colors select-none">
               <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
               Mô tả đề bài & Yêu cầu
             </summary>
-            <div className="px-4 py-3 prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm bg-surface-container-lowest/90 leading-relaxed">
+            <div className="px-4 py-3 prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm bg-card/90 leading-relaxed">
               {renderMarkdown(description)}
             </div>
           </details>
@@ -454,7 +451,7 @@ export function AutoGradedLabRunner({
                   <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                     Nhật ký thực thi (Execution Logs)
                   </h5>
-                  <pre className="p-3 rounded-xl bg-surface-container-lowest text-xs font-mono text-foreground border border-border whitespace-pre-wrap max-h-45 overflow-y-auto leading-relaxed">
+                  <pre className="p-3 rounded-xl bg-card text-xs font-mono text-foreground border border-border whitespace-pre-wrap max-h-45 overflow-y-auto leading-relaxed">
                     {labResult.testLogs
                       .split("\n")
                       .map((line) => {
@@ -494,7 +491,7 @@ export function AutoGradedLabRunner({
                   testCases.map((tc, i) => (
                     <div
                       key={i}
-                      className="rounded-xl border border-border/40 bg-surface-container-low/20 p-2.5 space-y-1.5 transition-colors"
+                      className="rounded-xl border border-border/40 bg-muted/20 p-2.5 space-y-1.5 transition-colors"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
@@ -511,11 +508,11 @@ export function AutoGradedLabRunner({
                           )}
                         </span>
                         {tc.is_hidden ? (
-                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-surface-container-high/30">
+                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-popover/30">
                             Ẩn
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-surface-container-high/30">
+                          <span className="px-1.5 py-0.5 rounded text-xs text-muted-foreground/70 bg-popover/30">
                             Công khai
                           </span>
                         )}
@@ -532,7 +529,7 @@ export function AutoGradedLabRunner({
                               <span className="text-muted-foreground/70 font-mono min-w-17 shrink-0">
                                 Input:
                               </span>
-                              <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">
+                              <code className="font-mono text-foreground/90 bg-muted/50 px-1 py-0.5 rounded text-xs">
                                 {tc.input}
                               </code>
                             </div>
@@ -541,7 +538,7 @@ export function AutoGradedLabRunner({
                             <span className="text-muted-foreground/70 font-mono min-w-17 shrink-0">
                               Expected:
                             </span>
-                            <code className="font-mono text-foreground/90 bg-surface-container-low/50 px-1 py-0.5 rounded text-xs">
+                            <code className="font-mono text-foreground/90 bg-muted/50 px-1 py-0.5 rounded text-xs">
                               {tc.expected_output || tc.expected || "—"}
                             </code>
                           </div>

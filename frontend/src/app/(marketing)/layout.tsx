@@ -3,7 +3,9 @@ import { ConsumerNavbar } from "@/components/layout/ConsumerNavbar";
 import { Footer } from "@/components/layout/Footer";
 
 function NavbarFallback() {
-  return <header className="sticky top-0 z-sticky h-16 bg-surface border-b border-transparent" />;
+  return (
+    <header className="sticky top-0 z-sticky h-16 bg-background border-b border-transparent" />
+  );
 }
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {

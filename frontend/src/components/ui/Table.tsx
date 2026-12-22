@@ -17,7 +17,7 @@ function TableComponent({
     <div
       className={cn(
         "relative w-full overflow-auto overscroll-x-contain",
-        !borderless && "rounded-lg border border-outline-variant",
+        !borderless && "rounded-lg border border-border",
         wrapperClassName,
       )}
     >
@@ -44,10 +44,7 @@ function TableHeader({ className, ref, ...props }: React.ComponentProps<"thead">
   return (
     <thead
       ref={ref}
-      className={cn(
-        "bg-surface-container-low border-b border-outline-variant text-muted-foreground",
-        className,
-      )}
+      className={cn("bg-muted border-b border-border text-muted-foreground", className)}
       {...props}
     />
   );
@@ -57,7 +54,7 @@ function TableBody({ className, ref, ...props }: React.ComponentProps<"tbody">) 
   return (
     <tbody
       ref={ref}
-      className={cn("[&_tr:last-child]:border-0 divide-y divide-outline-variant", className)}
+      className={cn("[&_tr:last-child]:border-0 divide-y divide-border", className)}
       {...props}
     />
   );
@@ -67,10 +64,7 @@ function TableFooter({ className, ref, ...props }: React.ComponentProps<"tfoot">
   return (
     <tfoot
       ref={ref}
-      className={cn(
-        "border-t border-outline-variant bg-surface-container-low font-medium text-foreground",
-        className,
-      )}
+      className={cn("border-t border-border bg-muted font-medium text-foreground", className)}
       {...props}
     />
   );
@@ -81,7 +75,7 @@ function TableRow({ className, ref, ...props }: React.ComponentProps<"tr">) {
     <tr
       ref={ref}
       className={cn(
-        "group border-b border-outline-variant transition-colors hover:bg-surface-container-highest/50 data-[state=selected]:bg-surface-container-highest",
+        "group border-b border-border transition-colors hover:bg-accent/50 data-[state=selected]:bg-accent",
         className,
       )}
       {...props}
@@ -98,9 +92,8 @@ function TableHead({ className, sticky, ref, ...props }: TableHeadProps) {
     <th
       ref={ref}
       className={cn(
-        "h-10 px-4 py-3 text-left align-middle font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0",
-        sticky === "left" &&
-          "sticky left-0 z-20 bg-surface-container-low border-r border-outline-variant shadow-sm",
+        "h-10 px-4 py-3 text-left align-middle font-semibold text-muted-foreground whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        sticky === "left" && "sticky left-0 z-20 bg-muted border-r border-border shadow-sm",
         className,
       )}
       {...props}
@@ -119,7 +112,7 @@ function TableCell({ className, sticky, ref, ...props }: TableCellProps) {
       className={cn(
         "px-4 py-3 align-middle text-foreground [&:has([role=checkbox])]:pr-0",
         sticky === "left" &&
-          "sticky left-0 z-10 bg-card group-hover:bg-surface-container-highest/50 border-r border-outline-variant shadow-sm transition-colors",
+          "sticky left-0 z-10 bg-card group-hover:bg-accent/50 border-r border-border shadow-sm transition-colors",
         className,
       )}
       {...props}

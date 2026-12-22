@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { ConsumerNavbar } from "@/components/layout/ConsumerNavbar";
 
 function NavbarFallback() {
-  return <header className="sticky top-0 z-sticky h-16 bg-surface border-b border-transparent" />;
+  return (
+    <header className="sticky top-0 z-sticky h-16 bg-background border-b border-transparent" />
+  );
 }
 
 export default function LearnerLayout({ children }: { children: React.ReactNode }) {

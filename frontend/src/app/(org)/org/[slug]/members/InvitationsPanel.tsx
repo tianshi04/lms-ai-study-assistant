@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   useSentInvitationsQuery,
@@ -9,6 +9,9 @@ import {
   useMyOrganizationsQuery,
 } from "@/lib/query_hooks";
 import { InvitationType, InvitationStatus } from "@/gen/identity/v1/identity_pb";
+import { formatOrgRoleLabel, isOrgOwner } from "@/lib/org_permissions";
+import { Badge } from "@/components/ui/Badge";
+import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
@@ -18,8 +21,6 @@ import { Progress } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
 import {
   Mail,
-  Copy,
-  Check,
   XCircle,
   Clock,
   CheckCircle2,
@@ -27,7 +28,11 @@ import {
   RefreshCw,
   Trash2,
   ShieldAlert,
+  KeyRound,
+  Users,
 } from "lucide-react";
+
+type InvitationTypeFilter = "all" | "member" | "seat";
 
 export function InvitationsPanel({ slug }: { slug: string }) {
   const { userRole, isSuperAdmin } = useAuth();
@@ -35,28 +40,50 @@ export function InvitationsPanel({ slug }: { slug: string }) {
   const { data: myOrgs = [], isLoading: myOrgsLoading } = useMyOrganizationsQuery();
 
   const currentOrg = myOrgs.find((o) => o.slug === slug || o.id === slug);
-  const roleUpper = (currentOrg?.roleInOrg || "").toUpperCase();
   const isOwnerOrAdmin =
     isSuperAdmin ||
     userRole === "3" ||
     (userRole || "").toUpperCase().includes("ADMIN") ||
-    roleUpper.includes("ADMIN") ||
-    roleUpper.includes("OWNER");
+    isOrgOwner(currentOrg);
 
-  const [copiedTokenId, setCopiedTokenId] = useState<string | null>(null);
+  const [typeFilter, setTypeFilter] = useState<InvitationTypeFilter>("all");
   const [cancelingInvId, setCancelingInvId] = useState<string | null>(null);
 
   const {
     data: invitations = [],
     isLoading,
     refetch,
-  } = useSentInvitationsQuery(InvitationType.ORGANIZATION_MEMBER, slug, {
+  } = useSentInvitationsQuery(InvitationType.UNSPECIFIED, slug, {
     enabled: isOwnerOrAdmin,
   });
+
+  const filteredInvitations = useMemo(() => {
+    if (typeFilter === "member") {
+      return invitations.filter((i) => i.type === InvitationType.ORGANIZATION_MEMBER);
+    }
+    if (typeFilter === "seat") {
+      return invitations.filter((i) => i.type === InvitationType.ENTERPRISE_SEAT);
+    }
+    return invitations;
+  }, [invitations, typeFilter]);
+
+  const memberCount = useMemo(
+    () => invitations.filter((i) => i.type === InvitationType.ORGANIZATION_MEMBER).length,
+    [invitations],
+  );
+  const seatCount = useMemo(
+    () => invitations.filter((i) => i.type === InvitationType.ENTERPRISE_SEAT).length,
+    [invitations],
+  );
+
   const cancelMutation = useCancelInvitationMutation({
     onSuccess: () => {
       refetch();
       setCancelingInvId(null);
+      toast.success("Đã hủy lời mời thành công.");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Không thể hủy lời mời.");
     },
   });
   const resendMutation = useResendInvitationMutation({
@@ -86,62 +113,55 @@ export function InvitationsPanel({ slug }: { slug: string }) {
         </div>
         <h3 className="text-base font-bold text-foreground">Không có quyền quản trị</h3>
         <p className="text-xs text-muted-foreground">
-          Bạn đang ở vai trò <strong>{currentOrg?.roleInOrg || "Giảng viên"}</strong>. Bạn không có
-          quyền xem hoặc gửi lời mời gia nhập Tổ chức này.
+          Bạn đang ở vai trò <strong>{formatOrgRoleLabel(currentOrg?.roleInOrg)}</strong>. Bạn không
+          có quyền xem hoặc quản lý lời mời của Tổ chức này.
         </p>
       </Surface>
     );
   }
 
-  const handleCopyInviteLink = (invId: string, token: string) => {
-    const link = `${window.location.origin}/invitations/${token}`;
-    navigator.clipboard.writeText(link);
-    setCopiedTokenId(invId);
-    setTimeout(() => setCopiedTokenId(null), 2000);
-  };
-
   const getStatusBadge = (status: InvitationStatus) => {
     switch (status) {
       case InvitationStatus.PENDING:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/10 text-warning-text border border-warning/20">
+          <Badge size="pill" variant="warning" className="gap-1">
             <Clock className="size-3" aria-hidden="true" />
             Đang chờ
-          </span>
+          </Badge>
         );
       case InvitationStatus.ACCEPTED:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success border border-success/20">
+          <Badge size="pill" variant="success" className="gap-1">
             <CheckCircle2 className="size-3" aria-hidden="true" />
             Đã chấp nhận
-          </span>
+          </Badge>
         );
       case InvitationStatus.DECLINED:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20">
+          <Badge size="pill" variant="destructive" className="gap-1">
             <XCircle className="size-3" aria-hidden="true" />
             Đã từ chối
-          </span>
+          </Badge>
         );
       case InvitationStatus.CANCELLED:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20">
+          <Badge size="pill" variant="destructive" className="gap-1">
             <XCircle className="size-3" aria-hidden="true" />
             Đã hủy
-          </span>
+          </Badge>
         );
       case InvitationStatus.EXPIRED:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border">
+          <Badge size="pill" variant="muted" className="gap-1">
             <Clock className="size-3" aria-hidden="true" />
             Hết hạn
-          </span>
+          </Badge>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border">
+          <Badge size="pill" variant="muted">
             {status || "Không xác định"}
-          </span>
+          </Badge>
         );
     }
   };
@@ -150,15 +170,40 @@ export function InvitationsPanel({ slug }: { slug: string }) {
     <div className="space-y-6">
       {/* Invitations Table */}
       <Surface variant="low" shape="2xl" className="p-0 overflow-hidden">
-        <div className="p-6 border-b border-border flex items-center justify-between">
+        <div className="p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Mail className="size-5 text-primary" aria-hidden="true" />
-              Lời mời đã gửi ({invitations.length})
+              Lời mời đã gửi ({filteredInvitations.length})
             </h2>
             <p className="text-xs text-muted-foreground">
-              Theo dõi các lời mời gia nhập Tổ chức và sao chép link token gửi trực tiếp.
+              Theo dõi toàn bộ lời mời gia nhập Tổ chức và cấp Suất học Doanh nghiệp, gửi lại email
+              hoặc hủy lời mời đang chờ.
             </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Chip
+              variant="filter"
+              selected={typeFilter === "all"}
+              onClick={() => setTypeFilter("all")}
+            >
+              Tất cả ({invitations.length})
+            </Chip>
+            <Chip
+              variant="filter"
+              selected={typeFilter === "member"}
+              onClick={() => setTypeFilter("member")}
+            >
+              Thành viên ({memberCount})
+            </Chip>
+            <Chip
+              variant="filter"
+              selected={typeFilter === "seat"}
+              onClick={() => setTypeFilter("seat")}
+            >
+              Suất học ({seatCount})
+            </Chip>
           </div>
         </div>
 
@@ -167,10 +212,10 @@ export function InvitationsPanel({ slug }: { slug: string }) {
             <Progress.Circular size="md" />
             <p className="text-sm">Đang tải danh sách lời mời…</p>
           </div>
-        ) : invitations.length === 0 ? (
+        ) : filteredInvitations.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground space-y-2">
             <Inbox className="size-10 mx-auto opacity-40" aria-hidden="true" />
-            <p className="text-sm font-medium">Chưa có lời mời nào được gửi.</p>
+            <p className="text-sm font-medium">Chưa có lời mời nào trong mục này.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -178,86 +223,87 @@ export function InvitationsPanel({ slug }: { slug: string }) {
               <Table.Header>
                 <Table.Row>
                   <Table.Head className="px-6 py-3.5">Email Người nhận</Table.Head>
-                  <Table.Head className="px-6 py-3.5">Vai trò mời</Table.Head>
+                  <Table.Head className="px-6 py-3.5">Loại &amp; Vai trò</Table.Head>
                   <Table.Head className="px-6 py-3.5">Trạng thái</Table.Head>
                   <Table.Head className="px-6 py-3.5">Ngày tạo</Table.Head>
                   <Table.Head className="px-6 py-3.5 text-right">Thao tác</Table.Head>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {invitations.map((inv) => (
-                  <Table.Row key={inv.id}>
-                    <Table.Cell className="px-6 py-4 font-bold text-foreground">
-                      {inv.inviteeEmail}
-                    </Table.Cell>
-                    <Table.Cell className="px-6 py-4 font-mono text-xs text-muted-foreground">
-                      {inv.roleId || "INSTRUCTOR"}
-                    </Table.Cell>
-                    <Table.Cell className="px-6 py-4">{getStatusBadge(inv.status)}</Table.Cell>
-                    <Table.Cell className="px-6 py-4 text-xs text-muted-foreground">
-                      {inv.createdAt
-                        ? new Date(inv.createdAt).toLocaleDateString("vi-VN")
-                        : "Gần đây"}
-                    </Table.Cell>
-                    <Table.Cell className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {(inv.status === InvitationStatus.PENDING ||
-                          inv.status === InvitationStatus.EXPIRED) && (
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            size="sm"
-                            disabled={resendMutation.isPending}
-                            onClick={() => resendMutation.mutate({ invitationId: inv.id })}
-                            className="text-xs shrink-0"
-                          >
-                            <RefreshCw
-                              className={`w-3.5 h-3.5 ${
-                                resendMutation.isPending &&
-                                resendMutation.variables?.invitationId === inv.id
-                                  ? "animate-spin"
-                                  : ""
-                              }`}
-                              aria-hidden="true"
-                            />
-                            Gửi lại Email
-                          </Button>
+                {filteredInvitations.map((inv) => {
+                  const isSeatInvite = inv.type === InvitationType.ENTERPRISE_SEAT;
+                  return (
+                    <Table.Row key={inv.id}>
+                      <Table.Cell className="px-6 py-4">
+                        <p className="font-bold text-foreground">{inv.inviteeEmail}</p>
+                        {inv.inviterName && (
+                          <p className="text-xs text-muted-foreground">
+                            Người gửi: {inv.inviterName}
+                          </p>
                         )}
+                      </Table.Cell>
+                      <Table.Cell className="px-6 py-4">
+                        {isSeatInvite ? (
+                          <Badge size="pill" variant="warning" className="gap-1 font-mono">
+                            <KeyRound className="size-3" aria-hidden="true" />
+                            Seat: {inv.targetId}
+                          </Badge>
+                        ) : (
+                          <Badge size="pill" variant="primary" className="gap-1">
+                            <Users className="size-3" aria-hidden="true" />
+                            {formatOrgRoleLabel(inv.roleId || "INSTRUCTOR")}
+                          </Badge>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell className="px-6 py-4">{getStatusBadge(inv.status)}</Table.Cell>
+                      <Table.Cell className="px-6 py-4 text-xs text-muted-foreground whitespace-nowrap">
+                        {inv.createdAt
+                          ? new Date(inv.createdAt).toLocaleDateString("vi-VN")
+                          : "Gần đây"}
+                      </Table.Cell>
+                      <Table.Cell className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {(inv.status === InvitationStatus.PENDING ||
+                            inv.status === InvitationStatus.EXPIRED) && (
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              size="sm"
+                              disabled={resendMutation.isPending}
+                              onClick={() => resendMutation.mutate({ invitationId: inv.id })}
+                              className="text-xs shrink-0"
+                            >
+                              <RefreshCw
+                                className={`size-3.5 ${
+                                  resendMutation.isPending &&
+                                  resendMutation.variables?.invitationId === inv.id
+                                    ? "animate-spin"
+                                    : ""
+                                }`}
+                                aria-hidden="true"
+                              />
+                              Gửi lại Email
+                            </Button>
+                          )}
 
-                        {inv.status === InvitationStatus.PENDING && inv.token && (
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            size="sm"
-                            onClick={() => handleCopyInviteLink(inv.id, inv.token)}
-                            className="text-xs shrink-0"
-                          >
-                            {copiedTokenId === inv.id ? (
-                              <Check className="size-3.5 text-success" aria-hidden="true" />
-                            ) : (
-                              <Copy className="size-3.5" aria-hidden="true" />
-                            )}
-                            {copiedTokenId === inv.id ? "Đã chép link!" : "Copy Link"}
-                          </Button>
-                        )}
-
-                        {inv.status === InvitationStatus.PENDING && (
-                          <IconButton
-                            type="button"
-                            variant="standard"
-                            size="xs"
-                            onClick={() => setCancelingInvId(inv.id)}
-                            className="text-destructive hover:bg-destructive/10"
-                            title="Hủy lời mời"
-                            aria-label="Hủy lời mời gia nhập"
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </IconButton>
-                        )}
-                      </div>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
+                          {inv.status === InvitationStatus.PENDING && (
+                            <IconButton
+                              type="button"
+                              variant="standard"
+                              size="xs"
+                              onClick={() => setCancelingInvId(inv.id)}
+                              className="text-destructive hover:bg-destructive/10"
+                              title="Hủy lời mời"
+                              aria-label="Hủy lời mời"
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </IconButton>
+                          )}
+                        </div>
+                      </Table.Cell>
+                    </Table.Row>
+                  );
+                })}
               </Table.Body>
             </Table>
           </div>
@@ -273,11 +319,13 @@ export function InvitationsPanel({ slug }: { slug: string }) {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
-            <Dialog.Title>Hủy Lời mời Gia nhập</Dialog.Title>
+            <Dialog.Icon
+              icon={<XCircle className="size-6 text-destructive" aria-hidden="true" />}
+            />
+            <Dialog.Title>Hủy Lời mời</Dialog.Title>
             <Dialog.Description>
-              Bạn có chắc chắn muốn hủy lời mời này không? Người được mời sẽ không thể dùng link
-              token này nữa.
+              Bạn có chắc chắn muốn hủy lời mời này không? Người được mời sẽ không thể sử dụng liên
+              kết trong email nữa.
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>
@@ -286,7 +334,7 @@ export function InvitationsPanel({ slug }: { slug: string }) {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={() => {
                 if (cancelingInvId) cancelMutation.mutate({ invitationId: cancelingInvId });
               }}

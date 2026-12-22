@@ -13,7 +13,7 @@ function SelectTrigger({
     <BaseSelect.Trigger
       ref={ref}
       className={cn(
-        "w-full bg-background border border-input rounded-xl px-4 py-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary appearance-none cursor-pointer hover:border-ring transition-colors duration-[var(--duration-fast)] ease-m3-emphasized flex items-center justify-between gap-2 disabled:cursor-not-allowed disabled:opacity-60 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60",
+        "w-full min-h-9 bg-background border border-input rounded-lg px-3 py-1.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary appearance-none cursor-pointer hover:border-ring transition-colors duration-[var(--duration-fast)] ease-default flex items-center justify-between gap-2 disabled:cursor-not-allowed disabled:opacity-60 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60",
         className,
       )}
       {...props}
@@ -53,7 +53,7 @@ function SelectContent({
         <BaseSelect.Popup
           ref={ref}
           className={cn(
-            "min-w-[var(--anchor-width,180px)] w-max max-w-[min(calc(100vw-2rem),38rem)] max-h-72 overflow-y-auto overscroll-contain rounded-2xl bg-surface-container-high text-on-surface p-1.5 shadow-md border border-outline-variant origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
+            "min-w-[var(--anchor-width,180px)] w-max max-w-[min(calc(100vw-2rem),38rem)] max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-popover text-foreground p-1.5 shadow-md border border-border origin-[var(--transform-origin)] will-change-[opacity,scale] transition-[opacity,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out-expo)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:ease-[var(--ease-default)]",
             className,
           )}
           {...props}
@@ -75,13 +75,13 @@ function SelectItem({
     <BaseSelect.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-m3-emphasized text-on-surface data-[highlighted]:bg-surface-container-highest data-[selected]:bg-secondary-container data-[selected]:text-on-secondary-container data-[selected]:font-bold",
+        "relative flex cursor-pointer select-none items-center justify-between gap-2.5 rounded-lg px-3 py-1.5 text-xs font-semibold outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-[var(--duration-fast)] ease-default text-foreground data-[highlighted]:bg-accent data-[selected]:bg-secondary data-[selected]:text-secondary-foreground data-[selected]:font-bold",
         className,
       )}
       {...props}
     >
       <BaseSelect.ItemText className="min-w-0 flex-1">{children}</BaseSelect.ItemText>
-      <BaseSelect.ItemIndicator className="text-on-secondary-container shrink-0">
+      <BaseSelect.ItemIndicator className="text-secondary-foreground shrink-0">
         <Check aria-hidden="true" className="size-3.5" />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>

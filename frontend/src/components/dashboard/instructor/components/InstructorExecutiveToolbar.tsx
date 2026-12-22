@@ -16,7 +16,6 @@ interface InstructorExecutiveToolbarProps {
   courses: Course[];
   selectedCourseId: string;
   onSelectCourse: (id: string) => void;
-  onOpenOrgModal: () => void;
   courseStudentCounts?: Record<string, number>;
   loadingCourses?: boolean;
 }
@@ -35,7 +34,6 @@ export function InstructorExecutiveToolbar({
   courses,
   selectedCourseId,
   onSelectCourse,
-  onOpenOrgModal,
   courseStudentCounts,
   loadingCourses = false,
 }: InstructorExecutiveToolbarProps) {
@@ -65,14 +63,13 @@ export function InstructorExecutiveToolbar({
         {/* Cụm phím tắt nghiệp vụ: Thành viên tổ chức + Tạo khóa học mới */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
           <Button
-            type="button"
             variant="outlined"
             size="sm"
-            onClick={onOpenOrgModal}
+            render={<Link href="/org" />}
             className="gap-1.5 shrink-0 h-9"
           >
             <Users className="size-3.5" aria-hidden="true" />
-            <span>Thành viên tổ chức</span>
+            <span>Tổ chức của tôi</span>
           </Button>
 
           <Button

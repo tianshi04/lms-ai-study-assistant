@@ -177,6 +177,18 @@ export function AdminEnterpriseDashboard() {
         cell: (info) => info.getValue(),
       }),
       columnHelper.display({
+        id: "scope",
+        header: "Phạm Vi Áp Dụng",
+        cell: ({ row }) => {
+          const seat = row.original;
+          if (seat.scopeType === "CURATED_COURSES") return "Khóa chỉ định";
+          if (seat.scopeType === "ORG_COURSES" || seat.organizationId) {
+            return "Khóa học Tổ chức";
+          }
+          return "Toàn sàn";
+        },
+      }),
+      columnHelper.display({
         id: "utilization",
         header: "Sử Dụng / Hạn Mức",
         cell: ({ row }) => `${row.original.usedSeats} / ${row.original.totalSeats}`,
@@ -282,7 +294,7 @@ export function AdminEnterpriseDashboard() {
     <>
       <div className="space-y-8">
         {/* Header Title Banner */}
-        <div className="bg-primary text-primary-foreground rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-primary-foreground/10 text-primary-foreground border border-primary-foreground/20 backdrop-blur-md">
@@ -443,6 +455,21 @@ export function AdminEnterpriseDashboard() {
                       <p className="font-mono text-xs font-bold text-primary break-all">
                         {seat.seatKey}
                       </p>
+                      <div className="pt-1">
+                        {seat.scopeType === "CURATED_COURSES" ? (
+                          <Badge size="pill" variant="muted">
+                            Khóa chỉ định
+                          </Badge>
+                        ) : seat.scopeType === "ORG_COURSES" || seat.organizationId ? (
+                          <Badge size="pill" variant="secondary">
+                            Khóa học Tổ chức
+                          </Badge>
+                        ) : (
+                          <Badge size="pill" variant="primary">
+                            Toàn sàn
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     {seat.isActive ? (
                       <Badge size="pill" variant="success" className="shrink-0">
@@ -503,6 +530,21 @@ export function AdminEnterpriseDashboard() {
                       </Table.Cell>
                       <Table.Cell className="font-mono font-bold text-primary">
                         {seat.seatKey}
+                      </Table.Cell>
+                      <Table.Cell>
+                        {seat.scopeType === "CURATED_COURSES" ? (
+                          <Badge size="pill" variant="muted">
+                            Khóa chỉ định
+                          </Badge>
+                        ) : seat.scopeType === "ORG_COURSES" || seat.organizationId ? (
+                          <Badge size="pill" variant="secondary">
+                            Khóa học Tổ chức
+                          </Badge>
+                        ) : (
+                          <Badge size="pill" variant="primary">
+                            Toàn sàn
+                          </Badge>
+                        )}
                       </Table.Cell>
                       <Table.Cell className="font-mono font-semibold">
                         {seat.usedSeats} / {seat.totalSeats}
@@ -663,6 +705,11 @@ export function AdminEnterpriseDashboard() {
                   ))}
                 </Select.Content>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                {newOrganizationId
+                  ? "Giấy phép gắn với Tổ chức sẽ tự động giới hạn phạm vi (ORG_COURSES): chỉ mở khóa các khóa học do Tổ chức đó tạo hoặc phát hành."
+                  : "Giấy phép độc lập không gắn Tổ chức sẽ mặc định áp dụng cho toàn bộ khóa học trên sàn (ALL_COURSES)."}
+              </p>
             </div>
 
             <Input

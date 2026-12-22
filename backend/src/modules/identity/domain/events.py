@@ -25,6 +25,7 @@ class InvitationSentDomainEvent(DomainEvent):
     raw_token: str = ""
     actor_avatar_url: str = ""
     invitation_type: str = ""
+    message: str = ""
 
 
 @dataclass

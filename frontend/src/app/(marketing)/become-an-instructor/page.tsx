@@ -117,7 +117,7 @@ export default function BecomeAnInstructorPage() {
         {/* Header Hero Section */}
         <Surface
           variant="low"
-          shape="3xl"
+          shape="2xl"
           className="p-8 sm:p-10 text-center relative overflow-hidden"
         >
           <div className="absolute top-0 right-0 -mt-12 -mr-12 size-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
@@ -141,7 +141,7 @@ export default function BecomeAnInstructorPage() {
 
         {/* Loading Spinner */}
         {isLoadingApp ? (
-          <Surface variant="low" shape="3xl" className="p-12 text-center">
+          <Surface variant="low" shape="2xl" className="p-12 text-center">
             <Progress.Circular size="md" className="mb-3 mx-auto" />
             <p aria-live="polite" className="text-muted-foreground text-sm font-medium">
               Đang kiểm tra hồ sơ đăng ký của bạn…
@@ -149,7 +149,7 @@ export default function BecomeAnInstructorPage() {
           </Surface>
         ) : isInstructor ? (
           /* View for already instructor */
-          <div className="bg-success/10 border border-success/30 rounded-3xl p-8 text-center space-y-4">
+          <div className="bg-success/10 border border-success/30 rounded-2xl p-8 text-center space-y-4">
             <div className="size-16 bg-success/20 text-success rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle2 className="size-8" aria-hidden="true" />
             </div>
@@ -169,7 +169,7 @@ export default function BecomeAnInstructorPage() {
           </div>
         ) : !userName ? (
           /* View for not logged in */
-          <div className="bg-warning/10 border border-warning/30 rounded-3xl p-8 text-center space-y-4">
+          <div className="bg-warning/10 border border-warning/30 rounded-2xl p-8 text-center space-y-4">
             <div className="size-16 bg-warning/20 text-warning-text rounded-2xl flex items-center justify-center mx-auto">
               <Lock className="size-8" aria-hidden="true" />
             </div>
@@ -193,7 +193,7 @@ export default function BecomeAnInstructorPage() {
           </div>
         ) : isPending ? (
           /* View for Pending Application */
-          <Surface variant="low" shape="3xl" className="p-8 sm:p-10 space-y-6">
+          <Surface variant="low" shape="2xl" className="p-8 sm:p-10 space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-border pb-6">
               <div>
                 <h2 className="text-2xl font-bold text-foreground">
@@ -284,7 +284,7 @@ export default function BecomeAnInstructorPage() {
           </Surface>
         ) : isRejected && !isReapplying ? (
           /* View for Rejected Application */
-          <Surface variant="low" shape="3xl" className="p-8 sm:p-10 space-y-6">
+          <Surface variant="low" shape="2xl" className="p-8 sm:p-10 space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-border pb-6">
               <div>
                 <h2 className="text-2xl font-bold text-foreground">Kết Quả Thẩm Định Hồ Sơ</h2>
@@ -327,7 +327,7 @@ export default function BecomeAnInstructorPage() {
           /* Application Form */
           <Surface
             variant="low"
-            shape="3xl"
+            shape="2xl"
             render={<form onSubmit={handleSubmit} className="p-8 sm:p-10 space-y-6" />}
           >
             <div className="border-b border-border pb-4 flex items-center justify-between">

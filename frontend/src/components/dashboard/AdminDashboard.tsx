@@ -177,7 +177,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
       <main className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Standalone Executive Overview Header Banner */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-primary text-primary-foreground rounded-3xl p-6 sm:p-8 shadow-lg">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8 shadow-lg">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-primary-foreground/10 text-primary-foreground border border-primary-foreground/20">
               <span className="size-2 rounded-full bg-primary-foreground" aria-hidden="true" />
@@ -219,13 +219,13 @@ export function AdminDashboard({ userName }: { userName: string }) {
           <Surface
             variant="low"
             shape="2xl"
-            className="px-4 py-3 border border-error/25 bg-error/5 flex flex-wrap items-center justify-between gap-3"
+            className="px-4 py-3 border border-destructive/25 bg-destructive/5 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <CircleAlert className="size-4 text-error shrink-0" aria-hidden="true" />
+              <CircleAlert className="size-4 text-destructive shrink-0" aria-hidden="true" />
               <span>
                 Đang có{" "}
-                <strong className="font-mono text-error">
+                <strong className="font-mono text-destructive">
                   {formatNumber(totalActionablePending)}
                 </strong>{" "}
                 hạng mục chờ quản trị viên xử lý:
@@ -236,7 +236,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border hover:border-error/40 text-xs font-semibold text-foreground transition-colors"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border hover:border-destructive/40 text-xs font-semibold text-foreground transition-colors"
                 >
                   <span>{item.label}</span>
                   <Badge variant="error" size="large" className="font-mono font-bold">

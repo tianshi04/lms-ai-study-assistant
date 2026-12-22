@@ -217,7 +217,7 @@ export function SpecializationsTab({ isInstructorOrAdmin }: SpecializationsTabPr
                       </p>
 
                       {coursesList.length > 0 ? (
-                        <ol className="rounded-xl border border-border/70 bg-surface-container-low/40 divide-y divide-border/60 overflow-hidden">
+                        <ol className="rounded-xl border border-border/70 bg-muted/40 divide-y divide-border/60 overflow-hidden">
                           {coursesList.map((c, index) => (
                             <li
                               key={c.id}

@@ -6,6 +6,7 @@ from enum import Enum
 from src.modules.identity.domain.constants import (
     ENTERPRISE_REVOCATION_GRACE_PERIOD_DAYS,
     ENTERPRISE_REVOCATION_MAX_PROGRESS_PERCENT,
+    INTERNAL_SYSTEM_ORG_ID,
 )
 from src.shared.domain.base import ValueObject
 
@@ -105,6 +106,7 @@ class User:
 
 class ScopeType(str, Enum):
     ALL_COURSES = "ALL_COURSES"
+    ORG_COURSES = "ORG_COURSES"
     CURATED_COURSES = "CURATED_COURSES"
 
 
@@ -143,15 +145,40 @@ class EnterpriseLicense:
         if self.used_seats > 0:
             self.used_seats -= 1
 
-    def is_course_allowed(self, course_id: str) -> bool:
+    @property
+    def is_org_scoped(self) -> bool:
+        """True when this license is restricted to courses created/issued by its bound organization."""
+        if self.scope_type == ScopeType.CURATED_COURSES:
+            return False
+        if self.scope_type == ScopeType.ORG_COURSES:
+            return True
+        clean_org = (self.organization_id or "").strip()
+        return bool(clean_org) and clean_org != INTERNAL_SYSTEM_ORG_ID
+
+    def is_course_allowed(
+        self,
+        course_id: str,
+        course_org_id: str = "",
+        course_issuer_partner_id: str = "",
+    ) -> bool:
         """Domain invariant method to verify course eligibility (BR_ACCESS_002)."""
         if not self.is_active:
             return False
-        if self.scope_type == ScopeType.ALL_COURSES:
-            return True
-        if not self.allowed_course_ids:
-            return False
-        return course_id in self.allowed_course_ids
+        if self.scope_type == ScopeType.CURATED_COURSES:
+            if not self.allowed_course_ids:
+                return False
+            return course_id in self.allowed_course_ids
+        if self.is_org_scoped:
+            clean_org = (self.organization_id or "").strip()
+            if not clean_org or clean_org == INTERNAL_SYSTEM_ORG_ID:
+                return False
+            course_orgs = {
+                oid.strip()
+                for oid in (course_org_id, course_issuer_partner_id)
+                if oid and oid.strip()
+            }
+            return clean_org in course_orgs
+        return self.scope_type == ScopeType.ALL_COURSES
 
     @staticmethod
     def evaluate_revocation_eligibility(

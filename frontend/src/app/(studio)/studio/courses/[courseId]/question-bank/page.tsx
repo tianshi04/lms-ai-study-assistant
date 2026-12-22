@@ -652,7 +652,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                     "flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs",
                                     opt.isCorrect
                                       ? "bg-success/8 border-success/30 text-foreground font-medium"
-                                      : "bg-surface-container-low/50 border-border/70 text-muted-foreground",
+                                      : "bg-muted/50 border-border/70 text-muted-foreground",
                                   )}
                                 >
                                   {opt.isCorrect ? (
@@ -796,7 +796,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>{"Xác nhận xóa bộ câu hỏi"}</Dialog.Title>
             <Dialog.Description>
               {deletingBank
@@ -834,7 +834,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>{"Xác nhận xóa câu hỏi"}</Dialog.Title>
             <Dialog.Description>
               {"Bạn có chắc chắn muốn xóa câu hỏi này không? Thao tác này không thể hoàn tác."}
@@ -851,7 +851,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               size="sm"
               onClick={handleDeleteQuestion}
               disabled={deleteQuestionMutation.isPending}

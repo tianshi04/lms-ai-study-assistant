@@ -74,7 +74,11 @@ class OrganizationUseCase:
                 if role_id and role_id.strip()
                 else OrgRole.INSTRUCTOR.value
             )
-            valid_org_roles = [r.value for r in OrgRole]
+            valid_org_roles = [
+                OrgRole.OWNER.value,
+                OrgRole.INSTRUCTOR.value,
+                OrgRole.MEMBER.value,
+            ]
             if target_role not in valid_org_roles:
                 raise ValueError(
                     f"Vai trò '{role_id}' không hợp lệ. Chỉ chấp nhận: {', '.join(valid_org_roles)}."
@@ -86,12 +90,50 @@ class OrganizationUseCase:
                     "Chỉ Quản trị viên hệ thống mới có quyền gán trực tiếp vai trò Chủ sở hữu Tổ chức (OWNER)."
                 )
 
+            existing_member = await org_repo.get_member(target_user.id, target_org_id)
+            existing_role = (
+                (existing_member.role_id or "").strip().upper()
+                if existing_member
+                else ""
+            )
+            if (
+                existing_member
+                and "OWNER" in existing_role
+                and target_role != existing_role
+                and not (current_user and current_user.is_admin)
+            ):
+                raise PermissionError(
+                    "Chỉ Quản trị viên hệ thống mới có quyền thay đổi vai trò của Chủ sở hữu Tổ chức (OWNER)."
+                )
+
             member = await org_repo.add_member(
                 user_id=target_user.id,
                 org_id=target_org_id,
                 role_id=target_role,
                 status="ACTIVE",
             )
+            actor_name = (
+                (current_user.full_name or current_user.email)
+                if current_user
+                else "Hệ thống"
+            )
+            if existing_member:
+                if existing_role != target_role:
+                    await org_repo.create_audit_log(
+                        org_id=target_org_id,
+                        actor_id=current_user.id if current_user else "",
+                        target_user_id=target_user.id,
+                        action="ORGANIZATION_AUDIT_ACTION_ROLE_CHANGED",
+                        details=f"Thay đổi vai trò từ {existing_role} sang {target_role} bởi {actor_name}.",
+                    )
+            else:
+                await org_repo.create_audit_log(
+                    org_id=target_org_id,
+                    actor_id=current_user.id if current_user else "",
+                    target_user_id=target_user.id,
+                    action="ORGANIZATION_AUDIT_ACTION_MEMBER_JOINED",
+                    details=f"Được thêm vào Tổ chức với vai trò {target_role} bởi {actor_name}.",
+                )
             members = await org_repo.list_members_with_details(target_org_id)
             for m in members:
                 if m["user_id"] == target_user.id:
@@ -118,8 +160,8 @@ class OrganizationUseCase:
             )
             if current_user and not current_user.is_admin:
                 member = await org_repo.get_member(current_user.id, target_org_id)
-                if not member:
-                    # Non-member of target_org_id: never leak cross-tenant members
+                if not member or (member.status or "").strip().upper() != "ACTIVE":
+                    # Non-member or inactive member of target_org_id: never leak cross-tenant members
                     return []
             return await org_repo.list_members_with_details(target_org_id)
 
@@ -147,9 +189,13 @@ class OrganizationUseCase:
 
             if is_self:
                 if "OWNER" in target_role and not current_user.is_admin:
-                    raise PermissionError(
-                        "Chủ sở hữu duy nhất không thể tự rời Tổ chức. Vui lòng chuyển nhượng quyền sở hữu trước."
+                    active_owner_count = await org_repo.count_active_owners(
+                        target_org_id
                     )
+                    if active_owner_count <= 1:
+                        raise PermissionError(
+                            "Chủ sở hữu duy nhất không thể tự rời Tổ chức. Vui lòng liên hệ Quản trị viên bổ nhiệm Chủ sở hữu khác trước."
+                        )
             else:
                 await self._verify_org_admin_permission(
                     session, current_user, target_org_id

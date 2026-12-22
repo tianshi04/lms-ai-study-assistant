@@ -67,7 +67,7 @@ function StudioSidebarBody() {
 
       <Sidebar.Content>
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Giảng dạy &amp; nội dung</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Giảng dạy</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/studio"
             label="Tổng quan"
@@ -91,7 +91,7 @@ function StudioSidebarBody() {
         </Sidebar.Group>
 
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Đánh giá &amp; học viên</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Học viên &amp; Đánh giá</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/studio/grading"
             label="Chấm bài & phúc khảo"
@@ -101,7 +101,7 @@ function StudioSidebarBody() {
           {canAuthorCourses && (
             <Sidebar.Item
               href="/studio/financial-aid"
-              label="Duyệt học bổng"
+              label="Học bổng"
               icon={CircleDollarSign}
               active={isActive("/studio/financial-aid")}
             />
@@ -116,7 +116,7 @@ function StudioSidebarBody() {
 
         {canAuthorCourses && (
           <Sidebar.Group>
-            <Sidebar.GroupLabel>Hồ sơ giảng viên</Sidebar.GroupLabel>
+            <Sidebar.GroupLabel>Hồ sơ</Sidebar.GroupLabel>
             <Sidebar.Item
               href="/studio/settings"
               label="Chữ ký & học hàm"

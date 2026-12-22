@@ -523,7 +523,7 @@ class OrganizationRepository(IOrganizationRepository):
         self,
         user_id: str,
         org_id: str,
-        role_id: str = "role_org_instructor",
+        role_id: str = "INSTRUCTOR",
         status: str = "ACTIVE",
     ) -> OrganizationMember:
         stmt = select(OrganizationMemberModel).where(
@@ -532,10 +532,13 @@ class OrganizationRepository(IOrganizationRepository):
         )
         result = await self._session.execute(stmt)
         existing = result.scalar_one_or_none()
+        now_iso = datetime.now(UTC).isoformat()
 
         if existing:
             existing.status = status
             existing.role_id = role_id
+            if not existing.joined_at:
+                existing.joined_at = now_iso
             await self._session.flush()
             return OrganizationMember(
                 id=existing.id,
@@ -543,6 +546,7 @@ class OrganizationRepository(IOrganizationRepository):
                 organization_id=existing.organization_id,
                 role_id=existing.role_id,
                 status=existing.status,
+                joined_at=existing.joined_at or "",
             )
 
         member_id = f"member_{uuid7().hex}"
@@ -552,6 +556,7 @@ class OrganizationRepository(IOrganizationRepository):
             organization_id=org_id,
             role_id=role_id,
             status=status,
+            joined_at=now_iso,
         )
         self._session.add(model)
         await self._session.flush()
@@ -561,6 +566,7 @@ class OrganizationRepository(IOrganizationRepository):
             organization_id=model.organization_id,
             role_id=model.role_id,
             status=model.status,
+            joined_at=model.joined_at or "",
         )
 
     async def list_members_with_details(self, org_id: str) -> list[dict]:
@@ -671,9 +677,43 @@ class OrganizationRepository(IOrganizationRepository):
             for entry in logs
         ]
 
+    async def delete_organization(self, org_id: str) -> bool:
+        stmt = select(OrganizationModel).where(
+            or_(OrganizationModel.id == org_id, OrganizationModel.slug == org_id)
+        )
+        existing = (await self._session.execute(stmt)).scalar_one_or_none()
+        if not existing:
+            return False
+        await self._session.delete(existing)
+        await self._session.flush()
+        return True
+
+    async def count_active_owners(self, org_id: str) -> int:
+        stmt = select(func.count(OrganizationMemberModel.id)).where(
+            OrganizationMemberModel.organization_id == org_id,
+            OrganizationMemberModel.status == "ACTIVE",
+            func.upper(OrganizationMemberModel.role_id).like("%OWNER%"),
+        )
+        val = (await self._session.execute(stmt)).scalar()
+        return int(val or 0)
+
+    async def is_partner_suspended(self, org_id: str) -> bool:
+        from src.modules.partner.infrastructure.models import PartnerModel
+
+        if not org_id:
+            return False
+        stmt = (
+            select(PartnerModel.status)
+            .where(or_(PartnerModel.id == org_id, PartnerModel.slug == org_id))
+            .limit(1)
+        )
+        status = (await self._session.execute(stmt)).scalar_one_or_none()
+        return isinstance(status, str) and status.strip().upper() == "SUSPENDED"
+
     async def get_organization_identity_stats(
         self, org_id: str
     ) -> OrganizationIdentityStats:
+        now_iso = datetime.now(UTC).isoformat()
         member_sq = (
             select(
                 func.count(OrganizationMemberModel.id).label("member_count"),
@@ -703,11 +743,21 @@ class OrganizationRepository(IOrganizationRepository):
             )
             .subquery()
         )
+        org_license_keys_sq = select(EnterpriseLicenseModel.key).where(
+            EnterpriseLicenseModel.organization_id == org_id
+        )
         inv_sq = (
             select(func.count(InvitationModel.id).label("pending_invitation_count"))
             .where(
-                InvitationModel.target_id == org_id,
+                or_(
+                    InvitationModel.target_id == org_id,
+                    InvitationModel.target_id.in_(org_license_keys_sq),
+                ),
                 InvitationModel.status == InvitationStatus.PENDING.value,
+                or_(
+                    InvitationModel.expires_at == "",
+                    InvitationModel.expires_at > now_iso,
+                ),
             )
             .subquery()
         )
@@ -970,16 +1020,21 @@ class InvitationRepository(IInvitationRepository):
 
     async def list_sent_invitations(
         self,
-        inviter_id: str,
+        inviter_id: str | None = None,
         inv_type: str | None = None,
         target_id: str | None = None,
+        target_ids: list[str] | None = None,
     ) -> list[Invitation]:
         stmt = select(InvitationModel)
         if inviter_id:
             stmt = stmt.where(InvitationModel.inviter_id == inviter_id)
         if inv_type and inv_type != "INVITATION_TYPE_UNSPECIFIED":
             stmt = stmt.where(InvitationModel.type == inv_type)
-        if target_id:
+        if target_ids is not None:
+            if not target_ids:
+                return []
+            stmt = stmt.where(InvitationModel.target_id.in_(target_ids))
+        elif target_id:
             stmt = stmt.where(InvitationModel.target_id == target_id)
         stmt = stmt.order_by(InvitationModel.created_at.desc())
         result = await self._session.execute(stmt)

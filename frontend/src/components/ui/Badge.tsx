@@ -6,15 +6,15 @@ import { cn } from "@/lib/utils";
 // Small badge: 6dp x 6dp (h-[6px] w-[6px]), 3dp corner radius (rounded-full)
 // Large badge: 16dp height (h-4), 16dp min-width (min-w-4), 34dp max width (max-w-[34px]), 8dp corner radius (rounded-full), 4dp padding (px-1)
 export const badgeVariants = cva(
-  "inline-flex items-center justify-center font-medium transition-colors duration-[var(--duration-fast)] ease-m3-emphasized shrink-0 select-none",
+  "inline-flex items-center justify-center font-medium transition-colors duration-[var(--duration-fast)] ease-default shrink-0 select-none",
   {
     variants: {
       variant: {
-        error: "bg-error text-on-error",
-        primary: "bg-primary text-on-primary",
-        secondary: "bg-secondary-container text-on-secondary-container",
-        tertiary: "bg-tertiary-container text-on-tertiary-container",
-        outlined: "bg-surface-container-high text-on-surface-variant border border-outline-variant",
+        error: "bg-destructive text-destructive-foreground",
+        primary: "bg-primary text-primary-foreground",
+        secondary: "bg-secondary text-secondary-foreground",
+        tertiary: "bg-info-soft text-info-soft-foreground",
+        outlined: "bg-popover text-muted-foreground border border-border",
         success: "bg-success text-success-foreground",
         warning: "bg-warning text-warning-foreground",
         destructive: "bg-destructive text-destructive-foreground",
@@ -35,19 +35,19 @@ export const badgeVariants = cva(
         variant: "success",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-muted text-foreground border border-border before:size-1.5 before:rounded-full before:bg-success before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "warning",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-muted text-foreground border border-border before:size-1.5 before:rounded-full before:bg-warning before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
       {
         variant: "destructive",
         size: ["sm", "large", "pill"],
         className:
-          "gap-1.5 bg-surface-container-low text-on-surface border border-outline-variant before:size-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-[''] has-[svg]:before:hidden",
+          "gap-1.5 bg-muted text-foreground border border-border before:size-1.5 before:rounded-full before:bg-destructive before:shrink-0 before:content-[''] has-[svg]:before:hidden",
       },
     ],
     defaultVariants: {

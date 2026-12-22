@@ -49,21 +49,21 @@ export function SpecializationCard({ specialization }: SpecializationCardProps) 
             href={`/specializations/${specialization.id}`}
             className="block focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
           >
-            <h3 className="text-lg font-bold text-on-surface group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+            <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
               {specialization.title}
             </h3>
           </Link>
           {specialization.description && (
-            <p className="text-sm text-on-surface-variant line-clamp-2 mt-2 leading-relaxed">
+            <p className="text-sm text-muted-foreground line-clamp-2 mt-2 leading-relaxed">
               {specialization.description}
             </p>
           )}
         </div>
       </div>
 
-      <div className="pt-4 mt-5 border-t border-outline-variant/80 flex items-baseline justify-between gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant shrink-0">
-          <BookOpen aria-hidden="true" className="size-3.5 text-on-surface-variant shrink-0" />
+      <div className="pt-4 mt-5 border-t border-border/80 flex items-baseline justify-between gap-3">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground shrink-0">
+          <BookOpen aria-hidden="true" className="size-3.5 text-muted-foreground shrink-0" />
           <span className="tabular-nums">{`Chuỗi ${courseCount} khóa học`}</span>
         </div>
 

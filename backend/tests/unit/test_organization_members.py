@@ -1,10 +1,38 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from src.modules.identity.application import IdentityUseCase
 from src.modules.identity.domain import User, UserRole
 from src.shared.auth import CurrentUserContext
+
+
+@pytest.fixture(autouse=True)
+def _mock_org_members_session_scope():
+    mock_session = AsyncMock()
+    mock_scope = MagicMock()
+    mock_scope.return_value.__aenter__.return_value = mock_session
+    with (
+        patch(
+            "src.modules.identity.application.organization_usecase.database.async_session_scope",
+            mock_scope,
+        ),
+        patch(
+            "src.modules.identity.infrastructure.repository.OrganizationRepository.get_organization_by_id",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
+        patch(
+            "src.modules.identity.infrastructure.repository.OrganizationRepository.get_member",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
+        patch(
+            "src.modules.identity.infrastructure.repository.OrganizationRepository.create_audit_log",
+            new_callable=AsyncMock,
+        ),
+    ):
+        yield mock_session
 
 
 @pytest.mark.asyncio
@@ -71,14 +99,11 @@ async def test_add_organization_member_permission_denied():
 
     with (
         patch(
-            "src.modules.identity.infrastructure.repository.OrganizationRepository.get_effective_permissions",
+            "src.modules.identity.application.organization_usecase.enforce_strict_organization_permission",
             new_callable=AsyncMock,
-            return_value=(None, set()),
-        ),
-        patch(
-            "src.modules.identity.infrastructure.repository.OrganizationRepository.get_member",
-            new_callable=AsyncMock,
-            return_value=None,
+            side_effect=PermissionError(
+                "Tài khoản của bạn chưa thuộc hoặc không có quyền truy cập Tổ chức 'org_default'"
+            ),
         ),
         pytest.raises(PermissionError, match="chưa thuộc"),
     ):

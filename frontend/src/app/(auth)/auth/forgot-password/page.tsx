@@ -164,10 +164,10 @@ function ForgotPasswordContent() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-surface text-on-surface">
+    <main className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-background text-foreground">
       <Surface
         variant="bright"
-        shape="3xl"
+        shape="2xl"
         padding="lg"
         className="w-full max-w-md space-y-6 shadow-xl"
       >
@@ -176,10 +176,10 @@ function ForgotPasswordContent() {
           <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 shadow-inner">
             <KeyRound aria-hidden="true" className="size-6" />
           </div>
-          <Surface.Title className="text-2xl font-bold tracking-tight text-on-surface">
+          <Surface.Title className="text-2xl font-bold tracking-tight text-foreground">
             Quên mật khẩu?
           </Surface.Title>
-          <Surface.Description className="text-sm text-on-surface-variant">
+          <Surface.Description className="text-sm text-muted-foreground">
             {step === 1
               ? "Xác minh qua mã OTP Email hoặc Google để đặt lại mật khẩu mới"
               : `Xác nhận danh tính cho ${userEmail}`}

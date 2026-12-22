@@ -583,7 +583,7 @@ export default function AdminPartnersPage() {
                   </Button>
                   <Button
                     variant="outlined"
-                    className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                    className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
                     size="sm"
                     onClick={() => setDeletingPartnerId(partner.id)}
                   >
@@ -708,7 +708,7 @@ export default function AdminPartnersPage() {
                           </Button>
                           <Button
                             variant="outlined"
-                            className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                            className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
                             size="sm"
                             onClick={() => setDeletingPartnerId(partner.id)}
                           >
@@ -951,7 +951,7 @@ export default function AdminPartnersPage() {
                         persistedOrgAdmins.map((admin) => (
                           <div
                             key={admin.id}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-muted rounded-xl border border-border text-xs"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div className="size-7 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-xs shrink-0">
@@ -1078,7 +1078,7 @@ export default function AdminPartnersPage() {
                       stagedAdmins.map((admin) => (
                         <div
                           key={admin.id}
-                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-container-low rounded-xl border border-border text-xs"
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-muted rounded-xl border border-border text-xs"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Mail className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -1160,7 +1160,7 @@ export default function AdminPartnersPage() {
               />
             </div>
 
-            <Dialog.Footer className="px-6 py-4 mt-0 border-t border-border/70 bg-surface-container/50 shrink-0">
+            <Dialog.Footer className="px-6 py-4 mt-0 border-t border-border/70 bg-secondary/50 shrink-0">
               <Button type="button" variant="text" onClick={() => setIsModalOpen(false)}>
                 {"Hủy"}
               </Button>
@@ -1249,7 +1249,7 @@ export default function AdminPartnersPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xoá đối tác</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn xoá đối tác này khỏi hệ thống? Thao tác này không thể hoàn tác.
@@ -1261,7 +1261,7 @@ export default function AdminPartnersPage() {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={handleDeleteConfirm}
               disabled={deleteMutation.isPending}
             >

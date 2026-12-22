@@ -41,7 +41,7 @@ export function NotificationBell() {
         <Popover.Trigger
           id="notification-bell-trigger"
           type="button"
-          className="relative p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          className="relative p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-popover/60 transition-colors duration-[200ms] ease-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           aria-label={`Thông báo (${unreadCount} chưa đọc)`}
         >
           <Bell className="size-5" aria-hidden="true" />
@@ -58,9 +58,9 @@ export function NotificationBell() {
 
         <Popover.Content align="end" sideOffset={12}>
           {/* Crisp MD3 Popover Header */}
-          <div className="p-4 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
+          <div className="p-4 border-b border-border/40 flex items-center justify-between bg-card">
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-on-surface">Thông báo</h3>
+              <h3 className="text-base font-extrabold text-foreground">Thông báo</h3>
               {unreadCount > 0 && (
                 <Badge variant="primary" size="counter">
                   {unreadCount > 99 ? "99+" : unreadCount}
@@ -76,7 +76,7 @@ export function NotificationBell() {
                   size="sm"
                   onClick={handleMarkAllAsRead}
                   disabled={markAllAsReadMutation.isPending || unreadCount === 0}
-                  className="text-xs font-bold text-primary hover:bg-primary-container/50 disabled:opacity-40"
+                  className="text-xs font-bold text-primary hover:bg-primary-soft/50 disabled:opacity-40"
                   title="Đánh dấu tất cả đã đọc"
                 >
                   <CheckCheck className="size-4" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function NotificationBell() {
                 }
                 variant="standard"
                 size="xs"
-                className="size-8 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                className="size-8 text-muted-foreground hover:text-foreground hover:bg-popover"
                 title="Cài đặt thông báo"
                 aria-label="Cài đặt thông báo"
               >
@@ -100,19 +100,19 @@ export function NotificationBell() {
           </div>
 
           {/* Scrollable Notifications List - Hidden Scrollbar */}
-          <div className="max-h-95 overflow-y-auto scrollbar-none p-3 space-y-2 bg-surface-container-lowest">
+          <div className="max-h-95 overflow-y-auto scrollbar-none p-3 space-y-2 bg-card">
             {isLoading ? (
-              <div className="py-10 flex justify-center items-center text-on-surface-variant">
+              <div className="py-10 flex justify-center items-center text-muted-foreground">
                 <Progress.Circular size="md" ariaLabel="Đang tải thông báo" />
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-10 text-center px-4">
                 <Bell
-                  className="size-10 text-on-surface-variant/30 mx-auto mb-2"
+                  className="size-10 text-muted-foreground/30 mx-auto mb-2"
                   aria-hidden="true"
                 />
-                <p className="text-sm font-bold text-on-surface">Không có thông báo mới</p>
-                <p className="text-xs text-on-surface-variant mt-1">
+                <p className="text-sm font-bold text-foreground">Không có thông báo mới</p>
+                <p className="text-xs text-muted-foreground mt-1">
                   Bạn đã cập nhật tất cả thông tin mới nhất!
                 </p>
               </div>
@@ -129,7 +129,7 @@ export function NotificationBell() {
           </div>
 
           {/* Full Primary Capsule Button Footer */}
-          <div className="p-3 border-t border-outline-variant/40 bg-surface-container-lowest text-center">
+          <div className="p-3 border-t border-border/40 bg-card text-center">
             <Button
               render={<Link href="/notifications" onClick={() => setIsOpen(false)} />}
               variant="filled"

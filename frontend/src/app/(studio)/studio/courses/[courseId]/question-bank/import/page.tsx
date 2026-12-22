@@ -951,7 +951,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     "w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isDraggingOver
                       ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50 bg-surface-container-low/40",
+                      : "border-border hover:border-primary/50 bg-muted/40",
                   )}
                 >
                   {parseDocMutation.isPending ? (
@@ -978,7 +978,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 </ButtonPrimitive>
               ) : (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-surface-container-low/50 border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="p-4 rounded-xl bg-muted/50 border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
                       {parsedDoc.detectedFormat === "xlsx" || parsedDoc.detectedFormat === "csv" ? (
                         <FileSpreadsheet
@@ -1040,7 +1040,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                   </div>
 
                   {parsedDoc.warnings.length > 0 && (
-                    <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning space-y-1">
+                    <div className="px-4 py-3 rounded-xl bg-muted border border-border border-s-2 border-s-warning space-y-1">
                       {parsedDoc.warnings.map((w, idx) => (
                         <p
                           key={idx}
@@ -1163,7 +1163,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
           {/* Live Streaming Progress Bar */}
           {isExtracting && (
-            <div className="p-4 rounded-xl bg-surface-container-low/50 border border-border/70 space-y-2">
+            <div className="p-4 rounded-xl bg-muted/50 border border-border/70 space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
                 <span className="text-foreground">
                   Đang xử lý: {activeChunkLabel || "Khởi tạo…"} ({completedChunks}/{totalChunks}{" "}
@@ -1182,7 +1182,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
 
           {/* Partial Failure Recovery Banner */}
           {failedChunks.length > 0 && (
-            <div className="p-4 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-destructive space-y-2.5">
+            <div className="p-4 rounded-xl bg-muted border border-border border-s-2 border-s-destructive space-y-2.5">
               <p className="text-xs font-semibold text-destructive flex items-center gap-1.5">
                 <XCircle aria-hidden="true" className="size-4" />
                 <span>
@@ -1258,7 +1258,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                     </Button>
                   )}
 
-                  <div className="inline-flex items-center rounded-xl border border-border/70 bg-surface-container-low p-0.5 gap-0.5">
+                  <div className="inline-flex items-center rounded-xl border border-border/70 bg-muted p-0.5 gap-0.5">
                     <Button
                       type="button"
                       size="xs"
@@ -1299,7 +1299,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                 </div>
 
                 {stats.selectedTotal > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container-low border border-border/70">
+                  <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-muted border border-border/70">
                     <span className="text-xs font-semibold text-foreground tabular-nums">
                       Đang chọn {stats.selectedTotal} câu:
                     </span>
@@ -1345,7 +1345,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
               </div>
 
               {showBulkTopicBar && stats.selectedTotal > 0 && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-surface-container-low border border-border/70 max-w-md">
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-muted border border-border/70 max-w-md">
                   <Input
                     value={bulkTopicInput}
                     onChange={(e) => setBulkTopicInput(e.target.value)}
@@ -1369,7 +1369,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
             {viewMode === "TABLE" ? (
               <div className="border-t border-border/70 overflow-x-auto">
                 <Table>
-                  <Table.Header className="bg-surface-container-low/80">
+                  <Table.Header className="bg-muted/80">
                     <Table.Row className="text-xs border-b border-border/70">
                       <Table.Head className="w-10">
                         <Checkbox
@@ -1543,7 +1543,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
                       key={draft.tempId}
                       onClick={() => setEditingTempId(draft.tempId)}
                       className={cn(
-                        "w-full text-left p-4 rounded-xl border bg-surface-container-low/40 cursor-pointer space-y-2.5 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "w-full text-left p-4 rounded-xl border bg-muted/40 cursor-pointer space-y-2.5 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         hasErr ? "border-destructive/50" : "border-border/70 hover:border-border",
                       )}
                     >

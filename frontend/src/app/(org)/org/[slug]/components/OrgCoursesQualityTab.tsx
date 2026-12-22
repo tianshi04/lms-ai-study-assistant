@@ -406,7 +406,9 @@ export function OrgCoursesQualityTab({
       >
         <Dialog.Content size="md">
           <Dialog.Header>
-            <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon
+              icon={<XCircle className="size-6 text-destructive" aria-hidden="true" />}
+            />
             <Dialog.Title>Từ chối xuất bản khóa học</Dialog.Title>
             <Dialog.Description>
               Vui lòng nhập lý do từ chối để giảng viên chỉnh sửa lại nội dung khóa học{" "}
@@ -436,7 +438,7 @@ export function OrgCoursesQualityTab({
               <Button
                 type="submit"
                 variant="filled"
-                className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+                className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
                 disabled={reviewMutation.isPending || !rejectionReason.trim()}
               >
                 Xác nhận từ chối

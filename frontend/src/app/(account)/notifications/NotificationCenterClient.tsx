@@ -140,17 +140,17 @@ export function NotificationCenterClient() {
   ];
 
   return (
-    <div className="text-on-surface">
+    <div className="text-foreground">
       <div className="space-y-6">
         {/* Header Title Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-surface-container-low border border-outline-variant/40 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-2xl bg-muted border border-border/40 shadow-2xs">
           <div className="flex items-center gap-4">
-            <div className="size-12 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="size-12 rounded-2xl bg-primary-soft text-primary-soft-foreground flex items-center justify-center shrink-0 shadow-2xs">
               <Bell className="size-6" aria-hidden="true" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <h1 className="text-2xl font-extrabold tracking-tight text-on-surface">
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
                   Trung tâm Thông báo
                 </h1>
                 {unreadCount > 0 && (
@@ -159,7 +159,7 @@ export function NotificationCenterClient() {
                   </span>
                 )}
               </div>
-              <p className="text-sm text-on-surface-variant mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 Cập nhật thông tin học tập, diễn đàn, chứng chỉ và kết quả xét duyệt
               </p>
             </div>
@@ -172,7 +172,7 @@ export function NotificationCenterClient() {
                 variant="outlined"
                 onClick={handleMarkAllAsRead}
                 disabled={markAllAsReadMutation.isPending}
-                className="rounded-full text-xs font-bold bg-surface-container-high text-primary hover:bg-primary-container/40 border border-outline-variant/40"
+                className="rounded-full text-xs font-bold bg-popover text-primary hover:bg-primary-soft/40 border border-border/40"
               >
                 {markAllAsReadMutation.isPending ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -186,7 +186,7 @@ export function NotificationCenterClient() {
             <Button
               render={<Link href="/settings?tab=notifications" />}
               variant="outlined"
-              className="rounded-full text-xs font-bold bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-outline-variant/40"
+              className="rounded-full text-xs font-bold bg-popover text-foreground hover:bg-accent border border-border/40"
             >
               <Settings className="size-4" aria-hidden="true" />
               <span>Cài đặt</span>
@@ -209,8 +209,8 @@ export function NotificationCenterClient() {
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`rounded-full text-xs font-bold whitespace-nowrap ${
                     isSelected
-                      ? "bg-primary text-on-primary shadow-xs"
-                      : "bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:text-on-surface hover:bg-surface-container-high"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "bg-muted text-muted-foreground border border-border/40 hover:text-foreground hover:bg-popover"
                   }`}
                 >
                   <IconComp className="size-4" aria-hidden="true" />
@@ -227,12 +227,12 @@ export function NotificationCenterClient() {
             onClick={() => setUnreadOnly(!unreadOnly)}
             className={`rounded-full text-xs font-bold whitespace-nowrap select-none self-end md:self-auto ${
               unreadOnly
-                ? "bg-primary-container text-on-primary-container border-primary/40 shadow-2xs"
-                : "bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface"
+                ? "bg-primary-soft text-primary-soft-foreground border-primary/40 shadow-2xs"
+                : "bg-muted text-muted-foreground border-border/40 hover:bg-popover hover:text-foreground"
             }`}
           >
             <Filter
-              className={`w-3.5 h-3.5 ${unreadOnly ? "text-primary font-extrabold" : "text-on-surface-variant"}`}
+              className={`w-3.5 h-3.5 ${unreadOnly ? "text-primary font-extrabold" : "text-muted-foreground"}`}
               aria-hidden="true"
             />
             <span>Chỉ xem chưa đọc</span>
@@ -240,7 +240,7 @@ export function NotificationCenterClient() {
               <span
                 className={`px-2 py-0.5 text-xs font-extrabold rounded-full transition-colors ${
                   unreadOnly
-                    ? "bg-primary text-on-primary"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-primary/10 text-primary border border-primary/20"
                 }`}
               >
@@ -252,17 +252,17 @@ export function NotificationCenterClient() {
 
         {/* Notifications Grid List */}
         {isLoading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-on-surface-variant bg-surface-container-low border border-outline-variant/40 rounded-3xl">
+          <div className="py-20 flex flex-col items-center justify-center text-muted-foreground bg-muted border border-border/40 rounded-2xl">
             <Loader2 className="size-8 animate-spin text-primary mb-3" aria-hidden="true" />
             <p className="text-sm font-bold">Đang tải danh sách thông báo…</p>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="py-20 text-center px-4 bg-surface-container-low border border-outline-variant/40 rounded-3xl shadow-2xs">
-            <div className="size-16 rounded-3xl bg-primary-container text-on-primary-container flex items-center justify-center mx-auto mb-4 shadow-2xs">
+          <div className="py-20 text-center px-4 bg-muted border border-border/40 rounded-2xl shadow-2xs">
+            <div className="size-16 rounded-2xl bg-primary-soft text-primary-soft-foreground flex items-center justify-center mx-auto mb-4 shadow-2xs">
               <Bell className="size-8" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-extrabold text-on-surface">Không tìm thấy thông báo</h3>
-            <p className="text-sm text-on-surface-variant max-w-sm mx-auto mt-1">
+            <h3 className="text-lg font-extrabold text-foreground">Không tìm thấy thông báo</h3>
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-1">
               {unreadOnly
                 ? "Bạn không có thông báo chưa đọc nào trong danh mục này."
                 : "Danh sách thông báo hiện đang trống."}

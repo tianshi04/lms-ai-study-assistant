@@ -44,9 +44,10 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
 ### 1.5. Quản lý B2B Đối tác Phát hành & Cấp phát Mã Enterprise License (Partner Organization Management)
 * **Khởi tạo & Cấu hình B2B Partner:** Super Admin khởi tạo hồ sơ Đối tác (`CreatePartner`), cấu hình Tên miền được ủy quyền (`allowed_domains`), Logo, Banner và thông tin chữ ký mặc định.
 * **Cấu hình Mã Suất học Enterprise Key & Phạm vi Mở khóa (Enterprise Key Scope Configuration):**
-  * Organization Admin / Super Admin quản lý tạo mã Enterprise Key (`CreateEnterpriseLicense`) với cấu hình hạn mức suất (`total_seats`) và Phạm vi mở khóa (`scope_type`):
-    * **`ALL_COURSES`**: Cho phép người sở hữu mã truy cập trọn vẹn Paid Mode ở 100% các khóa học trên hệ thống.
-    * **`CURATED_COURSES`**: Cho phép Organization Admin tích chọn danh mục các khóa học chỉ định (`allowed_course_ids = [...]`). Người sở hữu mã chỉ được hưởng Paid Mode khi tham gia đúng các khóa học thuộc danh mục này.
+  * Super Admin khởi tạo mã Enterprise Key (`CreateEnterpriseSeat`) với hạn mức suất (`total_seats`), liên kết Tổ chức đối tác (`organization_id`, tùy chọn) và Phạm vi mở khóa (`scope_type`):
+    * **`ORG_COURSES`** *(mặc định khi liên kết với một Tổ chức Đối tác)*: Chỉ mở khóa Paid Mode (làm bài tính điểm và nhận chứng chỉ) cho các khóa học do chính Tổ chức đó tạo hoặc phát hành (`course.organization_id == org_id` hoặc `course.issuer_partner_id == org_id`) — tương đương đặc quyền học tập của vai trò `MEMBER` thuộc tổ chức.
+    * **`ALL_COURSES`** *(mặc định cho giấy phép độc lập không gắn Tổ chức đối tác)*: Cho phép người sở hữu mã truy cập trọn vẹn Paid Mode ở 100% các khóa học trên hệ thống.
+    * **`CURATED_COURSES`**: Chỉ định danh sách mã khóa học cụ thể (`allowed_course_ids = [...]`). Người sở hữu mã chỉ được hưởng Paid Mode khi tham gia đúng các khóa học thuộc danh mục này.
 * **RPC Services (`PartnerService`):** Đã mở đầy đủ 6 API RPC: `CreatePartner`, `UpdatePartner`, `GetPartner`, `ListPartners`, `DeletePartner`, `RotatePartnerKeyPair`.
 * **Phân quyền Self-Service cho Organization Admin:** Cho phép tài khoản `Organization Admin` tự chỉnh sửa hồ sơ thương hiệu, ảnh chữ ký đại diện, người ký và public key của chính tổ chức mình qua `UpdatePartner`, cũng như chủ động gọi `RotatePartnerKeyPair` để sinh cặp khóa ECDSA P-256 mới và nhận về duy nhất `public_key_pem` (`BR_PARTNER_001`, `BR_PARTNER_002`).
 

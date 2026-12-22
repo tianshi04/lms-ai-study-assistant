@@ -74,11 +74,11 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
           onBlur={cancelIntentPrefetch}
           className="block focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
         >
-          <h3 className="text-xl font-bold text-on-surface group-hover:text-primary transition-colors mb-3 min-w-0 line-clamp-2">
+          <h3 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors mb-3 min-w-0 line-clamp-2">
             {course.title}
           </h3>
         </Link>
-        <p className="text-sm text-on-surface-variant mb-6 min-w-0 line-clamp-3 leading-relaxed">
+        <p className="text-sm text-muted-foreground mb-6 min-w-0 line-clamp-3 leading-relaxed">
           {course.description}
         </p>
 
@@ -91,17 +91,17 @@ export function CourseCard({ course, progress, eagerPrefetch = false }: CourseCa
 
       <div>
         {/* Instructors & Modules Count */}
-        <div className="pt-4 border-t border-outline-variant/80 flex items-center justify-between gap-3 text-xs text-on-surface-variant font-medium">
+        <div className="pt-4 border-t border-border/80 flex items-center justify-between gap-3 text-xs text-muted-foreground font-medium">
           {instructorsText ? (
             <span className="flex items-center gap-1.5 min-w-0 flex-1">
-              <User className="size-3.5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              <User className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <span className="truncate">{instructorsText}</span>
             </span>
           ) : (
             <span />
           )}
           <span className="flex items-center gap-1.5 shrink-0 tabular-nums">
-            <BookOpen className="size-3.5 text-on-surface-variant" aria-hidden="true" />
+            <BookOpen className="size-3.5 text-muted-foreground" aria-hidden="true" />
             {(course.weekModules ?? []).length} {"Tuần học"}
           </span>
         </div>

@@ -90,7 +90,7 @@ const CueSpan = memo(function CueSpan({ index, startTime, text, isActive, onSeek
       className={`inline cursor-pointer transition-colors duration-[100ms] rounded px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
         isActive
           ? "bg-primary/15 text-primary font-semibold"
-          : "hover:bg-surface-container-highest/60 hover:text-primary"
+          : "hover:bg-accent/60 hover:text-primary"
       }`}
     >
       {text}{" "}
@@ -412,7 +412,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
         className="space-y-4 overflow-y-auto flex-1 pr-1 scrollbar-none min-h-0"
       >
         {paragraphBlocks.length === 0 ? (
-          <p className="text-xs text-on-surface-variant text-center py-6">
+          <p className="text-xs text-muted-foreground text-center py-6">
             {"Không có nội dung phụ đề cho học liệu này."}
           </p>
         ) : (
@@ -438,7 +438,7 @@ export function TranscriptPanel({ activeItem, onSeekVideo }: TranscriptPanelProp
               </div>
 
               {/* Continuous Flowing Paragraph Text */}
-              <p className="text-[13px] sm:text-sm text-on-surface/90 leading-relaxed font-sans">
+              <p className="text-[13px] sm:text-sm text-foreground/90 leading-relaxed font-sans">
                 {block.cues.map((cue) => (
                   <CueSpan
                     key={cue.originalIndex}

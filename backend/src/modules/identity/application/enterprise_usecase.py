@@ -7,6 +7,7 @@ from uuid6 import uuid7
 
 from src.modules.identity.domain import (
     DEFAULT_ENTERPRISE_KEY_TOTAL_SEATS,
+    INTERNAL_SYSTEM_ORG_ID,
     EnterpriseLicense,
     EnterpriseSeatAssignedDomainEvent,
     EnterpriseSeatRevokedDomainEvent,
@@ -149,6 +150,7 @@ class EnterpriseLicenseUseCase:
                 "User %s successfully assigned enterprise seat %s", user_id, clean_key
             )
             partner_name = license_entity.partner_name
+            is_org_scoped_seat = license_entity.is_org_scoped
 
         # Trigger domain event AFTER DB transaction commit
         await EventBus.publish(
@@ -158,6 +160,12 @@ class EnterpriseLicenseUseCase:
                 seat_key=clean_key,
             )
         )
+
+        if is_org_scoped_seat:
+            return (
+                True,
+                f"Kích hoạt thành công suất học từ tổ chức {partner_name} (áp dụng cho các khóa học do tổ chức này phát hành)!",
+            )
 
         return (
             True,
@@ -196,7 +204,7 @@ class EnterpriseLicenseUseCase:
         self,
         partner_name: str,
         seat_key: str,
-        scope_type: str = "ALL_COURSES",
+        scope_type: str = "",
         allowed_course_ids: list[str] | None = None,
         organization_id: str = "",
         total_seats: int = 0,
@@ -205,11 +213,6 @@ class EnterpriseLicenseUseCase:
         self._verify_admin(current_user)
         async with database.async_session_scope() as session:
             clean_key = seat_key.strip().upper() or f"KEY-{uuid7().hex[-8:].upper()}"
-            clean_scope = (
-                ScopeType(scope_type)
-                if scope_type in ScopeType._value2member_map_
-                else ScopeType.ALL_COURSES
-            )
             clean_org_id = (organization_id or "").strip()
             resolved_org_id: str | None = None
             resolved_partner_name = (partner_name or "").strip()
@@ -221,6 +224,20 @@ class EnterpriseLicenseUseCase:
                 resolved_org_id = org.id
                 if not resolved_partner_name:
                     resolved_partner_name = org.name
+
+            raw_scope = (scope_type or "").strip().upper()
+            if raw_scope == ScopeType.CURATED_COURSES.value:
+                clean_scope = ScopeType.CURATED_COURSES
+            elif resolved_org_id and resolved_org_id != INTERNAL_SYSTEM_ORG_ID:
+                clean_scope = ScopeType.ORG_COURSES
+            elif raw_scope == ScopeType.ORG_COURSES.value:
+                raise ValueError(
+                    "Phạm vi khóa học theo Tổ chức (ORG_COURSES) yêu cầu liên kết một Tổ chức Đối tác hợp lệ."
+                )
+            elif raw_scope in ScopeType._value2member_map_:
+                clean_scope = ScopeType(raw_scope)
+            else:
+                clean_scope = ScopeType.ALL_COURSES
 
             effective_total = (
                 total_seats if total_seats > 0 else DEFAULT_ENTERPRISE_KEY_TOTAL_SEATS

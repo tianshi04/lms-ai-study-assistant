@@ -735,7 +735,7 @@ export function GradedQuizRunner({
 
     if (isAuditModeErr) {
       return (
-        <div className="max-w-4xl mx-auto p-8 rounded-2xl bg-surface-container-low text-on-surface text-center space-y-6 border border-border shadow-xs">
+        <div className="max-w-4xl mx-auto p-8 rounded-2xl bg-muted text-foreground text-center space-y-6 border border-border shadow-xs">
           <div className="size-16 rounded-full bg-warning/15 text-warning-text flex items-center justify-center mx-auto shadow-inner">
             <Lock className="size-8 stroke-[2.5]" aria-hidden="true" />
           </div>
@@ -787,7 +787,7 @@ export function GradedQuizRunner({
             setIsQuizActive(false);
             void fetchOverview(true);
           }}
-          className="rounded-full text-xs font-semibold bg-surface-container-lowest"
+          className="rounded-full text-xs font-semibold bg-card"
         >
           Thử lại
         </Button>
@@ -804,7 +804,7 @@ export function GradedQuizRunner({
       return (
         <span
           data-testid="quiz-draft-status"
-          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-muted-foreground border border-outline-variant flex items-center gap-1.5"
+          className="px-2.5 py-1 rounded-full text-xs font-semibold bg-popover text-muted-foreground border border-border flex items-center gap-1.5"
         >
           <Loader2 className="size-3 animate-spin text-primary" aria-hidden="true" />
           <span>Đang lưu nháp…</span>
@@ -900,25 +900,25 @@ export function GradedQuizRunner({
 
         {/* 4-Card Metadata Grid */}
         <div className="grid grid-cols-2 @[540px]:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
+          <div className="p-4 rounded-2xl bg-popover/60 border border-border/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
               <HelpCircle className="size-3.5 text-primary" aria-hidden="true" /> Số câu hỏi
             </span>
             <p className="text-lg font-bold text-foreground">{questionCountDisplay}</p>
           </div>
-          <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
+          <div className="p-4 rounded-2xl bg-popover/60 border border-border/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
               <Clock className="size-3.5 text-primary" aria-hidden="true" /> Thời gian
             </span>
             <p className="text-lg font-bold text-foreground">{timeLimit} phút</p>
           </div>
-          <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
+          <div className="p-4 rounded-2xl bg-popover/60 border border-border/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
               <Target className="size-3.5 text-primary" aria-hidden="true" /> Điểm đạt
             </span>
             <p className="text-lg font-bold text-foreground">{passingThreshold}%</p>
           </div>
-          <div className="p-4 rounded-2xl bg-surface-container-high/60 border border-outline-variant/60 space-y-1">
+          <div className="p-4 rounded-2xl bg-popover/60 border border-border/60 space-y-1">
             <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
               <RotateCcw className="size-3.5 text-primary" aria-hidden="true" /> Lượt làm bài
             </span>
@@ -948,7 +948,7 @@ export function GradedQuizRunner({
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-warning-text border border-warning/30 shrink-0 self-start sm:self-center tabular-nums">
+            <span className="px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-card text-warning-text border border-warning/30 shrink-0 self-start sm:self-center tabular-nums">
               Mở lại sau: {formatCooldownDuration(cooldownSecondsLeft)}
             </span>
           </div>
@@ -976,7 +976,7 @@ export function GradedQuizRunner({
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-surface-container-lowest text-primary border border-primary/30 flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-card text-primary border border-primary/30 flex items-center gap-1.5">
                 <Clock className="size-3.5" aria-hidden="true" />
                 <span>Còn {formatLiveTimer(draftOverviewRemainingSeconds)}</span>
               </span>
@@ -1041,7 +1041,7 @@ export function GradedQuizRunner({
             )}
           </div>
         ) : (
-          <div className="p-6 rounded-2xl bg-surface-container-high/40 border border-border text-center space-y-2">
+          <div className="p-6 rounded-2xl bg-popover/40 border border-border text-center space-y-2">
             <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <Sparkles className="size-6" aria-hidden="true" />
             </div>
@@ -1211,7 +1211,7 @@ export function GradedQuizRunner({
       <div className="sticky -top-2 sm:-top-4 z-30 h-0 overflow-visible pointer-events-none">
         <div
           className={cn(
-            "w-full pt-3 pb-2.5 px-4 bg-surface-container-lowest/95 backdrop-blur-xl border-b border-border/60 shadow-xs space-y-2 transition-[opacity,transform] duration-200 ease-m3-emphasized",
+            "w-full pt-3 pb-2.5 px-4 bg-card/95 backdrop-blur-xl border-b border-border/60 shadow-xs space-y-2 transition-[opacity,transform] duration-200 ease-default",
             isHeaderStuck
               ? "opacity-100 translate-y-0 pointer-events-auto"
               : "opacity-0 -translate-y-2 pointer-events-none",
@@ -1247,7 +1247,7 @@ export function GradedQuizRunner({
                   "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-mono border",
                   remainingSeconds < LOW_TIME_WARNING_SECONDS
                     ? "bg-destructive/10 text-destructive border-destructive/30"
-                    : "bg-surface-container-high text-on-surface-variant border-outline-variant",
+                    : "bg-popover text-muted-foreground border-border",
                 )}
               >
                 Còn lại: {formatLiveTimer(remainingSeconds)}
@@ -1285,7 +1285,7 @@ export function GradedQuizRunner({
               BÀI THI CÓ TÍNH ĐIỂM
             </span>
           )}
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-surface-container-high text-on-surface-variant border-outline-variant">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-popover text-muted-foreground border-border">
             {isPractice || attemptsLeft >= UNLIMITED_ATTEMPTS_THRESHOLD
               ? "Lượt làm: Không giới hạn"
               : `Lượt còn lại: ${attemptsLeft}/${maxAttempts}`}
@@ -1388,7 +1388,7 @@ export function GradedQuizRunner({
                   size="sm"
                   disabled={!isPractice && cooldownSecondsLeft > 0}
                   onClick={() => void handleStartQuiz()}
-                  className="rounded-full shadow-xs text-xs font-semibold bg-surface-container-lowest"
+                  className="rounded-full shadow-xs text-xs font-semibold bg-card"
                 >
                   <RotateCcw aria-hidden="true" className="size-3.5 mr-1.5" />
                   {!isPractice && cooldownSecondsLeft > 0
@@ -1402,7 +1402,7 @@ export function GradedQuizRunner({
                   variant="outlined"
                   size="sm"
                   onClick={() => void handleResetPreview()}
-                  className="rounded-full shadow-xs text-xs font-semibold bg-surface-container-lowest"
+                  className="rounded-full shadow-xs text-xs font-semibold bg-card"
                 >
                   <RotateCcw aria-hidden="true" className="size-3.5 mr-1.5" />
                   {"Làm lại bản nháp"}
@@ -1440,7 +1440,7 @@ export function GradedQuizRunner({
           return (
             <div
               key={q.questionId}
-              className="p-5 sm:p-6 rounded-2xl border border-border/80 bg-surface-container-low/40 space-y-3.5 transition-colors"
+              className="p-5 sm:p-6 rounded-2xl border border-border/80 bg-muted/40 space-y-3.5 transition-colors"
             >
               <div className="flex items-center justify-between gap-3">
                 <h4 className="text-sm font-bold text-foreground">
@@ -1460,7 +1460,7 @@ export function GradedQuizRunner({
                     Đúng / Sai
                   </Chip>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs py-0.5 px-2.5 font-medium rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs py-0.5 px-2.5 font-medium rounded-full bg-popover text-muted-foreground border border-border/60 shrink-0">
                     <CircleDot aria-hidden="true" className="size-3" />
                     Chọn 1 đáp án
                   </span>
@@ -1481,7 +1481,7 @@ export function GradedQuizRunner({
                         containerClassName={`p-3.5 rounded-xl border transition cursor-pointer select-none ${
                           isSelected
                             ? "bg-primary/10 border-primary shadow-xs"
-                            : "bg-surface-container-lowest border-outline-variant hover:border-outline hover:bg-surface-container-low"
+                            : "bg-card border-border hover:border-border-strong hover:bg-muted"
                         }`}
                       />
                     );
@@ -1503,7 +1503,7 @@ export function GradedQuizRunner({
                       value={optIdx.toString()}
                       disabled={activeQuizResult !== null}
                       label={opt.optionText}
-                      containerClassName="p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low transition"
+                      containerClassName="p-3.5 rounded-xl border border-border bg-card hover:border-border-strong hover:bg-muted transition"
                     />
                   ))}
                 </RadioGroup>

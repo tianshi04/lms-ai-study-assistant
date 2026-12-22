@@ -35,10 +35,10 @@ export function ShellTopbar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-sticky h-16 shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 transition-colors duration-[300ms] ease-m3-emphasized",
+        "sticky top-0 z-sticky h-16 shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 transition-colors duration-[300ms] ease-default",
         isScrolled
-          ? "bg-surface-container/90 backdrop-blur-md border-b border-outline-variant shadow-xs"
-          : "bg-surface border-b border-transparent",
+          ? "bg-secondary/90 backdrop-blur-md border-b border-border shadow-xs"
+          : "bg-background border-b border-transparent",
         className,
       )}
     >

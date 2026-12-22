@@ -91,7 +91,7 @@ function SidebarRoot({
       aria-label={ariaLabel}
       data-collapsed={collapsed ? "true" : "false"}
       className={cn(
-        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-surface-container-low text-on-surface border-r border-outline-variant sticky top-0 h-dvh transition-[width] duration-[var(--duration-normal)] ease-m3-emphasized z-sticky",
+        "hidden lg:flex flex-col shrink-0 overflow-hidden bg-muted text-foreground border-r border-border sticky top-0 h-dvh transition-[width] duration-[var(--duration-normal)] ease-default z-sticky",
         collapsed ? "w-18" : "w-64",
         className,
       )}
@@ -125,7 +125,7 @@ function SidebarMobileDrawer({
       <Drawer.Content
         side="left"
         showCloseButton={true}
-        className="p-0 w-72 max-w-[85vw] flex flex-col bg-surface-container-low"
+        className="p-0 w-72 max-w-[85vw] flex flex-col bg-muted"
       >
         <Drawer.Title className="sr-only">{title}</Drawer.Title>
         <SidebarContext.Provider value={mobileCtx}>
@@ -146,7 +146,7 @@ function SidebarMobileTrigger({ className }: { className?: string }) {
       onClick={() => setMobileOpen(!mobileOpen)}
       aria-label={mobileOpen ? "Đóng thanh điều hướng" : "Mở thanh điều hướng"}
       aria-expanded={mobileOpen}
-      className={cn("lg:hidden text-on-surface-variant hover:text-on-surface", className)}
+      className={cn("lg:hidden text-muted-foreground hover:text-foreground", className)}
     >
       <MenuIcon className="size-5" aria-hidden="true" />
     </IconButton>
@@ -158,7 +158,7 @@ function SidebarHeader({ className, children, ...props }: React.ComponentProps<"
   return (
     <div
       className={cn(
-        "h-16 shrink-0 flex items-center border-b border-outline-variant/60 px-3 whitespace-nowrap overflow-hidden",
+        "h-16 shrink-0 flex items-center border-b border-border/60 px-3 whitespace-nowrap overflow-hidden",
         collapsed ? "justify-center" : "justify-between gap-2 px-4",
         className,
       )}
@@ -181,7 +181,7 @@ function SidebarCollapseButton({ className }: { className?: string }) {
         onClick={toggleCollapsed}
         aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
         className={cn(
-          "hidden lg:inline-flex text-on-surface-variant hover:text-on-surface",
+          "hidden lg:inline-flex text-muted-foreground hover:text-foreground",
           className,
         )}
       >
@@ -198,7 +198,7 @@ function SidebarCollapseButton({ className }: { className?: string }) {
 function SidebarContent({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <ScrollArea className={cn("flex-1 min-h-0", className)}>
-      <nav className="p-2.5 space-y-5" {...props}>
+      <nav className="p-2.5 space-y-4" {...props}>
         {children}
       </nav>
     </ScrollArea>
@@ -207,7 +207,13 @@ function SidebarContent({ className, children, ...props }: React.ComponentProps<
 
 function SidebarGroup({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("group/sb-group space-y-1", className)} {...props}>
+    <div
+      className={cn(
+        "group/sb-group space-y-1 pt-3.5 border-t border-border/50 first:pt-0 first:border-t-0",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -216,17 +222,12 @@ function SidebarGroup({ className, children, ...props }: React.ComponentProps<"d
 function SidebarGroupLabel({ className, children, ...props }: React.ComponentProps<"p">) {
   const { collapsed } = useSidebar();
   if (collapsed) {
-    return (
-      <div
-        className="group-first/sb-group:hidden my-2 mx-2 border-t border-outline-variant/60"
-        aria-hidden="true"
-      />
-    );
+    return null;
   }
   return (
     <p
       className={cn(
-        "px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wider text-on-surface-variant/85 select-none whitespace-nowrap",
+        "px-3 pt-0.5 pb-1.5 text-xs font-bold uppercase tracking-wider text-primary/80 select-none whitespace-nowrap",
         className,
       )}
       {...props}
@@ -267,11 +268,11 @@ function SidebarItem({
   };
 
   const itemClasses = cn(
-    "relative flex items-center gap-3 rounded-xl text-sm whitespace-nowrap transition-colors duration-[200ms] ease-m3-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "relative flex items-center gap-3 rounded-xl text-sm whitespace-nowrap transition-colors duration-[200ms] ease-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     collapsed ? "justify-center size-10 mx-auto px-0" : "px-3 py-2.5 w-full",
     active
-      ? "bg-secondary-container text-on-secondary-container font-bold shadow-2xs"
-      : "text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container-high/60",
+      ? "bg-secondary text-secondary-foreground font-bold shadow-2xs"
+      : "text-muted-foreground font-medium hover:text-foreground hover:bg-popover/60",
     disabled && "opacity-50 pointer-events-none",
     className,
   );
@@ -289,7 +290,7 @@ function SidebarItem({
       <Icon
         className={cn(
           "size-4.5 shrink-0",
-          active ? "text-on-secondary-container" : "text-on-surface-variant",
+          active ? "text-secondary-foreground" : "text-muted-foreground",
         )}
         aria-hidden="true"
       />
@@ -303,7 +304,7 @@ function SidebarItem({
         <span
           role="status"
           aria-label={`${badgeCount} mục đang chờ`}
-          className="absolute top-1.5 right-1.5 size-2 rounded-full bg-warning ring-2 ring-surface-container-low"
+          className="absolute top-1.5 right-1.5 size-2 rounded-full bg-warning ring-2 ring-muted"
         />
       )}
     </Link>
@@ -325,7 +326,7 @@ function SidebarFooter({ className, children, ...props }: React.ComponentProps<"
   return (
     <div
       className={cn(
-        "shrink-0 border-t border-outline-variant/60 p-2.5",
+        "shrink-0 border-t border-border/60 p-2.5",
         collapsed ? "flex flex-col items-center gap-1" : "space-y-1",
         className,
       )}
@@ -352,7 +353,7 @@ function SidebarCollapsedLogoToggle({
         onClick={toggleCollapsed}
         aria-label="Mở rộng thanh bên"
         className={cn(
-          "group/logo relative inline-flex items-center justify-center size-10 rounded-xl transition-colors duration-[200ms] ease-m3-emphasized hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+          "group/logo relative inline-flex items-center justify-center size-10 rounded-xl transition-colors duration-[200ms] ease-default hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
           className,
         )}
       >
@@ -361,7 +362,7 @@ function SidebarCollapsedLogoToggle({
         </span>
         <span
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100 text-on-surface"
+          className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100 text-foreground"
         >
           <PanelLeftOpen className="size-5" aria-hidden="true" />
         </span>

@@ -83,9 +83,9 @@ function getStatusBadge(status: CourseStatus) {
 function getCardSurfaceClass(status: CourseStatus): string {
   switch (status) {
     case CourseStatus.DRAFT:
-      return "bg-surface-container-low/55 border-dashed border-outline-variant hover:border-warning/60 hover:bg-card";
+      return "bg-muted/55 border-dashed border-border hover:border-warning/60 hover:bg-card";
     case CourseStatus.REJECTED:
-      return "bg-surface-container-low/55 border-dashed border-destructive/45 hover:border-destructive/70 hover:bg-card";
+      return "bg-muted/55 border-dashed border-destructive/45 hover:border-destructive/70 hover:bg-card";
     case CourseStatus.PENDING_REVIEW:
       return "bg-card border-primary/35 hover:border-primary/60 shadow-sm";
     default:
@@ -307,7 +307,7 @@ export default function InstructorCoursesPage() {
         !orgsLoading &&
         !hasStudioTeachingRole &&
         courses.length === 0 && (
-          <div className="px-4 py-3 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs flex items-center gap-2.5">
+          <div className="px-4 py-3 rounded-xl bg-muted border border-border border-s-2 border-s-warning text-xs flex items-center gap-2.5">
             <AlertTriangle className="size-4 text-warning-text shrink-0" aria-hidden="true" />
             <span className="text-muted-foreground">
               <strong className="text-foreground">Lưu ý phân quyền:</strong> Bạn đang xem ở chế độ
@@ -573,7 +573,7 @@ export default function InstructorCoursesPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xóa khóa học</Dialog.Title>
             <Dialog.Description>
               {deletingCourseTarget
@@ -587,7 +587,7 @@ export default function InstructorCoursesPage() {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={executeDeleteCourse}
             >
               Xóa khóa học

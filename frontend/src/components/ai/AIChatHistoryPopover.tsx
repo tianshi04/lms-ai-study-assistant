@@ -169,10 +169,10 @@ export function AIChatHistoryPopover({
       </Popover.Trigger>
 
       <Popover.Content data-ai-ignore="true" align="end" sideOffset={8} className="w-76 sm:w-80">
-        <div className="bg-surface-container-lowest flex flex-col">
+        <div className="bg-card flex flex-col">
           {/* Top Quick-Search Header */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-outline-variant/30">
-            <Search className="size-3.5 text-on-surface-variant/70 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-border/30">
+            <Search className="size-3.5 text-muted-foreground/70 shrink-0" aria-hidden="true" />
             <div className="flex-1 min-w-0">
               <Input
                 variant="ghost"
@@ -191,7 +191,7 @@ export function AIChatHistoryPopover({
             className="max-h-76 overflow-y-auto overscroll-contain p-1.5 space-y-2"
           >
             {isLoading ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-on-surface-variant">
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
                 <Spinner variant="arc" size={16} />
                 <span>Đang tải lịch sử…</span>
               </div>
@@ -208,8 +208,8 @@ export function AIChatHistoryPopover({
               </div>
             ) : groupedThreads.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 px-4 text-center gap-1.5">
-                <MessageSquare className="size-5 text-on-surface-variant/50" aria-hidden="true" />
-                <p className="text-xs font-medium text-on-surface-variant">
+                <MessageSquare className="size-5 text-muted-foreground/50" aria-hidden="true" />
+                <p className="text-xs font-medium text-muted-foreground">
                   {searchQuery.trim()
                     ? "Không tìm thấy cuộc trò chuyện nào"
                     : "Chưa có cuộc trò chuyện nào"}
@@ -219,7 +219,7 @@ export function AIChatHistoryPopover({
               <>
                 {groupedThreads.map((group) => (
                   <div key={group.label} className="space-y-0.5">
-                    <p className="px-2.5 pt-1 pb-0.5 text-xs font-medium text-on-surface-variant/75">
+                    <p className="px-2.5 pt-1 pb-0.5 text-xs font-medium text-muted-foreground/75">
                       {group.label}
                     </p>
                     {group.items.map((thread) => {
@@ -235,7 +235,7 @@ export function AIChatHistoryPopover({
                               ? "bg-destructive/5"
                               : isActive
                                 ? "bg-primary/10 text-primary"
-                                : "hover:bg-surface-container-low text-on-surface",
+                                : "hover:bg-muted text-foreground",
                           )}
                         >
                           <ButtonPrimitive
@@ -257,7 +257,7 @@ export function AIChatHistoryPopover({
                                 "block truncate text-xs leading-snug",
                                 isActive
                                   ? "font-semibold text-primary"
-                                  : "font-normal text-on-surface",
+                                  : "font-normal text-foreground",
                               )}
                             >
                               {thread.title}
@@ -284,7 +284,7 @@ export function AIChatHistoryPopover({
                                 }}
                                 title="Hủy xóa"
                                 aria-label="Hủy xóa cuộc trò chuyện"
-                                className="size-6 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer"
+                                className="size-6 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-popover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer"
                               >
                                 <X className="size-3.5" aria-hidden="true" />
                               </ButtonPrimitive>
@@ -299,7 +299,7 @@ export function AIChatHistoryPopover({
                               }}
                               title="Xóa cuộc trò chuyện"
                               aria-label={`Xóa cuộc trò chuyện ${thread.title}`}
-                              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-6 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40 transition-[opacity,color,background-color] cursor-pointer disabled:opacity-40"
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-6 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:text-destructive focus-visible:bg-destructive/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40 transition-[opacity,color,background-color] cursor-pointer disabled:opacity-40"
                             >
                               <Trash2 className="size-3.5" aria-hidden="true" />
                             </ButtonPrimitive>
@@ -314,7 +314,7 @@ export function AIChatHistoryPopover({
                 <div ref={sentinelRef} className="h-2 w-full" aria-hidden="true" />
 
                 {isFetchingNextPage && (
-                  <div className="flex items-center justify-center gap-2 py-2 text-xs text-on-surface-variant">
+                  <div className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
                     <Spinner variant="arc" size={14} />
                     <span>Đang tải thêm…</span>
                   </div>

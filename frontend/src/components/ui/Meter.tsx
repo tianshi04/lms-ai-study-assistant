@@ -24,7 +24,7 @@ function MeterComponent({ label, showValue = true, className, ref, ...props }: M
         {...props}
       >
         <BaseMeter.Track className="size-full">
-          <BaseMeter.Indicator className="h-full bg-primary transition-colors duration-[300ms] ease-m3-emphasized rounded-full" />
+          <BaseMeter.Indicator className="h-full bg-primary transition-colors duration-[300ms] ease-default rounded-full" />
         </BaseMeter.Track>
       </BaseMeter.Root>
     </div>

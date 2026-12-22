@@ -55,7 +55,7 @@ const CategoryList = ({
             </div>
             <Button
               variant="outlined"
-              className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+              className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
               size="sm"
               onClick={() => handleDelete(item.id, type)}
               title={deleteText}
@@ -237,7 +237,7 @@ export default function AdminCategoriesPage() {
       >
         <Dialog.Content>
           <Dialog.Header>
-            <Dialog.Icon icon={<Trash2 className="size-6 text-error" aria-hidden="true" />} />
+            <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
             <Dialog.Title>Xác nhận xóa danh mục</Dialog.Title>
             <Dialog.Description>
               Bạn có chắc chắn muốn xóa danh mục này? Thao tác này không thể hoàn tác.
@@ -249,7 +249,7 @@ export default function AdminCategoriesPage() {
             </Button>
             <Button
               variant="filled"
-              className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
               onClick={executeDelete}
               disabled={deleteCategoryMutation.isPending}
             >

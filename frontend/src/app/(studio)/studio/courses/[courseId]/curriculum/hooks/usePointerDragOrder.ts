@@ -229,7 +229,7 @@ export function usePointerDragOrder(options: DragOptions) {
     siblingEls.forEach((el, idx) => {
       if (idx === drag.startIndex) return;
 
-      el.style.transition = "transform var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+      el.style.transition = "transform var(--duration-fast) var(--ease-default)";
 
       if (drag.startIndex < newTargetIndex) {
         if (idx > drag.startIndex && idx <= newTargetIndex) {
@@ -295,7 +295,7 @@ export function usePointerDragOrder(options: DragOptions) {
 
     if (itemEl) {
       itemEl.style.transition =
-        "transform var(--duration-m3-short-4) var(--ease-m3-emphasized), box-shadow var(--duration-m3-short-4) var(--ease-m3-emphasized), border-color var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+        "transform var(--duration-fast) var(--ease-default), box-shadow var(--duration-fast) var(--ease-default), border-color var(--duration-fast) var(--ease-default)";
       itemEl.style.transform = `translateY(${targetOffset}px)`;
       itemEl.style.boxShadow = "";
       itemEl.style.borderColor = "";
@@ -450,7 +450,7 @@ export function usePointerDragOrder(options: DragOptions) {
     siblingEls.forEach((el, idx) => {
       if (idx === drag.startIndex) return;
 
-      el.style.transition = "transform var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+      el.style.transition = "transform var(--duration-fast) var(--ease-default)";
 
       if (drag.startIndex < newTargetIndex) {
         if (idx > drag.startIndex && idx <= newTargetIndex) {
@@ -516,7 +516,7 @@ export function usePointerDragOrder(options: DragOptions) {
 
     if (lessonEl) {
       lessonEl.style.transition =
-        "transform var(--duration-m3-short-4) var(--ease-m3-emphasized), box-shadow var(--duration-m3-short-4) var(--ease-m3-emphasized), border-color var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+        "transform var(--duration-fast) var(--ease-default), box-shadow var(--duration-fast) var(--ease-default), border-color var(--duration-fast) var(--ease-default)";
       lessonEl.style.transform = `translateY(${targetOffset}px)`;
       lessonEl.style.boxShadow = "";
       lessonEl.style.borderColor = "";
@@ -666,7 +666,7 @@ export function usePointerDragOrder(options: DragOptions) {
     siblingEls.forEach((el, idx) => {
       if (idx === drag.startIndex) return;
 
-      el.style.transition = "transform var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+      el.style.transition = "transform var(--duration-fast) var(--ease-default)";
 
       if (drag.startIndex < newTargetIndex) {
         if (idx > drag.startIndex && idx <= newTargetIndex) {
@@ -732,7 +732,7 @@ export function usePointerDragOrder(options: DragOptions) {
 
     if (weekEl) {
       weekEl.style.transition =
-        "transform var(--duration-m3-short-4) var(--ease-m3-emphasized), box-shadow var(--duration-m3-short-4) var(--ease-m3-emphasized), border-color var(--duration-m3-short-4) var(--ease-m3-emphasized)";
+        "transform var(--duration-fast) var(--ease-default), box-shadow var(--duration-fast) var(--ease-default), border-color var(--duration-fast) var(--ease-default)";
       weekEl.style.transform = `translateY(${targetOffset}px)`;
       weekEl.style.boxShadow = "";
       weekEl.style.borderColor = "";

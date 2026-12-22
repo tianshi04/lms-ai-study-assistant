@@ -326,7 +326,7 @@ export default function CourseReviewerPortalPage() {
                       <Button
                         size="sm"
                         variant="outlined"
-                        className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                        className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
                         onClick={() => setRejectingCourseId(course.id)}
                         disabled={submitting}
                       >
@@ -360,17 +360,19 @@ export default function CourseReviewerPortalPage() {
         >
           <Dialog.Content size="md">
             <Dialog.Header>
-              <Dialog.Icon icon={<XCircle className="size-6 text-error" aria-hidden="true" />} />
+              <Dialog.Icon
+                icon={<XCircle className="size-6 text-destructive" aria-hidden="true" />}
+              />
               <Dialog.Title>{"Từ chối Phê duyệt Khóa học"}</Dialog.Title>
             </Dialog.Header>
             <div className="space-y-4 pt-2">
-              <p className="text-xs text-on-surface-variant">
+              <p className="text-xs text-muted-foreground">
                 {
                   "Vui lòng nhập chi tiết lý do từ chối hoặc các góp ý chỉnh sửa để Giảng viên hoàn thiện bài giảng."
                 }
               </p>
               <div>
-                <label className="block text-xs font-bold mb-1 text-on-surface">
+                <label className="block text-xs font-bold mb-1 text-foreground">
                   {"Lý do từ chối / Feedback Log *"}
                 </label>
                 <Textarea
@@ -393,7 +395,7 @@ export default function CourseReviewerPortalPage() {
               <Button
                 type="button"
                 variant="filled"
-                className="bg-error text-on-error hover:bg-destructive-hover active:bg-destructive-active"
+                className="bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-active"
                 size="sm"
                 onClick={handleConfirmReject}
                 disabled={submitting || !rejectionReason.trim()}

@@ -476,7 +476,7 @@ export function LearningItemFormModal({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="space-y-4 py-4 overflow-y-auto overscroll-contain pe-1 flex-1">
             {isGradingLocked && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-border border-s-2 border-s-warning text-xs space-y-1">
+              <div className="px-3.5 py-2.5 rounded-xl bg-muted border border-border border-s-2 border-s-warning text-xs space-y-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="font-semibold text-foreground flex items-center gap-1.5">
                     <Lock className="size-3.5 text-warning-text shrink-0" aria-hidden="true" />
@@ -579,10 +579,7 @@ export function LearningItemFormModal({
                           case ItemType.PEER_REVIEW:
                             return (
                               <span className="inline-flex items-center gap-2">
-                                <Users
-                                  className="size-3.5 text-tertiary shrink-0"
-                                  aria-hidden="true"
-                                />
+                                <Users className="size-3.5 text-info shrink-0" aria-hidden="true" />
                                 <span>Bài tập tự luận</span>
                               </span>
                             );
@@ -628,7 +625,7 @@ export function LearningItemFormModal({
                     </Select.Item>
                     <Select.Item value={String(ItemType.PEER_REVIEW)}>
                       <div className="flex items-center gap-2">
-                        <Users className="size-3.5 text-tertiary shrink-0" aria-hidden="true" />
+                        <Users className="size-3.5 text-info shrink-0" aria-hidden="true" />
                         <span>Bài tập tự luận</span>
                       </div>
                     </Select.Item>
@@ -658,7 +655,7 @@ export function LearningItemFormModal({
             {itemType === ItemType.VIDEO && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pt-1">
                 {/* Left Column: Video & Subtitle Uploads */}
-                <div className="lg:col-span-5 space-y-4 bg-surface-container-low/50 p-4 rounded-xl border border-border/70">
+                <div className="lg:col-span-5 space-y-4 bg-muted/50 p-4 rounded-xl border border-border/70">
                   <div className="flex items-center gap-2 pb-1">
                     <VideoIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
                     <h4 className="text-xs font-bold text-foreground">
@@ -711,7 +708,7 @@ export function LearningItemFormModal({
 
             {/* Lab specific fields */}
             {itemType === ItemType.AUTO_GRADED_LAB && (
-              <div className="space-y-4 p-4 rounded-xl bg-surface-container-low/50 border border-border/70">
+              <div className="space-y-4 p-4 rounded-xl bg-muted/50 border border-border/70">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
@@ -809,7 +806,7 @@ export function LearningItemFormModal({
               <fieldset
                 disabled={isGradingLocked}
                 className={cn(
-                  "space-y-4 p-4 rounded-xl bg-surface-container-low/50 border border-border/70 m-0",
+                  "space-y-4 p-4 rounded-xl bg-muted/50 border border-border/70 m-0",
                   isGradingLocked && "opacity-60 pointer-events-none select-none",
                 )}
               >
@@ -1006,7 +1003,7 @@ export function LearningItemFormModal({
                 )}
 
                 {/* ─── 0. Chế độ chấm điểm Bài tập tự luận ─── */}
-                <div className="bg-surface-container-low/50 p-4 rounded-xl border border-border/70 space-y-3">
+                <div className="bg-muted/50 p-4 rounded-xl border border-border/70 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                       <Award className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -1140,7 +1137,7 @@ export function LearningItemFormModal({
                 </div>
 
                 {/* ─── 1. Đề bài bài tập & Hướng dẫn nộp bài (Markdown Preview) ─── */}
-                <div className="bg-surface-container-low/50 p-4 rounded-xl border border-border/70">
+                <div className="bg-muted/50 p-4 rounded-xl border border-border/70">
                   <MarkdownDocumentEditor
                     id="peerReadingMarkdown"
                     courseId={courseId}
@@ -1153,7 +1150,7 @@ export function LearningItemFormModal({
                 </div>
 
                 {/* ─── 2. Tiêu chí chấm điểm Peer Review (Visual Rubric Builder) ─── */}
-                <div className="bg-surface-container-low/50 p-4 rounded-xl border border-border/70 space-y-3">
+                <div className="bg-muted/50 p-4 rounded-xl border border-border/70 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <Users className="size-4 text-primary shrink-0" aria-hidden="true" />

@@ -214,9 +214,9 @@ function RegisterContent() {
   }, []);
 
   return (
-    <main className="flex-1 flex items-center justify-center px-4 py-12 bg-surface text-on-surface">
+    <main className="flex-1 flex items-center justify-center px-4 py-12 bg-background text-foreground">
       <div className="w-full max-w-md">
-        <Surface variant="bright" shape="3xl" padding="lg" className="shadow-xl">
+        <Surface variant="bright" shape="2xl" padding="lg" className="shadow-xl">
           <Surface.Header className="text-center p-0 mb-8 space-y-2">
             <div className="flex justify-center mb-4">
               <BrandLogo size="md" />
@@ -245,10 +245,10 @@ function RegisterContent() {
               </span>
             </div>
 
-            <Surface.Title className="text-2xl font-bold text-on-surface text-balance text-center w-full">
+            <Surface.Title className="text-2xl font-bold text-foreground text-balance text-center w-full">
               {step === 1 ? "Đăng ký tài khoản" : "Hoàn tất hồ sơ & Mật khẩu"}
             </Surface.Title>
-            <Surface.Description className="text-sm text-on-surface-variant text-center max-w-sm mx-auto">
+            <Surface.Description className="text-sm text-muted-foreground text-center max-w-sm mx-auto">
               {step === 1
                 ? "Xác minh qua mã OTP gửi về Email hoặc tài khoản Google"
                 : "Thiết lập mật khẩu để đăng nhập an toàn vào hệ thống"}
@@ -612,7 +612,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex-1 flex items-center justify-center px-4 py-12 bg-surface text-on-surface">
+        <main className="flex-1 flex items-center justify-center px-4 py-12 bg-background text-foreground">
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
             <Progress.Circular size="md" ariaLabel="Đang tải trang đăng ký" />
             <p className="text-sm">Đang tải…</p>

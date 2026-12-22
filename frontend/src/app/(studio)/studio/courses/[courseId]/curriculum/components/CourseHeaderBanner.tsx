@@ -128,7 +128,7 @@ export function CourseHeaderBanner({
             </Button>
 
             {!isPublished && (
-              <label className="inline-flex items-center justify-center gap-1.5 h-9 ps-3 pe-3.5 rounded-lg bg-secondary-container text-on-secondary-container text-xs font-medium hover:brightness-95 transition-[filter] cursor-pointer shrink-0 select-none">
+              <label className="inline-flex items-center justify-center gap-1.5 h-9 ps-3 pe-3.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:brightness-95 transition-[filter] cursor-pointer shrink-0 select-none">
                 <Upload className="size-4 shrink-0" aria-hidden="true" />
                 <span>{scormImporting ? "Đang xử lý…" : "Nhập gói SCORM"}</span>
                 <input

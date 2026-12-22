@@ -746,18 +746,23 @@ async def test_access_policy_blocks_suspended_partner_and_expired_financial_aid(
     )
 
     # Mock session execute calls:
-    # 1. course staff check -> None
-    # 2. license lookup -> lic_model
-    # 3. partner status lookup -> "SUSPENDED"
-    res_none = MagicMock()
-    res_none.scalar_one_or_none.return_value = None
+    # 1. course metadata + staff check -> course owned by p-susp, not staff
+    # 2. org membership check -> none
+    # 3. license lookup -> lic_model
+    # 4. partner status lookup -> "SUSPENDED"
+    res_course = MagicMock()
+    res_course.first.return_value = ("c1", "p-susp", "p-susp", False)
+    res_org_mem = MagicMock()
+    res_org_mem.all.return_value = []
     res_lic = MagicMock()
     res_lic.scalar_one_or_none.return_value = lic_model
     res_susp = MagicMock()
     res_susp.scalar_one_or_none.return_value = "SUSPENDED"
 
     mock_session = AsyncMock()
-    mock_session.execute = AsyncMock(side_effect=[res_none, res_lic, res_susp])
+    mock_session.execute = AsyncMock(
+        side_effect=[res_course, res_org_mem, res_lic, res_susp]
+    )
 
     mock_id_repo = AsyncMock()
     mock_id_repo.get_by_id.return_value = learner

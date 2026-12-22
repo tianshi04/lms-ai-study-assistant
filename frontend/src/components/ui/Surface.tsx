@@ -7,18 +7,18 @@ import { cn } from "@/lib/utils";
 // - Uses M3 Tonal Surface hierarchy (lowest, low, container, high, highest, dim, bright)
 // - Uses M3 Corner Shape tokens (none, xs, sm, md, lg, xl, 2xl, 3xl, full)
 export const surfaceVariants = cva(
-  "shrink-0 relative transition-colors duration-[200ms] ease-m3-emphasized",
+  "shrink-0 relative transition-colors duration-[var(--duration-fast)] ease-default",
   {
     variants: {
       variant: {
-        base: "bg-surface text-on-surface",
-        lowest: "bg-surface-container-lowest text-on-surface",
-        low: "bg-surface-container-low text-on-surface",
-        container: "bg-surface-container text-on-surface",
-        high: "bg-surface-container-high text-on-surface",
-        highest: "bg-surface-container-highest text-on-surface",
-        dim: "bg-surface-dim text-on-surface",
-        bright: "bg-surface-bright text-on-surface",
+        base: "bg-background text-foreground",
+        lowest: "bg-card text-foreground",
+        low: "bg-muted text-foreground",
+        container: "bg-secondary text-foreground",
+        high: "bg-popover text-foreground",
+        highest: "bg-accent text-foreground",
+        dim: "bg-muted text-foreground",
+        bright: "bg-card text-foreground",
       },
       shape: {
         none: "rounded-none",
@@ -28,13 +28,12 @@ export const surfaceVariants = cva(
         lg: "rounded-lg",
         xl: "rounded-xl",
         "2xl": "rounded-2xl",
-        "3xl": "rounded-3xl",
         full: "rounded-full",
       },
       border: {
         none: "border-none",
-        default: "border border-outline-variant/40",
-        outline: "border border-outline",
+        default: "border border-border",
+        outline: "border border-border-strong",
       },
       padding: {
         none: "p-0",
@@ -45,7 +44,7 @@ export const surfaceVariants = cva(
     },
     defaultVariants: {
       variant: "low",
-      shape: "2xl",
+      shape: "xl",
       border: "default",
       padding: "md",
     },
@@ -103,7 +102,7 @@ function SurfaceTitle({ className, ref, children, ...props }: React.ComponentPro
     <h3
       ref={ref}
       className={cn(
-        "text-lg font-bold leading-tight tracking-tight text-on-surface text-left",
+        "text-lg font-bold leading-tight tracking-tight text-foreground text-left",
         className,
       )}
       {...props}
@@ -117,7 +116,7 @@ function SurfaceDescription({ className, ref, ...props }: React.ComponentProps<"
   return (
     <p
       ref={ref}
-      className={cn("text-sm text-on-surface-variant text-left leading-relaxed", className)}
+      className={cn("text-sm text-muted-foreground text-left leading-relaxed", className)}
       {...props}
     />
   );
@@ -132,7 +131,7 @@ function SurfaceFooter({ className, ref, ...props }: React.ComponentProps<"div">
     <div
       ref={ref}
       className={cn(
-        "flex items-center justify-end pt-4 border-t border-outline-variant/40 gap-3",
+        "flex items-center justify-end pt-4 border-t border-border/40 gap-3",
         className,
       )}
       {...props}

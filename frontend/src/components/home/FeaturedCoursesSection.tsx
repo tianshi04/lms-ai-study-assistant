@@ -28,17 +28,17 @@ export async function FeaturedCoursesSection() {
   }
 
   return (
-    <section aria-labelledby="featured-courses-heading" className="border-t border-outline-variant">
+    <section aria-labelledby="featured-courses-heading" className="border-t border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-[60ch]">
             <h2
               id="featured-courses-heading"
-              className="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground"
             >
               Khóa học đang mở ghi danh
             </h2>
-            <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               Xem trước đề cương từng tuần, giảng viên phụ trách và lựa chọn hình thức học phù hợp
               trước khi bắt đầu.
             </p>

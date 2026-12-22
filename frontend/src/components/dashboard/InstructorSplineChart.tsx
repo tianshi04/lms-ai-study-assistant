@@ -197,7 +197,7 @@ function InstructorSplineChartComponent({
     return (
       <div
         role="status"
-        className="relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none"
+        className="relative w-full rounded-xl bg-muted/40 p-2 select-none"
         aria-busy="true"
         aria-label="Đang tải biểu đồ xu hướng học tập"
       >
@@ -207,7 +207,7 @@ function InstructorSplineChartComponent({
   }
 
   return (
-    <div className="relative w-full rounded-xl bg-surface-container-low/40 p-2 select-none animate-fade-in">
+    <div className="relative w-full rounded-xl bg-muted/40 p-2 select-none animate-fade-in">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
@@ -280,7 +280,7 @@ function InstructorSplineChartComponent({
                 x2={width - padding.right}
                 y2={yPos}
                 stroke="currentColor"
-                className="text-outline-variant/40"
+                className="text-border/40"
                 strokeDasharray="4 4"
                 strokeWidth="1"
               />
@@ -391,12 +391,8 @@ function InstructorSplineChartComponent({
                   cx={pt.x}
                   cy={pt.y}
                   r={isSelected || isHovered ? "5" : isDenseData ? "2" : "3.5"}
-                  fill="var(--color-surface)"
-                  stroke={
-                    isSelected || isHovered
-                      ? "var(--color-primary)"
-                      : "var(--color-outline-variant)"
-                  }
+                  fill="var(--color-background)"
+                  stroke={isSelected || isHovered ? "var(--color-primary)" : "var(--color-border)"}
                   strokeWidth={isSelected || isHovered ? "2.5" : isDenseData ? "1.5" : "2"}
                   filter={isHovered ? `url(#glow-${gradientId})` : undefined}
                   className="transition-[opacity,transform] duration-150"
@@ -409,7 +405,7 @@ function InstructorSplineChartComponent({
                   cx={pt.x}
                   cy={pt.yCompleted}
                   r={isSelected || isHovered ? "4" : isDenseData ? "1.5" : "2.5"}
-                  fill="var(--color-surface)"
+                  fill="var(--color-background)"
                   stroke="var(--color-success)"
                   strokeWidth="1.75"
                   className="transition-[opacity,transform] duration-150"
@@ -426,7 +422,7 @@ function InstructorSplineChartComponent({
                   stroke="currentColor"
                   strokeDasharray={isHovered ? undefined : "1 1"}
                   className={`transition-[opacity,transform] duration-150 ${
-                    isHovered ? "text-primary stroke-2" : "text-outline-variant/60"
+                    isHovered ? "text-primary stroke-2" : "text-border/60"
                   }`}
                 />
               )}
@@ -440,7 +436,7 @@ function InstructorSplineChartComponent({
                     x2={pt.x}
                     y2={padding.top + innerHeight + 4}
                     stroke="currentColor"
-                    className={isFuture ? "text-outline-variant/30" : "text-outline-variant/60"}
+                    className={isFuture ? "text-border/30" : "text-border/60"}
                     strokeWidth="1"
                   />
                   <text
@@ -481,14 +477,14 @@ function InstructorSplineChartComponent({
       {/* Floating Glassmorphism Tooltip đối sánh kép */}
       {activePoint && (
         <div
-          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-md border border-outline-variant/80 shadow-xl transition-[left,top,opacity] duration-75 text-xs min-w-50"
+          className="absolute z-30 pointer-events-none mb-3 px-3.5 py-2.5 rounded-xl bg-background/95 backdrop-blur-md border border-border/80 shadow-xl transition-[left,top,opacity] duration-75 text-xs min-w-50"
           style={{
             left: `${(activePoint.x / width) * 100}%`,
             top: `${(activePoint.y / height) * 100}%`,
             transform: `translate(${tooltipTranslateX}, -100%)`,
           }}
         >
-          <div className="flex items-center justify-between gap-3 font-mono border-b border-outline-variant/40 pb-1 mb-1.5">
+          <div className="flex items-center justify-between gap-3 font-mono border-b border-border/40 pb-1 mb-1.5">
             <span className="font-bold text-foreground">
               {activePoint.data.fullDateLabel ||
                 `${activePoint.data.day} (${activePoint.data.date})`}
@@ -526,7 +522,7 @@ function InstructorSplineChartComponent({
                   {activePoint.data.completed} bài
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/30 text-xs">
+              <div className="flex items-center justify-between gap-4 pt-1 border-t border-border/30 text-xs">
                 <span className="text-muted-foreground">Hiệu suất hoàn thành:</span>
                 <span className="font-mono font-bold text-foreground">
                   {activePoint.data.count > 0
@@ -539,7 +535,7 @@ function InstructorSplineChartComponent({
           )}
 
           {!activePoint.data.isFuture && (
-            <div className="mt-1.5 pt-1 border-t border-outline-variant/30 text-xs text-muted-foreground italic flex items-center justify-between">
+            <div className="mt-1.5 pt-1 border-t border-border/30 text-xs text-muted-foreground italic flex items-center justify-between">
               <span>Nhấp để lọc học viên</span>
               <span className="text-primary font-mono font-bold">↵</span>
             </div>

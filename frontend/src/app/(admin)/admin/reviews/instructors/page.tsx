@@ -335,7 +335,7 @@ export default function AdminInstructorApplicationsPage() {
                             <Button
                               type="button"
                               variant="outlined"
-                              className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                              className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
                               size="sm"
                               onClick={handleConfirmReject}
                               disabled={reviewMutation.isPending}
@@ -349,7 +349,7 @@ export default function AdminInstructorApplicationsPage() {
                           <Button
                             type="button"
                             variant="outlined"
-                            className="bg-error/10 text-destructive border-destructive/30 hover:bg-destructive/20"
+                            className="bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20"
                             size="sm"
                             onClick={() => setRejectingAppId(app.id)}
                             disabled={reviewMutation.isPending}

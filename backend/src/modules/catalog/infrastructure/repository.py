@@ -2622,6 +2622,37 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 for row in (await self.session.execute(fa_stmt)).scalars().all()
             }
 
+            from src.modules.identity.domain import (
+                INTERNAL_SYSTEM_ORG_ID,
+                EnterpriseLicense,
+                ScopeType,
+            )
+            from src.modules.identity.infrastructure.models import (
+                OrganizationMemberModel,
+            )
+            from src.modules.partner.infrastructure.models import PartnerModel
+            from src.shared.permissions import OrgRole, normalize_org_role
+
+            course_meta_stmt = select(
+                CourseModel.id,
+                CourseModel.organization_id,
+                CourseModel.issuer_partner_id,
+            ).where(CourseModel.id.in_(candidate_cids))
+            course_org_pairs: dict[str, tuple[str, str]] = {}
+            all_target_org_ids: set[str] = set()
+            for row in (await self.session.execute(course_meta_stmt)).all():
+                if not isinstance(row, tuple) and not hasattr(row, "__getitem__"):
+                    continue
+                cid_val = str(row[0] or "")
+                c_org = str(row[1] or "")
+                c_issuer = str(row[2] or "")
+                if cid_val:
+                    course_org_pairs[cid_val] = (c_org, c_issuer)
+                    for oid in (c_org, c_issuer):
+                        clean_oid = oid.strip()
+                        if clean_oid and clean_oid != INTERNAL_SYSTEM_ORG_ID:
+                            all_target_org_ids.add(clean_oid)
+
             ent_user_stmt = select(UserModel).where(
                 UserModel.id.in_(candidate_uids),
                 UserModel.enterprise_seat_key.isnot(None),
@@ -2633,17 +2664,77 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                 if key:
                     user_ent_keys[u.id] = key
 
-            valid_licenses: dict[str, tuple[str, set[str]]] = {}
+            suspended_partner_ids: set[str] = set()
+            suspended_partner_names: set[str] = set()
+            if user_ent_keys or all_target_org_ids:
+                susp_stmt = select(PartnerModel.id, PartnerModel.name).where(
+                    func.upper(PartnerModel.status) == "SUSPENDED"
+                )
+                for row in (await self.session.execute(susp_stmt)).all():
+                    if not isinstance(row, tuple) and not hasattr(row, "__getitem__"):
+                        continue
+                    if row[0]:
+                        suspended_partner_ids.add(str(row[0]))
+                    if row[1]:
+                        suspended_partner_names.add(str(row[1]))
+
+            valid_licenses: dict[str, EnterpriseLicense] = {}
             if user_ent_keys:
                 lic_stmt = select(EnterpriseLicenseModel).where(
                     EnterpriseLicenseModel.key.in_(set(user_ent_keys.values())),
                     EnterpriseLicenseModel.is_active.is_(True),
                 )
                 for lic in (await self.session.execute(lic_stmt)).scalars().all():
-                    valid_licenses[lic.key] = (
-                        str(lic.scope_type or "ALL_COURSES"),
-                        set(lic.allowed_course_ids or []),
+                    if (
+                        lic.organization_id
+                        and lic.organization_id in suspended_partner_ids
+                    ) or (
+                        lic.partner_name and lic.partner_name in suspended_partner_names
+                    ):
+                        continue
+                    raw_scope = str(lic.scope_type or "ALL_COURSES").strip().upper()
+                    if raw_scope in ScopeType._value2member_map_:
+                        parsed_scope = ScopeType(raw_scope)
+                    else:
+                        parsed_scope = ScopeType.CURATED_COURSES
+                    valid_licenses[lic.key] = EnterpriseLicense(
+                        key=lic.key,
+                        partner_name=str(lic.partner_name or ""),
+                        total_seats=int(lic.total_seats or 0),
+                        used_seats=int(lic.used_seats or 0),
+                        is_active=bool(lic.is_active),
+                        scope_type=parsed_scope,
+                        allowed_course_ids=set(lic.allowed_course_ids or []),
+                        organization_id=lic.organization_id,
                     )
+
+            org_member_pairs: set[tuple[str, str]] = set()
+            if all_target_org_ids:
+                org_mem_stmt = select(
+                    OrganizationMemberModel.user_id,
+                    OrganizationMemberModel.organization_id,
+                    OrganizationMemberModel.role_id,
+                ).where(
+                    OrganizationMemberModel.user_id.in_(candidate_uids),
+                    OrganizationMemberModel.organization_id.in_(all_target_org_ids),
+                    func.upper(OrganizationMemberModel.status) == "ACTIVE",
+                )
+                for row in (await self.session.execute(org_mem_stmt)).all():
+                    if not isinstance(row, tuple) and not hasattr(row, "__getitem__"):
+                        continue
+                    m_uid, m_org, m_role = (
+                        str(row[0] or ""),
+                        str(row[1] or ""),
+                        str(row[2] or ""),
+                    )
+                    if (
+                        m_uid
+                        and m_org
+                        and m_org not in suspended_partner_ids
+                        and normalize_org_role(m_role)
+                        in {OrgRole.MEMBER, OrgRole.OWNER}
+                    ):
+                        org_member_pairs.add((m_uid, m_org))
 
             def _is_paid_for_course(uid: str, cid: str) -> bool:
                 if (
@@ -2652,12 +2743,25 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
                     or (uid, cid) in fa_pairs
                 ):
                     return True
-                ent_key = user_ent_keys.get(uid)
-                if ent_key and ent_key in valid_licenses:
-                    scope_type, allowed = valid_licenses[ent_key]
-                    if scope_type == "ALL_COURSES" or not allowed or cid in allowed:
+                c_org, c_issuer = course_org_pairs.get(cid, ("", ""))
+                for oid in (c_org, c_issuer):
+                    clean_oid = oid.strip()
+                    if (
+                        clean_oid
+                        and clean_oid != INTERNAL_SYSTEM_ORG_ID
+                        and (uid, clean_oid) in org_member_pairs
+                    ):
                         return True
-                return False
+                ent_key = user_ent_keys.get(uid)
+                return bool(
+                    ent_key
+                    and ent_key in valid_licenses
+                    and valid_licenses[ent_key].is_course_allowed(
+                        cid,
+                        course_org_id=c_org,
+                        course_issuer_partner_id=c_issuer,
+                    )
+                )
 
             if learner_filter == "audit":
                 progresses = [
@@ -3070,12 +3174,61 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             for c in (await self.session.execute(cert_stmt)).scalars().all()
         }
 
-        # 3d. Enterprise licenses
+        # 3d. Enterprise licenses & Organization MEMBER Paid Access
+        from src.modules.identity.domain import (
+            INTERNAL_SYSTEM_ORG_ID,
+            EnterpriseLicense,
+            ScopeType,
+        )
+        from src.modules.identity.infrastructure.models import OrganizationMemberModel
+        from src.modules.partner.infrastructure.models import PartnerModel
+        from src.shared.permissions import OrgRole, normalize_org_role
+
+        course_org_id = ""
+        course_issuer_partner_id = ""
+        org_meta_row = (
+            await self.session.execute(
+                select(
+                    CourseModel.organization_id, CourseModel.issuer_partner_id
+                ).where(CourseModel.id == real_id)
+            )
+        ).first()
+        if org_meta_row is not None and (
+            isinstance(org_meta_row, tuple) or hasattr(org_meta_row, "__getitem__")
+        ):
+            raw_org = org_meta_row[0]
+            raw_issuer = org_meta_row[1]
+            if isinstance(raw_org, str):
+                course_org_id = raw_org
+            if isinstance(raw_issuer, str):
+                course_issuer_partner_id = raw_issuer
+
+        target_org_ids = {
+            oid.strip()
+            for oid in (course_org_id, course_issuer_partner_id)
+            if oid and oid.strip() and oid.strip() != INTERNAL_SYSTEM_ORG_ID
+        }
+
         enterprise_keys = {
             u.enterprise_seat_key.strip().upper()
             for u in user_map.values()
-            if u.enterprise_seat_key and u.enterprise_seat_key.strip()
+            if isinstance(u.enterprise_seat_key, str) and u.enterprise_seat_key.strip()
         }
+
+        suspended_partner_ids: set[str] = set()
+        suspended_partner_names: set[str] = set()
+        if enterprise_keys or target_org_ids:
+            susp_stmt = select(PartnerModel.id, PartnerModel.name).where(
+                func.upper(PartnerModel.status) == "SUSPENDED"
+            )
+            for row in (await self.session.execute(susp_stmt)).all():
+                if not isinstance(row, tuple) and not hasattr(row, "__getitem__"):
+                    continue
+                if isinstance(row[0], str) and row[0]:
+                    suspended_partner_ids.add(row[0])
+                if isinstance(row[1], str) and row[1]:
+                    suspended_partner_names.add(row[1])
+
         valid_enterprise_keys: set[str] = set()
         if enterprise_keys:
             lic_stmt = select(EnterpriseLicenseModel).where(
@@ -3084,13 +3237,56 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
             lic_res = await self.session.execute(lic_stmt)
             for lic in lic_res.scalars().all():
-                allowed_courses = set(lic.allowed_course_ids or [])
                 if (
-                    lic.scope_type == "ALL_COURSES"
-                    or not allowed_courses
-                    or real_id in allowed_courses
+                    lic.organization_id and lic.organization_id in suspended_partner_ids
+                ) or (lic.partner_name and lic.partner_name in suspended_partner_names):
+                    continue
+                raw_scope = str(lic.scope_type or "ALL_COURSES").strip().upper()
+                if raw_scope in ScopeType._value2member_map_:
+                    parsed_scope = ScopeType(raw_scope)
+                else:
+                    parsed_scope = ScopeType.CURATED_COURSES
+                domain_lic = EnterpriseLicense(
+                    key=lic.key,
+                    partner_name=str(lic.partner_name or ""),
+                    total_seats=int(lic.total_seats or 0),
+                    used_seats=int(lic.used_seats or 0),
+                    is_active=bool(lic.is_active),
+                    scope_type=parsed_scope,
+                    allowed_course_ids=set(lic.allowed_course_ids or []),
+                    organization_id=lic.organization_id,
+                )
+                if domain_lic.is_course_allowed(
+                    real_id,
+                    course_org_id=course_org_id,
+                    course_issuer_partner_id=course_issuer_partner_id,
                 ):
                     valid_enterprise_keys.add(lic.key)
+
+        org_member_users: set[str] = set()
+        if target_org_ids:
+            active_target_orgs = target_org_ids - suspended_partner_ids
+            if active_target_orgs:
+                mem_stmt = select(
+                    OrganizationMemberModel.user_id,
+                    OrganizationMemberModel.role_id,
+                ).where(
+                    OrganizationMemberModel.user_id.in_(student_user_ids),
+                    OrganizationMemberModel.organization_id.in_(active_target_orgs),
+                    func.upper(OrganizationMemberModel.status) == "ACTIVE",
+                )
+                for row in (await self.session.execute(mem_stmt)).all():
+                    if not isinstance(row, tuple) and not hasattr(row, "__getitem__"):
+                        continue
+                    m_uid, m_role = row[0], row[1]
+                    if (
+                        isinstance(m_uid, str)
+                        and m_uid
+                        and isinstance(m_role, str)
+                        and normalize_org_role(m_role)
+                        in {OrgRole.MEMBER, OrgRole.OWNER}
+                    ):
+                        org_member_users.add(m_uid)
 
         # 4. Batch query Time Spent per student on this course
         time_stmt = (
@@ -3279,12 +3475,18 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
             )
 
             # Determine enrollment tier
-            user_ent_key = (u.enterprise_seat_key or "").strip().upper() if u else ""
+            user_ent_key = (
+                u.enterprise_seat_key.strip().upper()
+                if u and isinstance(u.enterprise_seat_key, str)
+                else ""
+            )
             if p.user_id in purchased_users:
                 tier = "PAID"
             elif p.user_id in subscribed_users:
                 tier = "PLUS"
-            elif user_ent_key and user_ent_key in valid_enterprise_keys:
+            elif (user_ent_key and user_ent_key in valid_enterprise_keys) or (
+                p.user_id in org_member_users
+            ):
                 tier = "ENTERPRISE"
             elif p.user_id in fa_users:
                 tier = "FINANCIAL_AID"
@@ -4997,10 +5199,25 @@ class SQLAlchemyCatalogRepository(ICatalogRepository):
         )
 
         if clean_org_id:
+            from src.modules.identity.infrastructure.models import OrganizationModel
+
+            resolved_org_id = (
+                await self.session.execute(
+                    select(OrganizationModel.id)
+                    .where(
+                        or_(
+                            OrganizationModel.id == clean_org_id,
+                            OrganizationModel.slug == clean_org_id,
+                        )
+                    )
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            effective_org_id = resolved_org_id or clean_org_id
             base_stmt = base_stmt.where(
                 or_(
-                    CourseModel.organization_id == clean_org_id,
-                    CourseModel.issuer_partner_id == clean_org_id,
+                    CourseModel.organization_id == effective_org_id,
+                    CourseModel.issuer_partner_id == effective_org_id,
                 )
             )
         else:
