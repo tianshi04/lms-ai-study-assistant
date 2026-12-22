@@ -28,7 +28,6 @@ const INTERACTIVE_MAIN_SELECTOR = [
   '[role="checkbox"]',
   '[role="radio"]',
   "a[href]",
-  "[data-ai-action]",
   "summary",
 ].join(", ");
 

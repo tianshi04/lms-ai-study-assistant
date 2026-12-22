@@ -23,9 +23,9 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * In-memory session-only flag for auto-approving `riskLevel: "write"` page actions.
- * Never persisted to localStorage so it resets cleanly on reload or new chat.
- * `external` and `payment` actions always remain strictly HITL-gated.
+ * In-memory session-only flag for auto-approving `risk: "write"` page actions.
+ * Never persisted to localStorage so it survives a new chat but resets on reload and logout.
+ * Every other risk always needs a manual approval.
  */
 export function getAutoApproveWrites(agentId?: string): boolean {
   return autoApproveByAgent.get(normalizeKey(agentId)) ?? false;

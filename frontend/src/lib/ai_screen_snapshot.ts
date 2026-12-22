@@ -3,6 +3,7 @@
 import { listAvailablePageActions, type PageActionDescriptor } from "@/lib/ai_page_actions";
 import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
 import { readPageOutline } from "@/lib/ai_page_outline";
+import { describeUiControls, getVisibleMain } from "@/lib/ai_ui_controls";
 
 const MAX_SCREEN_SNAPSHOT_CHARS = 6000;
 const MAX_TABLE_ROWS = 12;
@@ -64,6 +65,8 @@ export interface ScreenSnapshotResult {
   /** Structured entities with real ids published by the page (see `usePageOutline`). */
   outline: string[];
   availableActions: PageActionDescriptor[];
+  /** Every other control on the page, usable through its `ui-*` id. */
+  uiControls: string[];
 }
 
 function shouldSkipElement(el: Element): boolean {
@@ -218,7 +221,7 @@ function walkNode(node: Node, chunks: string[], state: { length: number }): void
 
 export function getPrimaryPageHeading(): string {
   if (typeof document === "undefined") return "";
-  const root = document.querySelector("main") ?? document.body;
+  const root = getVisibleMain();
   const h1 = root.querySelector("h1");
   if (!h1 || shouldSkipElement(h1)) return "";
   return normalizeInlineText(h1.textContent ?? "").slice(0, 160);
@@ -226,7 +229,7 @@ export function getPrimaryPageHeading(): string {
 
 /**
  * Captures a compact, sanitized semantic snapshot of `<main>` along with
- * opt-in page actions (`data-ai-action` & `usePageAction`).
+ * page actions (`usePageAction`) and every other usable control.
  * Disabled on `/learn/*` which has its own 4-tier Socratic context and graded-exam guardrails.
  */
 export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
@@ -240,6 +243,7 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
       content: "",
       outline: [],
       availableActions: [],
+      uiControls: [],
     };
   }
 
@@ -258,10 +262,11 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
       content: "",
       outline: [],
       availableActions: [],
+      uiControls: [],
     };
   }
 
-  const root = document.querySelector("main") ?? document.body;
+  const root = getVisibleMain();
   const chunks: string[] = [];
   const state = { length: 0 };
 
@@ -308,5 +313,6 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
     content,
     outline: readPageOutline(),
     availableActions: listAvailablePageActions(),
+    uiControls: describeUiControls(),
   };
 }

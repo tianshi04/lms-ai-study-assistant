@@ -153,6 +153,7 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
     id: "update-course-metadata",
     label: "Cập nhật tiêu đề và mô tả khóa học",
     policy: "confirm",
+    risk: "write",
     paramsHint:
       "fields: [{ key: 'title', label: 'Tiêu đề khóa học' }, { key: 'description', label: 'Mô tả tổng quan' }]",
     enabled: !saving,

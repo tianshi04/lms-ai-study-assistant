@@ -59,7 +59,8 @@ export function useWorkspaceAccess() {
       if (!safePath) {
         return {
           allowed: false,
-          reason: "Đường dẫn không hợp lệ hoặc không được phép điều hướng.",
+          reason:
+            "Trang này không tồn tại hoặc không được phép mở. Hãy chọn đúng đường dẫn trong bản đồ trang.",
         };
       }
 

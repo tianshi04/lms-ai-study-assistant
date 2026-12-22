@@ -4,6 +4,7 @@ import { Suspense, useState, useMemo, useCallback, useEffect, useRef } from "rea
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   CopilotChatConfigurationProvider,
+  CopilotKitCoreRuntimeConnectionStatus,
   CopilotChatToolCallsView,
   useAgent,
   useCopilotKit,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/ai_activity_buffer";
 import { setAutoApproveWrites, useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
 import { useAIChatHistory } from "@/hooks/useAIChatHistory";
+import { useQueuedSend } from "@/hooks/useQueuedSend";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { cn } from "@/lib/utils";
 
@@ -223,7 +225,6 @@ function AIChatbotShellInner({
       lastSentPageDataSigRef.current = "";
       clearUserActivityEvents();
       clearChatUiState();
-      setAutoApproveWrites(agentId, false);
     },
   });
 
@@ -296,7 +297,7 @@ function AIChatbotShellInner({
     [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
   );
 
-  const sendMessage = useCallback(
+  const sendNow = useCallback(
     async (text: string, files: ChatAttachment[] = []) => {
       const trimmed = text.trim();
       if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
@@ -352,6 +353,11 @@ function AIChatbotShellInner({
       runAgentSafely,
     ],
   );
+  const sendMessage = useQueuedSend(
+    copilotkit.runtimeConnectionStatus !== CopilotKitCoreRuntimeConnectionStatus.Connected &&
+      copilotkit.runtimeConnectionStatus !== CopilotKitCoreRuntimeConnectionStatus.Error,
+    sendNow,
+  );
 
   const handleStop = useCallback(() => {
     if (!agent?.isRunning) return;
@@ -390,8 +396,7 @@ function AIChatbotShellInner({
     lastSentPageDataSigRef.current = "";
     clearUserActivityEvents();
     clearChatUiState();
-    setAutoApproveWrites(agentId, false);
-  }, [agent, agentId, clearChatUiState, resetHistorySession]);
+  }, [agent, clearChatUiState, resetHistorySession]);
 
   const isDockedOpen = isOpen && viewMode === "sidebar";
 

@@ -3,6 +3,13 @@
 import { useEffect, useRef } from "react";
 import type { PageActionItem } from "@/lib/ai/course_authoring";
 import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
+import {
+  FILL_FORM_ACTION_ID,
+  UI_CONTROL_PREFIX,
+  fillForm,
+  findUiControl,
+  runUiControl,
+} from "@/lib/ai_ui_controls";
 
 export type PageActionPolicy = "auto" | "confirm";
 
@@ -10,7 +17,7 @@ export type PageActionPolicy = "auto" | "confirm";
  * Declared by the page, never by the model. Anything but `write` always needs a manual
  * approval, even when the user turned on session auto-approve.
  */
-export type PageActionRisk = "write" | "external" | "payment" | "destructive";
+export type PageActionRisk = "write" | "external" | "payment" | "destructive" | "unclassified";
 
 export interface PageActionDescriptor {
   id: string;
@@ -18,7 +25,6 @@ export interface PageActionDescriptor {
   policy: PageActionPolicy;
   risk?: PageActionRisk;
   paramsHint?: string;
-  source: "hook" | "dom";
 }
 
 export interface RegisterPageActionInput {
@@ -52,51 +58,6 @@ interface RegisteredPageAction {
 }
 
 const pageActionRegistry = new Map<string, RegisteredPageAction>();
-
-function isElementIgnoredOrHidden(el: Element): boolean {
-  if (
-    el.closest("[data-ai-ignore], [data-ai-private]") ||
-    el.hasAttribute("hidden") ||
-    el.getAttribute("aria-hidden") === "true" ||
-    el.classList.contains("hidden") ||
-    el.classList.contains("invisible")
-  ) {
-    return true;
-  }
-  if (el instanceof HTMLButtonElement && el.disabled) {
-    return true;
-  }
-  if (el.getAttribute("aria-disabled") === "true") {
-    return true;
-  }
-  return false;
-}
-
-function getDomActionLabel(el: Element, fallbackId: string): string {
-  const explicit = el.getAttribute("data-ai-label")?.trim();
-  if (explicit) return explicit;
-  const ariaLabel = el.getAttribute("aria-label")?.trim();
-  if (ariaLabel) return ariaLabel;
-  const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-  if (text) return text.slice(0, 120);
-  return fallbackId;
-}
-
-function getDomActionPolicy(el: Element): PageActionPolicy {
-  return el.getAttribute("data-ai-policy") === "auto" ? "auto" : "confirm";
-}
-
-function findDomActionElement(actionId: string): HTMLElement | null {
-  if (typeof document === "undefined") return null;
-  const root = document.querySelector("main") ?? document.body;
-  const candidates = root.querySelectorAll<HTMLElement>("[data-ai-action]");
-  for (const el of candidates) {
-    if (el.getAttribute("data-ai-action")?.trim() === actionId && !isElementIgnoredOrHidden(el)) {
-      return el;
-    }
-  }
-  return null;
-}
 
 export function registerPageAction(input: RegisterPageActionInput): () => void {
   const normalizedId = input.id.trim();
@@ -143,70 +104,50 @@ export function usePageAction(input: RegisterPageActionInput): void {
 }
 
 export function listAvailablePageActions(): PageActionDescriptor[] {
-  const actions: PageActionDescriptor[] = [];
-  const seen = new Set<string>();
+  return Array.from(pageActionRegistry.values(), ({ id, label, policy, risk, paramsHint }) => ({
+    id,
+    label,
+    policy,
+    risk,
+    paramsHint,
+  }));
+}
 
-  for (const entry of pageActionRegistry.values()) {
-    seen.add(entry.id);
-    actions.push({
-      id: entry.id,
-      label: entry.label,
-      policy: entry.policy,
-      risk: entry.risk,
-      paramsHint: entry.paramsHint,
-      source: "hook",
-    });
+/** Any other control on the page, run exactly as if the user pressed it. */
+function resolveUiAction(actionId: string): RegisteredPageAction | null {
+  if (actionId === FILL_FORM_ACTION_ID) {
+    return {
+      id: actionId,
+      label: "Điền nhiều ô trên trang",
+      policy: "auto",
+      run: (value) => fillForm(value ?? ""),
+    };
   }
+  if (!actionId.startsWith(UI_CONTROL_PREFIX)) return null;
+  const control = findUiControl(actionId);
+  if (!control || control.verdict.policy === "manual") return null;
+  const { label, context, verdict } = control;
+  return {
+    id: actionId,
+    label: context && context !== label ? `${label} (${context})` : label,
+    policy: verdict.policy,
+    risk: verdict.policy === "confirm" ? verdict.risk : undefined,
+    run: (value) => runUiControl(control, parsePageActionPayload(value).raw),
+  };
+}
 
-  if (typeof document !== "undefined") {
-    const root = document.querySelector("main") ?? document.body;
-    const domNodes = root.querySelectorAll("[data-ai-action]");
-    for (const el of domNodes) {
-      const id = el.getAttribute("data-ai-action")?.trim();
-      if (!id || seen.has(id) || isElementIgnoredOrHidden(el)) continue;
-      seen.add(id);
-      const paramsHint = el.getAttribute("data-ai-params-hint")?.trim() || undefined;
-      actions.push({
-        id,
-        label: getDomActionLabel(el, id),
-        policy: getDomActionPolicy(el),
-        paramsHint,
-        source: "dom",
-      });
-    }
-  }
-
-  return actions;
+function findAction(actionId: string): RegisteredPageAction | null {
+  return pageActionRegistry.get(actionId) ?? resolveUiAction(actionId);
 }
 
 export function lookupPageAction(actionId: string): PageActionDescriptor | null {
   const trimmedId = actionId.trim();
   if (!trimmedId) return null;
 
-  const hookEntry = pageActionRegistry.get(trimmedId);
-  if (hookEntry) {
-    return {
-      id: hookEntry.id,
-      label: hookEntry.label,
-      policy: hookEntry.policy,
-      risk: hookEntry.risk,
-      paramsHint: hookEntry.paramsHint,
-      source: "hook",
-    };
-  }
-
-  const domEl = findDomActionElement(trimmedId);
-  if (domEl) {
-    return {
-      id: trimmedId,
-      label: getDomActionLabel(domEl, trimmedId),
-      policy: getDomActionPolicy(domEl),
-      paramsHint: domEl.getAttribute("data-ai-params-hint")?.trim() || undefined,
-      source: "dom",
-    };
-  }
-
-  return null;
+  const action = findAction(trimmedId);
+  if (!action) return null;
+  const { id, label, policy, risk, paramsHint } = action;
+  return { id, label, policy, risk, paramsHint };
 }
 
 export interface ParsedPageActionPayload {
@@ -274,76 +215,39 @@ export async function executePageAction(
     };
   }
 
-  const hookEntry = pageActionRegistry.get(trimmedId);
-  if (hookEntry) {
-    if (options.expectedPolicy === "auto" && hookEntry.policy !== "auto") {
+  const action = findAction(trimmedId);
+  if (action) {
+    if (options.expectedPolicy === "auto" && action.policy !== "auto") {
       return {
         ok: false,
         actionId: trimmedId,
-        label: hookEntry.label,
-        policy: hookEntry.policy,
+        label: action.label,
+        policy: action.policy,
         requiresConfirmation: true,
-        message: `Hành động "${hookEntry.label}" yêu cầu xác nhận từ người dùng. Hãy gọi requestPageAction thay vì runSafePageAction.`,
+        message: `Hành động "${action.label}" yêu cầu xác nhận từ người dùng. Hãy gọi requestPageAction thay vì runSafePageAction.`,
       };
     }
 
     try {
-      const customMessage = await hookEntry.run(value);
+      const customMessage = await action.run(value);
       return {
         ok: true,
         actionId: trimmedId,
-        label: hookEntry.label,
-        policy: hookEntry.policy,
+        label: action.label,
+        policy: action.policy,
         message:
           typeof customMessage === "string" && customMessage.trim()
             ? customMessage.trim()
-            : `Đã thực hiện hành động: ${hookEntry.label}.`,
+            : `Đã thực hiện hành động: ${action.label}.`,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Lỗi không xác định";
       return {
         ok: false,
         actionId: trimmedId,
-        label: hookEntry.label,
-        policy: hookEntry.policy,
-        message: `Không thể thực hiện "${hookEntry.label}": ${msg}`,
-      };
-    }
-  }
-
-  const domEl = findDomActionElement(trimmedId);
-  if (domEl) {
-    const label = getDomActionLabel(domEl, trimmedId);
-    const policy = getDomActionPolicy(domEl);
-
-    if (options.expectedPolicy === "auto" && policy !== "auto") {
-      return {
-        ok: false,
-        actionId: trimmedId,
-        label,
-        policy,
-        requiresConfirmation: true,
-        message: `Hành động "${label}" yêu cầu xác nhận từ người dùng. Hãy gọi requestPageAction thay vì runSafePageAction.`,
-      };
-    }
-
-    try {
-      domEl.click();
-      return {
-        ok: true,
-        actionId: trimmedId,
-        label,
-        policy,
-        message: `Đã kích hoạt: ${label}.`,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Lỗi không xác định";
-      return {
-        ok: false,
-        actionId: trimmedId,
-        label,
-        policy,
-        message: `Không thể kích hoạt "${label}": ${msg}`,
+        label: action.label,
+        policy: action.policy,
+        message: `Không thể thực hiện "${action.label}": ${msg}`,
       };
     }
   }

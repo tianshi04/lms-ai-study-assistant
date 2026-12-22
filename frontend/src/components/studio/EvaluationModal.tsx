@@ -239,6 +239,7 @@ export function EvaluationWorkspace({
     label:
       "Điền nháp điểm từng tiêu chí Rubric và nhận xét vào biểu mẫu chấm bài (giảng viên tự rà soát và chốt điểm)",
     policy: "confirm",
+    risk: "write",
     paramsHint: detail?.rubricCriteria?.length
       ? `fields: [${detail.rubricCriteria
           .map(

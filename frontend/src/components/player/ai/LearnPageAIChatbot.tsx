@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   CopilotChatConfigurationProvider,
+  CopilotKitCoreRuntimeConnectionStatus,
   CopilotChatToolCallsView,
   useAgent,
   useAgentContext,
@@ -73,6 +74,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Divider } from "@/components/ui/Divider";
 import { useAIChatHistory } from "@/hooks/useAIChatHistory";
+import { useQueuedSend } from "@/hooks/useQueuedSend";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 
 interface LessonSwitchDivider {
@@ -373,7 +375,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       [agent, copilotkit, generateFollowUpSuggestions, persistCompletedTurn],
     );
 
-    const sendMessage = useCallback(
+    const sendNow = useCallback(
       async (text: string, files: ChatAttachment[] = []) => {
         const trimmed = text.trim();
         if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
@@ -415,6 +417,11 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
       [agent, clearFollowUpSuggestions, copilotkit, courseId, markPendingTurn, runAgentSafely],
+    );
+    const sendMessage = useQueuedSend(
+      copilotkit.runtimeConnectionStatus !== CopilotKitCoreRuntimeConnectionStatus.Connected &&
+        copilotkit.runtimeConnectionStatus !== CopilotKitCoreRuntimeConnectionStatus.Error,
+      sendNow,
     );
 
     const handleStop = useCallback(() => {

@@ -104,6 +104,7 @@ export function NotificationCenterClient() {
     id: "mark-all-notifications-read",
     label: "Đánh dấu tất cả thông báo hiện tại là đã đọc",
     policy: "confirm",
+    risk: "write",
     enabled: unreadCount > 0 && !markAllAsReadMutation.isPending,
     run: () => {
       handleMarkAllAsRead();

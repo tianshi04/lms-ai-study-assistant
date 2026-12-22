@@ -349,7 +349,6 @@ function createMockTools(
         actionId: z.string(),
         label: z.string().optional(),
         reason: z.string(),
-        riskLevel: z.enum(["write", "external", "payment", "destructive"]).optional(),
         scopeSummary: z.string().optional(),
         value: z.string().optional(),
         fields: z
@@ -378,7 +377,6 @@ function createMockTools(
       execute: async (args) => {
         state.hitlRequests.push({
           actionId: args.actionId,
-          riskLevel: args.riskLevel,
           payload: args.items ?? args.fields ?? args.value,
         });
         return record(
