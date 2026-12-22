@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -125,11 +126,13 @@ class InMemoryAssessmentRepository(AssessmentRepositoryInterface):
 
     async def delete_quiz_active_session(
         self, user_id: str, item_id: str, session_id: str | None = None
-    ) -> None:
+    ) -> bool:
         key = f"{user_id}:{item_id}"
         sess = self.active_sessions.get(key)
         if sess and (session_id is None or sess.session_id == session_id):
             del self.active_sessions[key]
+            return True
+        return False
 
     async def save_lab_submission(self, submission: LabSubmission) -> None:
         self.lab_submissions.append(submission)
@@ -3522,3 +3525,81 @@ async def test_restart_keeps_best_result_and_charges_nothing_without_questions(
         user_id, item_id, force_new=True
     )
     assert restarted["previous_result"]["score_percent"] == 60.0
+
+
+async def _configure_restart_quiz(
+    repo: InMemoryAssessmentRepository, usecase: AssessmentUseCase, user_id: str
+) -> str:
+    item_id = f"item-{user_id}"
+    await repo.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id="bank_test_1",
+        time_limit_minutes=45,
+        passing_threshold_percent=80.0,
+        easy_count=3,
+        medium_count=2,
+        hard_count=0,
+        shuffle_options=True,
+    )
+    await usecase.submit_honor_code(user_id, item_id, True)
+    return item_id
+
+
+@pytest.mark.asyncio
+async def test_concurrent_restarts_charge_only_one_attempt(monkeypatch):
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart-race"
+    item_id = await _configure_restart_quiz(repo, usecase, user_id)
+    await usecase.start_graded_quiz_session(user_id, item_id)
+
+    # Hold both requests until each has read the same open session
+    draw = usecase._draw_session_questions
+    both_ready = asyncio.Barrier(2)
+
+    async def draw_together(*args, **kwargs):
+        await both_ready.wait()
+        return await draw(*args, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(usecase, "_draw_session_questions", draw_together)
+        results = await asyncio.gather(
+            usecase.start_graded_quiz_session(user_id, item_id, force_new=True),
+            usecase.start_graded_quiz_session(user_id, item_id, force_new=True),
+            return_exceptions=True,
+        )
+
+    errors = [r for r in results if isinstance(r, BaseException)]
+    assert len(errors) == 1
+    assert isinstance(errors[0], ValueError)
+    assert "cửa sổ khác" in str(errors[0])
+    assert len(await repo.get_quiz_submissions(user_id, item_id)) == 1
+    resumed = await usecase.start_graded_quiz_session(user_id, item_id)
+    assert resumed["attempts_left"] == 2
+
+
+@pytest.mark.asyncio
+async def test_abandoned_attempt_does_not_lower_topic_mastery():
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart-mastery"
+    item_id = await _configure_restart_quiz(repo, usecase, user_id)
+    await usecase.start_graded_quiz_session(user_id, item_id)
+    restarted = await usecase.start_graded_quiz_session(
+        user_id, item_id, force_new=True
+    )
+    await usecase.submit_graded_quiz(
+        user_id,
+        item_id,
+        question_answers=[
+            q["shuffled_correct_indices"] for q in restarted["questions"]
+        ],
+        session_id=restarted["session_id"],
+    )
+
+    history = await usecase.get_quiz_attempt_history(user_id, item_id)
+
+    assert len(history["attempts"]) == 2
+    mastery = history["aggregate_topic_mastery"]
+    assert mastery
+    assert all(m["mastery_percent"] == 100.0 for m in mastery)

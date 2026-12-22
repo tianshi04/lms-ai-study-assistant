@@ -804,12 +804,17 @@ class QuizUseCase(BaseAssessmentUseCase):
                     )
                 # Draw first: an attempt is only charged when a new paper exists
                 drawn = await self._draw_session_questions(repo, user_id, item_id, now)
-                if has_passed:
-                    # Nothing to penalise, so the abandoned session leaves no record
-                    await repo.delete_quiz_active_session(
-                        user_id, item_id, existing.session_id
+                # Deleting the session claims it: a concurrent restart must not charge twice
+                claimed = await repo.delete_quiz_active_session(
+                    user_id, item_id, existing.session_id
+                )
+                if not claimed:
+                    raise ValueError(
+                        "Phiên làm bài này đã được đóng ở một cửa sổ khác. "
+                        "Vui lòng thử lại để xem phiên hiện tại."
                     )
-                else:
+                # A learner who has passed is not penalised, so no record is kept
+                if not has_passed:
                     await self._grade_and_persist_submission(
                         repo=repo,
                         user_id=user_id,
@@ -1458,12 +1463,21 @@ class QuizUseCase(BaseAssessmentUseCase):
             all_user_answers = await repo.get_quiz_submission_answers_for_user_item(
                 user_id, item_id
             )
-            aggregate_mastery = calculate_topic_mastery(all_user_answers)
-
             # Group answers by submission_id to avoid N+1 queries
             answers_by_sub: dict[str, list[QuizSubmissionAnswer]] = {}
             for ans in all_user_answers:
                 answers_by_sub.setdefault(ans.submission_id, []).append(ans)
+
+            # An attempt with no answer at all (e.g. an abandoned session) says
+            # nothing about what the learner knows
+            aggregate_mastery = calculate_topic_mastery(
+                [
+                    ans
+                    for sub_answers in answers_by_sub.values()
+                    if any(a.selected_option_indices for a in sub_answers)
+                    for ans in sub_answers
+                ]
+            )
 
             # Build summaries
             attempts_summary: list[dict[str, Any]] = []
