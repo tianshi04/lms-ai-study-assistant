@@ -38,7 +38,6 @@
     "src/app/(studio)/studio/courses/[courseId]/curriculum/components/SyllabusTree.tsx": 1,
     "src/app/(studio)/studio/courses/[courseId]/curriculum/page.tsx": 1,
     "src/app/(studio)/studio/courses/[courseId]/question-bank/components/QuestionEditorDrawer.tsx": 12,
-    "src/app/(studio)/studio/courses/[courseId]/question-bank/components/SmartSaveBanksDialog.tsx": 11,
     "src/app/(studio)/studio/courses/[courseId]/question-bank/import/page.tsx": 1,
     "src/app/(studio)/studio/courses/[courseId]/question-bank/page.tsx": 9,
     "src/app/(studio)/studio/courses/components/modals/SpecializationFormModal.tsx": 6,
