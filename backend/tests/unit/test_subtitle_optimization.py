@@ -29,7 +29,7 @@ from src.shared.config import Settings
 
 def test_subtitle_optimization_constants_and_defaults() -> None:
     assert SUBTITLE_AUDIO_BITRATE == "64k"
-    assert SUBTITLE_TRANSLATE_MAX_CONCURRENCY == 3
+    assert SUBTITLE_TRANSLATE_MAX_CONCURRENCY == 8
     fresh = Settings(_env_file=None)  # type: ignore[call-arg]
     assert fresh.STT_MODEL == "whisper-large-v3"
     assert fresh.SUBTITLE_TRANSLATE_MODEL == "gemini-2.5-flash"
