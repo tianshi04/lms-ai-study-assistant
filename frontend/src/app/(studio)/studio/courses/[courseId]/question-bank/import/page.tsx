@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, use, useMemo, useRef, useState } from "react";
+import React, { Suspense, use, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -118,7 +118,13 @@ function getDifficultyLabel(diff: string): string {
   }
 }
 
-function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: string }> }) {
+function QuestionImportWorkspace({
+  params,
+  onSaved,
+}: {
+  params: Promise<{ courseId: string }>;
+  onSaved: () => void;
+}) {
   const { courseId } = use(params);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1673,6 +1679,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
         onAllComplete={(totalSaved, bankCount) => {
           setSaveDialogOpen(false);
           toast.success(`Đã lưu thành công ${totalSaved} câu hỏi vào ${bankCount} bộ câu hỏi!`);
+          onSaved();
           router.push(`/studio/courses/${courseId}/question-bank`);
         }}
       />
@@ -1739,6 +1746,20 @@ export default function QuestionBankImportPage({
 }: {
   params: Promise<{ courseId: string }>;
 }) {
+  const [sessionKey, setSessionKey] = useState(0);
+  const savedRef = useRef(false);
+
+  // Cache Components hides this page on navigation instead of unmounting it. Start a fresh import
+  // once a saved one is left; unsaved drafts are kept so instructors can come back to them.
+  useLayoutEffect(() => {
+    return () => {
+      if (savedRef.current) {
+        savedRef.current = false;
+        setSessionKey((key) => key + 1);
+      }
+    };
+  }, []);
+
   return (
     <Suspense
       fallback={
@@ -1747,7 +1768,13 @@ export default function QuestionBankImportPage({
         </div>
       }
     >
-      <QuestionImportWorkspace params={params} />
+      <QuestionImportWorkspace
+        key={sessionKey}
+        params={params}
+        onSaved={() => {
+          savedRef.current = true;
+        }}
+      />
     </Suspense>
   );
 }
