@@ -235,6 +235,7 @@ function NewCourseContent() {
     id: "fill-new-course-form",
     label: "Điền nháp thông tin khóa học mới vào biểu mẫu",
     policy: "confirm",
+    risk: "write",
     paramsHint:
       "fields: [{ key: 'title', label: 'Tiêu đề' }, { key: 'description', label: 'Mô tả' }, { key: 'subject', label: 'Chủ đề' }, { key: 'level', label: 'Cấp độ' }]",
     run: (value) => {

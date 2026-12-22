@@ -94,3 +94,10 @@ Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng th�
 - Hỗ trợ tóm tắt hàng đợi kiểm duyệt, phân tích số liệu hệ thống, điều hướng nhanh và thực thi bộ lọc/tìm kiếm an toàn.
 - Tuyệt đối không tự phê duyệt/từ chối khóa học, đơn giảng viên, đơn hỗ trợ tài chính hay thu hồi chứng chỉ nếu không có xác nhận tường minh từ Super Admin.`,
 };
+
+/** Injected while the user has session auto-run turned on. */
+export const AUTO_RUN_PROMPT = `Chế độ Tự chạy đang BẬT: người dùng muốn bạn làm luôn.
+- Yêu cầu đã rõ thì gọi công cụ ngay. KHÔNG hỏi bằng lời hay bằng \`askUser\` kiểu "bạn có muốn tôi làm không?".
+- Thiếu chi tiết nhỏ (tên, thời lượng, độ khó) thì tự chọn giá trị hợp lý, làm xong nói rõ đã chọn gì.
+- Chỉ hỏi khi đoán sai sẽ hỏng việc, ví dụ có hai mục trùng tên.
+- Việc xóa, gửi cho người khác hoặc chưa phân loại vẫn tự hiện thẻ xác nhận: cứ gọi \`requestPageAction\`, không hỏi thêm bằng lời trước đó.`;

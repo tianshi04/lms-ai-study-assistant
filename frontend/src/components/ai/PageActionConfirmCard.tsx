@@ -58,12 +58,6 @@ export const requestPageActionSchema = z.object({
     .optional()
     .describe("Tên hiển thị ngắn gọn của hành động để người dùng dễ xác nhận"),
   reason: z.string().describe("Lý do ngắn gọn vì sao Trợ lý AI đề xuất thực hiện hành động này"),
-  riskLevel: z
-    .enum(["write", "external", "payment", "destructive"])
-    .optional()
-    .describe(
-      "Mức độ tác động: 'write' (ghi dữ liệu), 'external' (gửi thông báo/email), 'payment' (thanh toán), 'destructive' (xóa vĩnh viễn)",
-    ),
   scopeSummary: z
     .string()
     .optional()
@@ -115,9 +109,10 @@ const RISK_META: Record<
   { label: string; variant: "outlined" | "warning" | "destructive" }
 > = {
   write: { label: "Thay đổi dữ liệu", variant: "outlined" },
-  external: { label: "Gửi thông báo", variant: "warning" },
+  external: { label: "Ảnh hưởng người khác", variant: "warning" },
   payment: { label: "Thanh toán", variant: "destructive" },
-  destructive: { label: "Xóa vĩnh viễn", variant: "destructive" },
+  destructive: { label: "Khó hoàn tác", variant: "destructive" },
+  unclassified: { label: "Cần bạn kiểm tra", variant: "warning" },
 };
 
 /** Vietnamese labels for the item data keys used by page actions. */
@@ -192,7 +187,7 @@ export function PageActionConfirmCard({
   const actionId = args?.actionId?.trim() ?? "";
   const resolvedMeta = actionId ? lookupPageAction(actionId) : null;
   const displayLabel = resolvedMeta?.label || args?.label || actionId || "Hành động trên trang";
-  const effectiveRiskLevel = resolvedMeta?.risk ?? args?.riskLevel ?? "write";
+  const effectiveRiskLevel = resolvedMeta?.risk ?? "unclassified";
   const riskInfo = RISK_META[effectiveRiskLevel];
   const isWriteRisk = effectiveRiskLevel === "write";
 
@@ -248,7 +243,7 @@ export function PageActionConfirmCard({
         }
 
         // The page's declared risk is authoritative: never auto-run a non-write action.
-        if (autoApproved && liveAction.risk && liveAction.risk !== "write") return;
+        if (autoApproved && liveAction.risk !== "write") return;
 
         const hasStructuredPayload = fields.length > 0 || items.length > 0;
         const finalValue = hasStructuredPayload
@@ -302,7 +297,7 @@ export function PageActionConfirmCard({
   );
 
   // Auto-execute `write` actions immediately when session auto-approve is active
-  // (`external` and `payment` actions always remain strictly HITL-gated).
+  // (every other risk always waits for the user).
   useEffect(() => {
     if (
       status !== ToolCallStatus.Executing ||

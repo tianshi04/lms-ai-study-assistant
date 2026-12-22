@@ -32,7 +32,7 @@ export interface MockEnvironmentState {
       validationErrors: string[];
     }
   >;
-  hitlRequests: Array<{ actionId: string; riskLevel?: string; payload?: unknown }>;
+  hitlRequests: Array<{ actionId: string; payload?: unknown }>;
   studyCardsShown: Array<{ tool: string; payload: unknown }>;
   askUserCalls: Array<{ title: string; groupCount?: number }>;
   videoTimestampsRecommended?: Array<{ timestampSeconds: number; reason?: string }>;

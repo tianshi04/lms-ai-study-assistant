@@ -52,6 +52,7 @@ export default function InstructorProfilePage() {
     id: "update-instructor-title",
     label: "Cập nhật học hàm / chức danh giảng viên",
     policy: "confirm",
+    risk: "write",
     paramsHint: "fields: [{ key: 'title', label: 'Học hàm / Chức danh' }]",
     enabled: Boolean(canManageInstructorProfile && !profileLoading && !updateMutation.isPending),
     run: async (value) => {

@@ -5,7 +5,11 @@ import { useAgentContext } from "@copilotkit/react-core/v2";
 import { usePathname, useRouter } from "next/navigation";
 import { AIChatbotShell } from "@/components/ai/AIChatbotShell";
 import { DYNAMIC_UI_DESIGN_SKILL } from "@/components/ai/dynamic_ui_design_skill";
-import { WORKSPACE_SYSTEM_PROMPTS, type ActiveWorkspace } from "@/components/ai/workspace_prompts";
+import {
+  AUTO_RUN_PROMPT,
+  WORKSPACE_SYSTEM_PROMPTS,
+  type ActiveWorkspace,
+} from "@/components/ai/workspace_prompts";
 import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
 import { useVfsTools } from "@/components/ai/tools/useVfsTools";
 import { useScreenTools } from "@/components/ai/tools/useScreenTools";
@@ -17,6 +21,7 @@ import { createMeMountProvider } from "@/lib/ai/vfs/providers/me_provider";
 import { createCatalogMountProvider } from "@/lib/ai/vfs/providers/catalog_provider";
 import { createGuideMountProvider } from "@/lib/ai/vfs/providers/guide_provider";
 import { sanitizeAiNavigationPath } from "@/lib/safe_redirect";
+import { useAutoApproveWrites } from "@/lib/ai_auto_approve_store";
 import { useActivePageContext } from "@/lib/ai_page_context_store";
 import { useStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -239,6 +244,13 @@ function AIChatbotPanel() {
     description:
       "Hướng dẫn nghiệp vụ và công cụ đặc thù của không gian làm việc hiện tại (Workspace System Prompt)",
     value: workspacePrompt,
+  });
+
+  // Without this the assistant keeps asking in words although the user turned approvals off.
+  const autoRunWrites = useAutoApproveWrites();
+  useAgentContext({
+    description: "Chế độ Tự chạy do người dùng bật/tắt",
+    value: autoRunWrites ? AUTO_RUN_PROMPT : "Chế độ Tự chạy đang TẮT.",
   });
 
   // Layer 1: General cross-workspace tools (Unified VFS + HITL + Page Actions + Navigation)

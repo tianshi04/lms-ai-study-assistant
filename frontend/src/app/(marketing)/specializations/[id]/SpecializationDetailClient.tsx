@@ -166,6 +166,7 @@ export function SpecializationDetailClient({
     id: "issue-specialization-certificate",
     label: "Gửi yêu cầu cấp Chứng chỉ Lộ trình",
     policy: "confirm",
+    risk: "external",
     enabled: Boolean(specialization && isEligibleForSpecCert),
     run: () => {
       if (!specialization) return "Không tìm thấy lộ trình.";

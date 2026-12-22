@@ -20,6 +20,8 @@ const runSafePageActionSchema = z.object({
     .describe("Optional parameter value matching the action's paramsHint"),
 });
 
+const UI_SETTLE_MS = 400;
+
 function parseExecuteResult(raw: string | undefined): ExecutePageActionResult | null {
   if (!raw) return null;
   try {
@@ -49,6 +51,8 @@ export function useScreenTools({ agentId }: { agentId?: string } = {}) {
       followUp: true,
       handler: async ({ actionId, value }) => {
         const res = await executePageAction(actionId, value, { expectedPolicy: "auto" });
+        // Let a dialog or drawer mount, or the next screen read would miss it.
+        await new Promise((resolve) => setTimeout(resolve, UI_SETTLE_MS));
         return JSON.stringify({
           ...res,
           ...(res.ok
