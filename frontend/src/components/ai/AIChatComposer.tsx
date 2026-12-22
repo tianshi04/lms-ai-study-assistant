@@ -242,12 +242,12 @@ export function AIChatComposer({
         }}
       />
 
-      {/* Pinned Single-Row Follow-Up Suggestion Chips (auto-hides on typing, attachment, or AI run) */}
+      {/* Pinned Wrapping Follow-Up Suggestion Chips (auto-hides on typing, attachment, or AI run) */}
       {showFollowUpSuggestions && (
         <div
           role="group"
           aria-label="Gợi ý câu hỏi tiếp theo"
-          className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5"
+          className="flex flex-wrap items-center gap-1.5 pb-0.5"
         >
           {followUpSuggestions.map((item) => (
             <Chip
@@ -255,6 +255,7 @@ export function AIChatComposer({
               type="button"
               variant="suggestion"
               elevation="flat"
+              title={item.message}
               onClick={() => onSelectSuggestion(item.message)}
             >
               {item.title}
