@@ -321,6 +321,7 @@ export function CourseGradebookClient({ courseId }: CourseGradebookClientProps) 
     id: "send-gradebook-reminders",
     label: "Gửi thông báo nhắc nhở học tập tới các học viên đã chọn",
     policy: "confirm",
+    risk: "external",
     paramsHint:
       "items: [{ id: userId, title: fullName, subtitle: 'Điểm hiện tại' }] lấy từ studioContext.inProgressStudents; fields: [{ key: 'title', label: 'Tiêu đề nhắc nhở' }, { key: 'content', label: 'Nội dung lời nhắn' }]",
     enabled: rowsData.some((r) => !r.isCourseCompleted),

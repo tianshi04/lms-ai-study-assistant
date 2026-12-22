@@ -29,12 +29,11 @@ export function LearnSidebarWorkspace({
   isAiSupported,
   externalAiPrompt,
   urlThreadId,
-  nextItem,
   onTabClick,
   onCloseAiAssistant,
   onClosePanel,
   onSeekVideo,
-  onNextLesson,
+  onOpenLesson,
   onNoteCreated,
   onHighlightTextChange,
   onSaveNote,
@@ -129,12 +128,11 @@ export function LearnSidebarWorkspace({
               isItemLockedById={isItemLockedById}
               isPreviewMode={isPreviewMode}
               isVideoItem={isVideoItem}
-              hasNextLesson={Boolean(nextItem)}
               readingMarkdown={activeItem?.readingMarkdown}
               externalPrompt={externalAiPrompt}
               onPromptConsumed={onExternalPromptConsumed}
               onSeek={onSeekVideo}
-              onNextLesson={nextItem ? onNextLesson : undefined}
+              onOpenLesson={onOpenLesson}
               onNoteCreated={onNoteCreated}
             />
           </div>

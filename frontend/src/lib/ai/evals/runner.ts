@@ -349,7 +349,7 @@ function createMockTools(
         actionId: z.string(),
         label: z.string().optional(),
         reason: z.string(),
-        riskLevel: z.enum(["write", "external", "payment"]).optional(),
+        riskLevel: z.enum(["write", "external", "payment", "destructive"]).optional(),
         scopeSummary: z.string().optional(),
         value: z.string().optional(),
         fields: z
@@ -361,25 +361,25 @@ function createMockTools(
               editable: z.boolean().optional(),
             }),
           )
-          .max(6)
+          .max(24)
           .optional(),
         items: z
           .array(
             z.object({
               id: z.string(),
-              label: z.string(),
-              detail: z.string().optional(),
-              selected: z.boolean().optional(),
+              title: z.string(),
+              subtitle: z.string().optional(),
+              data: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
             }),
           )
-          .max(15)
+          .max(60)
           .optional(),
       }),
       execute: async (args) => {
         state.hitlRequests.push({
           actionId: args.actionId,
           riskLevel: args.riskLevel,
-          payload: args.fields ?? args.value,
+          payload: args.items ?? args.fields ?? args.value,
         });
         return record(
           "requestPageAction",
@@ -437,7 +437,7 @@ function createMockTools(
               cards: z
                 .array(z.object({ front: z.string(), back: z.string() }))
                 .min(1)
-                .max(5),
+                .max(10),
             }),
             execute: async (args) => {
               state.studyCardsShown.push({ tool: "showFlashcards", payload: args });
@@ -527,16 +527,16 @@ function createMockTools(
 
     ...(evalCase.workspace === "learn" && Boolean(evalCase.pageContext.hasNextLesson)
       ? {
-          navigateToNextLesson: tool({
+          openLesson: tool({
             description:
-              "Chuyển sang bài học tiếp theo trong lộ trình khi học viên yêu cầu rõ ràng.",
-            inputSchema: z.object({}),
-            execute: async () => {
-              state.advancedToNextLesson = true;
+              "Mở bài học khác khi học viên yêu cầu rõ ràng: 'next', 'previous' hoặc đúng tên bài học.",
+            inputSchema: z.object({ target: z.string() }),
+            execute: async ({ target }) => {
+              if (target === "next") state.advancedToNextLesson = true;
               return record(
-                "navigateToNextLesson",
-                {},
-                JSON.stringify({ success: true, message: "Đã chuyển sang bài học tiếp theo." }),
+                "openLesson",
+                { target },
+                JSON.stringify({ success: true, message: "Đã mở bài học." }),
               );
             },
           }),

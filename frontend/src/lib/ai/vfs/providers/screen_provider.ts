@@ -5,7 +5,20 @@ import type { VfsEntry, VfsMountProvider, VfsSearchFile } from "../types";
 
 function formatScreenSnapshotLines(): string[] {
   const snapshot = captureCurrentScreenSnapshot();
-  return JSON.stringify(snapshot, null, 2).split(/\r?\n/);
+  const lines = [`path: ${snapshot.path}`, `title: ${snapshot.title}`];
+  if (snapshot.blocked) return [...lines, `blocked: ${snapshot.reason ?? ""}`];
+
+  // One entry per line: `read_file` clips long lines, so a single JSON string would lose data.
+  lines.push("", "## availableActions");
+  if (snapshot.availableActions.length === 0) lines.push("(none)");
+  for (const { source: _source, ...action } of snapshot.availableActions) {
+    lines.push(`- ${JSON.stringify(action)}`);
+  }
+  if (snapshot.outline.length > 0) {
+    lines.push("", "## pageOutline (real ids)", ...snapshot.outline);
+  }
+  lines.push("", "## visibleContent", ...snapshot.content.split(/\r?\n/));
+  return lines;
 }
 
 /**

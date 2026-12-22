@@ -27,11 +27,16 @@ function parseJsonObject<T extends Record<string, unknown>>(raw: unknown): Parti
   return null;
 }
 
+export interface OpenLessonResult {
+  success: boolean;
+  message: string;
+}
+
 /**
  * Registers Layer 2 Player-specific Domain Tools bound to the Course Player & LearningService:
  * 1. `recommendVideoTimestamp` (`available: isVideoItem`, `followUp: false`)
  * 2. `recommendSaveToNotes` (`followUp: false`, snapshots `sourceItemId`)
- * 3. `navigateToNextLesson` (`available: hasNextLesson`)
+ * 3. `openLesson` (next, previous or by title; the player enforces lesson locks)
  *
  * Callbacks and current `activeItemId` are held in refs to prevent stale closures caused by
  * CopilotKit v2's `JSON.stringify(extraDeps)` dependency serialization.
@@ -41,31 +46,29 @@ export function usePlayerDomainTools({
   courseId,
   activeItemId,
   isVideoItem,
-  hasNextLesson,
   onSeek,
-  onNextLesson,
+  onOpenLesson,
   onNoteCreated,
 }: {
   agentId?: string;
   courseId: string;
   activeItemId?: string;
   isVideoItem: boolean;
-  hasNextLesson: boolean;
   onSeek: (seconds: number) => void;
-  onNextLesson?: () => void;
+  onOpenLesson: (target: string) => OpenLessonResult;
   onNoteCreated?: (note: PersonalNote) => void;
 }) {
   const activeItemIdRef = useRef(activeItemId);
   const onSeekRef = useRef(onSeek);
-  const onNextLessonRef = useRef(onNextLesson);
+  const onOpenLessonRef = useRef(onOpenLesson);
   const onNoteCreatedRef = useRef(onNoteCreated);
 
   useEffect(() => {
     activeItemIdRef.current = activeItemId;
     onSeekRef.current = onSeek;
-    onNextLessonRef.current = onNextLesson;
+    onOpenLessonRef.current = onOpenLesson;
     onNoteCreatedRef.current = onNoteCreated;
-  }, [activeItemId, onSeek, onNextLesson, onNoteCreated]);
+  }, [activeItemId, onSeek, onOpenLesson, onNoteCreated]);
 
   useFrontendTool(
     {
@@ -168,21 +171,16 @@ export function usePlayerDomainTools({
   useFrontendTool(
     {
       agentId,
-      available: hasNextLesson,
-      name: "navigateToNextLesson",
-      description: "Chuyển sang bài học tiếp theo trong lộ trình khi học viên yêu cầu rõ ràng.",
-      parameters: z.object({}),
-      handler: async () => {
-        if (onNextLessonRef.current) {
-          onNextLessonRef.current();
-          return { success: true, message: "Đã chuyển sang bài học tiếp theo." };
-        }
-        return {
-          success: false,
-          message: "Không thể tự động chuyển bài học ở giao diện hiện tại.",
-        };
-      },
+      name: "openLesson",
+      description:
+        "Mở bài học khác trong khóa đang học khi học viên yêu cầu rõ ràng: bài tiếp theo, bài trước, hoặc một bài cụ thể.",
+      parameters: z.object({
+        target: z
+          .string()
+          .describe("'next', 'previous', hoặc đúng tên bài học trong đề cương khóa học"),
+      }),
+      handler: async ({ target }) => onOpenLessonRef.current(target),
     },
-    [agentId, hasNextLesson],
+    [agentId],
   );
 }

@@ -20,7 +20,7 @@ export const flashcardDeckSchema = z.object({
     .string()
     .optional()
     .describe("Tiêu đề bộ thẻ ghi nhớ (ví dụ: 'Ôn nhanh khái niệm chính')"),
-  cards: z.array(flashcardItemSchema).min(1).max(5).describe("Danh sách 1 đến 5 thẻ ghi nhớ"),
+  cards: z.array(flashcardItemSchema).min(1).max(10).describe("Danh sách 1 đến 10 thẻ ghi nhớ"),
 });
 
 export type FlashcardDeckArgs = z.infer<typeof flashcardDeckSchema>;

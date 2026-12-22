@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRpcClient } from "@/lib/connect_client";
+import type { OpenLessonResult } from "@/components/player/ai/tools/usePlayerDomainTools";
 import {
   CatalogService,
   type Course,
@@ -1276,6 +1277,49 @@ function CoursePlayerContent({
     selectLearningItem,
   ]);
 
+  // Opens a lesson on behalf of the AI assistant, reporting locks instead of failing silently
+  const handleOpenLesson = useCallback(
+    (target: string): OpenLessonResult => {
+      if (isQuizActive) {
+        return {
+          success: false,
+          message: "Học viên đang làm bài kiểm tra. Cần nộp hoặc thoát bài trước khi chuyển bài.",
+        };
+      }
+      const query = target.trim().toLowerCase();
+      let item: LearningItem | null | undefined;
+      if (query === "next") item = nextItem;
+      else if (query === "previous") item = prevItem;
+      else {
+        const matches = allCourseItems.filter((i) => i.title.trim().toLowerCase() === query);
+        if (matches.length > 1) {
+          return {
+            success: false,
+            message: `Có ${matches.length} bài cùng tên "${target}", học viên cần tự chọn trong đề cương.`,
+          };
+        }
+        item = matches[0];
+      }
+      if (!item) {
+        const message =
+          query === "next"
+            ? "Đang ở bài cuối cùng của khóa học."
+            : query === "previous"
+              ? "Đang ở bài đầu tiên của khóa học."
+              : `Không tìm thấy bài "${target}" trong khóa học.`;
+        return { success: false, message };
+      }
+      if (isItemLockedById(item.id)) {
+        return { success: false, message: `Bài "${item.title}" chưa được mở khóa.` };
+      }
+      setLockNotice("");
+      selectLearningItem(item);
+      setActiveQuiz(null);
+      return { success: true, message: `Đã mở bài "${item.title}".` };
+    },
+    [allCourseItems, isItemLockedById, isQuizActive, nextItem, prevItem, selectLearningItem],
+  );
+
   if (!course || !isInitialReady) {
     return (
       <div
@@ -1594,7 +1638,6 @@ function CoursePlayerContent({
               isAiSupported={isAiSupported}
               externalAiPrompt={externalAiPrompt}
               urlThreadId={urlThreadId}
-              nextItem={nextItem}
               onTabClick={handleTabClick}
               onCloseAiAssistant={handleCloseAiAssistant}
               onClosePanel={() => {
@@ -1604,7 +1647,7 @@ function CoursePlayerContent({
                 setIsPanelOpen(false);
               }}
               onSeekVideo={handleSeekVideo}
-              onNextLesson={handleNextLesson}
+              onOpenLesson={handleOpenLesson}
               onNoteCreated={(newNote) => setNotes((prev) => [newNote, ...prev])}
               onHighlightTextChange={(text) => {
                 setHighlightText(text);

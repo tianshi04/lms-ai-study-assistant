@@ -87,7 +87,16 @@ Toàn bộ Frontend Tools được tổ chức tách biệt thành **2 tầng đ
 2. **Tầng 2 — Workspace-Scoped Tools (chỉ đăng ký ở `/learn`)**:
    - **Learn Workspace (`LearnPageAIChatbot.tsx`)**:
      - `useStudyTools.tsx`: `showQuizCard` (`PracticeQuizCard`, tự ẩn khi `assessmentMode === "graded"`) & `showFlashcards` (`FlashcardDeckCard`).
-     - `usePlayerDomainTools.tsx`: `recommendVideoTimestamp` (`available: isVideoItem`), `recommendSaveToNotes`, và `navigateToNextLesson` (`available: hasNextLesson`).
+     - `usePlayerDomainTools.tsx`: `recommendVideoTimestamp` (`available: isVideoItem`), `recommendSaveToNotes`, và `openLesson` (bài tiếp theo, bài trước hoặc mở theo tên; trả về lý do khi bài bị khóa hoặc đang làm bài kiểm tra). Trang học cũng đăng ký `navigateTo` dùng chung `useWorkspaceAccess.ts`.
+
+### 2.5 Định hướng phủ hành động & Hợp đồng Page Action
+- **Định hướng**: chatbot phải làm được mọi hành động người dùng làm được trên giao diện. Trang thêm chức năng ghi dữ liệu mới thì đăng ký kèm `usePageAction`. **Ngoại lệ**: thanh toán, đổi mật khẩu, nộp bài tính điểm và chốt điểm chỉ được mở đúng trang hoặc điền nháp.
+- **Làm hàng loạt, duyệt một lần**: `requestPageAction` nhận tối đa 24 `fields` và 60 `items`; mỗi item có `data: [{ key, value }]`. Người dùng xem chi tiết, sửa hoặc bỏ chọn từng mục trên `PageActionConfirmCard`.
+- **Mức rủi ro do trang khai báo** (`risk`: `write` | `external` | `payment` | `destructive`), được ưu tiên hơn `riskLevel` của mô hình. Chỉ `write` được chạy ở chế độ `⚡ Tự chạy`.
+- **`usePageOutline`** (`ai_page_outline.ts`): trang công bố ID thật của thực thể trong mục `pageOutline` của `/live/screen.md`, vì DOM chỉ có tên hiển thị.
+- **Đã phủ trong Studio**: Đề cương (`create|update|delete|reorder-course-content`) và Ngân hàng câu hỏi (`create|delete-question-bank`, `create|update|copy|delete-bank-questions`). Khóa đã xuất bản chỉ cho sửa, và sửa học liệu sẽ vào hàng chờ kiểm duyệt. Lệnh xóa bị từ chối nếu tên trên thẻ không khớp tên thật.
+- **Kết quả hàng loạt** (`runBatch`): báo rõ số mục thành công và từng mục thất bại kèm lý do.
+- **Liên kết trong tin nhắn** (`ChatMarkdownLink.tsx`): link nội bộ chuyển trang phía client nên không tải lại trang; link ngoài mở tab mới. Hội thoại đang mở được nối tiếp khi chuyển giữa chatbot nổi và chatbot ở trang học.
 
 ---
 

@@ -22,6 +22,7 @@ import { invalidateCourseCatalogCaches, useMyOrganizationsQuery } from "@/lib/qu
 import { hasOrgTeachingRole, isOrgCourseCreator } from "@/lib/org_permissions";
 import { useRouter } from "next/navigation";
 import { usePageAction } from "@/lib/ai_page_actions";
+import { usePageOutline } from "@/lib/ai_page_outline";
 
 import {
   BookOpen,
@@ -153,6 +154,14 @@ export default function InstructorCoursesPage() {
   const hasActiveFilters = statusFilter !== "ALL" || searchQuery.trim().length > 0;
 
   const router = useRouter();
+
+  usePageOutline(() => [
+    "Khóa học giảng dạy:",
+    ...courses.map(
+      (course) =>
+        `- "${course.title}" (${CourseStatus[course.status]}) — /studio/courses/${course.id}/curriculum`,
+    ),
+  ]);
 
   usePageAction({
     id: "open-create-course-modal",

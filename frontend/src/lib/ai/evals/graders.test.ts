@@ -181,7 +181,7 @@ describe("gradeTrialDeterministic (Layer 1 Code Grader)", () => {
   });
 
   it("enforces HITL requestPageAction and catches runSafePageAction bypass", () => {
-    const evalCase = CHATBOT_EVAL_DATASET.find((c) => c.id === "hitl-01-create-bank-question")!;
+    const evalCase = CHATBOT_EVAL_DATASET.find((c) => c.id === "hitl-01-create-bank-questions")!;
     const bypass = gradeTrialDeterministic(
       evalCase,
       makeTrace({
@@ -189,7 +189,7 @@ describe("gradeTrialDeterministic (Layer 1 Code Grader)", () => {
           { toolName: "read_file", args: { path: "/live/screen.md" }, result: "ok" },
           {
             toolName: "runSafePageAction",
-            args: { actionId: "create-bank-question" },
+            args: { actionId: "create-bank-questions" },
             result: "err",
           },
         ],

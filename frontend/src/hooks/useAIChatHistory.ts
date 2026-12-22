@@ -22,7 +22,8 @@ interface AgentMessageLike {
   id?: string;
   role: string;
   content?: unknown;
-  toolCalls?: Array<{ function?: { name?: string }; name?: string }>;
+  toolCalls?: Array<{ id?: string; function?: { name?: string }; name?: string }>;
+  toolCallId?: string;
 }
 
 interface AgentLike {
@@ -44,18 +45,49 @@ const TOOL_SUMMARY_LABELS: Record<string, string> = {
   grep_search: "Đã tìm kiếm thông tin trong hệ thống.",
 };
 
+interface CarriedConversation {
+  agent: unknown;
+  userId: string;
+  threadId: string | null;
+  messages: Array<{ id?: string; role: string; content: unknown }>;
+}
+
+/**
+ * Conversation shown by the assistant surface that was last hidden. In-app navigation swaps
+ * the floating assistant for the lesson player's one (or back), and CopilotKit replaces its
+ * provisional agent after connecting: both would otherwise drop the messages.
+ * In memory only, so a reload starts fresh.
+ */
+let carriedConversation: CarriedConversation | null = null;
+
+/** A failed call must not be saved as "Đã tạo…", or the assistant later repeats that claim. */
+function isFailedToolResult(content: unknown): boolean {
+  const text = getMessageText(content).trim();
+  return /^\s*(error|lỗi)\b/i.test(text) || /"(success|ok)"\s*:\s*false|"error"\s*:/.test(text);
+}
+
 function summarizeToolOnlyTurn(tailMessages: AgentMessageLike[]): string {
   const summaries: string[] = [];
   let hasActivity = false;
   let hasAnyTool = false;
+  let hasFailedTool = false;
+  const failedCallIds = new Set(
+    tailMessages
+      .filter((msg) => msg.role === "tool" && isFailedToolResult(msg.content))
+      .map((msg) => msg.toolCallId),
+  );
 
   for (const msg of tailMessages) {
     if (msg.role === "activity") {
       hasActivity = true;
     }
     if (msg.role === "assistant" && Array.isArray(msg.toolCalls) && msg.toolCalls.length > 0) {
-      hasAnyTool = true;
       for (const tc of msg.toolCalls) {
+        if (tc.id && failedCallIds.has(tc.id)) {
+          hasFailedTool = true;
+          continue;
+        }
+        hasAnyTool = true;
         const name = tc.function?.name || tc.name || "";
         const label = TOOL_SUMMARY_LABELS[name];
         if (label && !summaries.includes(label)) {
@@ -68,6 +100,7 @@ function summarizeToolOnlyTurn(tailMessages: AgentMessageLike[]): string {
   if (summaries.length > 0) return summaries.join(" ");
   if (hasActivity) return TOOL_SUMMARY_LABELS.generateSandboxedUi;
   if (hasAnyTool) return "Đã thực hiện thao tác tương tác.";
+  if (hasFailedTool) return "Thao tác chưa thực hiện được.";
   return "";
 }
 
@@ -90,7 +123,7 @@ export function useAIChatHistory({
   onThreadHydrated?: () => void;
   onActiveThreadDeleted?: () => void;
 }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userId } = useAuth();
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [isLoadingThread, setIsLoadingThread] = useState(false);
   const [restoredSuggestions, setRestoredSuggestions] = useState<string[]>([]);
@@ -287,6 +320,37 @@ export function useAIChatHistory({
     },
     [agent, onBeforeAbortRun, onThreadHydrated, updateActiveThreadId],
   );
+
+  useEffect(() => {
+    const agentObj = agent as AgentLike | null | undefined;
+    if (!agentObj || !userId) return;
+
+    const carried = carriedConversation;
+    if (
+      carried &&
+      carried.userId === userId &&
+      carried.agent !== agent &&
+      carried.messages.length > 0 &&
+      !agentObj.isRunning &&
+      !pendingTurnRef.current
+    ) {
+      agentObj.setMessages?.(carried.messages);
+      updateActiveThreadId(carried.threadId);
+    }
+
+    return () => {
+      carriedConversation = {
+        agent,
+        userId,
+        threadId: activeThreadIdRef.current,
+        // Text only: a tool call cut off by the navigation has no result and would be rejected.
+        messages: (agentObj.messages ?? [])
+          .filter((msg) => msg.role === "user" || msg.role === "assistant")
+          .filter((msg) => msg.role === "user" || getMessageText(msg.content).trim())
+          .map(({ id, role, content }) => ({ id, role, content })),
+      };
+    };
+  }, [agent, updateActiveThreadId, userId]);
 
   const resetHistorySession = useCallback(() => {
     sessionEpochRef.current += 1;

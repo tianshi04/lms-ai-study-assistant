@@ -17,7 +17,7 @@ import {
  * Registers domain-agnostic Study / Active-Recall GenUI Tools:
  * 1. `showQuizCard` (`followUp: false`): 1–3 interactive multiple-choice practice questions
  *    with client-side grading, optional Socratic hints, and AI follow-up trigger.
- * 2. `showFlashcards` (`followUp: false`): 1–5 interactive 2D flip flashcards with self-assessment.
+ * 2. `showFlashcards` (`followUp: false`): 1–10 interactive 2D flip flashcards with self-assessment.
  *
  * Uses `useFrontendTool` (no handler, `followUp: false`) instead of `useComponent` so
  * streaming `ToolCallStatus.InProgress` renders a clean skeleton instead of partial props.
@@ -72,7 +72,7 @@ export function useStudyTools({
       agentId,
       name: "showFlashcards",
       description:
-        "Hiển thị bộ thẻ ghi nhớ lật mặt (1-5 thẻ) ngay trong khung chat để ôn nhanh thuật ngữ, khái niệm nền tảng hoặc công thức. Không lặp lại nội dung thẻ bằng chữ sau khi gọi tool này.",
+        "Hiển thị bộ thẻ ghi nhớ lật mặt (1-10 thẻ) ngay trong khung chat để ôn nhanh thuật ngữ, khái niệm nền tảng hoặc công thức. Không lặp lại nội dung thẻ bằng chữ sau khi gọi tool này.",
       parameters: flashcardDeckSchema,
       followUp: false,
       render: ({ args, status }) => {

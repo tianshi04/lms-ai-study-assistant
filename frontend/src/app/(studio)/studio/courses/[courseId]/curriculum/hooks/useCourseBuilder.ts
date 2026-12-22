@@ -257,100 +257,103 @@ export function useCourseBuilder(courseId: string) {
     setConfirmDeleteTarget({ type: "lesson", id: lessonId, title: lessonTitle });
   };
 
+  /** Creates one item (and its quiz matrix) without touching UI state. Throws on failure. */
+  const createItem = async (payload: LearningItemPayload) => {
+    const client = getRpcClient(CatalogService);
+    const res = await client.createLearningItem({
+      courseId: course?.id || courseId,
+      lessonId: payload.lessonId,
+      title: payload.title,
+      type: payload.type,
+      estimatedMinutes: payload.estimatedMinutes,
+      videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : "",
+      subtitleTracks:
+        payload.type === ItemType.VIDEO
+          ? (payload.subtitleTracks ?? []).map((t) =>
+              create(SubtitleTrackSchema, {
+                id: t.id,
+                language: t.language,
+                label: t.label,
+                vttUrl: t.vttUrl,
+                source: t.source,
+                verificationStatus: t.verificationStatus,
+                isDefault: t.isDefault,
+                isVisible: t.isVisible,
+                cueCount: t.cueCount,
+                contentVersion: t.contentVersion,
+                sourceVersion: t.sourceVersion,
+                verifiedBy: t.verifiedBy,
+                verifiedAt: t.verifiedAt,
+              }),
+            )
+          : [],
+      inVideoQuizzes:
+        payload.type === ItemType.VIDEO
+          ? payload.inVideoQuizzes?.map((q) => ({
+              timestampSeconds: q.timestampSeconds,
+              question: q.question,
+              options: q.options,
+              correctOptionIndex: q.correctOptionIndex,
+              explanation: q.explanation,
+            }))
+          : [],
+      readingMarkdown:
+        payload.type === ItemType.READING ||
+        payload.type === ItemType.AUTO_GRADED_LAB ||
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.readingMarkdown || ""
+          : "",
+      starterCode: payload.type === ItemType.AUTO_GRADED_LAB ? payload.starterCode : "",
+      testCasesJson: payload.type === ItemType.AUTO_GRADED_LAB ? payload.testCasesJson : "",
+      language: payload.type === ItemType.AUTO_GRADED_LAB ? payload.language : "",
+      rubricCriteriaJson: payload.type === ItemType.PEER_REVIEW ? payload.rubricCriteriaJson : "",
+      essayGradingMode:
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.essayGradingMode || EssayGradingMode.PEER_REVIEW
+          : EssayGradingMode.UNSPECIFIED,
+      requiredPeerReviews:
+        payload.type === ItemType.PEER_REVIEW ? (payload.requiredPeerReviews ?? 3) : 3,
+      coldStartHours: payload.type === ItemType.PEER_REVIEW ? (payload.coldStartHours ?? 48) : 48,
+      essayMaxAttempts:
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.essayMaxAttempts != null
+            ? Math.max(1, Number(payload.essayMaxAttempts))
+            : 3
+          : 3,
+      quizMatrixId:
+        payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ
+          ? payload.quizBankId
+          : "",
+    });
+
+    const createdItem = res.item;
+    if (
+      (payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ) &&
+      payload.quizBankId &&
+      createdItem
+    ) {
+      const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
+      const assessmentClient = getRpcClient(AssessmentService);
+      await assessmentClient.configureQuizMatrix({
+        itemId: createdItem.id,
+        bankId: payload.quizBankId,
+        timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
+        passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
+        easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
+        mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
+        hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
+        shuffleOptions: true,
+        maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
+        cooldownHours: Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
+      });
+    }
+  };
+
   const handleCreateItem = async (payload: LearningItemPayload) => {
     if (!payload.lessonId || !payload.title.trim()) return false;
     setSaving(true);
     try {
-      const client = getRpcClient(CatalogService);
-      const res = await client.createLearningItem({
-        courseId: course?.id || courseId,
-        lessonId: payload.lessonId,
-        title: payload.title,
-        type: payload.type,
-        estimatedMinutes: payload.estimatedMinutes,
-        videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : "",
-        subtitleTracks:
-          payload.type === ItemType.VIDEO
-            ? (payload.subtitleTracks ?? []).map((t) =>
-                create(SubtitleTrackSchema, {
-                  id: t.id,
-                  language: t.language,
-                  label: t.label,
-                  vttUrl: t.vttUrl,
-                  source: t.source,
-                  verificationStatus: t.verificationStatus,
-                  isDefault: t.isDefault,
-                  isVisible: t.isVisible,
-                  cueCount: t.cueCount,
-                  contentVersion: t.contentVersion,
-                  sourceVersion: t.sourceVersion,
-                  verifiedBy: t.verifiedBy,
-                  verifiedAt: t.verifiedAt,
-                }),
-              )
-            : [],
-        inVideoQuizzes:
-          payload.type === ItemType.VIDEO
-            ? payload.inVideoQuizzes?.map((q) => ({
-                timestampSeconds: q.timestampSeconds,
-                question: q.question,
-                options: q.options,
-                correctOptionIndex: q.correctOptionIndex,
-                explanation: q.explanation,
-              }))
-            : [],
-        readingMarkdown:
-          payload.type === ItemType.READING ||
-          payload.type === ItemType.AUTO_GRADED_LAB ||
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.readingMarkdown || ""
-            : "",
-        starterCode: payload.type === ItemType.AUTO_GRADED_LAB ? payload.starterCode : "",
-        testCasesJson: payload.type === ItemType.AUTO_GRADED_LAB ? payload.testCasesJson : "",
-        language: payload.type === ItemType.AUTO_GRADED_LAB ? payload.language : "",
-        rubricCriteriaJson: payload.type === ItemType.PEER_REVIEW ? payload.rubricCriteriaJson : "",
-        essayGradingMode:
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.essayGradingMode || EssayGradingMode.PEER_REVIEW
-            : EssayGradingMode.UNSPECIFIED,
-        requiredPeerReviews:
-          payload.type === ItemType.PEER_REVIEW ? (payload.requiredPeerReviews ?? 3) : 3,
-        coldStartHours: payload.type === ItemType.PEER_REVIEW ? (payload.coldStartHours ?? 48) : 48,
-        essayMaxAttempts:
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.essayMaxAttempts != null
-              ? Math.max(1, Number(payload.essayMaxAttempts))
-              : 3
-            : 3,
-        quizMatrixId:
-          payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ
-            ? payload.quizBankId
-            : "",
-      });
-
-      const createdItem = res.item;
-      if (
-        (payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ) &&
-        payload.quizBankId &&
-        createdItem
-      ) {
-        const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
-        const assessmentClient = getRpcClient(AssessmentService);
-        await assessmentClient.configureQuizMatrix({
-          itemId: createdItem.id,
-          bankId: payload.quizBankId,
-          timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
-          passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
-          easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
-          mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
-          hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
-          shuffleOptions: true,
-          maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
-          cooldownHours:
-            Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
-        });
-      }
-
+      await createItem(payload);
       toast.success(`Đã thêm Học liệu "${payload.title}" vào bài học thành công!`);
       await refreshAfterMutation();
       return true;
@@ -362,109 +365,117 @@ export function useCourseBuilder(courseId: string) {
     }
   };
 
+  /**
+   * Updates one item without touching UI state. Throws on failure.
+   * Returns true when the change was queued for admin review instead of applied.
+   */
+  const updateItem = async (payload: UpdateItemPayload): Promise<boolean> => {
+    const client = getRpcClient(CatalogService);
+    const updateRes = await client.updateLearningItem({
+      id: payload.id,
+      courseId,
+      lessonId: payload.lessonId || "",
+      title: payload.title,
+      type: payload.type,
+      estimatedMinutes: payload.estimatedMinutes,
+      videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : undefined,
+      subtitleTracks:
+        payload.type === ItemType.VIDEO
+          ? (payload.subtitleTracks ?? []).map((t) =>
+              create(SubtitleTrackSchema, {
+                id: t.id,
+                language: t.language,
+                label: t.label,
+                vttUrl: t.vttUrl,
+                source: t.source,
+                verificationStatus: t.verificationStatus,
+                isDefault: t.isDefault,
+                isVisible: t.isVisible,
+                cueCount: t.cueCount,
+                contentVersion: t.contentVersion,
+                sourceVersion: t.sourceVersion,
+                verifiedBy: t.verifiedBy,
+                verifiedAt: t.verifiedAt,
+              }),
+            )
+          : [],
+      readingMarkdown:
+        payload.type === ItemType.READING ||
+        payload.type === ItemType.AUTO_GRADED_LAB ||
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.readingMarkdown
+          : undefined,
+      inVideoQuizzes:
+        payload.type === ItemType.VIDEO
+          ? payload.inVideoQuizzes?.map((q) => ({
+              timestampSeconds: q.timestampSeconds,
+              question: q.question,
+              options: q.options,
+              correctOptionIndex: q.correctOptionIndex,
+              explanation: q.explanation,
+            }))
+          : undefined,
+      starterCode: payload.type === ItemType.AUTO_GRADED_LAB ? payload.starterCode : undefined,
+      testCasesJson: payload.type === ItemType.AUTO_GRADED_LAB ? payload.testCasesJson : undefined,
+      language: payload.type === ItemType.AUTO_GRADED_LAB ? payload.language : undefined,
+      rubricCriteriaJson:
+        payload.type === ItemType.PEER_REVIEW ? payload.rubricCriteriaJson : undefined,
+      essayGradingMode:
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.essayGradingMode || EssayGradingMode.PEER_REVIEW
+          : EssayGradingMode.UNSPECIFIED,
+      requiredPeerReviews:
+        payload.type === ItemType.PEER_REVIEW ? (payload.requiredPeerReviews ?? 3) : undefined,
+      coldStartHours:
+        payload.type === ItemType.PEER_REVIEW ? (payload.coldStartHours ?? 48) : undefined,
+      essayMaxAttempts:
+        payload.type === ItemType.PEER_REVIEW
+          ? payload.essayMaxAttempts != null
+            ? Math.max(1, Number(payload.essayMaxAttempts))
+            : 3
+          : undefined,
+      quizMatrixId:
+        payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ
+          ? payload.quizMatrixId || payload.quizBankId
+          : undefined,
+    });
+
+    if (updateRes.isPendingReview) return true;
+
+    const bankIdToUse = payload.quizBankId || payload.quizMatrixId;
+    if (
+      (payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ) &&
+      bankIdToUse
+    ) {
+      const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
+      const assessmentClient = getRpcClient(AssessmentService);
+      await assessmentClient.configureQuizMatrix({
+        itemId: payload.id,
+        bankId: bankIdToUse,
+        timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
+        passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
+        easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
+        mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
+        hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
+        shuffleOptions: true,
+        maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
+        cooldownHours: Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
+      });
+    }
+    return false;
+  };
+
   const handleUpdateItem = async (payload: UpdateItemPayload) => {
     if (!payload.id || !payload.title.trim()) return false;
     setSaving(true);
     try {
-      const client = getRpcClient(CatalogService);
-      const updateRes = await client.updateLearningItem({
-        id: payload.id,
-        courseId,
-        lessonId: payload.lessonId || "",
-        title: payload.title,
-        type: payload.type,
-        estimatedMinutes: payload.estimatedMinutes,
-        videoUrl: payload.type === ItemType.VIDEO ? payload.videoUrl : undefined,
-        subtitleTracks:
-          payload.type === ItemType.VIDEO
-            ? (payload.subtitleTracks ?? []).map((t) =>
-                create(SubtitleTrackSchema, {
-                  id: t.id,
-                  language: t.language,
-                  label: t.label,
-                  vttUrl: t.vttUrl,
-                  source: t.source,
-                  verificationStatus: t.verificationStatus,
-                  isDefault: t.isDefault,
-                  isVisible: t.isVisible,
-                  cueCount: t.cueCount,
-                  contentVersion: t.contentVersion,
-                  sourceVersion: t.sourceVersion,
-                  verifiedBy: t.verifiedBy,
-                  verifiedAt: t.verifiedAt,
-                }),
-              )
-            : [],
-        readingMarkdown:
-          payload.type === ItemType.READING ||
-          payload.type === ItemType.AUTO_GRADED_LAB ||
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.readingMarkdown
-            : undefined,
-        inVideoQuizzes:
-          payload.type === ItemType.VIDEO
-            ? payload.inVideoQuizzes?.map((q) => ({
-                timestampSeconds: q.timestampSeconds,
-                question: q.question,
-                options: q.options,
-                correctOptionIndex: q.correctOptionIndex,
-                explanation: q.explanation,
-              }))
-            : undefined,
-        starterCode: payload.type === ItemType.AUTO_GRADED_LAB ? payload.starterCode : undefined,
-        testCasesJson:
-          payload.type === ItemType.AUTO_GRADED_LAB ? payload.testCasesJson : undefined,
-        language: payload.type === ItemType.AUTO_GRADED_LAB ? payload.language : undefined,
-        rubricCriteriaJson:
-          payload.type === ItemType.PEER_REVIEW ? payload.rubricCriteriaJson : undefined,
-        essayGradingMode:
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.essayGradingMode || EssayGradingMode.PEER_REVIEW
-            : EssayGradingMode.UNSPECIFIED,
-        requiredPeerReviews:
-          payload.type === ItemType.PEER_REVIEW ? (payload.requiredPeerReviews ?? 3) : undefined,
-        coldStartHours:
-          payload.type === ItemType.PEER_REVIEW ? (payload.coldStartHours ?? 48) : undefined,
-        essayMaxAttempts:
-          payload.type === ItemType.PEER_REVIEW
-            ? payload.essayMaxAttempts != null
-              ? Math.max(1, Number(payload.essayMaxAttempts))
-              : 3
-            : undefined,
-        quizMatrixId:
-          payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ
-            ? payload.quizMatrixId || payload.quizBankId
-            : undefined,
-      });
-
-      if (updateRes.isPendingReview) {
+      const isPendingReview = await updateItem(payload);
+      if (isPendingReview) {
         toast.success(
           "Đã gửi đề xuất cập nhật học liệu! Nội dung mới sẽ được áp dụng sau khi Quản trị viên phê duyệt.",
         );
         await fetchCourseDetail();
         return true;
-      }
-
-      const bankIdToUse = payload.quizBankId || payload.quizMatrixId;
-      if (
-        (payload.type === ItemType.PRACTICE_QUIZ || payload.type === ItemType.GRADED_QUIZ) &&
-        bankIdToUse
-      ) {
-        const parsedCooldown = parseInt(String(payload.quizCooldownHours), 10);
-        const assessmentClient = getRpcClient(AssessmentService);
-        await assessmentClient.configureQuizMatrix({
-          itemId: payload.id,
-          bankId: bankIdToUse,
-          timeLimitMinutes: parseInt(String(payload.quizTimeLimit), 10) || 15,
-          passingThresholdPercent: parseFloat(String(payload.quizPassingThreshold)) || 80,
-          easyCount: parseInt(String(payload.quizEasyCount), 10) || 0,
-          mediumCount: parseInt(String(payload.quizMediumCount), 10) || 0,
-          hardCount: parseInt(String(payload.quizHardCount), 10) || 0,
-          shuffleOptions: true,
-          maxAttempts: parseInt(String(payload.quizMaxAttempts), 10) || 3,
-          cooldownHours:
-            Number.isFinite(parsedCooldown) && parsedCooldown >= 0 ? parsedCooldown : 8,
-        });
       }
 
       toast.success("Đã cập nhật nội dung Học liệu thành công!");
@@ -644,6 +655,8 @@ export function useCourseBuilder(courseId: string) {
     handleCreateLesson,
     handleUpdateLesson,
     handleDeleteLesson,
+    createItem,
+    updateItem,
     handleCreateItem,
     handleUpdateItem,
     handleDeleteItem,

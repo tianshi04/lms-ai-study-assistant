@@ -15,7 +15,7 @@ import {
   useCancelItemRevisionMutation,
   useCourseItemRevisionsQuery,
 } from "@/lib/queries/useCatalogQueries";
-import { AssessmentService } from "@/gen/assessment/v1/assessment_pb";
+import { AssessmentService, type QuizMatrix } from "@/gen/assessment/v1/assessment_pb";
 import { getRpcClient } from "@/lib/connect_client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -26,6 +26,7 @@ import { protoTrackToItem } from "@/lib/subtitle_languages";
 import { useCourseBuilder, type LearningItemPayload } from "./hooks/useCourseBuilder";
 import { usePointerDragOrder } from "./hooks/usePointerDragOrder";
 import { useScormActions } from "./hooks/useScormActions";
+import { useCurriculumAiActions } from "./hooks/useCurriculumAiActions";
 
 import { CourseHeaderBanner } from "./components/CourseHeaderBanner";
 import { SyllabusTree } from "./components/SyllabusTree";
@@ -34,7 +35,7 @@ import { LessonFormModal } from "./components/modals/LessonFormModal";
 import { LearningItemFormModal } from "./components/modals/LearningItemFormModal";
 import { ScormReviewModal } from "./components/modals/ScormReviewModal";
 import { ItemRevisionHistoryModal } from "./components/modals/ItemRevisionHistoryModal";
-import { parsePageActionPayload, usePageAction } from "@/lib/ai_page_actions";
+import { usePageAction } from "@/lib/ai_page_actions";
 import { setStudioActiveContext } from "@/lib/studio_ai_context_store";
 import { Button } from "@/components/ui/Button";
 import { Trash2 } from "lucide-react";
@@ -153,28 +154,6 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
     },
   });
 
-  usePageAction({
-    id: "create-course-week",
-    label: "Tạo một tuần học mới trong giáo trình khóa học",
-    policy: "confirm",
-    paramsHint:
-      "fields: [{ key: 'title', label: 'Tên tuần học' }, { key: 'summary', label: 'Tóm tắt mục tiêu tuần' }]",
-    enabled: Boolean(builder.course && !isPublished && !builder.saving),
-    run: async (value) => {
-      const parsed = parsePageActionPayload(value);
-      const weekTitle = (parsed.fields.title ?? parsed.raw).trim();
-      const weekSummary = (parsed.fields.summary ?? "").trim();
-      if (!weekTitle) {
-        throw new Error("Cần cung cấp tên tuần học để tạo mới.");
-      }
-      const ok = await builder.handleCreateWeek(weekTitle, weekSummary);
-      if (!ok) {
-        throw new Error("Tạo tuần học thất bại.");
-      }
-      return `Đã tạo tuần học "${weekTitle}" thành công.`;
-    },
-  });
-
   // 60FPS Drag Engine
   const dragEngine = usePointerDragOrder({
     isInstructorOrAdmin: canEditCourseCurriculum && !isPublished,
@@ -183,19 +162,8 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
     onReorderItems: builder.handleReorderItems,
   });
 
-  // Handler for Editing Item (loads quiz matrix if quiz type)
-  const handleOpenEditItemModal = async (item: LearningItem) => {
-    let qMatrix = null;
-    if (item.type === ItemType.PRACTICE_QUIZ || item.type === ItemType.GRADED_QUIZ) {
-      try {
-        const assessmentClient = getRpcClient(AssessmentService);
-        const matrixRes = await assessmentClient.getQuizMatrix({ itemId: item.id });
-        qMatrix = matrixRes.matrix;
-      } catch (err) {
-        console.warn("Failed to load quiz matrix:", err);
-      }
-    }
-
+  // Maps a stored item to the edit form shape (pending revision first on published courses)
+  const toEditPayload = (item: LearningItem, qMatrix: QuizMatrix | null) => {
     const parentLesson = builder.course?.weekModules
       ?.flatMap((w) => w.lessons || [])
       .find((l) => l.items?.some((it) => it.id === item.id));
@@ -207,7 +175,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
 
     const quizzesSource = pendingRev ? pendingRev.proposedInVideoQuizzes : item.inVideoQuizzes;
 
-    setEditingItem({
+    return {
       id: item.id,
       lessonId: parentLesson?.id || "",
       title: pendingRev ? pendingRev.proposedTitle : item.title,
@@ -245,8 +213,38 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
       quizHardCount: qMatrix ? qMatrix.hardCount : 2,
       quizMaxAttempts: qMatrix?.maxAttempts ?? 3,
       quizCooldownHours: qMatrix?.cooldownHours ?? 8,
-    });
+    };
   };
+
+  const handleOpenEditItemModal = async (item: LearningItem) => {
+    let qMatrix: QuizMatrix | null = null;
+    if (item.type === ItemType.PRACTICE_QUIZ || item.type === ItemType.GRADED_QUIZ) {
+      try {
+        const assessmentClient = getRpcClient(AssessmentService);
+        const matrixRes = await assessmentClient.getQuizMatrix({ itemId: item.id });
+        qMatrix = matrixRes.matrix ?? null;
+      } catch (err) {
+        console.warn("Failed to load quiz matrix:", err);
+      }
+    }
+    setEditingItem(toEditPayload(item, qMatrix));
+  };
+
+  const refreshRevisions = async () => {
+    await refetchRevisions();
+    queryClient.invalidateQueries({ queryKey: ["pendingItemRevisions"] });
+    queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
+    queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
+  };
+
+  useCurriculumAiActions({
+    courseId,
+    builder,
+    canEdit: canEditCourseCurriculum,
+    isPublished,
+    toEditPayload,
+    onRevisionsChanged: refreshRevisions,
+  });
 
   const handleConfirmScormImport = async (scormKey: string, targetCourseId: string) => {
     try {
@@ -419,10 +417,7 @@ function InstructorCourseBuilderContent({ params }: { params: Promise<{ courseId
               lessonId: editingItem.lessonId || payload.lessonId,
             });
             if (ok && isPublished) {
-              await refetchRevisions();
-              queryClient.invalidateQueries({ queryKey: ["pendingItemRevisions"] });
-              queryClient.invalidateQueries({ queryKey: ["adminCatalogStats"] });
-              queryClient.invalidateQueries({ queryKey: ["organizationCatalogStats"] });
+              await refreshRevisions();
             }
             return ok;
           }}
