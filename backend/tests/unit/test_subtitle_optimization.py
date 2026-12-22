@@ -295,6 +295,9 @@ async def test_anthropic_messages_api_translation_and_fenced_json() -> None:
     assert captured_body["model"] == "claude-haiku-5-5"
     assert isinstance(captured_body["system"], str)
     assert "response_format" not in captured_body
+    assert "temperature" not in captured_body
+    assert captured_body["thinking"] == {"type": "disabled"}
+    assert captured_body["output_config"] == {"effort": "low"}
     assert len(captured_body["messages"]) == 1
     assert captured_body["messages"][0]["role"] == "user"
 
