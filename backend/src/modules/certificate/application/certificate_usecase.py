@@ -28,6 +28,7 @@ from src.modules.certificate.domain import (
     CertificateIssuedDomainEvent,
     CertificateNotFoundError,
     CertificatePdfRenderInput,
+    CertificateRevokedDomainEvent,
     CertificateRevokedError,
     CertificateType,
     FinancialAidApplication,
@@ -600,6 +601,7 @@ class CertificateUseCase:
         """Revokes a certificate by setting is_revoked=True (BR_CERT_004).
         Only Super Admin should call this endpoint.
         """
+        revoked_events: list[CertificateRevokedDomainEvent] = []
         async with async_session_scope() as session:
             repo = self._get_repo(session)
             cert = await repo.get_certificate_by_id(certificate_id)
@@ -610,6 +612,19 @@ class CertificateUseCase:
             cert.is_revoked = True
             cert.revoked_reason = reason or "Vi phạm quy chế liêm chính học thuật"
             await repo.save_certificate(cert)
+            revoked_events.append(
+                CertificateRevokedDomainEvent(
+                    certificate_id=cert.certificate_id,
+                    user_id=cert.user_id,
+                    course_id=cert.course_id or "",
+                    certificate_code=cert.certificate_id,
+                    course_title=cert.course_title,
+                    revoked_reason=cert.revoked_reason,
+                    certificate_type=cert.certificate_type.value,
+                    specialization_id=cert.specialization_id or "",
+                    is_cascaded=False,
+                )
+            )
 
             # Cascade revocation to any Specialization Certificate that depends on this course
             if cert.course_id and not cert.specialization_id:
@@ -627,8 +642,24 @@ class CertificateUseCase:
                             spec_cert.is_revoked = True
                             spec_cert.revoked_reason = f"Thu hồi liên đới do chứng chỉ khóa học thành phần '{cert.certificate_id}' bị thu hồi."
                             await repo.save_certificate(spec_cert)
+                            revoked_events.append(
+                                CertificateRevokedDomainEvent(
+                                    certificate_id=spec_cert.certificate_id,
+                                    user_id=spec_cert.user_id,
+                                    course_id=spec_cert.course_id or "",
+                                    certificate_code=spec_cert.certificate_id,
+                                    course_title=spec_cert.course_title,
+                                    revoked_reason=spec_cert.revoked_reason,
+                                    certificate_type=spec_cert.certificate_type.value,
+                                    specialization_id=spec_cert.specialization_id or "",
+                                    is_cascaded=True,
+                                )
+                            )
 
-            return True, f"Đã thu hồi chứng chỉ '{certificate_id}' thành công."
+        for event in revoked_events:
+            await EventBus.publish(event)
+
+        return True, f"Đã thu hồi chứng chỉ '{certificate_id}' thành công."
 
     async def verify_certificate_public(
         self, certificate_id: str

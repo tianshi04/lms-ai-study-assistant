@@ -39,6 +39,15 @@ function RegisterContent() {
     "/",
   );
 
+  const buildLoginHref = (emailValue?: string) => {
+    const params = new URLSearchParams();
+    const targetEmail = (emailValue || initialEmail).trim();
+    if (targetEmail) params.set("email", targetEmail);
+    if (redirectTarget && redirectTarget !== "/") params.set("redirect", redirectTarget);
+    const qs = params.toString();
+    return qs ? `/auth/login?${qs}` : "/auth/login";
+  };
+
   const [step, setStep] = useState<1 | 2>(1);
   const [authMethod, setAuthMethod] = useState<"google" | "email">("google");
   const [verifiedEmail, setVerifiedEmail] = useState("");
@@ -275,7 +284,7 @@ function RegisterContent() {
                           <p className="font-semibold text-warning-text">{otpError}</p>
                           <div className="flex items-center gap-3">
                             <Link
-                              href="/auth/login"
+                              href={buildLoginHref(otpEmail)}
                               className="font-bold text-primary hover:underline"
                             >
                               Đăng nhập ngay →
@@ -396,7 +405,10 @@ function RegisterContent() {
                 <div className="text-center pt-4 border-t border-border">
                   <p className="text-sm text-muted-foreground">
                     Đã có tài khoản?{" "}
-                    <Link href="/auth/login" className="font-semibold text-primary hover:underline">
+                    <Link
+                      href={buildLoginHref(otpEmail)}
+                      className="font-semibold text-primary hover:underline"
+                    >
                       Đăng nhập tại đây
                     </Link>
                   </p>

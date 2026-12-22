@@ -122,18 +122,22 @@ class InvitationUseCase:
             type_str = str(invitation_type).upper()
             if "ORGANIZATION" in type_str or type_str == "1":
                 clean_role = (role_id or "INSTRUCTOR").upper().strip()
-                if clean_role in [OrgRole.OWNER.value, "ORG_OWNER"]:
-                    raise PermissionError(
-                        "Không thể gửi lời mời trực tiếp cho vai trò Chủ sở hữu Tổ chức (OWNER)."
-                    )
-                allowed_org_invite_roles = [
-                    OrgRole.INSTRUCTOR.value,
-                    OrgRole.MEMBER.value,
-                ]
-                if clean_role not in allowed_org_invite_roles:
-                    raise ValueError(
-                        f"Vai trò '{role_id}' không thuộc danh sách vai trò hợp lệ để mời vào Tổ chức ({', '.join(allowed_org_invite_roles)})."
-                    )
+                if clean_role == "ORG_OWNER":
+                    clean_role = OrgRole.OWNER.value
+                if clean_role == OrgRole.OWNER.value:
+                    if not current_user.is_admin:
+                        raise PermissionError(
+                            "Chỉ Quản trị viên hệ thống mới có quyền gửi lời mời vai trò Chủ sở hữu Tổ chức (OWNER)."
+                        )
+                else:
+                    allowed_org_invite_roles = [
+                        OrgRole.INSTRUCTOR.value,
+                        OrgRole.MEMBER.value,
+                    ]
+                    if clean_role not in allowed_org_invite_roles:
+                        raise ValueError(
+                            f"Vai trò '{role_id}' không thuộc danh sách vai trò hợp lệ để mời vào Tổ chức ({', '.join(allowed_org_invite_roles)})."
+                        )
                 role_id = clean_role
                 type_enum = InvitationType.ORGANIZATION_MEMBER
                 target_org_id = await self._resolve_target_org_id(
@@ -227,9 +231,20 @@ class InvitationUseCase:
             if invitee_user and type_enum == InvitationType.ORGANIZATION_MEMBER:
                 existing_member = await org_repo.get_member(invitee_user.id, target_id)
                 if existing_member and existing_member.status == "ACTIVE":
-                    raise ValueError(
-                        f"Người dùng '{invitee_email_clean}' đã là thành viên của Tổ chức này."
+                    existing_is_owner = (
+                        "OWNER" in (existing_member.role_id or "").upper()
                     )
+                    if role_id == OrgRole.OWNER.value and not existing_is_owner:
+                        # Allow Super Admin to invite an existing org member/instructor to become OWNER
+                        pass
+                    elif existing_is_owner and role_id == OrgRole.OWNER.value:
+                        raise ValueError(
+                            f"Người dùng '{invitee_email_clean}' đã là Chủ sở hữu của Tổ chức này."
+                        )
+                    else:
+                        raise ValueError(
+                            f"Người dùng '{invitee_email_clean}' đã là thành viên của Tổ chức này."
+                        )
 
             # Check if user already holds this Enterprise Seat key
             if (
@@ -391,6 +406,7 @@ class InvitationUseCase:
         token_hash = hash_invitation_token(token)
         async with database.async_session_scope() as session:
             inv_repo = repo_module.InvitationRepository(session)
+            user_repo = repo_module.IdentityRepository(session)
             inv = await inv_repo.get_by_token_hash(token_hash)
             if not inv:
                 raise ValueError("Lời mời không tồn tại hoặc đã hết hạn.")
@@ -404,7 +420,12 @@ class InvitationUseCase:
                 except Exception:  # noqa: BLE001, S110
                     pass
 
-            return self._invitation_to_dict(inv)
+            res = self._invitation_to_dict(inv)
+            clean_email = (inv.invitee_email or "").strip().lower()
+            if clean_email:
+                existing_user = await user_repo.get_by_email(clean_email)
+                res["invitee_id"] = existing_user.id if existing_user else ""
+            return res
 
     async def respond_to_invitation(
         self,

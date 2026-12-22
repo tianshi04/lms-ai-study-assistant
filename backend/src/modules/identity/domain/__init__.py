@@ -48,6 +48,7 @@ from .entities import (
 from .events import (
     EmailOtpRequestedDomainEvent,
     EnterpriseSeatAssignedDomainEvent,
+    EnterpriseSeatRevokedDomainEvent,
     InstructorApplicationReviewedDomainEvent,
     InvitationSentDomainEvent,
     UserRegisteredDomainEvent,
@@ -88,6 +89,7 @@ __all__ = [
     "EmailOtpRequestedDomainEvent",
     "EnterpriseLicense",
     "EnterpriseSeatAssignedDomainEvent",
+    "EnterpriseSeatRevokedDomainEvent",
     "EnterpriseSeatSummary",
     "IEnterpriseLicenseRepository",
     "IIdentityRepository",

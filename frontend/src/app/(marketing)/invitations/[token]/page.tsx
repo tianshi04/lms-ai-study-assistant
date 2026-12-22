@@ -18,13 +18,15 @@ import {
   BookOpen,
   Award,
   ArrowRight,
+  LogOut,
 } from "lucide-react";
 
 function AcceptInvitationContent() {
   const params = useParams();
   const token = (params?.token as string) || "";
   const router = useRouter();
-  const { userEmail, isAuthenticated } = useAuth();
+  const { userEmail, isAuthenticated, logout } = useAuth();
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -118,6 +120,42 @@ function AcceptInvitationContent() {
     }
   };
 
+  const getInactiveStatusMessage = (status: InvitationStatus) => {
+    switch (status) {
+      case InvitationStatus.ACCEPTED:
+        return "Lời mời này đã được chấp nhận trước đó.";
+      case InvitationStatus.DECLINED:
+        return "Lời mời này đã bị từ chối.";
+      case InvitationStatus.CANCELLED:
+        return "Lời mời này đã bị quản trị viên hủy.";
+      case InvitationStatus.EXPIRED:
+        return "Lời mời này đã hết hạn. Vui lòng liên hệ người mời để được gửi lại.";
+      default:
+        return "Lời mời này không còn khả dụng.";
+    }
+  };
+
+  const getAcceptedDestination = () => {
+    if (!invitation) return "/my-learning";
+    if (invitation.type === InvitationType.ORGANIZATION_MEMBER) return "/org";
+    if (invitation.type === InvitationType.COURSE_CO_INSTRUCTOR && invitation.targetId) {
+      return `/studio/courses/${invitation.targetId}/curriculum`;
+    }
+    return "/my-learning";
+  };
+
+  const invitePath = `/invitations/${token}`;
+  const isPending = invitation?.status === InvitationStatus.PENDING;
+  const hasExistingAccount = Boolean(invitation?.inviteeId);
+  const authHref = invitation
+    ? hasExistingAccount
+      ? `/auth/login?email=${encodeURIComponent(invitation.inviteeEmail)}&redirect=${encodeURIComponent(invitePath)}`
+      : `/auth/register?email=${encodeURIComponent(invitation.inviteeEmail)}&redirect=${encodeURIComponent(invitePath)}`
+    : "/auth/login";
+  const isEmailMatched = Boolean(
+    invitation && userEmail && userEmail.toLowerCase() === invitation.inviteeEmail.toLowerCase(),
+  );
+
   return (
     <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
       <Surface variant="low" shape="2xl" className="max-w-md w-full p-6 text-foreground space-y-6">
@@ -207,49 +245,100 @@ function AcceptInvitationContent() {
                 </div>
               )}
 
-              {!isAuthenticated ? (
+              {feedback?.type === "success" ? null : !isPending ? (
+                <div className="space-y-3 pt-2 text-center">
+                  <div className="p-3 rounded-md bg-muted/60 border border-border text-xs text-muted-foreground">
+                    {getInactiveStatusMessage(invitation.status)}
+                  </div>
+                  <Button
+                    variant="outlined"
+                    className="w-full"
+                    render={
+                      <Link
+                        href={
+                          invitation.status === InvitationStatus.ACCEPTED &&
+                          isAuthenticated &&
+                          isEmailMatched
+                            ? getAcceptedDestination()
+                            : isAuthenticated
+                              ? "/my-learning"
+                              : "/"
+                        }
+                      />
+                    }
+                  >
+                    {invitation.status === InvitationStatus.ACCEPTED &&
+                    isAuthenticated &&
+                    isEmailMatched
+                      ? "Đi tới không gian làm việc"
+                      : isAuthenticated
+                        ? "Về việc học của tôi"
+                        : "Trở về trang chủ"}
+                  </Button>
+                </div>
+              ) : !isAuthenticated ? (
                 <div className="space-y-3 pt-2">
                   <p className="text-xs text-center text-muted-foreground">
-                    Bạn cần đăng nhập hoặc tạo tài khoản với email{" "}
-                    <strong className="text-foreground">{invitation.inviteeEmail}</strong> để nhận
-                    lời mời này.
+                    {hasExistingAccount ? (
+                      <>
+                        Email <strong className="text-foreground">{invitation.inviteeEmail}</strong>{" "}
+                        đã có tài khoản trên hệ thống. Vui lòng đăng nhập để nhận lời mời này.
+                      </>
+                    ) : (
+                      <>
+                        Email <strong className="text-foreground">{invitation.inviteeEmail}</strong>{" "}
+                        chưa có tài khoản trên hệ thống. Vui lòng đăng ký tài khoản để nhận lời mời
+                        này.
+                      </>
+                    )}
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      variant="outlined"
-                      render={<Link href={`/auth/login?redirect=/invitations/${token}`} />}
-                    >
-                      Đăng nhập
-                    </Button>
-                    <Button
-                      variant="filled"
-                      render={
-                        <Link
-                          href={`/auth/register?email=${encodeURIComponent(invitation.inviteeEmail)}&redirect=/invitations/${token}`}
-                        />
-                      }
-                    >
-                      <span>Đăng ký</span>
-                      <ArrowRight className="size-4 ml-1" aria-hidden="true" />
-                    </Button>
-                  </div>
+                  <Button
+                    variant="filled"
+                    className="w-full"
+                    trailingIcon={<ArrowRight className="size-4" aria-hidden="true" />}
+                    render={<Link href={authHref} />}
+                  >
+                    {hasExistingAccount
+                      ? "Đăng nhập để nhận lời mời"
+                      : "Đăng ký tài khoản để nhận lời mời"}
+                  </Button>
                 </div>
-              ) : userEmail?.toLowerCase() !== invitation.inviteeEmail.toLowerCase() ? (
-                <div className="p-3 rounded-md bg-warning/10 border border-warning/20 text-warning-text text-xs text-center space-y-2">
-                  <p>
-                    Bạn đang đăng nhập bằng tài khoản <strong>{userEmail}</strong>. Lời mời này gửi
-                    tới <strong>{invitation.inviteeEmail}</strong>.
-                  </p>
-                  <p className="text-muted-foreground">
-                    Vui lòng chuyển sang đúng tài khoản để chấp nhận lời mời.
-                  </p>
+              ) : !isEmailMatched ? (
+                <div className="p-3 rounded-md bg-warning/10 border border-warning/20 text-warning-text text-xs text-center space-y-3">
+                  <div className="space-y-1">
+                    <p>
+                      Bạn đang đăng nhập bằng tài khoản <strong>{userEmail}</strong>. Lời mời này
+                      gửi tới <strong>{invitation.inviteeEmail}</strong>.
+                    </p>
+                    <p className="text-muted-foreground">
+                      Vui lòng đăng xuất và {hasExistingAccount ? "đăng nhập" : "đăng ký"} bằng đúng
+                      email được mời.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    size="sm"
+                    loading={switchingAccount}
+                    loadingText="Đang chuyển tài khoản…"
+                    leadingIcon={<LogOut className="size-4" aria-hidden="true" />}
+                    onClick={() => {
+                      setSwitchingAccount(true);
+                      void logout(authHref);
+                    }}
+                    className="w-full"
+                  >
+                    {hasExistingAccount
+                      ? "Đăng xuất & đăng nhập tài khoản khác"
+                      : "Đăng xuất & đăng ký bằng email được mời"}
+                  </Button>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <Button
                     type="button"
                     variant="outlined"
-                    disabled={respondMutation.isPending || feedback?.type === "success"}
+                    disabled={respondMutation.isPending}
                     onClick={() => handleAction(InvitationAction.DECLINE)}
                     className="w-full"
                   >
@@ -257,7 +346,7 @@ function AcceptInvitationContent() {
                   </Button>
                   <Button
                     type="button"
-                    disabled={respondMutation.isPending || feedback?.type === "success"}
+                    disabled={respondMutation.isPending}
                     onClick={() => handleAction(InvitationAction.ACCEPT)}
                     className="w-full"
                   >

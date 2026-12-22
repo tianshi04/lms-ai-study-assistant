@@ -37,7 +37,11 @@ from .entities import (
     count_unique_meaningful_words,
     count_words,
 )
-from .events import CertificateIssuedDomainEvent, FinancialAidReviewedDomainEvent
+from .events import (
+    CertificateIssuedDomainEvent,
+    CertificateRevokedDomainEvent,
+    FinancialAidReviewedDomainEvent,
+)
 from .repositories import (
     ICertificateAssetLoader,
     ICertificatePdfRenderer,
@@ -72,6 +76,7 @@ __all__ = [
     "CertificateIssuedDomainEvent",
     "CertificateNotFoundError",
     "CertificatePdfRenderInput",
+    "CertificateRevokedDomainEvent",
     "CertificateRevokedError",
     "CertificateType",
     "FinancialAidApplication",
