@@ -400,6 +400,6 @@ describe("findUncoveredQuestionSpans & annotateContentDuplicates", () => {
     assert.equal(annotated.length, 3);
     assert.equal(annotated[0].duplicateWarning, null);
     assert.ok(annotated[1].duplicateWarning?.includes("#1"));
-    assert.ok(annotated[2].duplicateWarning?.includes("ngân hàng"));
+    assert.ok(annotated[2].duplicateWarning?.includes("khóa học này"));
   });
 });

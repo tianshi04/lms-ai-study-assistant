@@ -652,7 +652,7 @@ export function annotateContentDuplicates(
 
     let duplicateWarning: string | null = null;
     if (key.length >= 8 && existingSet.has(key)) {
-      duplicateWarning = "Có thể trùng với câu hỏi đã có trong ngân hàng này.";
+      duplicateWarning = "Có thể trùng với câu hỏi đã có trong khóa học này.";
     } else if (key.length >= 8 && seenInDraft.has(compositeKey)) {
       const firstIdx = (seenInDraft.get(compositeKey) ?? 0) + 1;
       duplicateWarning = `Trùng nội dung với câu #${firstIdx} trong cùng tệp.`;
