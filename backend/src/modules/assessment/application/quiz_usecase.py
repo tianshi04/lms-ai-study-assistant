@@ -773,6 +773,45 @@ class QuizUseCase(BaseAssessmentUseCase):
             ) = await self._compute_cooldown_and_attempts(
                 repo, user_id, item_id, is_graded, has_passed, max_attempts, now
             )
+            # BR_QUIZ_001: restarting an open graded session costs one failed attempt
+            if existing and is_graded and force_new:
+                if not has_passed and attempts_left <= 1:
+                    raise ValueError(
+                        "Đây là lượt làm bài cuối cùng nên không thể làm lại từ đầu. "
+                        "Vui lòng tiếp tục bài đang làm."
+                    )
+                if has_passed:
+                    # Nothing to penalise, so the abandoned session leaves no record
+                    await repo.delete_quiz_active_session(
+                        user_id, item_id, existing.session_id
+                    )
+                else:
+                    await self._grade_and_persist_submission(
+                        repo=repo,
+                        user_id=user_id,
+                        item_id=item_id,
+                        generated_qs=existing.questions_json,
+                        answers=[],
+                        passing_threshold=passing_threshold,
+                        duration_minutes=duration_minutes,
+                        max_attempts=max_attempts,
+                        cooldown_hours=cooldown_hours,
+                        is_graded=is_graded,
+                        preview=False,
+                        is_timeout=False,
+                        now=now,
+                        active_session_id=existing.session_id,
+                    )
+                existing = None
+                prev_submissions = await repo.get_quiz_submissions(user_id, item_id)
+                (
+                    cooldown,
+                    attempts_left,
+                    cooldown_sec,
+                ) = await self._compute_cooldown_and_attempts(
+                    repo, user_id, item_id, is_graded, has_passed, max_attempts, now
+                )
+
             prev_result = await self._build_previous_result(
                 repo=repo,
                 prev_submissions=prev_submissions,
@@ -783,7 +822,7 @@ class QuizUseCase(BaseAssessmentUseCase):
                 cooldown_hours=cooldown_hours,
             )
 
-            # Prevent Graded Quiz question re-rolling: always resume active unexpired graded session
+            # Resume the open session unless a practice quiz asks for a new one
             if existing and (is_graded or not force_new) and existing.session_id:
                 return {
                     "session_id": existing.session_id,

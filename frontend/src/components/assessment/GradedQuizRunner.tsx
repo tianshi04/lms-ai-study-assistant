@@ -556,9 +556,6 @@ export function GradedQuizRunner({
     setActiveQuizResult(null);
     setSubmitError(null);
     setStartingSession(true);
-    if (forceNew) {
-      draftSync.clearDraft();
-    }
     try {
       const client = getRpcClient(AssessmentService);
       const res = await client.startGradedQuizSession({
@@ -566,6 +563,9 @@ export function GradedQuizRunner({
         preview: isPreviewMode,
         forceNew,
       });
+      if (forceNew) {
+        draftSync.clearDraft();
+      }
       applyStartedSession(res);
       setIsQuizActive(true);
       if (res.isResumed && !forceNew) {
@@ -600,8 +600,9 @@ export function GradedQuizRunner({
     }
   };
 
+  // Graded: only the confirmation dialog may discard an open session, because it costs an attempt
   const handleStartQuiz = async () => {
-    await startOrResumeQuizSession(true);
+    await startOrResumeQuizSession(isPractice);
   };
 
   const handleResumeQuiz = async () => {
@@ -1070,7 +1071,11 @@ export function GradedQuizRunner({
                 <Button
                   type="button"
                   variant="outlined"
-                  disabled={loading || startingSession}
+                  disabled={
+                    loading ||
+                    startingSession ||
+                    (!isPractice && !historicalResult?.passed && attemptsLeft <= 1)
+                  }
                   onClick={() => setIsResetDraftDialogOpen(true)}
                   className="px-6 py-2.5 rounded-full text-xs font-semibold"
                 >
@@ -1127,6 +1132,9 @@ export function GradedQuizRunner({
                 Bạn đang có bản nháp đã lưu ({activeDraftOverview?.answeredCount ?? 0}/
                 {activeDraftOverview?.totalQuestions ?? effectiveQuestionCount} câu đã chọn). Việc
                 tạo phiên mới sẽ xóa các đáp án nháp hiện tại và rút lại đề mới.
+                {!isPractice &&
+                  !historicalResult?.passed &&
+                  " Lượt đang làm dở sẽ bị tính là một lượt không đạt."}
               </Dialog.Description>
             </Dialog.Header>
             <Dialog.Footer>
@@ -1138,7 +1146,7 @@ export function GradedQuizRunner({
                 variant="filled"
                 onClick={async () => {
                   setIsResetDraftDialogOpen(false);
-                  await handleStartQuiz();
+                  await startOrResumeQuizSession(true);
                 }}
               >
                 Xóa nháp & Làm bài mới
