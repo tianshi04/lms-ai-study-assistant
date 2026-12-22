@@ -89,14 +89,6 @@ def _validate_bulk_question_payload(index: int, raw: dict[str, Any]) -> dict[str
             raise ValueError(
                 f"Câu hỏi #{index + 1}: Loại MULTIPLE_CHOICE phải có ít nhất 1 đáp án đúng."
             )
-    elif question_type == "FILL_IN_BLANK":
-        if not options_clean:
-            raise ValueError(
-                f"Câu hỏi #{index + 1}: Loại FILL_IN_BLANK phải có ít nhất 1 đáp án mẫu."
-            )
-        # Ensure all provided sample answers are marked correct for fill-in-blank
-        for opt in options_clean:
-            opt["is_correct"] = True
 
     return {
         "text": text,

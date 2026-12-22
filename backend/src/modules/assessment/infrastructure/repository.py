@@ -1450,7 +1450,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             id=q_id,
             bank_id=bank_id,
             text=text,
-            question_type=question_type or "SINGLE_CHOICE",
+            question_type=question_type,
             difficulty=difficulty or "EASY",
             explanation=explanation or "",
             topic=topic or "Tổng quan",

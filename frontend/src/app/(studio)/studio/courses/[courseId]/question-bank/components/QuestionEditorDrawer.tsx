@@ -64,7 +64,6 @@ const QUESTION_TYPE_LABELS: Record<QuestionTypeValue, string> = {
   SINGLE_CHOICE: "Chọn 1 đáp án",
   MULTIPLE_CHOICE: "Chọn nhiều đáp án",
   TRUE_FALSE: "Đúng / Sai",
-  FILL_IN_BLANK: "Điền khuyết",
 };
 
 const DIFFICULTY_LABELS: Record<QuestionDifficultyValue, string> = {
@@ -135,13 +134,6 @@ export function QuestionEditorDrawer({
           }
           return { ...o, isCorrect: false };
         });
-      } else if (nextType === "FILL_IN_BLANK") {
-        nextOptions = nextOptions
-          .filter((o) => o.optionText.trim().length > 0)
-          .map((o) => ({ ...o, isCorrect: true }));
-        if (nextOptions.length === 0) {
-          nextOptions = [{ optionText: "", isCorrect: true }];
-        }
       }
       return { ...prev, questionType: nextType, options: nextOptions };
     });
@@ -191,7 +183,7 @@ export function QuestionEditorDrawer({
       : "Điền sẵn nội dung, đáp án đúng hoặc giải thích vào biểu mẫu câu hỏi đang mở",
     policy: "auto",
     paramsHint:
-      "JSON fields: text, questionType (SINGLE_CHOICE|MULTIPLE_CHOICE|TRUE_FALSE|FILL_IN_BLANK), difficulty (EASY|MEDIUM|HARD), topic, explanation, optionA..optionF, correctOptions (vd: 'B' hoặc 'A,C'), apply ('true' | 'next-error' | 'false')",
+      "JSON fields: text, questionType (SINGLE_CHOICE|MULTIPLE_CHOICE|TRUE_FALSE), difficulty (EASY|MEDIUM|HARD), topic, explanation, optionA..optionF, correctOptions (vd: 'B' hoặc 'A,C'), apply ('true' | 'next-error' | 'false')",
     enabled: open && !isSubmitting,
     run: async (value) => {
       const parsed = parsePageActionPayload(value);
@@ -233,8 +225,7 @@ export function QuestionEditorDrawer({
       if (
         rawType === "SINGLE_CHOICE" ||
         rawType === "MULTIPLE_CHOICE" ||
-        rawType === "TRUE_FALSE" ||
-        rawType === "FILL_IN_BLANK"
+        rawType === "TRUE_FALSE"
       ) {
         next.questionType = rawType;
       }
@@ -432,7 +423,6 @@ export function QuestionEditorDrawer({
                   <Select.Item value="SINGLE_CHOICE">Chọn 1 đáp án</Select.Item>
                   <Select.Item value="MULTIPLE_CHOICE">Chọn nhiều đáp án</Select.Item>
                   <Select.Item value="TRUE_FALSE">Đúng / Sai</Select.Item>
-                  <Select.Item value="FILL_IN_BLANK">Điền khuyết</Select.Item>
                 </Select.Content>
               </Select.Root>
             </div>
@@ -485,9 +475,7 @@ export function QuestionEditorDrawer({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <label className="block text-xs font-bold text-foreground">
-                {form.questionType === "FILL_IN_BLANK"
-                  ? "Các đáp án mẫu chấp nhận"
-                  : "Các lựa chọn (Tick ô bên trái để đánh dấu đáp án đúng)"}
+                Các lựa chọn (Tick ô bên trái để đánh dấu đáp án đúng)
               </label>
               <Button
                 type="button"
@@ -496,10 +484,7 @@ export function QuestionEditorDrawer({
                 onClick={() =>
                   setForm((prev) => ({
                     ...prev,
-                    options: [
-                      ...prev.options,
-                      { optionText: "", isCorrect: prev.questionType === "FILL_IN_BLANK" },
-                    ],
+                    options: [...prev.options, { optionText: "", isCorrect: false }],
                   }))
                 }
                 className="h-auto py-1 px-2 text-xs font-bold text-primary gap-1"
@@ -520,27 +505,21 @@ export function QuestionEditorDrawer({
                       opt.isCorrect ? "border-success/50 bg-success/5" : "border-border bg-card"
                     }`}
                   >
-                    {form.questionType !== "FILL_IN_BLANK" ? (
-                      <label
-                        htmlFor={optCheckId}
-                        className="inline-flex items-center gap-2 cursor-pointer select-none py-1 px-1.5 -ml-1 rounded-lg hover:bg-muted/60 transition-colors shrink-0"
-                        title={`Đánh dấu đáp án ${optionLabel} là đáp án đúng`}
-                      >
-                        <Checkbox
-                          id={optCheckId}
-                          checked={opt.isCorrect}
-                          onCheckedChange={(checked) => handleToggleCorrect(idx, Boolean(checked))}
-                          aria-label={`Đáp án ${optionLabel} đúng`}
-                        />
-                        <span className="text-xs font-extrabold text-muted-foreground w-5 text-center shrink-0">
-                          {optionLabel}.
-                        </span>
-                      </label>
-                    ) : (
+                    <label
+                      htmlFor={optCheckId}
+                      className="inline-flex items-center gap-2 cursor-pointer select-none py-1 px-1.5 -ml-1 rounded-lg hover:bg-muted/60 transition-colors shrink-0"
+                      title={`Đánh dấu đáp án ${optionLabel} là đáp án đúng`}
+                    >
+                      <Checkbox
+                        id={optCheckId}
+                        checked={opt.isCorrect}
+                        onCheckedChange={(checked) => handleToggleCorrect(idx, Boolean(checked))}
+                        aria-label={`Đáp án ${optionLabel} đúng`}
+                      />
                       <span className="text-xs font-extrabold text-muted-foreground w-5 text-center shrink-0">
                         {optionLabel}.
                       </span>
-                    )}
+                    </label>
                     <Input
                       value={opt.optionText}
                       onChange={(e) =>
@@ -551,14 +530,10 @@ export function QuestionEditorDrawer({
                           ),
                         }))
                       }
-                      placeholder={
-                        form.questionType === "FILL_IN_BLANK"
-                          ? `Đáp án mẫu ${idx + 1}`
-                          : `Nội dung lựa chọn ${optionLabel}`
-                      }
+                      placeholder={`Nội dung lựa chọn ${optionLabel}`}
                       className="flex-1 border-0 bg-transparent px-1 py-1 text-sm focus-visible:ring-0"
                     />
-                    {form.options.length > (form.questionType === "FILL_IN_BLANK" ? 1 : 2) && (
+                    {form.options.length > 2 && (
                       <IconButton
                         type="button"
                         variant="standard"

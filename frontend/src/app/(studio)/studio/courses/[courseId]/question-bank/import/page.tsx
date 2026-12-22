@@ -100,8 +100,6 @@ function getQuestionTypeLabel(type: string): string {
       return "Nhiều đáp án";
     case "TRUE_FALSE":
       return "Đúng / Sai";
-    case "FILL_IN_BLANK":
-      return "Điền khuyết";
     default:
       return "1 đáp án";
   }
@@ -606,7 +604,7 @@ function QuestionImportWorkspace({ params }: { params: Promise<{ courseId: strin
             .filter((o) => o.optionText.trim().length > 0)
             .map((o) => ({
               optionText: o.optionText.trim(),
-              isCorrect: value.questionType === "FILL_IN_BLANK" ? true : o.isCorrect,
+              isCorrect: o.isCorrect,
             })),
           warnings: [],
           confidence: "HIGH",

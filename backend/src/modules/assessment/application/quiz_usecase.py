@@ -7,6 +7,7 @@ from typing import Any
 from uuid6 import uuid7
 
 from src.modules.assessment.domain import (
+    ALLOWED_QUESTION_TYPES,
     DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_PREVIEW_SESSION_SEED,
     DEFAULT_QUIZ_EASY_COUNT,
@@ -31,6 +32,7 @@ from src.modules.assessment.domain import (
     QuizSubmission,
     QuizSubmissionAnswer,
     QuizSubmittedDomainEvent,
+    UnsupportedQuestionTypeError,
     calculate_topic_mastery,
     is_graded_quiz_item,
     normalize_question_difficulty,
@@ -71,6 +73,11 @@ def _clean_explanation(raw_exp: str | None) -> str:
     ):
         return ""
     return cleaned
+
+
+def _ensure_supported_question_type(question_type: str) -> None:
+    if question_type not in ALLOWED_QUESTION_TYPES:
+        raise UnsupportedQuestionTypeError(question_type)
 
 
 class QuizUseCase(BaseAssessmentUseCase):
@@ -1191,6 +1198,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
+        _ensure_supported_question_type(question_type)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             bank_course_id = await repo.get_course_id_by_bank_id(bank_id)
@@ -1370,6 +1378,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
+        _ensure_supported_question_type(question_type)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             q_course_id = await repo.get_course_id_by_question_id(question_id)

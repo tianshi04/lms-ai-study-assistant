@@ -47,6 +47,7 @@ from src.modules.assessment.domain.constants import (
     VISION_IMAGE_MAX_DIMENSION_PX,
     VISION_PDF_RENDER_DPI,
 )
+from src.modules.assessment.domain.entities import UnsupportedQuestionTypeError
 
 logger = logging.getLogger(__name__)
 
@@ -870,7 +871,7 @@ def export_questions_to_excel(
     for idx, q in enumerate(questions, start=1):
         q_type = str(q.get("question_type") or "SINGLE_CHOICE").upper()
         if q_type not in ALLOWED_QUESTION_TYPES:
-            q_type = "SINGLE_CHOICE"
+            raise UnsupportedQuestionTypeError(q_type)
         difficulty = str(q.get("difficulty") or "MEDIUM").upper()
         if difficulty not in ALLOWED_QUESTION_DIFFICULTIES:
             difficulty = "MEDIUM"
@@ -911,7 +912,7 @@ def export_questions_to_excel(
     last_row = max(len(questions) + 20, 50)
     dv_type = DataValidation(
         type="list",
-        formula1='"SINGLE_CHOICE,MULTIPLE_CHOICE,TRUE_FALSE,FILL_IN_BLANK"',
+        formula1='"SINGLE_CHOICE,MULTIPLE_CHOICE,TRUE_FALSE"',
         allow_blank=False,
     )
     dv_diff = DataValidation(
