@@ -99,7 +99,6 @@ class PartnerUseCase:
         signature_image_url: str = "",
         signer_name: str = "",
         signer_title: str = "",
-        public_key_pem: str = "",
         current_user: CurrentUser | None = None,
     ) -> Partner:
         self._verify_admin(current_user)
@@ -112,9 +111,7 @@ class PartnerUseCase:
             if existing_slug:
                 raise ValueError(f"Slug '{slug}' đã tồn tại trong hệ thống")
 
-            encrypted_private_key_pem = ""
-            if not public_key_pem:
-                public_key_pem, encrypted_private_key_pem = _generate_partner_key_pair()
+            public_key_pem, encrypted_private_key_pem = _generate_partner_key_pair()
 
             normalized_domains = await self._validate_and_normalize_allowed_domains(
                 repo, allowed_domains or []
@@ -170,7 +167,6 @@ class PartnerUseCase:
         signature_image_url: str | None = None,
         signer_name: str | None = None,
         signer_title: str | None = None,
-        public_key_pem: str | None = None,
         current_user: CurrentUser | None = None,
     ) -> Partner:
         if not current_user or not current_user.id:
@@ -211,15 +207,6 @@ class PartnerUseCase:
                 existing_slug = await repo.get_by_slug(slug)
                 if existing_slug and existing_slug.id != partner.id:
                     raise ValueError(f"Slug '{slug}' đã tồn tại trong hệ thống")
-
-            if (
-                public_key_pem is not None
-                and public_key_pem.strip()
-                and public_key_pem.strip() != (partner.public_key_pem or "").strip()
-            ):
-                raise ValueError(
-                    "Không thể ghi đè trực tiếp khóa công khai (public_key_pem). Vui lòng sử dụng chức năng Xoay cặp khóa (RotatePartnerKeyPair)."
-                )
 
             validated_domains: list[str] | None = None
             if allowed_domains is not None:

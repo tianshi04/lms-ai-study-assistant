@@ -63,7 +63,6 @@ class Partner(Entity):
         signature_image_url: str | None = None,
         signer_name: str | None = None,
         signer_title: str | None = None,
-        public_key_pem: str | None = None,
         historical_public_keys: list[str] | None = None,
     ) -> None:
         if name is not None:
@@ -94,8 +93,6 @@ class Partner(Entity):
             self.signer_name = signer_name
         if signer_title is not None:
             self.signer_title = signer_title
-        if public_key_pem is not None:
-            self.public_key_pem = public_key_pem
         if historical_public_keys is not None:
             self.historical_public_keys = historical_public_keys
 

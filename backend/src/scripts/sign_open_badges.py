@@ -1,7 +1,7 @@
 """Sign an Open Badges 3.0 credential for every certificate that does not have one yet.
 
 Safe to run repeatedly: certificates that already carry a badge are left untouched.
-Partners without a usable RSA public key get a new pair (their old public key is archived).
+Partners without a usable RSA key pair get a new pair (their old public key is archived).
 
 Usage: uv run python -m src.scripts.sign_open_badges
 """
@@ -32,7 +32,9 @@ logger = logging.getLogger(__name__)
 
 async def _ensure_partner_keys(session: AsyncSession) -> None:
     for partner in await session.scalars(select(PartnerModel)):
-        if is_partner_signing_key(partner.public_key_pem):
+        if partner.encrypted_private_key_pem and is_partner_signing_key(
+            partner.public_key_pem
+        ):
             continue
         if partner.public_key_pem:
             partner.historical_public_keys = [

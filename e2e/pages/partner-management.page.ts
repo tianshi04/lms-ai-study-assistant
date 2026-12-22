@@ -16,7 +16,6 @@ export interface CreatePartnerData {
   signerName?: string;
   signerTitle?: string;
   signatureImageUrl?: string;
-  publicKeyPem?: string;
 }
 
 export class PartnerAdminPage {
@@ -34,7 +33,6 @@ export class PartnerAdminPage {
   readonly signerNameInput: Locator;
   readonly signerTitleInput: Locator;
   readonly signatureImageUrlInput: Locator;
-  readonly publicKeyPemInput: Locator;
   readonly submitButton: Locator;
 
   constructor(page: Page) {
@@ -53,7 +51,6 @@ export class PartnerAdminPage {
     this.signerNameInput = page.locator('#signerName, input[placeholder*="Nguyễn Văn A"]');
     this.signerTitleInput = page.locator('#signerTitle, input[placeholder*="Hiệu trưởng"]');
     this.signatureImageUrlInput = page.locator('#signatureImg');
-    this.publicKeyPemInput = page.locator('textarea[placeholder*="BEGIN PUBLIC KEY"]');
     this.submitButton = page.locator('button[type="submit"]', { hasText: /Thêm tổ chức|Cập nhật tổ chức/i });
   }
 
@@ -102,7 +99,6 @@ export class PartnerAdminPage {
       });
       await expect(this.page.getByRole('button', { name: /Đổi ảnh chữ ký/i })).toBeVisible({ timeout: 15000 });
     }
-    if (data.publicKeyPem) await this.publicKeyPemInput.fill(data.publicKeyPem);
   }
 
   async submitForm() {

@@ -97,7 +97,6 @@ export function PartnerSelfServiceForm({
         signatureImageUrl: signatureImageUrl.trim(),
         signerName: signerName.trim(),
         signerTitle: signerTitle.trim(),
-        publicKeyPem,
       });
       await refetchPartners();
       setStatusMessage({

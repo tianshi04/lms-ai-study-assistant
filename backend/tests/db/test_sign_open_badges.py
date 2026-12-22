@@ -68,6 +68,13 @@ async def test_sign_missing_open_badges_is_idempotent_and_verifiable():
         )
         assert ok is True
 
+        # A usable public key without its private key cannot sign, so it is replaced too
+        orphan_key = partner.public_key_pem
+        partner.encrypted_private_key_pem = ""
+        await sign_missing_open_badges(session)
+        assert partner.encrypted_private_key_pem
+        assert orphan_key in partner.historical_public_keys
+
         # Without its own key the partner is replaced by the platform as issuer
         partner.encrypted_private_key_pem = ""
         issuer = await repo.get_course_badge_issuer(course.id)

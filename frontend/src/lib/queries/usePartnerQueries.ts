@@ -50,7 +50,6 @@ export interface CreatePartnerInput {
   signatureImageUrl: string;
   signerName: string;
   signerTitle: string;
-  publicKeyPem: string;
 }
 
 export function useCreatePartnerMutation(
@@ -84,7 +83,6 @@ export interface UpdatePartnerInput {
   signatureImageUrl: string;
   signerName: string;
   signerTitle: string;
-  publicKeyPem: string;
 }
 
 export function useUpdatePartnerMutation(

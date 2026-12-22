@@ -31,8 +31,8 @@ from src.modules.partner.application.partner_usecase import (
     PartnerUseCase,
     _generate_partner_key_pair,
 )
-from src.modules.partner.domain import Partner
 from src.shared.auth import CurrentUserContext
+from src.shared.crypto import is_partner_signing_key
 
 
 @pytest.mark.asyncio
@@ -350,41 +350,30 @@ async def test_mark_item_complete_blocks_unpublished_course():
 
 
 @pytest.mark.asyncio
-async def test_partner_rsa_key_pair_encryption_and_direct_overwrite_blocked():
+async def test_new_partner_always_gets_an_encrypted_signing_key_pair():
     pub_pem, enc_priv_pem = _generate_partner_key_pair()
     assert "BEGIN PUBLIC KEY" in pub_pem
     assert enc_priv_pem != ""
     assert "PRIVATE KEY" not in enc_priv_pem
 
-    # Direct public_key_pem overwrite via update_partner must be blocked
-    mock_session = AsyncMock()
     mock_scope = MagicMock()
-    mock_scope.return_value.__aenter__.return_value = mock_session
-
-    existing = Partner(
-        id="partner-1",
-        name="Partner 1",
-        slug="partner-1",
-        public_key_pem=pub_pem,
-        encrypted_private_key_pem=enc_priv_pem,
-    )
+    mock_scope.return_value.__aenter__.return_value = AsyncMock()
     mock_repo = AsyncMock()
-    mock_repo.get_by_id.return_value = existing
+    mock_repo.get_by_slug.return_value = None
+    mock_repo.create.side_effect = lambda partner: partner
     admin = CurrentUserContext(id="admin_1", role="USER_ROLE_ADMIN")
-    partner_uc = PartnerUseCase(repo=mock_repo)
 
-    with (
-        patch(
-            "src.modules.partner.application.partner_usecase.async_session_scope",
-            mock_scope,
-        ),
-        pytest.raises(ValueError, match="RotatePartnerKeyPair"),
+    with patch(
+        "src.modules.partner.application.partner_usecase.async_session_scope",
+        mock_scope,
     ):
-        await partner_uc.update_partner(
-            partner_id="partner-1",
-            public_key_pem="-----BEGIN PUBLIC KEY-----\nFAKE\n-----END PUBLIC KEY-----",
-            current_user=admin,
+        partner = await PartnerUseCase(repo=mock_repo).create_partner(
+            name="Partner 1", slug="partner-1", current_user=admin
         )
+
+    assert is_partner_signing_key(partner.public_key_pem)
+    assert partner.encrypted_private_key_pem
+    assert "PRIVATE KEY" not in partner.encrypted_private_key_pem
 
 
 def test_sanitize_sandbox_output_masks_paths_and_truncates(tmp_path):
