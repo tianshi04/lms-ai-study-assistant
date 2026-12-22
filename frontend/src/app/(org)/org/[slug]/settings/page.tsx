@@ -102,7 +102,7 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Quản lý nhận diện thương hiệu, tên miền email tự động cấp Seat, đại diện ký chứng
-                  chỉ và khóa ECDSA P-256 của Tổ chức.
+                  chỉ và khóa RSA-2048 của Tổ chức.
                 </p>
               </div>
             </div>

@@ -4,7 +4,7 @@ const SAMPLE_POLICIES_MD = `# Chính sách nền tảng LMS AI Platform
 - 4 chế độ học: Audit (miễn phí, không nộp bài tính điểm), Mua lẻ khóa học, Gói Plus (truy cập không giới hạn), Suất Doanh nghiệp (Enterprise Seat).
 - Graded Quiz: Yêu cầu đạt tối thiểu 80% điểm. Thời gian chờ (cooldown) giữa các lần thi lại là 15 phút, tối đa 3 lần làm lại trong 24 giờ.
 - Hỗ trợ tài chính (Financial Aid): Thời gian xét duyệt tối đa 7 ngày làm việc, áp dụng miễn giảm đến 100% học phí cho học viên đạt điều kiện.
-- Chứng chỉ: Cấp tự động sau khi hoàn thành 100% bài đánh giá bắt buộc, ký số ECDSA và xác thực công khai tại /verify/[certId].`;
+- Chứng chỉ: Cấp tự động sau khi hoàn thành 100% bài đánh giá bắt buộc, ký số RSA và xác thực công khai tại /verify/[certId].`;
 
 const SAMPLE_CATALOG_MD = `# Danh mục khóa học đang mở
 1. [Supervised Machine Learning: Regression and Classification](/courses/course-python-ai) — Cấp độ: Cơ bản — Giá: 499.000đ — Chủ đề: Trí tuệ nhân tạo, Python, Machine Learning.

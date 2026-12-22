@@ -208,10 +208,10 @@ class Settings(BaseSettings):
         description="Resend HTTP emails endpoint",
     )
 
-    # 9. Partner ECDSA Key Encryption & Coding Lab Sandbox
+    # 9. Partner RSA Key Encryption & Coding Lab Sandbox
     PARTNER_KEY_ENCRYPTION_SECRET: str = Field(
         default="",
-        description="Optional secret key to encrypt Partner ECDSA private keys at rest (falls back to JWT_SECRET if empty)",
+        description="Optional secret key to encrypt Partner RSA private keys at rest (falls back to JWT_SECRET if empty)",
     )
     SANDBOX_SOCKET_PATH: str = Field(
         default="",

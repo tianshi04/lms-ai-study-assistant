@@ -52,7 +52,7 @@ async def test_get_verified_certificate():
         assert err == ""
         assert cert is not None
         assert cert.certificate_id.startswith("CERT-")
-        assert cert.open_badges_json_ld != ""
+        assert cert.open_badge_jws != ""
 
         is_valid, verified_cert, _status_msg = await usecase.verify_certificate_public(
             cert.certificate_id

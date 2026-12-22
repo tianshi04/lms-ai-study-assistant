@@ -563,7 +563,9 @@ export function SpecializationDetailClient({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck aria-hidden="true" className="size-4 text-primary shrink-0 mt-0.5" />
-                  <span>{"Hỗ trợ chữ ký số OpenBadges v2, mã QR xác thực và xuất PDF chuẩn."}</span>
+                  <span>
+                    {"Hỗ trợ chữ ký số Open Badges 3.0, mã QR xác thực và xuất PDF chuẩn."}
+                  </span>
                 </li>
               </ul>
 

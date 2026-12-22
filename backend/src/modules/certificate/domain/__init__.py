@@ -42,6 +42,7 @@ from .events import (
     CertificateRevokedDomainEvent,
     FinancialAidReviewedDomainEvent,
 )
+from .open_badges import BadgeIssuer, build_open_badge_credential
 from .repositories import (
     ICertificateAssetLoader,
     ICertificatePdfRenderer,
@@ -73,6 +74,7 @@ __all__ = [
     "AdminCertificateSummary",
     "AdminCertificateTrendPoint",
     "AdminCertificatesPage",
+    "BadgeIssuer",
     "CertificateIssuedDomainEvent",
     "CertificateNotFoundError",
     "CertificatePdfRenderInput",
@@ -88,6 +90,7 @@ __all__ = [
     "InvalidCertificateIdError",
     "OrganizationCertificateStats",
     "VerifiedCertificate",
+    "build_open_badge_credential",
     "count_unique_meaningful_words",
     "count_words",
 ]

@@ -16,7 +16,7 @@ Courses seeded (both 1-week, containing ALL 6 learning item types):
    - Demo learner (`hv@demo.vn` / `123456`) has a genuine VNPay direct purchase
      and 6/7 items already completed (including passed Lab, graded Essay & published Peer Review),
      leaving ONLY the final Graded Quiz so the presenter can immediately take the quiz
-     -> earn ECDSA-signed Verified Certificate -> submit a Course Review.
+     -> earn RSA-signed Verified Certificate -> submit a Course Review.
 
 Usage:
   - Push/upsert demo data safely (no data loss):
@@ -59,6 +59,7 @@ from src.modules.catalog.infrastructure.models import (
     LessonModel,
     WeekModuleModel,
 )
+from src.modules.certificate.domain import BadgeIssuer
 from src.modules.certificate.infrastructure.models import CertificateModel
 from src.modules.identity.application import hash_password
 from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID, UserRole
@@ -81,7 +82,7 @@ from src.modules.payment.infrastructure.models import (
 )
 from src.scripts.seeds.demo_e2e_cohort import seed_demo_e2e_cohort
 from src.scripts.seeds.s3_assets import partner_logo_url, signature_url
-from src.shared.crypto import generate_ec_key_pair
+from src.shared.crypto import generate_partner_key_pair, is_partner_signing_key
 from src.shared.infrastructure.s3_storage import get_s3_storage_service
 
 logger = logging.getLogger(__name__)
@@ -284,17 +285,17 @@ async def seed_demo_e2e_dataset(
                 )
             )
 
-    # 2. Demo Partner & Organization (preserve existing ECDSA keypair if already created)
+    # 2. Demo Partner & Organization (preserve existing RSA key pair if already created)
     existing_partner = await session.get(PartnerModel, DEMO_PARTNER_ID)
     if (
         existing_partner
-        and existing_partner.public_key_pem
+        and is_partner_signing_key(existing_partner.public_key_pem)
         and existing_partner.encrypted_private_key_pem
     ):
         pub_pem = existing_partner.public_key_pem
         enc_priv_pem = existing_partner.encrypted_private_key_pem
     else:
-        pub_pem, enc_priv_pem = generate_ec_key_pair()
+        pub_pem, enc_priv_pem = generate_partner_key_pair()
 
     await session.merge(
         PartnerModel(
@@ -303,7 +304,7 @@ async def seed_demo_e2e_dataset(
             slug=DEMO_PARTNER_SLUG,
             description=(
                 "Đơn vị đối tác chuẩn hóa dành riêng cho kịch bản trình diễn E2E "
-                "quy trình xuất bản khóa học, phụ đề AI và cấp chứng chỉ số ECDSA."
+                "quy trình xuất bản khóa học, phụ đề AI và cấp chứng chỉ số RSA."
             ),
             logo_url=logo_url,
             banner_url="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1600&q=80",
@@ -1441,7 +1442,7 @@ async def seed_demo_e2e_dataset(
     )
 
     # Seed realistic 20-learner cohort (daily study logs, VNPay/Enterprise, peer reviews,
-    # instructor grading queue, ECDSA certificates, course reviews, and forum Q&A)
+    # instructor grading queue, RSA certificates, course reviews, and forum Q&A)
     await seed_demo_e2e_cohort(
         session,
         partner_name=DEMO_PARTNER_NAME,
@@ -1449,7 +1450,11 @@ async def seed_demo_e2e_dataset(
         signer_name="TS. Nguyễn Minh Khoa",
         signer_title="Giám đốc Học thuật — Học viện Công nghệ & AI",
         signature_image_url=sig_url,
-        encrypted_private_key_pem=enc_priv_pem,
+        badge_issuer=BadgeIssuer(
+            name=DEMO_PARTNER_NAME,
+            slug=DEMO_PARTNER_SLUG,
+            encrypted_private_key_pem=enc_priv_pem,
+        ),
     )
 
     await session.flush()

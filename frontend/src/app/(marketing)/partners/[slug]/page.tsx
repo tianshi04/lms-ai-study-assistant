@@ -337,9 +337,7 @@ function PartnerPublicContent() {
             <div className="bg-primary/5 p-6 rounded-2xl border border-primary/20">
               <div className="flex items-center space-x-3 mb-2">
                 <GraduationCap aria-hidden="true" className="size-6 text-primary shrink-0" />
-                <h3 className="font-bold text-foreground text-sm">
-                  Tương thích OpenBadges v2.0 / v3.0
-                </h3>
+                <h3 className="font-bold text-foreground text-sm">Tương thích Open Badges 3.0</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Chứng chỉ được cấp bởi {partner.name} chứa chữ ký số mã hóa PKI công khai, tương

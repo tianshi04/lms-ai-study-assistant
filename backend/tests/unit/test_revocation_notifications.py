@@ -53,7 +53,7 @@ def _make_cert(
         issue_date="2026-12-21",
         verification_url=f"https://lms.ai/verify/{certificate_id}",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
         certificate_type=certificate_type,
         specialization_id=specialization_id,
         is_revoked=is_revoked,

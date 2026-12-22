@@ -1,5 +1,6 @@
 """Regression & security tests for Section 3.2 business invariants."""
 
+import base64
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -43,7 +44,7 @@ from src.modules.learning.domain import UserLearningStreak
 from src.modules.partner.application.partner_usecase import PartnerUseCase
 from src.modules.partner.domain import Partner, PartnerStatus
 from src.shared.auth import CurrentUser
-from src.shared.crypto import generate_ec_key_pair, sign_open_badges_assertion
+from src.shared.crypto import generate_partner_key_pair, sign_open_badge_credential
 
 
 def _make_rich_essay(word_count: int = 160) -> str:
@@ -360,7 +361,7 @@ async def test_revoke_course_certificate_cascades_to_specialization():
         issue_date="01/01/2026",
         verification_url="/verify/CERT-AAA11111",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     spec_cert = VerifiedCertificate(
         certificate_id="CERT-SPEC-11111111",
@@ -374,7 +375,7 @@ async def test_revoke_course_certificate_cascades_to_specialization():
         issue_date="2026-01-01",
         verification_url="/verify/CERT-SPEC-11111111",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
 
     mock_repo = AsyncMock()
@@ -396,10 +397,15 @@ async def test_revoke_course_certificate_cascades_to_specialization():
 
 
 @pytest.mark.asyncio
-async def test_verify_certificate_public_detects_tampered_ecdsa_signature():
-    pub_pem, enc_priv_pem = generate_ec_key_pair()
-    assertion = sign_open_badges_assertion(
-        {"id": "CERT-SIGN1234", "recipient": "Learner A", "badge": "Course 1"},
+async def test_verify_certificate_public_detects_tampered_rsa_signature():
+    pub_pem, enc_priv_pem = generate_partner_key_pair()
+    badge_jws = sign_open_badge_credential(
+        {
+            "id": "https://lms.local/verify/CERT-SIGN1234",
+            "issuer": {"id": "https://lms.local/partners/p"},
+            "validFrom": "2026-01-01T00:00:00+00:00",
+            "credentialSubject": {"id": "urn:uuid:learner-a"},
+        },
         enc_priv_pem,
     )
     valid_cert = VerifiedCertificate(
@@ -413,7 +419,7 @@ async def test_verify_certificate_public_detects_tampered_ecdsa_signature():
         issue_date="01/01/2026",
         verification_url="/verify/CERT-SIGN1234",
         qr_code_url="",
-        open_badges_json_ld=assertion,
+        open_badge_jws=badge_jws,
     )
 
     mock_repo = AsyncMock()
@@ -424,8 +430,10 @@ async def test_verify_certificate_public_detects_tampered_ecdsa_signature():
     ok, _cert, _msg = await uc.verify_certificate_public("CERT-SIGN1234")
     assert ok is True
 
-    # Tamper with recipient after signing
-    valid_cert.open_badges_json_ld = {**assertion, "recipient": "Attacker B"}
+    # Replace the signed payload while keeping the original signature
+    header, _payload, signature = badge_jws.split(".")
+    forged = base64.urlsafe_b64encode(b'{"sub":"attacker"}').decode().rstrip("=")
+    valid_cert.open_badge_jws = f"{header}.{forged}.{signature}"
     ok_tampered, _cert2, msg_tampered = await uc.verify_certificate_public(
         "CERT-SIGN1234"
     )
@@ -580,9 +588,14 @@ async def test_partner_suspend_and_activate_status():
 
 @pytest.mark.asyncio
 async def test_verify_specialization_certificate_uses_specialization_keys():
-    pub_pem, enc_priv_pem = generate_ec_key_pair()
-    assertion = sign_open_badges_assertion(
-        {"id": "CERT-SPEC-99999999", "recipient": "Learner A", "badge": "Spec 1"},
+    pub_pem, enc_priv_pem = generate_partner_key_pair()
+    badge_jws = sign_open_badge_credential(
+        {
+            "id": "https://lms.local/verify/CERT-SPEC-99999999",
+            "issuer": {"id": "https://lms.local/partners/p"},
+            "validFrom": "2026-01-01T00:00:00+00:00",
+            "credentialSubject": {"id": "urn:uuid:learner-a"},
+        },
         enc_priv_pem,
     )
     spec_cert = VerifiedCertificate(
@@ -597,7 +610,7 @@ async def test_verify_specialization_certificate_uses_specialization_keys():
         issue_date="2026-01-01",
         verification_url="/verify/CERT-SPEC-99999999",
         qr_code_url="",
-        open_badges_json_ld=assertion,
+        open_badge_jws=badge_jws,
     )
 
     mock_repo = AsyncMock()
@@ -856,7 +869,7 @@ async def test_save_certificate_recovers_from_integrity_error_race():
         issue_date="01/01/2026",
         verification_url="/verify/CERT-WIN11111",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     racing_cert = VerifiedCertificate(
         certificate_id="CERT-LOSE2222",
@@ -869,7 +882,7 @@ async def test_save_certificate_recovers_from_integrity_error_race():
         issue_date="01/01/2026",
         verification_url="/verify/CERT-LOSE2222",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
 
     res_none = MagicMock()

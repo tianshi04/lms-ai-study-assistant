@@ -257,4 +257,5 @@ File workflow `.github/workflows/deploy.yml` đã được tích hợp sẵn chu
 | **Dừng toàn bộ hệ thống** | `docker compose down` |
 | **Kiểm tra trạng thái container** | `docker compose ps` |
 | **Chạy Alembic migration thủ công** | `docker compose run --rm migration` |
+| **Ký huy hiệu Open Badges 3.0 cho chứng chỉ chưa có** (chạy một lần sau khi nâng cấp) | `docker compose exec backend python -m src.scripts.sign_open_badges` |
 | **Dọn dẹp image cũ giải phóng dung lượng** | `docker image prune -f` |

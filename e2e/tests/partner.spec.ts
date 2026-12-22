@@ -68,10 +68,9 @@ test.describe('Full System Blackbox - B2B Partner & Signatures (POM)', () => {
       expect(downloadPath).not.toBeNull();
       if (downloadPath) {
         const jsonContent = JSON.parse(fs.readFileSync(downloadPath, 'utf-8'));
-        expect(jsonContent.type).toBe('Issuer');
-        expect(Array.isArray(jsonContent.publicKey)).toBe(true);
-        expect(jsonContent.publicKey.length).toBeGreaterThan(0);
-        expect(jsonContent.publicKey[0].type).toBe('CryptographicKey');
+        expect(jsonContent.type).toEqual(['Profile']);
+        expect(jsonContent.verificationMethod.length).toBeGreaterThan(0);
+        expect(jsonContent.verificationMethod[0].publicKeyJwk.kty).toBe('RSA');
       }
     });
   });

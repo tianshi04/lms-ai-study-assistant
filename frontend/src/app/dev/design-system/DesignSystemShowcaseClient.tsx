@@ -110,7 +110,7 @@ export function DesignSystemShowcaseClient() {
             </div>
             <p className="text-body text-muted-foreground">
               text-body (14px) — Nền tảng học tập trực tuyến thông minh tích hợp trợ lý AI và chứng
-              chỉ xác minh OpenBadges 2.0.
+              chỉ xác minh Open Badges 3.0.
             </p>
             <p className="text-caption text-muted-foreground">
               text-caption (12px sàn tối thiểu) — Cập nhật lúc 21:00 • 8 Tuần học • Bản nháp • Chờ

@@ -17,6 +17,7 @@ from src.modules.certificate.domain import (
     AdminCertificateStats,
     AdminCertificateSummary,
     AdminCertificateTrendPoint,
+    BadgeIssuer,
     CertificateType,
     FinancialAidApplication,
     FinancialAidStatus,
@@ -184,7 +185,7 @@ class CertificateRepository(ICertificateRepository):
                         issue_date=cert.issue_date,
                         verification_url=cert.verification_url,
                         qr_code_url=cert.qr_code_url,
-                        open_badges_json_ld=cert.open_badges_json_ld,
+                        open_badge_jws=cert.open_badge_jws,
                         is_revoked=cert.is_revoked,
                         revoked_reason=cert.revoked_reason,
                         specialization_id=cert.specialization_id,
@@ -245,7 +246,7 @@ class CertificateRepository(ICertificateRepository):
             issue_date=model.issue_date,
             verification_url=model.verification_url,
             qr_code_url=model.qr_code_url,
-            open_badges_json_ld=model.open_badges_json_ld,
+            open_badge_jws=model.open_badge_jws,
             is_revoked=model.is_revoked,
             revoked_reason=model.revoked_reason,
             specialization_id=spec_id,
@@ -646,44 +647,61 @@ class CertificateRepository(ICertificateRepository):
             spec.partner_logo_url or "",
         )
 
-    async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
-        from src.modules.catalog.infrastructure.models import CourseModel
+    async def _get_platform_partner(self) -> Any:
         from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
         from src.modules.partner.infrastructure.models import PartnerModel
 
+        return await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
+
+    async def _to_badge_issuer(self, partner: Any) -> BadgeIssuer | None:
+        if partner is None or not partner.encrypted_private_key_pem:
+            partner = await self._get_platform_partner()
+        if partner is None or not partner.encrypted_private_key_pem:
+            return None
+        return BadgeIssuer(
+            name=partner.name,
+            slug=partner.slug,
+            encrypted_private_key_pem=partner.encrypted_private_key_pem,
+        )
+
+    async def _platform_public_keys(self) -> list[str]:
+        platform = await self._get_platform_partner()
+        if platform is None:
+            return []
+        return [
+            str(k)
+            for k in (platform.public_key_pem, *(platform.historical_public_keys or []))
+            if k
+        ]
+
+    async def get_course_badge_issuer(self, course_id: str) -> BadgeIssuer | None:
+        from src.modules.catalog.infrastructure.models import CourseModel
+        from src.modules.partner.infrastructure.models import PartnerModel
+
         stmt = (
-            select(PartnerModel.encrypted_private_key_pem)
+            select(PartnerModel)
             .join(CourseModel, CourseModel.issuer_partner_id == PartnerModel.id)
             .where(CourseModel.id == course_id)
         )
-        res = await self._session.execute(stmt)
-        key = str(res.scalar_one_or_none() or "")
-        if key:
-            return key
-        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
-        return str(getattr(platform_partner, "encrypted_private_key_pem", "") or "")
+        partner = (await self._session.execute(stmt)).scalar_one_or_none()
+        return await self._to_badge_issuer(partner)
 
-    async def get_specialization_partner_encrypted_private_key(
+    async def get_specialization_badge_issuer(
         self, specialization_id: str
-    ) -> str:
+    ) -> BadgeIssuer | None:
         from src.modules.catalog.infrastructure.models import SpecializationModel
-        from src.modules.identity.domain import INTERNAL_SYSTEM_ORG_ID
         from src.modules.partner.infrastructure.models import PartnerModel
 
         stmt = (
-            select(PartnerModel.encrypted_private_key_pem)
+            select(PartnerModel)
             .join(
                 SpecializationModel,
                 SpecializationModel.issuer_partner_id == PartnerModel.id,
             )
             .where(SpecializationModel.id == specialization_id)
         )
-        res = await self._session.execute(stmt)
-        key = str(res.scalar_one_or_none() or "")
-        if key:
-            return key
-        platform_partner = await self._session.get(PartnerModel, INTERNAL_SYSTEM_ORG_ID)
-        return str(getattr(platform_partner, "encrypted_private_key_pem", "") or "")
+        partner = (await self._session.execute(stmt)).scalar_one_or_none()
+        return await self._to_badge_issuer(partner)
 
     async def get_course_partner_public_keys(self, course_id: str) -> list[str]:
         from src.modules.catalog.infrastructure.models import CourseModel
@@ -695,15 +713,14 @@ class CertificateRepository(ICertificateRepository):
             .where(or_(CourseModel.id == course_id, CourseModel.slug == course_id))
         )
         row = (await self._session.execute(stmt)).first()
-        if not row:
-            return []
         keys: list[str] = []
-        if row.public_key_pem:
-            keys.append(str(row.public_key_pem))
-        for k in row.historical_public_keys or []:
-            if k and str(k) not in keys:
-                keys.append(str(k))
-        return keys
+        if row:
+            keys = [
+                str(k)
+                for k in (row.public_key_pem, *(row.historical_public_keys or []))
+                if k
+            ]
+        return list(dict.fromkeys(keys + await self._platform_public_keys()))
 
     async def get_specialization_partner_public_keys(
         self, specialization_id: str
@@ -727,6 +744,11 @@ class CertificateRepository(ICertificateRepository):
                 if k and str(k) not in keys:
                     keys.append(str(k))
 
+        if spec_row.issuer_partner_id:
+            issuer = await self._session.get(PartnerModel, spec_row.issuer_partner_id)
+            if issuer:
+                _collect(issuer.public_key_pem, issuer.historical_public_keys)
+
         # 1. Prefer partner IDs linked via component courses' issuer_partner_id (rename-safe)
         course_ids = list(spec_row.course_ids or [])
         if course_ids:
@@ -747,7 +769,7 @@ class CertificateRepository(ICertificateRepository):
             if row:
                 _collect(row.public_key_pem, row.historical_public_keys)
 
-        return keys
+        return list(dict.fromkeys(keys + await self._platform_public_keys()))
 
     async def list_specialization_ids_containing_course(
         self, course_id: str

@@ -50,7 +50,7 @@ def _sample_cert(
         issue_date="22/07/2026",
         verification_url=f"/verify/{certificate_id}",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
         is_revoked=is_revoked,
         specialization_id=specialization_id,
         signer_name="GS. Nguyễn Văn An",

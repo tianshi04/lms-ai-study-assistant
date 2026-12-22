@@ -29,10 +29,10 @@ from src.modules.assessment.infrastructure.models import (
 )
 from src.modules.catalog.infrastructure.models import CourseModel, CourseReviewModel
 from src.modules.certificate.application.certificate_usecase import (
-    _build_and_sign_open_badges,
     _generate_qr_svg_data_uri,
+    build_and_sign_open_badge,
 )
-from src.modules.certificate.domain import CERTIFICATE_ISSUE_DATE_FORMAT
+from src.modules.certificate.domain import CERTIFICATE_ISSUE_DATE_FORMAT, BadgeIssuer
 from src.modules.certificate.infrastructure.models import CertificateModel
 from src.modules.forum.infrastructure.models import ForumReplyORM, ForumThreadORM
 from src.modules.identity.application import hash_password
@@ -726,7 +726,7 @@ async def seed_demo_e2e_cohort(
     signer_name: str,
     signer_title: str,
     signature_image_url: str,
-    encrypted_private_key_pem: str,
+    badge_issuer: BadgeIssuer,
 ) -> None:
     """Idempotently seed 20 realistic Vietnamese learners + cohort data for demo-e2e-course-published."""
     now_dt = datetime.now(UTC)
@@ -1202,23 +1202,22 @@ async def seed_demo_e2e_cohort(
                 )
             )
 
-        # Verified Certificates for Completers (01–06) with real ECDSA-signed OpenBadges v2
+        # Verified Certificates for Completers (01–06) with real RSA-signed Open Badges 3.0
         if 1 <= idx <= 6:
             cert_id = f"CERT-DEMOE2E-{idx:02d}"
             issue_dt = now_dt - timedelta(days=student.last_active_days_ago)
             issue_date = issue_dt.strftime(CERTIFICATE_ISSUE_DATE_FORMAT)
             verification_url = f"/verify/{cert_id}"
             qr_code_url = _generate_qr_svg_data_uri(verification_url)
-            open_badges = _build_and_sign_open_badges(
-                cert_id=cert_id,
+            open_badge_jws = build_and_sign_open_badge(
+                certificate_id=cert_id,
+                user_id=student.user_id,
                 email=student.email,
                 title=DEMO_COURSE_PUBLISHED_TITLE,
                 description=f"Chứng nhận xác thực hoàn thành khóa học {DEMO_COURSE_PUBLISHED_TITLE}",
                 criteria_path=f"/courses/{DEMO_COURSE_PUBLISHED_ID}",
-                partner_name=partner_name,
-                qr_code_url=qr_code_url,
-                encrypted_private_key_pem=encrypted_private_key_pem,
-                badge_label="Verified Certificate",
+                issuer=badge_issuer,
+                issued_at=issue_dt,
             )
             await session.merge(
                 CertificateModel(
@@ -1232,7 +1231,7 @@ async def seed_demo_e2e_cohort(
                     issue_date=issue_date,
                     verification_url=verification_url,
                     qr_code_url=qr_code_url,
-                    open_badges_json_ld=open_badges,
+                    open_badge_jws=open_badge_jws,
                     is_revoked=False,
                     revoked_reason="",
                     specialization_id=None,
@@ -1931,7 +1930,7 @@ async def seed_demo_e2e_cohort(
     await session.flush()
     logger.info(
         "[SEED-DEMO-COHORT] Upserted 20-learner cohort, %d course reviews (avg=%.2f), "
-        "cross-peer reviews, 6 ECDSA certificates, and 4 forum threads for %s.",
+        "cross-peer reviews, 6 RSA certificates, and 4 forum threads for %s.",
         len(all_ratings),
         round(sum(all_ratings) / len(all_ratings), 2) if all_ratings else 0.0,
         DEMO_COURSE_PUBLISHED_ID,

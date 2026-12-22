@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Any
 
 from src.modules.certificate.domain.constants import (
     DEFAULT_FINANCIAL_AID_REVIEW_DEADLINE_DAYS,
@@ -163,7 +162,7 @@ class VerifiedCertificate:
     issue_date: str
     verification_url: str
     qr_code_url: str
-    open_badges_json_ld: dict[str, Any]
+    open_badge_jws: str
     course_id: str | None = None
     is_revoked: bool = False
     revoked_reason: str = ""

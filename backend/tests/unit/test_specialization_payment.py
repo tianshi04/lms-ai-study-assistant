@@ -144,7 +144,7 @@ def test_specialization_pdf_renders_with_component_courses_overflow() -> None:
         issue_date="09/12/2026",
         verification_url="/verify/CERT-SPEC-ABCD1234",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
         completed_course_titles=[
             "Khóa 1: Python cho AI",
             "Khóa 2: Mạng nơ-ron sâu",

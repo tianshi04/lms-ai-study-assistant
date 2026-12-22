@@ -49,10 +49,10 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
     * **`ALL_COURSES`** *(mặc định cho giấy phép độc lập không gắn Tổ chức đối tác)*: Cho phép người sở hữu mã truy cập trọn vẹn Paid Mode ở 100% các khóa học trên hệ thống.
     * **`CURATED_COURSES`**: Chỉ định danh sách mã khóa học cụ thể (`allowed_course_ids = [...]`). Người sở hữu mã chỉ được hưởng Paid Mode khi tham gia đúng các khóa học thuộc danh mục này.
 * **RPC Services (`PartnerService`):** Đã mở đầy đủ 6 API RPC: `CreatePartner`, `UpdatePartner`, `GetPartner`, `ListPartners`, `DeletePartner`, `RotatePartnerKeyPair`.
-* **Phân quyền Self-Service cho Organization Admin:** Cho phép tài khoản `Organization Admin` tự chỉnh sửa hồ sơ thương hiệu, ảnh chữ ký đại diện, người ký và public key của chính tổ chức mình qua `UpdatePartner`, cũng như chủ động gọi `RotatePartnerKeyPair` để sinh cặp khóa ECDSA P-256 mới và nhận về duy nhất `public_key_pem` (`BR_PARTNER_001`, `BR_PARTNER_002`).
+* **Phân quyền Self-Service cho Organization Admin:** Cho phép tài khoản `Organization Admin` tự chỉnh sửa hồ sơ thương hiệu, ảnh chữ ký đại diện, người ký và public key của chính tổ chức mình qua `UpdatePartner`, cũng như chủ động gọi `RotatePartnerKeyPair` để sinh cặp khóa RSA-2048 mới và nhận về duy nhất `public_key_pem` (`BR_PARTNER_001`, `BR_PARTNER_002`).
 
 
-* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh chuẩn OpenBadges 2.0 (`/org/[slug]/settings`) để Đối tác upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
+* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh `Profile` theo chuẩn Open Badges 3.0 (`/org/[slug]/settings`) để Đối tác upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
 
 ### 1.6. Quy trình Đăng ký & Xét duyệt Giảng viên Cá nhân (Individual Instructor Application & Approval Workflow)
 * **Khái niệm & Luồng Nghiệp vụ:** Cá nhân có tài khoản `Learner` tự do có thể gửi Đơn xin nâng cấp vai trò Giảng viên mà không cần một Trường Đại học hoặc Doanh nghiệp nào add trước vào hệ thống.
@@ -246,7 +246,7 @@ flowchart TD
     1. Hiển thị điểm chính thức kèm nhận xét sư phạm trên giao diện của học viên.
     2. Bắn sự kiện nghiệp vụ `PeerAssignmentGradedDomainEvent` lên `EventBus`.
     3. Tự động tính toán lại Điểm tổng kết và Phần trăm tiến độ khóa học (`overall_progress_percent`).
-    4. Nếu học viên đạt 100% tiến độ, hệ thống tự động kích hoạt tiến trình cấp Chứng chỉ số hóa OpenBadges 2.0.
+    4. Nếu học viên đạt 100% tiến độ, hệ thống tự động kích hoạt tiến trình cấp Chứng chỉ số hóa Open Badges 3.0.
     5. Gửi thông báo in-app danh mục `ACADEMIC` tới học viên để cập nhật kết quả.
 * **Sổ điểm Khóa học (`GetCourseGradebook` — `/studio/courses/[courseId]/gradebook`):**
   * **3 Thẻ KPI Toàn khóa Tinh gọn (`GradebookSummary`):** Hiển thị Tổng học viên ghi danh, Tỷ lệ tốt nghiệp (theo điều kiện đạt từng bài + 100% bài học, tách biệt khỏi bộ lọc/phân trang) và Điểm trung bình toàn lớp theo bố cục tối giản, không chú thích dài dòng.
@@ -333,9 +333,9 @@ flowchart TD
 
 ### 3.6. Chứng nhận & Xác thực Thành tích (Verified Certificate & OpenBadges)
 * **Cấp Chứng chỉ Xác minh (Verified Certificate):** Khi học viên có quyền Paid Mode hợp lệ, hoàn thành 100% bài học, đạt điểm Pass ở tất cả bài Graded items (>= 80%) và không còn khiếu nại/báo cáo chờ xử lý, hệ thống tự động phát hành Verified Certificate (an toàn đồng thời qua savepoint) và lưu cố định dữ liệu **Immutable Data Snapshot** (Tên học viên, Tên khóa học, Chữ ký) tại mốc cấp (`BR_CERT_001`, `BR_CERT_002`). Thu hồi chứng chỉ khóa học thành phần sẽ tự động thu hồi liên đới Chứng chỉ Chuyên ngành phụ thuộc (`BR_CERT_004`).
-* **Mã xác minh công khai, Xác thực Chữ ký số ECDSA & Sinh QR Code In-Memory:** Mỗi chứng chỉ có đường dẫn công khai độc nhất (`/verify/CERT-XXXXXXXXXX`) thực hiện kiểm tra chữ ký số ECDSA P-256 (`SignedBadge`) đối chiếu khóa công khai hiện hành & lịch sử của Đối tác phát hành, kèm mã QR code sinh tự động trực tiếp dạng SVG/Data URI in-memory (0 bytes storage).
+* **Mã xác minh công khai, Xác thực Chữ ký số RSA & Sinh QR Code In-Memory:** Mỗi chứng chỉ có đường dẫn công khai độc nhất (`/verify/CERT-XXXXXXXXXX`) thực hiện kiểm tra chữ ký số RSA-2048 (VC-JWT `RS256`) đối chiếu khóa công khai hiện hành & lịch sử của Đối tác phát hành, kèm mã QR code sinh tự động trực tiếp dạng SVG/Data URI in-memory (0 bytes storage).
 * **Xuất & Tải PDF Chứng chỉ (Verified Certificate PDF Export):** Endpoint `GET /api/v1/certificates/{certificate_id}/pdf` sinh tài liệu PDF chuẩn khổ **A4 Ngang (Landscape)** trực tiếp trong bộ nhớ (`reportlab` + `segno` QR code thật trỏ tới `{FRONTEND_URL}/verify/{certificate_id}`, font Tiếng Việt `DejaVu Sans`, nạp ảnh logo/chữ ký an toàn kèm fallback). Từ chối xuất PDF (`403`) nếu chứng chỉ đã bị thu hồi (`is_revoked = True`) hoặc `404` nếu không tồn tại. Học viên và nhà tuyển dụng có thể tải trực tiếp tại cổng xác minh `/verify/[certId]` hoặc tab Chứng chỉ trong `/my-learning`.
-* **OpenBadges & LinkedIn Sharing:** Chứng chỉ được nhúng siêu dữ liệu JSON-LD chuẩn OpenBadges 2.0 đầy đủ thông tin `BadgeClass`, `issuer`, `criteria`. Học viên chỉ cần 1 cú nhấp chuột để chia sẻ trực tiếp thành tích lên hồ sơ LinkedIn.
+* **OpenBadges & LinkedIn Sharing:** Mỗi chứng chỉ có một `OpenBadgeCredential` chuẩn Open Badges 3.0 (`issuer`, `credentialSubject`, `achievement`, `criteria`) ký thành tệp `.jwt`, kiểm tra được trên công cụ độc lập của 1EdTech. Học viên chỉ cần 1 cú nhấp chuột để chia sẻ trực tiếp thành tích lên hồ sơ LinkedIn.
 ### 3.7. Đánh giá Khóa học & Trải nghiệm Hoàn thành (Course Rating, Review & Completion Modal)
 * **Popup Chúc mừng Hoàn thành Khóa học (Course Completion Modal):** Khi tiến độ bài học đạt 100% và đạt đủ điều kiện Pass các bài kiểm tra, trình phát bài học `/learn/[courseId]` lập tức kích hoạt hiệu ứng pháo hoa và hiển thị Modal chúc mừng.
 * **Nhận chứng chỉ trực tiếp (Direct Certificate Claim):** Nút *"Nhận chứng chỉ xác minh (Claim Certificate)"* trên Modal điều hướng trực tiếp học viên tới cổng xác thực công khai `/verify/[certId]`.
@@ -383,9 +383,9 @@ flowchart TD
 
 ## 4. VAI TRÒ: ĐỐI TÁC PHÁT HÀNH (PARTNER / ORGANIZATION ADMIN)
 
-### 4.1. Quản lý Thương hiệu, Ký số ECDSA & OpenBadges (`/org/[slug]/settings` & `/org/[slug]/settings`)
+### 4.1. Quản lý Thương hiệu, Ký số RSA & OpenBadges (`/org/[slug]/settings` & `/org/[slug]/settings`)
 * **Cấu hình Hồ sơ Đối tác Self-Service:** Chủ sở hữu Tổ chức (`ORG_OWNER`) và Quản trị viên hệ thống (`SUPER_ADMIN`) cập nhật Tên đối tác, Mô tả, Website, Logo, Banner, danh sách Tên miền Email ủy quyền (`allowed_domains`), chữ ký đại diện mặc định và danh sách nhiều người ký (Multi-Signatories) thông qua component dùng chung `frontend/src/components/partner/PartnerSelfServiceForm.tsx` gọi RPC `PartnerService.UpdatePartner`.
-* **Xoay Khóa Ký số ECDSA P-256 & Lịch sử Khóa (`historical_public_keys`):** Cho phép `ORG_OWNER` chủ động xoay cặp khóa bất đối xứng qua `PartnerService.RotatePartnerKeyPair`. Khóa công khai cũ được lưu trữ bền vững trong cột PostgreSQL `partners.historical_public_keys` (`TEXT[]`), và hệ thống xuất tệp tĩnh `openbadges-issuer.json` chuẩn W3C OpenBadges 2.0 chứa đầy đủ mảng `CryptographicKey` (cả khóa hiện hành lẫn khóa lịch sử).
+* **Xoay Khóa Ký số RSA-2048 & Lịch sử Khóa (`historical_public_keys`):** Cho phép `ORG_OWNER` chủ động xoay cặp khóa bất đối xứng qua `PartnerService.RotatePartnerKeyPair`. Khóa công khai cũ được lưu trữ bền vững trong cột PostgreSQL `partners.historical_public_keys` (`TEXT[]`), và hệ thống xuất tệp tĩnh `openbadges-issuer.json` chuẩn Open Badges 3.0 chứa đầy đủ mảng `verificationMethod` (`JsonWebKey`) (cả khóa hiện hành lẫn khóa lịch sử).
 * **Tách biệt Ngữ cảnh Hiển thị & Tổ chức Phát hành (`issuer_partner_id`):** Các khóa học và chuỗi chuyên ngành thương mại công khai giữ `organization_id = "partner_community"` để hiển thị rộng rãi cho mọi học viên B2C, đồng thời lưu định danh pháp lý của trường/viện phát hành tại `issuer_partner_id` (`BR_PARTNER_003`).
 
 ### 4.2. Bảng Điều khiển Tổ chức Phân tách Theo Bounded Context (`/org/[slug]`)

@@ -36,7 +36,6 @@ async def seed_identity_and_partners(
         signature_image_url=signature_url("stanford-online", use_s3=use_s3),
         signer_name="Prof. Jennifer Widom",
         signer_title="Dean of Stanford Engineering",
-        public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAstanford...\n-----END PUBLIC KEY-----",
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )
@@ -52,7 +51,6 @@ async def seed_identity_and_partners(
         signature_image_url=signature_url("deeplearning-ai", use_s3=use_s3),
         signer_name="Andrew Ng",
         signer_title="Founder, DeepLearning.AI",
-        public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAdeeplearning...\n-----END PUBLIC KEY-----",
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )
@@ -68,7 +66,6 @@ async def seed_identity_and_partners(
         signature_image_url=signature_url("google-cloud", use_s3=use_s3),
         signer_name="Thomas Kurian",
         signer_title="CEO, Google Cloud",
-        public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgooglecloud...\n-----END PUBLIC KEY-----",
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )
@@ -84,7 +81,6 @@ async def seed_identity_and_partners(
         signature_image_url=signature_url("neu", use_s3=use_s3),
         signer_name="GS. TS. Phạm Hồng Chương",
         signer_title="Hiệu trưởng Trường Đại học Kinh tế Quốc dân",
-        public_key_pem="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAneu...\n-----END PUBLIC KEY-----",
         created_at="2026-07-20T00:00:00Z",
         updated_at="2026-07-20T00:00:00Z",
     )

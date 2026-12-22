@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import inspect
 import logging
 import re
@@ -25,6 +24,7 @@ from src.modules.certificate.domain import (
     AdminCertificatesPage,
     AdminCertificateStats,
     AdminCertificateTrendPoint,
+    BadgeIssuer,
     CertificateIssuedDomainEvent,
     CertificateNotFoundError,
     CertificatePdfRenderInput,
@@ -40,6 +40,7 @@ from src.modules.certificate.domain import (
     InvalidCertificateIdError,
     OrganizationCertificateStats,
     VerifiedCertificate,
+    build_open_badge_credential,
     count_unique_meaningful_words,
     count_words,
 )
@@ -47,7 +48,10 @@ from src.modules.certificate.infrastructure.repository import CertificateReposit
 from src.modules.identity.domain import IOrganizationRepository
 from src.shared.auth import CurrentUser
 from src.shared.config import settings
-from src.shared.crypto import verify_open_badges_signature
+from src.shared.crypto import (
+    sign_open_badge_credential,
+    verify_open_badge_credential,
+)
 from src.shared.domain import (
     ADMIN_PAGE_SIZE_DEFAULT,
     ADMIN_REQUIRED_MESSAGE,
@@ -78,61 +82,37 @@ def _generate_qr_svg_data_uri(verification_url: str) -> str:
     return str(qr.svg_data_uri(scale=4, border=1, dark="#0f172a", light="#ffffff"))
 
 
-def _build_and_sign_open_badges(
+def build_and_sign_open_badge(
     *,
-    cert_id: str,
+    certificate_id: str,
+    user_id: str,
     email: str,
     title: str,
     description: str,
     criteria_path: str,
-    partner_name: str,
-    qr_code_url: str,
-    encrypted_private_key_pem: str,
-    badge_label: str,
-) -> dict[str, Any]:
-    """Build an OpenBadges v2 Assertion and ECDSA P-256 sign it when a partner key exists."""
-    base_url = settings.FRONTEND_URL.rstrip("/")
-    full_criteria_url = f"{base_url}{criteria_path}"
-    open_badges: dict[str, Any] = {
-        "@context": "https://w3id.org/openbadges/v2",
-        "type": "Assertion",
-        "id": f"{base_url}/verify/{cert_id}",
-        "recipient": {
-            "type": "email",
-            "hashed": True,
-            "identity": f"sha256${hashlib.sha256(email.encode('utf-8')).hexdigest()}",
-        },
-        "issuedOn": datetime.now(UTC).isoformat(),
-        "badge": {
-            "type": "BadgeClass",
-            "id": full_criteria_url,
-            "name": f"{badge_label}: {title}",
-            "description": description,
-            "image": qr_code_url,
-            "criteria": full_criteria_url,
-            "issuer": {
-                "type": "Issuer",
-                "id": base_url,
-                "name": partner_name or "LMS AI Study Assistant",
-                "url": base_url,
-            },
-        },
-        "verification": {"type": "hosted"},
-    }
-    if encrypted_private_key_pem:
-        try:
-            from src.shared.crypto import sign_open_badges_assertion
-
-            open_badges = sign_open_badges_assertion(
-                open_badges, encrypted_private_key_pem
-            )
-        except Exception as sign_exc:  # noqa: BLE001
-            logger.error(
-                "Could not ECDSA-sign OpenBadges assertion for cert %s: %s",
-                cert_id,
-                sign_exc,
-            )
-    return open_badges
+    issuer: BadgeIssuer | None,
+    issued_at: datetime,
+) -> str:
+    """Returns the signed Open Badges 3.0 credential, or "" when it cannot be signed."""
+    if issuer is None:
+        logger.warning("No signing key available for certificate %s", certificate_id)
+        return ""
+    credential = build_open_badge_credential(
+        base_url=settings.FRONTEND_URL,
+        certificate_id=certificate_id,
+        user_id=user_id,
+        email=email,
+        title=title,
+        description=description,
+        criteria_path=criteria_path,
+        issuer=issuer,
+        issued_at=issued_at,
+    )
+    try:
+        return sign_open_badge_credential(credential, issuer.encrypted_private_key_pem)
+    except Exception:
+        logger.exception("Could not sign Open Badge for certificate %s", certificate_id)
+        return ""
 
 
 class CertificateUseCase:
@@ -527,19 +507,15 @@ class CertificateUseCase:
             verification_url = f"/verify/{cert_id}"
             qr_code_url = _generate_qr_svg_data_uri(verification_url)
 
-            enc_priv_pem = await repo.get_course_partner_encrypted_private_key(
-                real_course_id
-            )
-            open_badges = _build_and_sign_open_badges(
-                cert_id=cert_id,
+            open_badge_jws = build_and_sign_open_badge(
+                certificate_id=cert_id,
+                user_id=user_id,
                 email=email,
                 title=course_title,
                 description=f"Chứng nhận xác thực hoàn thành khóa học {course_title}",
                 criteria_path=f"/courses/{real_course_id}",
-                partner_name=partner_name,
-                qr_code_url=qr_code_url,
-                encrypted_private_key_pem=enc_priv_pem,
-                badge_label="Verified Certificate",
+                issuer=await repo.get_course_badge_issuer(real_course_id),
+                issued_at=datetime.now(UTC),
             )
 
             (
@@ -560,7 +536,7 @@ class CertificateUseCase:
                 issue_date=issue_date,
                 verification_url=verification_url,
                 qr_code_url=qr_code_url,
-                open_badges_json_ld=open_badges,
+                open_badge_jws=open_badge_jws,
                 signer_name=signer_name,
                 signer_title=signer_title,
                 signature_image_url=signature_image_url,
@@ -678,14 +654,7 @@ class CertificateUseCase:
                     cert,
                     "Chứng chỉ này đã bị thu hồi do vi phạm quy chế liêm chính học thuật của nền tảng (Certificate Revoked).",
                 )
-            badge = cert.open_badges_json_ld
-            verification = (
-                badge.get("verification") if isinstance(badge, dict) else None
-            )
-            if (
-                isinstance(verification, dict)
-                and verification.get("type") == "SignedBadge"
-            ):
+            if cert.open_badge_jws:
                 pub_keys: list[str] = []
                 if cert.specialization_id:
                     pub_keys = await repo.get_specialization_partner_public_keys(
@@ -693,7 +662,11 @@ class CertificateUseCase:
                     )
                 elif cert.course_id:
                     pub_keys = await repo.get_course_partner_public_keys(cert.course_id)
-                if not pub_keys or not verify_open_badges_signature(badge, pub_keys):
+                claims = verify_open_badge_credential(cert.open_badge_jws, pub_keys)
+                # The badge must also belong to this certificate, not be copied from another one
+                if claims is None or not str(claims.get("jti", "")).endswith(
+                    f"/verify/{cert.certificate_id}"
+                ):
                     return (
                         False,
                         cert,
@@ -766,19 +739,15 @@ class CertificateUseCase:
             verification_url = f"/verify/{cert_id}"
             qr_code_url = _generate_qr_svg_data_uri(verification_url)
 
-            enc_priv_pem = await repo.get_specialization_partner_encrypted_private_key(
-                specialization_id
-            )
-            open_badges = _build_and_sign_open_badges(
-                cert_id=cert_id,
+            open_badge_jws = build_and_sign_open_badge(
+                certificate_id=cert_id,
+                user_id=user_id,
                 email=email,
                 title=spec_title,
                 description=f"Chứng nhận xác thực hoàn thành toàn bộ {len(course_ids)} khóa học trong lộ trình {spec_title}.",
                 criteria_path=f"/specializations/{specialization_id}",
-                partner_name=partner_name or "",
-                qr_code_url=qr_code_url,
-                encrypted_private_key_pem=enc_priv_pem,
-                badge_label="Specialization Certificate",
+                issuer=await repo.get_specialization_badge_issuer(specialization_id),
+                issued_at=datetime.now(UTC),
             )
 
             (
@@ -799,7 +768,7 @@ class CertificateUseCase:
                 issue_date=issue_date,
                 verification_url=verification_url,
                 qr_code_url=qr_code_url,
-                open_badges_json_ld=open_badges,
+                open_badge_jws=open_badge_jws,
                 specialization_id=specialization_id,
                 completed_course_titles=completed_course_titles,
                 signer_name=signer_name,

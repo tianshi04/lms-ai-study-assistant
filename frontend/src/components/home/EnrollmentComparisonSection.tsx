@@ -39,7 +39,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     enterprise: true,
   },
   {
-    feature: "Chứng chỉ xác minh OpenBadges 2.0 & xuất PDF",
+    feature: "Chứng chỉ xác minh Open Badges 3.0 & xuất PDF",
     audit: false,
     paid: true,
     aid: true,

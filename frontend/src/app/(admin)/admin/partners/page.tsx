@@ -1150,7 +1150,7 @@ export default function AdminPartnersPage() {
               <Textarea
                 id="publicKeyPem"
                 label="Khóa công khai ký số (Public Key PEM)"
-                helperText="Dùng để xác thực chữ ký số chuẩn OpenBadges v2.0 trên chứng chỉ."
+                helperText="Dùng để xác thực chữ ký số chuẩn Open Badges 3.0 trên chứng chỉ."
                 value={publicKeyPem}
                 onChange={(e) => setPublicKeyPem(e.target.value)}
                 placeholder="-----BEGIN PUBLIC KEY-----…"
