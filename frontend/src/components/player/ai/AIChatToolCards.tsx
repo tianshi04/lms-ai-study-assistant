@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertCircle, BookmarkPlus, Check, Play, Sparkles } from "lucide-react";
 import { getRpcClient } from "@/lib/connect_client";
 import { LearningService, type PersonalNote } from "@/gen/learning/v1/learning_pb";
-import { formatTime } from "./utils";
+import { formatTime } from "@/lib/format_time";
 import { Surface } from "@/components/ui/Surface";
 import { Chip } from "@/components/ui/Chip";
 import { Skeleton } from "@/components/ui/Skeleton";

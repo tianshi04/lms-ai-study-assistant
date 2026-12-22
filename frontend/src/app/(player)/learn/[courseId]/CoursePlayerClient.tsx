@@ -34,7 +34,7 @@ import { CourseSyllabusMiniRail } from "@/components/player/sidebar/CourseSyllab
 import { StreakBadge } from "@/components/player/StreakBadge";
 import { useStudyTracker } from "@/lib/hooks/useStudyTracker";
 import { useVideoPositionTracker } from "@/lib/hooks/useVideoPositionTracker";
-import { formatTime } from "@/components/player/ai/utils";
+import { formatTime } from "@/lib/format_time";
 import {
   getCachedVideoPosition,
   getResumableSnapshotForItem,

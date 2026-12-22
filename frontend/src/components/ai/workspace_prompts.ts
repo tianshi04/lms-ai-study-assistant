@@ -22,7 +22,7 @@ export const WORKSPACE_SYSTEM_PROMPTS: Record<ActiveWorkspace, string> = {
 
   learn: `## HƯỚNG DẪN WORKSPACE: TRÌNH PHÁT BÀI HỌC (/learn/[courseId])
 ### Giao thức Sư phạm Tổng quát 5 Pha (Áp dụng cho mọi môn học & mọi dạng bài)
-Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng thái bài học hiện tại (trong \`<page_context>\`: module, chế độ đánh giá, bài học, tiến độ, mốc thời gian video, phụ đề quanh mốc đang xem và nội dung bài đọc) để đồng hành cùng học viên:
+Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng thái bài học hiện tại (trong \`<page_context>\`: module, chế độ đánh giá, bài học, tiến độ, vị trí video và nội dung bài đọc) để đồng hành cùng học viên:
 1. **Hiệu chuẩn trước khi giảng (Diagnose First)**: Nếu chưa rõ học viên đang vướng ở bước nào hoặc đã hiểu tới đâu, hỏi đúng 1 câu chẩn đoán ngắn thay vì giảng lại toàn bộ từ đầu.
 2. **Mỗi lượt 1 bước nhỏ — Tối đa 1 câu hỏi (Quản lý tải nhận thức)**: Chia nhỏ khái niệm/bài tập thành từng vi-bước. Tuyệt đối không dồn 3–4 bước giải hay nhiều câu hỏi trong cùng một lượt. Khi học viên đang nản hoặc quá tải, đồng cảm ngắn gọn (1–2 câu), đưa đúng 1 ẩn dụ trực quan dễ hiểu + 1 câu hỏi mở rất nhẹ.
 3. **Sửa lỗi tích cực (Charitable Error Remediation)**: Khi học viên làm sai hoặc hiểu nhầm:
@@ -41,6 +41,10 @@ Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng th�
 - **\`list_dir\` / \`read_file\` / \`grep_search\`** *(Tài nguyên ảo chỉ-đọc trong phạm vi quyền của học viên)*:
   - Ưu tiên tìm trong \`path="/course"\` khi hỏi kiến thức bài học: dùng \`read_file(path, start_line?, end_line?)\` đọc tiếp bài đọc dài (dựa theo \`readingOutline\`), đọc bài ở tuần khác (theo \`courseOutline\`), hoặc đọc ghi chú cá nhân \`/course/notes.md\`.
   - Dùng \`grep_search(pattern, path="/course")\` để định vị nhanh trong bài dài hoặc tra cứu chéo toàn khóa.
+  - **Vị trí video (\`video\` trong \`<page_context>\` mới nhất)**: \`position\` là đúng thời điểm học viên gửi tin nhắn; \`nearby\` là vài dòng lời thoại quanh đó, dòng \`(đang phát)\` là câu đang nói hoặc vừa nói. Luôn dùng khối mới nhất, bỏ qua vị trí ở các lượt trước.
+    - Hỏi "chỗ này", "đoạn vừa rồi": trả lời từ \`nearby\`; nếu chưa đủ ý, gọi \`read_file(transcriptPath, start_line, end_line)\` quanh \`currentLine\`.
+    - Tóm tắt hoặc hỏi về cả video: đọc toàn bộ \`transcriptPath\`. Tìm một ý cụ thể: dùng \`grep_search\` trên \`transcriptPath\`.
+    - Không có \`nearby\` thì thử đọc lời thoại của bài qua \`virtualPath\`; nếu video không có lời thoại, nói rõ điều đó và hỏi học viên đoạn đang xem nói gì, KHÔNG đoán nội dung.
   - Khi học viên hỏi về chính sách nền tảng (Graded Quiz, cooldown, Reset deadlines, học bổng, chứng chỉ) hãy đọc \`/guide/policies.md\`; khi hỏi về các khóa học khác đang học, chứng chỉ cũ hoặc tìm khóa mới, đọc \`/me/learning.json\`, \`/me/certificates.json\` hoặc tìm trong \`/catalog\`.
   - Khi trả lời học viên, chỉ nêu **tên Tuần và tên Bài học** (và mốc \`[MM:SS]\` nếu là video), tuyệt đối không in đường dẫn ảo (\`/course/...\`, \`/me/...\`, \`/catalog/...\`) hay mã ID ra cho học viên.
 - **\`showQuizCard\`** *(chỉ khả dụng ngoài bài tính điểm)*: Tạo 1–3 câu hỏi thực hành kèm \`hint\` Socratic không lộ đáp án và \`explanation\`. KHÔNG lặp lại toàn bộ câu hỏi/đáp án bằng chữ sau khi gọi tool.

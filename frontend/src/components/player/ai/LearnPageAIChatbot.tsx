@@ -25,28 +25,25 @@ import { Sparkles, AlertCircle, RotateCcw, Maximize2 } from "lucide-react";
 import type { LearningProgress, PersonalNote } from "@/gen/learning/v1/learning_pb";
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import {
-  PLAYBACK_CONTEXT_BUCKET_SECONDS,
   READING_CONTEXT_MAX_CHARS,
   buildCourseOutlineSummary,
   buildProgressSummary,
   buildReadingOutline,
-  buildTranscriptContextWindow,
-  formatTime,
   getItemTypeName,
   truncateAtBoundary,
 } from "./utils";
 import {
   createCourseMountProvider,
   getVirtualLessonPath,
-  type VfsTranscriptCue,
+  loadTranscriptCues,
 } from "@/lib/ai/vfs/providers/course_provider";
 import { createMeMountProvider } from "@/lib/ai/vfs/providers/me_provider";
 import { createCatalogMountProvider } from "@/lib/ai/vfs/providers/catalog_provider";
 import { createGuideMountProvider } from "@/lib/ai/vfs/providers/guide_provider";
 import { VfsRouter } from "@/lib/ai/vfs/router";
 import { useVfsTools } from "@/components/ai/tools/useVfsTools";
-import { usePlaybackTime } from "@/lib/playback_time_store";
-import { parseVTT } from "@/lib/vtt_parser";
+import { buildVideoContext, type TranscriptCue } from "@/lib/ai/video_context";
+import { playbackTimeStore } from "@/lib/playback_time_store";
 import { getMessageText } from "@/components/ai/utils";
 import { buildUserMessageContent, type ChatAttachment } from "@/lib/ai_attachments";
 import {
@@ -97,7 +94,6 @@ interface LearnPageAIChatbotProps {
   isItemLockedById?: (itemId: string) => boolean;
   isPreviewMode?: boolean;
   isVideoItem?: boolean;
-  transcriptText?: string;
   readingMarkdown?: string;
   externalPrompt?: string | null;
   onPromptConsumed?: () => void;
@@ -130,7 +126,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       isItemLockedById,
       isPreviewMode = false,
       isVideoItem,
-      transcriptText = "",
       readingMarkdown = "",
       externalPrompt = null,
       onPromptConsumed,
@@ -145,13 +140,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
     const { followUpSuggestions, generateFollowUpSuggestions, clearFollowUpSuggestions } =
       useDynamicFollowUpSuggestions();
-    // Bucketed playback time (15s steps) avoids re-rendering the chat tree every second
-    // while keeping the sliding-window transcript aligned with the learner's position.
-    const currentTimeBucket = usePlaybackTime(
-      (t) =>
-        Math.floor(Math.max(0, t) / PLAYBACK_CONTEXT_BUCKET_SECONDS) *
-        PLAYBACK_CONTEXT_BUCKET_SECONDS,
-    );
     const [sessionStartIndex, setSessionStartIndex] = useState(0);
     const [chatError, setChatError] = useState<string | null>(null);
     const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
@@ -164,7 +152,7 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
     const wasAbortedRef = useRef(false);
     const lastSentContextSigRef = useRef<string>("");
     const dynamicLearningContextRef = useRef<Record<string, unknown>>({});
-    const [vttCache] = useState(() => new Map<string, VfsTranscriptCue[]>());
+    const [vttCache] = useState(() => new Map<string, TranscriptCue[]>());
 
     const courseRef = useRef(course);
     const progressRef = useRef(progress);
@@ -380,25 +368,32 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         const trimmed = text.trim();
         if ((!trimmed && files.length === 0) || !agent || !copilotkit || agent.isRunning) return;
 
-        // Append dynamic learning context as `<page_context>` only when changed
-        // to preserve 100% KV-Cache prefix on the static System Prompt.
+        // Append dynamic learning context as `<page_context>` to preserve the KV-Cache prefix
+        // on the static System Prompt. Lesson data is sent only when it changed; the video
+        // position is read at send time and goes with every message.
         const currentUrl = getCurrentFullUrl() || `/learn/${courseId}`;
-        const dynamicCtx = dynamicLearningContextRef.current;
-        let ctxSig = "";
-        try {
-          ctxSig = `${currentUrl}|${JSON.stringify(dynamicCtx)}`;
-        } catch {
-          ctxSig = currentUrl;
-        }
+        const lessonContext = dynamicLearningContextRef.current;
+        const contextSignature = `${currentUrl}|${JSON.stringify(lessonContext)}`;
+        const lessonChanged = contextSignature !== lastSentContextSigRef.current;
+        lastSentContextSigRef.current = contextSignature;
+
+        const video =
+          resolvedIsVideoItem && activeItem
+            ? buildVideoContext({
+                title: activeItem.title,
+                seconds: playbackTimeStore.get(),
+                transcriptPath: getVirtualLessonPath(activeItem),
+                cues: vttCache.get(activeItem.id) ?? [],
+              })
+            : null;
 
         let textForAgent = trimmed;
-        if (ctxSig !== lastSentContextSigRef.current) {
+        if (lessonChanged || video) {
           const block = buildPageContextBlock({
             currentUrl,
-            pageData: dynamicCtx,
+            pageData: { ...(video ? { video } : {}), ...(lessonChanged ? lessonContext : {}) },
           });
           textForAgent = prependPageContextBlock(trimmed, block);
-          lastSentContextSigRef.current = ctxSig;
         }
 
         const content = buildUserMessageContent(textForAgent, files);
@@ -416,7 +411,17 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
         await runAgentSafely(trimmed || "Phân tích tệp đính kèm");
       },
-      [agent, clearFollowUpSuggestions, copilotkit, courseId, markPendingTurn, runAgentSafely],
+      [
+        activeItem,
+        agent,
+        clearFollowUpSuggestions,
+        copilotkit,
+        courseId,
+        markPendingTurn,
+        resolvedIsVideoItem,
+        runAgentSafely,
+        vttCache,
+      ],
     );
     const sendMessage = useQueuedSend(
       copilotkit.runtimeConnectionStatus !== CopilotKitCoreRuntimeConnectionStatus.Connected &&
@@ -546,61 +551,10 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       }
     }, [agent?.isRunning, externalPrompt, onPromptConsumed, sendMessage]);
 
-    // Resolve default multilingual VTT subtitle track (PR #171) so AI tutor reads new video subtitles too
-    const defaultSubtitleUrl = useMemo(() => {
-      if (!activeItem || activeItem.type !== 1) return "";
-      const tracks = activeItem.subtitleTracks ?? [];
-      const picked =
-        tracks.find((t) => t.isDefault && Boolean(t.vttUrl)) ??
-        tracks.find((t) => t.isVisible && Boolean(t.vttUrl));
-      return picked?.vttUrl ?? "";
-    }, [activeItem]);
-
-    const [vttTranscriptState, setVttTranscriptState] = useState<{
-      url: string;
-      cues: { timestampSeconds: number; text: string }[];
-    }>({ url: "", cues: [] });
-
+    // Load the transcript ahead of time so the first question already has it.
     useEffect(() => {
-      if (!defaultSubtitleUrl) return;
-      const controller = new AbortController();
-      fetch(defaultSubtitleUrl, { signal: controller.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to fetch VTT subtitle track");
-          return res.text();
-        })
-        .then((raw) => {
-          const parsed = parseVTT(raw).map((cue) => ({
-            timestampSeconds: cue.startTime,
-            text: cue.text,
-          }));
-          if (activeItem?.id && parsed.length > 0) {
-            vttCache.set(activeItem.id, parsed);
-          }
-          setVttTranscriptState({ url: defaultSubtitleUrl, cues: parsed });
-        })
-        .catch(() => {
-          // Ignore aborts/fetch errors and fall back to interactiveTranscripts / transcriptText
-        });
-      return () => controller.abort();
-    }, [activeItem?.id, defaultSubtitleUrl, vttCache]);
-
-    // Build transcript context: full transcript if within limit, otherwise sliding window around playback time
-    const activeTranscriptSegment = useMemo(() => {
-      const vttCues =
-        defaultSubtitleUrl && vttTranscriptState.url === defaultSubtitleUrl
-          ? vttTranscriptState.cues
-          : undefined;
-      const effectiveCues =
-        vttCues && vttCues.length > 0 ? vttCues : activeItem?.interactiveTranscripts;
-      return buildTranscriptContextWindow(effectiveCues, transcriptText, currentTimeBucket);
-    }, [
-      defaultSubtitleUrl,
-      vttTranscriptState,
-      activeItem?.interactiveTranscripts,
-      transcriptText,
-      currentTimeBucket,
-    ]);
+      if (activeItem?.type === 1) void loadTranscriptCues(activeItem, vttCache);
+    }, [activeItem, vttCache]);
 
     const activeReadingRaw = readingMarkdown || activeItem?.readingMarkdown || "";
     const activeReadingContent = useMemo(
@@ -649,13 +603,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
             }
           : null,
         ...(progressSummary ? { progress: progressSummary } : {}),
-        ...(resolvedIsVideoItem
-          ? {
-              currentTimeSeconds: currentTimeBucket,
-              currentTimeFormatted: formatTime(currentTimeBucket),
-            }
-          : {}),
-        ...(activeTranscriptSegment ? { transcriptSnippet: activeTranscriptSegment } : {}),
         ...(activeReadingOutline ? { readingOutline: activeReadingOutline } : {}),
         ...(activeReadingContent ? { readingSnippet: activeReadingContent } : {}),
       }),
@@ -665,9 +612,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
         activeItem,
         activeVirtualPath,
         progressSummary,
-        resolvedIsVideoItem,
-        currentTimeBucket,
-        activeTranscriptSegment,
         activeReadingOutline,
         activeReadingContent,
       ],
