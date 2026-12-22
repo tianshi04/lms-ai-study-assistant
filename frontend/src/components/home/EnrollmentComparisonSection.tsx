@@ -171,7 +171,7 @@ export function EnrollmentComparisonSection() {
             href="/partners"
             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
           >
-            <span>Xem các trường học và doanh nghiệp đối tác</span>
+            <span>Xem các trường học và doanh nghiệp</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>

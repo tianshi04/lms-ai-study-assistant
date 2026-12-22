@@ -21,7 +21,7 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
 | **US_09** | Học viên | Diễn đàn trao đổi học thuật theo bài học | Sẵn sàng |
 | **US_10** | Học viên | Bài kiểm tra năng lực và Chấm điểm chéo | Sẵn sàng |
 | **US_11** | Học viên | Chứng chỉ xác minh và Huy hiệu năng lực | Sẵn sàng |
-| **US_12** | Organization Admin | Thương hiệu đối tác và Suất học tổ chức | Sẵn sàng |
+| **US_12** | Organization Admin | Thương hiệu tổ chức và Suất học tổ chức | Sẵn sàng |
 | **US_13** | Học viên | Đánh giá và Phản hồi chất lượng khóa học | Sẵn sàng |
 | **US_14** | Học viên | Nộp đơn đăng ký làm Giảng viên cá nhân | Sẵn sàng |
 
@@ -34,10 +34,10 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
 #### US_01: Tài khoản thành viên và Suất học Doanh nghiệp
 * **Mô tả Story (Problem Space):**
   * **Là một** Super Admin,
-  * **Tôi muốn** quản lý tài khoản thành viên, phân quyền Trợ giảng/Giảng viên và phân bổ gói suất học (Enterprise Seats) cho các tổ chức đối tác,
-  * **Để** đảm bảo an toàn truy cập hệ thống và cung cấp quyền tham gia học tập hàng loạt cho sinh viên/nhân viên thuộc các đối tác.
+  * **Tôi muốn** quản lý tài khoản thành viên, phân quyền Trợ giảng/Giảng viên và phân bổ gói suất học (Enterprise Seats) cho các tổ chức,
+  * **Để** đảm bảo an toàn truy cập hệ thống và cung cấp quyền tham gia học tập hàng loạt cho sinh viên/nhân viên thuộc các tổ chức.
 * **Tiêu chí nghiệm thu (Acceptance Criteria):**
-  * *AC 1:* Admin có thể cấp quyền đăng nhập, phân vai trò Giảng viên/TA và gán Logo đơn vị đối tác (Partner Branding).
+  * *AC 1:* Admin có thể cấp quyền đăng nhập, phân vai trò Giảng viên/TA và gán Logo đơn vị tổ chức (Partner Branding).
   * *AC 2:* Admin có thể khởi tạo và quản lý mã gói suất học (Enterprise License Key) cho các doanh nghiệp/trường học.
 
 #### US_03: Chỉ số chất lượng đào tạo và Báo cáo vi phạm
@@ -117,7 +117,7 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
   * **Tôi muốn** nhận Chứng chỉ xác minh (Verified Certificate) có đường link/mã QR kiểm tra công khai và Huy hiệu số khi hoàn thành khóa học xuất sắc,
   * **Để** tôi bổ sung thành tích uy tín vào hồ sơ cá nhân và chia sẻ lên trang LinkedIn.
 * **Tiêu chí nghiệm thu:**
-  * *AC 1:* Hệ thống tự động phát hành Verified Certificate chứa logo đối tác phát hành và link xác nhận (`/verify/CERT-xxx`) khi đạt tiêu chuẩn hoàn thành.
+  * *AC 1:* Hệ thống tự động phát hành Verified Certificate chứa logo tổ chức phát hành và link xác nhận (`/verify/CERT-xxx`) khi đạt tiêu chuẩn hoàn thành.
   * *AC 2:* Học viên có thể bấm nút chia sẻ trực tiếp chứng chỉ và huy hiệu lên trang cá nhân LinkedIn.
 
 #### US_13: Đánh giá và Phản hồi chất lượng khóa học
@@ -133,7 +133,7 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
 * **Mô tả Story (Problem Space):**
   * **Là một** Học viên (Learner / Cá nhân tự do),
   * **Tôi muốn** nộp Đơn đăng ký kèm thông tin chuyên môn, CV và bài giảng mẫu để Ban Quản trị phê duyệt nâng vai trò lên Giảng viên (`INSTRUCTOR`),
-  * **Để** tôi có thể khởi tạo và xuất bản các khóa học/bài giảng cá nhân trên nền tảng dưới nhãn bảo chứng `Coursera Project Network` mà không cần phải qua một Trường Đại học hay Doanh nghiệp đối tác nào thêm trước vào hệ thống.
+  * **Để** tôi có thể khởi tạo và xuất bản các khóa học/bài giảng cá nhân trên nền tảng dưới nhãn bảo chứng `Coursera Project Network` mà không cần phải qua một Trường Đại học hay Tổ chức Doanh nghiệp nào thêm trước vào hệ thống.
 * **Tiêu chí nghiệm thu:**
   * *AC 1:* Học viên có thể truy cập trang `/become-an-instructor`, điền Chức danh khoa học (`title`), Bio tiểu sử, liên kết LinkedIn/Portfolio, link file CV và link video bài giảng mẫu để gửi đơn.
   * *AC 2:* Đơn đăng ký ghi nhận trạng thái `PENDING_REVIEW` và hiển thị màn hình thông báo chờ Ban Quản trị thẩm định.
@@ -144,11 +144,11 @@ Tài liệu này tổng hợp các User Stories (câu chuyện người dùng) c
 
 ### 2.4. VAI TRÒ: QUẢN TRỊ VIÊN TỔ CHỨC (ORGANIZATION ADMIN)
 
-#### US_12: Thương hiệu đối tác và Suất học tổ chức
+#### US_12: Thương hiệu tổ chức và Suất học tổ chức
 * **Mô tả Story (Problem Space):**
-  * **Là một** Organization Admin (Quản trị viên / Đại diện Trường Đại học / Doanh nghiệp đối tác),
+  * **Là một** Organization Admin (Quản trị viên / Đại diện Trường Đại học / Tổ chức Doanh nghiệp),
   * **Tôi muốn** quản lý thương hiệu tổ chức (Partner Logo), cấp phát và theo dõi suất học doanh nghiệp (Enterprise License Seats),
-  * **Để** hỗ trợ sinh viên/nhân viên thuộc tổ chức tiếp cận khóa học chất lượng cao và quảng bá thương hiệu đối tác trên chứng chỉ.
+  * **Để** hỗ trợ sinh viên/nhân viên thuộc tổ chức tiếp cận khóa học chất lượng cao và quảng bá thương hiệu tổ chức trên chứng chỉ.
 * **Tiêu chí nghiệm thu:**
-  * *AC 1:* Organization Admin có thể cập nhật Logo đối tác hiển thị trên các khóa học phát hành và Verified Certificate.
+  * *AC 1:* Organization Admin có thể cập nhật Logo tổ chức hiển thị trên các khóa học phát hành và Verified Certificate.
   * *AC 2:* Organization Admin theo dõi được số suất học đã kích hoạt (`used_seats / total_seats`) và tỷ lệ nhận chứng chỉ của học viên thuộc tổ chức.

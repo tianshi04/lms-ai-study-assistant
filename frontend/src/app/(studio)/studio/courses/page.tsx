@@ -372,7 +372,7 @@ export default function InstructorCoursesPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo tên khóa học, đối tác…"
+                  placeholder="Tìm theo tên khóa học, tổ chức…"
                   aria-label="Tìm kiếm khóa học giảng dạy"
                   startAdornment={
                     <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -237,11 +237,11 @@ class CourseUseCase:
             )
         if len((partner_name or "").strip()) > MAX_SPECIALIZATION_PARTNER_NAME_LENGTH:
             raise ValueError(
-                f"Tên tổ chức / đối tác không được vượt quá {MAX_SPECIALIZATION_PARTNER_NAME_LENGTH} ký tự."
+                f"Tên tổ chức không được vượt quá {MAX_SPECIALIZATION_PARTNER_NAME_LENGTH} ký tự."
             )
         if len((partner_logo_url or "").strip()) > MAX_SPECIALIZATION_LOGO_URL_LENGTH:
             raise ValueError(
-                f"Đường dẫn logo đối tác không được vượt quá {MAX_SPECIALIZATION_LOGO_URL_LENGTH} ký tự."
+                f"Đường dẫn logo tổ chức không được vượt quá {MAX_SPECIALIZATION_LOGO_URL_LENGTH} ký tự."
             )
         if len((slug or "").strip()) > MAX_SPECIALIZATION_SLUG_LENGTH:
             raise ValueError(

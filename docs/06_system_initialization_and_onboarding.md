@@ -1,6 +1,6 @@
 # 06. BUSINESS INITIALIZATION & ONBOARDING OPERATIONS BLUEPRINT
 
-Tài liệu này quy định **Toàn bộ Quy trình Vận hành Nghiệp vụ (Pure Business Workflows Blueprint)** của hệ thống **Coursera-style LMS**, hướng dẫn chi tiết cách các Tác nhân Nghiệp vụ (Super Admin, Organization Admin, Giảng viên, Học viên, Nhà tuyển dụng) phối hợp đưa hệ thống từ khi khởi tạo tổ chức đối tác đến khi phát hành chứng chỉ xác minh.
+Tài liệu này quy định **Toàn bộ Quy trình Vận hành Nghiệp vụ (Pure Business Workflows Blueprint)** của hệ thống **Coursera-style LMS**, hướng dẫn chi tiết cách các Tác nhân Nghiệp vụ (Super Admin, Organization Admin, Giảng viên, Học viên, Nhà tuyển dụng) phối hợp đưa hệ thống từ khi khởi tạo tổ chức đến khi phát hành chứng chỉ xác minh.
 
 ---
 
@@ -9,7 +9,7 @@ Tài liệu này quy định **Toàn bộ Quy trình Vận hành Nghiệp vụ (
 ```mermaid
 flowchart TD
     subgraph B1["1. Nghiệp vụ Khởi tạo & Quản trị Tổ chức (Partner Onboarding & Hub)"]
-        B1_1["Super Admin khởi tạo Hồ sơ Đối tác B2B (Stanford, Google...)"]
+        B1_1["Super Admin khởi tạo Hồ sơ Tổ chức B2B (Stanford, Google...)"]
         B1_2["Gán tài khoản đại diện với vai trò Organization Owner (ORG_OWNER)"]
         B1_3["Org Owner truy cập Hub (/org/[slug]) gửi lời mời thành viên INSTRUCTOR / MEMBER"]
         B1_4["Org Owner thiết lập Nhận diện Logo, Banner, Domain bảo chứng & Cặp khóa RSA-2048"]
@@ -38,7 +38,7 @@ flowchart TD
 
 ---
 
-## 2. NGHIỆP VỤ 1: Đăng ký & Cấu hình Tổ chức Đối tác (B2B Partner Onboarding & Hub)
+## 2. NGHIỆP VỤ 1: Đăng ký & Cấu hình Tổ chức (B2B Partner Onboarding & Hub)
 
 Giai đoạn này thiết lập tư cách pháp lý, đại diện thương hiệu và phân quyền tự quản trị cho các Trường Đại học hoặc Tập đoàn hợp tác phát hành khóa học.
 
@@ -46,7 +46,7 @@ Giai đoạn này thiết lập tư cách pháp lý, đại diện thương hi�
 
 | Bước | Vai trò Nghiệp vụ (Actor) | Thao tác Nghiệp vụ | Dữ liệu Đầu vào (Business Input) | Kết quả Nghiệp vụ (Business Outcome) |
 | :---: | :--- | :--- | :--- | :--- |
-| **1.1** | Super Admin | Khởi tạo Hồ sơ Đối tác B2B | Tên trường (*Stanford Online*), Slug (`stanford`), Tên miền ủy quyền (`["@stanford.edu"]`). | Tổ chức Đối tác được ghi nhận chính thức trên Nền tảng. |
+| **1.1** | Super Admin | Khởi tạo Hồ sơ Tổ chức B2B | Tên trường (*Stanford Online*), Slug (`stanford`), Tên miền ủy quyền (`["@stanford.edu"]`). | Tổ chức được ghi nhận chính thức trên Nền tảng. |
 | **1.2** | Super Admin | Bổ nhiệm Chủ sở hữu Tổ chức | Gán tài khoản đại diện với vai trò `Organization Owner` (`ORG_OWNER`). | Người đại diện Trường có toàn quyền tối cao quản lý hồ sơ và thành viên Tổ chức. |
 | **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/org/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất và tự động xếp hàng gửi Email lời mời (`InvitationSentDomainEvent`) qua `email_outbox` tới cả email nội bộ lẫn email chưa có tài khoản. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
 | **1.3b** | Organization Owner | Theo dõi & Gửi lại Lời mời | Mở trang `/org/stanford/members`, sao chép Link Token chia sẻ, bấm **"Gửi lại Email"** (`ResendInvitation`) hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức hoặc đi qua luồng đăng ký/đăng nhập tự động quay lại trang lời mời. |
@@ -107,7 +107,7 @@ Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hàn
 | **4.4** | Nhà tuyển dụng | Tra cứu & Xác minh Kỹ thuật | Nhập Mã chứng chỉ hoặc Quét mã QR bằng Camera điện thoại. | Kiểm tra tính chính xác của bằng cấp, đối chiếu chữ ký số RSA-2048 và huy hiệu số Open Badges 3.0. |
 
 > [!NOTE]
-> Dữ liệu danh mục mẫu đầy đủ (20 logo đối tác và 22 chữ ký giảng viên PNG chuẩn hóa trên MinIO S3 cùng bộ khóa học, bài thực hành, kiểm định và chứng chỉ mẫu) được nạp idempotent thông qua `backend/src/seed.py` (`python -m src.seed --full`) và tự động đồng bộ sau mỗi lần triển khai.
+> Dữ liệu danh mục mẫu đầy đủ (20 logo tổ chức và 22 chữ ký giảng viên PNG chuẩn hóa trên MinIO S3 cùng bộ khóa học, bài thực hành, kiểm định và chứng chỉ mẫu) được nạp idempotent thông qua `backend/src/seed.py` (`python -m src.seed --full`) và tự động đồng bộ sau mỗi lần triển khai.
 
 ---
 *Tài liệu tập trung 100% vào Quy trình Nghiệp vụ Vận hành, đồng bộ với Quy tắc Nghiệp vụ (`docs/04_business_rules.md`) và Tiêu chuẩn Open Badges 3.0.*

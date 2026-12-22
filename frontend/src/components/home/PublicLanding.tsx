@@ -87,7 +87,7 @@ export function PublicLanding() {
       <section aria-labelledby="ecosystem-heading" className="border-t border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-12">
           <h2 id="ecosystem-heading" className="sr-only">
-            Dành cho giảng viên và đối tác đào tạo
+            Dành cho giảng viên và tổ chức đào tạo
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
@@ -117,21 +117,21 @@ export function PublicLanding() {
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
                 <Building2 className="size-4" aria-hidden="true" />
-                <span>Dành cho Đối tác &amp; Tổ chức</span>
+                <span>Dành cho Tổ chức</span>
               </div>
               <h3 className="text-xl font-bold text-foreground">
                 Phát hành chương trình và quản lý suất học
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-[54ch]">
                 Trường đại học, viện nghiên cứu và doanh nghiệp có thể phát hành khóa học mang
-                thương hiệu đối tác, cấp phát suất học cho thành viên và ký số chứng chỉ OpenBadges.
+                thương hiệu tổ chức, cấp phát suất học cho thành viên và ký số chứng chỉ OpenBadges.
               </p>
               <div className="pt-1">
                 <Link
                   href="/partners"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
                 >
-                  <span>Xem danh sách đối tác đào tạo</span>
+                  <span>Xem danh sách tổ chức đào tạo</span>
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>

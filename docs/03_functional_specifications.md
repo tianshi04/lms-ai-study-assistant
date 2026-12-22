@@ -12,8 +12,8 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
   * Mật khẩu được mã hóa băm PBKDF2-HMAC-SHA256 (100k iterations + salt ngẫu nhiên), tự động tạo avatar SVG ngẫu nhiên từ DiceBear API và hỗ trợ quy trình Refresh Token rotation (`BR_AUTH_002`).
   * **Chính sách Phân quyền Declarative ở Tầng Contract (Protobuf Custom Options):** Toàn bộ các API ConnectRPC được gán nhãn chính sách bảo mật qua option `(auth.v1.policy)` trực tiếp trong hợp đồng `.proto`. `AuthPolicyRegistry` tự động quét descriptors khi khởi chạy server (Eager Pre-initialization) và phân lớp bảo mật 3 tầng (`BR_AUTH_001`): Tầng 1 (RPC Method Policy), Tầng 2 (ABAC Paid Access), Tầng 3 (Domain Resource Ownership).
 * **Quản lý Suất học Doanh nghiệp (Enterprise License):**
-  * Tạo gói suất học cho đối tác (ví dụ: cấp 500 seats cho Trường Đại học X hoặc Công ty Y), chuẩn hóa toàn bộ mã key chữ hoa (`.strip().upper()`).
-  * Quản lý mã kích hoạt (Enterprise Key), kiểm tra trạng thái hoạt động (`is_active`), trạng thái đối tác (`Partner.status != SUSPENDED`), và theo dõi số lượng seat đã kích hoạt (`used_seats / total_seats`). Thao tác kích hoạt và thu hồi suất học bắt buộc thực hiện qua câu lệnh DB Atomic Update (`UPDATE enterprise_keys SET used_seats = used_seats + 1 ...`) để tránh Race Condition (`BR_ACCESS_002`, `BR_ACCESS_003`). Hỗ trợ kích hoạt lặp lại an toàn (Idempotent), tự động hoàn quỹ `used_seats` trên mã cũ khi đổi mã qua lời mời, và áp dụng ràng buộc tối đa 1 mã Enterprise active per tài khoản.
+  * Tạo gói suất học cho tổ chức (ví dụ: cấp 500 seats cho Trường Đại học X hoặc Công ty Y), chuẩn hóa toàn bộ mã key chữ hoa (`.strip().upper()`).
+  * Quản lý mã kích hoạt (Enterprise Key), kiểm tra trạng thái hoạt động (`is_active`), trạng thái tổ chức (`Partner.status != SUSPENDED`), và theo dõi số lượng seat đã kích hoạt (`used_seats / total_seats`). Thao tác kích hoạt và thu hồi suất học bắt buộc thực hiện qua câu lệnh DB Atomic Update (`UPDATE enterprise_keys SET used_seats = used_seats + 1 ...`) để tránh Race Condition (`BR_ACCESS_002`, `BR_ACCESS_003`). Hỗ trợ kích hoạt lặp lại an toàn (Idempotent), tự động hoàn quỹ `used_seats` trên mã cũ khi đổi mã qua lời mời, và áp dụng ràng buộc tối đa 1 mã Enterprise active per tài khoản.
 * **Xét duyệt Hỗ trợ Tài chính (Financial Aid Review):** Super Admin (toàn sàn) hoặc Giảng viên sở hữu / đồng giảng dạy khóa học (`owner_id`, `co_instructor_ids`) duyệt hoặc từ chối các đơn xin học bổng (khóa học `PUBLISHED`, bài luận >= 150 từ và >= 40 từ phân biệt, tối đa 3 đơn `PENDING` đồng thời). Nếu quá 15 ngày kể từ `created_at` chưa có thao tác thủ công, hệ thống tự động chuyển trạng thái đơn sang `AUTO_APPROVED` với thời hạn hiệu lực **180 ngày**; đơn bị từ chối áp dụng cooldown **14 ngày** trước khi nộp lại (`BR_FAID_001`, `BR_FAID_002`).
 * **Khóa/Kích hoạt tài khoản:** Tạm khóa tài khoản vi phạm điều khoản. Thu hồi tức thì phiên làm việc (Session) của tài khoản bị khóa.
 
@@ -35,24 +35,24 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
   * `PaymentService.GetAdminPaymentStats` (`proto/payment/v1/payment.proto`): Tổng doanh thu đã thanh toán (tránh đếm trùng đơn VNPay khóa học lẻ với bản ghi `course_purchases`), số lượt mua khóa lẻ và số gói Coursera Plus đang hiệu lực.
   * `CertificateService.GetAdminCertificateStats`, `ListAdminCertificates` (`proto/certificate/v1/certificate.proto`): Số chứng chỉ đã cấp/đã thu hồi, số đơn hỗ trợ tài chính đã duyệt/chờ duyệt, và bảng tra cứu chứng chỉ phân trang hỗ trợ thu hồi trực tiếp (`RevokeCertificate`).
   * `AssessmentService.ListAdminAssessmentAlerts` (`proto/assessment/v1/assessment.proto`): Hàng đợi cảnh báo khiếu nại điểm (`GRADE_APPEAL`), báo cáo lượt chấm chéo (`REPORTED_PEER_REVIEW`) và chấm điểm lệch bất thường (`OUTLIER_PEER_REVIEW`).
-  * `PartnerService.ListPartners` (`proto/partner/v1/partner.proto`): Số lượng tổ chức đối tác trên thanh điều hướng nhanh.
+  * `PartnerService.ListPartners` (`proto/partner/v1/partner.proto`): Số lượng tổ chức trên thanh điều hướng nhanh.
 * **Giám sát chỉ số CSAT:** Tổng hợp điểm số hài lòng trung bình (1-5 sao) và tỷ lệ hoàn thành (Completion Rate) của từng khóa học.
 * **Quản lý Báo cáo vi phạm (Abuse Queue):**
   * Tiếp nhận các báo cáo từ học viên về nội dung bài giảng bị lỗi/phản cảm hoặc gian lận điểm số.
   * *Hành động:* Đánh dấu đã xem xét đánh giá thấp (`AcknowledgeLowReview`), gửi nhắc nhở Giảng viên, ẩn tạm thời bài học (chuyển về trạng thái Nháp) hoặc thu hồi chứng chỉ vi phạm (`RevokeCertificate`).
 
-### 1.5. Quản lý B2B Đối tác Phát hành & Cấp phát Mã Enterprise License (Partner Organization Management)
-* **Khởi tạo & Cấu hình B2B Partner:** Super Admin khởi tạo hồ sơ Đối tác (`CreatePartner`), cấu hình Tên miền được ủy quyền (`allowed_domains`), Logo, Banner và thông tin chữ ký mặc định.
+### 1.5. Quản lý B2B Tổ chức Phát hành & Cấp phát Mã Enterprise License (Partner Organization Management)
+* **Khởi tạo & Cấu hình B2B Partner:** Super Admin khởi tạo hồ sơ Tổ chức (`CreatePartner`), cấu hình Tên miền được ủy quyền (`allowed_domains`), Logo, Banner và thông tin chữ ký mặc định.
 * **Cấu hình Mã Suất học Enterprise Key & Phạm vi Mở khóa (Enterprise Key Scope Configuration):**
-  * Super Admin khởi tạo mã Enterprise Key (`CreateEnterpriseSeat`) với hạn mức suất (`total_seats`), liên kết Tổ chức đối tác (`organization_id`, tùy chọn) và Phạm vi mở khóa (`scope_type`):
-    * **`ORG_COURSES`** *(mặc định khi liên kết với một Tổ chức Đối tác)*: Chỉ mở khóa Paid Mode (làm bài tính điểm và nhận chứng chỉ) cho các khóa học do chính Tổ chức đó tạo hoặc phát hành (`course.organization_id == org_id` hoặc `course.issuer_partner_id == org_id`) — tương đương đặc quyền học tập của vai trò `MEMBER` thuộc tổ chức.
-    * **`ALL_COURSES`** *(mặc định cho giấy phép độc lập không gắn Tổ chức đối tác)*: Cho phép người sở hữu mã truy cập trọn vẹn Paid Mode ở 100% các khóa học trên hệ thống.
+  * Super Admin khởi tạo mã Enterprise Key (`CreateEnterpriseSeat`) với hạn mức suất (`total_seats`), liên kết Tổ chức (`organization_id`, tùy chọn) và Phạm vi mở khóa (`scope_type`):
+    * **`ORG_COURSES`** *(mặc định khi liên kết với một Tổ chức)*: Chỉ mở khóa Paid Mode (làm bài tính điểm và nhận chứng chỉ) cho các khóa học do chính Tổ chức đó tạo hoặc phát hành (`course.organization_id == org_id` hoặc `course.issuer_partner_id == org_id`) — tương đương đặc quyền học tập của vai trò `MEMBER` thuộc tổ chức.
+    * **`ALL_COURSES`** *(mặc định cho giấy phép độc lập không gắn Tổ chức)*: Cho phép người sở hữu mã truy cập trọn vẹn Paid Mode ở 100% các khóa học trên hệ thống.
     * **`CURATED_COURSES`**: Chỉ định danh sách mã khóa học cụ thể (`allowed_course_ids = [...]`). Người sở hữu mã chỉ được hưởng Paid Mode khi tham gia đúng các khóa học thuộc danh mục này.
 * **RPC Services (`PartnerService`):** Đã mở đầy đủ 6 API RPC: `CreatePartner`, `UpdatePartner`, `GetPartner`, `ListPartners`, `DeletePartner`, `RotatePartnerKeyPair`.
 * **Phân quyền Self-Service cho Organization Admin:** Cho phép tài khoản `Organization Admin` tự chỉnh sửa hồ sơ thương hiệu, ảnh chữ ký đại diện, người ký và public key của chính tổ chức mình qua `UpdatePartner`, cũng như chủ động gọi `RotatePartnerKeyPair` để sinh cặp khóa RSA-2048 mới và nhận về duy nhất `public_key_pem` (`BR_PARTNER_001`, `BR_PARTNER_002`).
 
 
-* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh `Profile` theo chuẩn Open Badges 3.0 (`/org/[slug]/settings`) để Đối tác upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
+* **Xuất File Xác thực Tĩnh Tên miền (`openbadges-issuer.json`):** Hệ thống tự động sinh và cung cấp nút bấm tải file JSON tĩnh `Profile` theo chuẩn Open Badges 3.0 (`/org/[slug]/settings`) để Tổ chức upload lên thư mục công khai `https://<domain>/.well-known/openbadges-issuer.json`, minh chứng quyền ủy quyền ký số mà không cần lập trình máy chủ (`BR_PARTNER_002`).
 
 ### 1.6. Quy trình Đăng ký & Xét duyệt Giảng viên Cá nhân (Individual Instructor Application & Approval Workflow)
 * **Khái niệm & Luồng Nghiệp vụ:** Cá nhân có tài khoản `Learner` tự do có thể gửi Đơn xin nâng cấp vai trò Giảng viên mà không cần một Trường Đại học hoặc Doanh nghiệp nào add trước vào hệ thống.
@@ -108,7 +108,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
   * Khi khởi tạo lời mời mới (`SendInvitation`), nếu email của người nhận trùng khớp với một tài khoản người dùng đã có sẵn trên hệ thống (`invitee_id`), hệ thống sẽ tự động gửi một thông báo danh mục `SYSTEM` trực tiếp tới tài khoản đó kèm đường dẫn liên kết `/invitations/{token}` để người dùng nhận được thông báo tức thì trên thanh điều hướng Header Navbar.
 
 ### 1.9. Quản lý & Rời Thành viên Tổ chức (Organization Member Management & Voluntary Leave)
-* **Khái niệm & Phạm vi Nghiệp vụ:** Cung cấp cơ chế quản lý tư cách thành viên nội bộ của Tổ chức Đối tác thông qua RPC `RemoveOrganizationMember`.
+* **Khái niệm & Phạm vi Nghiệp vụ:** Cung cấp cơ chế quản lý tư cách thành viên nội bộ của Tổ chức thông qua RPC `RemoveOrganizationMember`.
 * **Kick Thành viên (Remove Member):**
   * Thao tác xóa thành viên khỏi Tổ chức do **Chủ sở hữu Tổ chức (`ORG_OWNER`)** hoặc **Super Admin** thực hiện tại giao diện `/org/[slug]/members`.
   * Ràng buộc bảo vệ: Nghiêm cấm Kick tài khoản có vai trò `ORG_OWNER` khác khỏi Tổ chức. Giảng viên (`INSTRUCTOR`) không có quyền Kick thành viên.
@@ -133,7 +133,7 @@ Tài liệu này đặc tả chi tiết và chuyên sâu các yêu cầu chức 
   * **Tạo & Cập nhật Khóa học:** Giảng viên tạo mới (`CreateCourse`) hoặc cập nhật (`UpdateCourse`) Tên khóa học, Mô tả, Slug, Logo, Giảng viên phụ trách, và cờ cấu hình Hỗ trợ Tài chính (`financial_aid_enabled` - Bật/tắt xin học bổng theo từng khóa học).
   * **Xóa Khóa học (`DeleteCourse`):** Giảng viên/Admin có quyền xóa hoàn toàn khóa học và toàn bộ bài giảng phụ thuộc khỏi hệ thống khi khóa học bị hủy bỏ.
   * Khóa học (Course) -> Tuần học (Module / Week) -> Bài học (Lesson) -> Các dạng bài học thành phần (Learning Items).
-* **Quản lý Đơn vị Phát hành (Partner Branding):** Chọn đối tác phát hành (Partner Logo), hiển thị tên Giảng viên chính và danh sách Trợ giảng (TA).
+* **Quản lý Đơn vị Phát hành (Partner Branding):** Chọn tổ chức phát hành (Partner Logo), hiển thị tên Giảng viên chính và danh sách Trợ giảng (TA).
 
 ### 2.2. Quy trình Kiểm duyệt & Phê duyệt Phát hành Khóa học (Review to Submit & Launch Workflow)
 * **Quy trình 4 Bước Phát hành Khóa học (`BR_CATALOG_003`):**
@@ -303,7 +303,7 @@ flowchart TD
 
 ### 3.3. Trang Chi tiết Khóa học & Đề xuất Thông minh (Course Detail & Smart Recommendation System)
 * **Tổng quan Khóa học (Course Hero & Metadata):**
-  * Hiển thị đầy đủ nhãn Lĩnh vực (`subject`), Cấp độ (`level`), Đơn vị Đối tác bảo chứng (`partner_name`, `partner_logo_url`), và Giảng viên phụ trách (fallback hiển thị `Đội ngũ [Tên Đối tác]` nếu danh sách giảng viên để trống).
+  * Hiển thị đầy đủ nhãn Lĩnh vực (`subject`), Cấp độ (`level`), Đơn vị Tổ chức bảo chứng (`partner_name`, `partner_logo_url`), và Giảng viên phụ trách (fallback hiển thị `Đội ngũ [Tên Tổ chức]` nếu danh sách giảng viên để trống).
 * **Khám phá & Trình diễn Chuyên ngành, Thanh toán Combo VNPay & Nhận Chứng chỉ Chuyên ngành:**
   * Trang Khám phá (`/courses`) hiển thị mục **Chương trình Chuyên ngành** thông qua RPC công khai `CatalogService/ListSpecializations`, dẫn tới trang chi tiết chuyên biệt `/specializations/[id]` cũng như khu vực `#specialization-showcase` trên từng khóa học.
   * Lộ trình tuần tự các môn trong Chuyên ngành hiển thị rõ tiến độ đạt chứng chỉ từng môn (`Đã đạt chứng chỉ`), thanh tiến độ tổng hợp `K/N` môn và cột mốc **Nhận / Xem Chứng chỉ Chuyên ngành**.
@@ -333,7 +333,7 @@ flowchart TD
 
 ### 3.6. Chứng nhận & Xác thực Thành tích (Verified Certificate & OpenBadges)
 * **Cấp Chứng chỉ Xác minh (Verified Certificate):** Khi học viên có quyền Paid Mode hợp lệ, hoàn thành 100% bài học, đạt điểm Pass ở tất cả bài Graded items (>= 80%) và không còn khiếu nại/báo cáo chờ xử lý, hệ thống tự động phát hành Verified Certificate (an toàn đồng thời qua savepoint) và lưu cố định dữ liệu **Immutable Data Snapshot** (Tên học viên, Tên khóa học, Chữ ký) tại mốc cấp (`BR_CERT_001`, `BR_CERT_002`). Thu hồi chứng chỉ khóa học thành phần sẽ tự động thu hồi liên đới Chứng chỉ Chuyên ngành phụ thuộc (`BR_CERT_004`).
-* **Mã xác minh công khai, Xác thực Chữ ký số RSA & Sinh QR Code In-Memory:** Mỗi chứng chỉ có đường dẫn công khai độc nhất (`/verify/CERT-XXXXXXXXXX`) thực hiện kiểm tra chữ ký số RSA-2048 (VC-JWT `RS256`) đối chiếu khóa công khai hiện hành & lịch sử của Đối tác phát hành, kèm mã QR code sinh tự động trực tiếp dạng SVG/Data URI in-memory (0 bytes storage).
+* **Mã xác minh công khai, Xác thực Chữ ký số RSA & Sinh QR Code In-Memory:** Mỗi chứng chỉ có đường dẫn công khai độc nhất (`/verify/CERT-XXXXXXXXXX`) thực hiện kiểm tra chữ ký số RSA-2048 (VC-JWT `RS256`) đối chiếu khóa công khai hiện hành & lịch sử của Tổ chức phát hành, kèm mã QR code sinh tự động trực tiếp dạng SVG/Data URI in-memory (0 bytes storage).
 * **Xuất & Tải PDF Chứng chỉ (Verified Certificate PDF Export):** Endpoint `GET /api/v1/certificates/{certificate_id}/pdf` sinh tài liệu PDF chuẩn khổ **A4 Ngang (Landscape)** trực tiếp trong bộ nhớ (`reportlab` + `segno` QR code thật trỏ tới `{FRONTEND_URL}/verify/{certificate_id}`, font Tiếng Việt `DejaVu Sans`, nạp ảnh logo/chữ ký an toàn kèm fallback). Từ chối xuất PDF (`403`) nếu chứng chỉ đã bị thu hồi (`is_revoked = True`) hoặc `404` nếu không tồn tại. Học viên và nhà tuyển dụng có thể tải trực tiếp tại cổng xác minh `/verify/[certId]` hoặc tab Chứng chỉ trong `/my-learning`.
 * **OpenBadges & LinkedIn Sharing:** Mỗi chứng chỉ có một `OpenBadgeCredential` chuẩn Open Badges 3.0 (`issuer`, `credentialSubject`, `achievement`, `criteria`) ký thành tệp `.jwt`, kiểm tra được trên công cụ độc lập của 1EdTech. Học viên chỉ cần 1 cú nhấp chuột để chia sẻ trực tiếp thành tích lên hồ sơ LinkedIn.
 ### 3.7. Đánh giá Khóa học & Trải nghiệm Hoàn thành (Course Rating, Review & Completion Modal)
@@ -381,10 +381,10 @@ flowchart TD
 
 ---
 
-## 4. VAI TRÒ: ĐỐI TÁC PHÁT HÀNH (PARTNER / ORGANIZATION ADMIN)
+## 4. VAI TRÒ: TỔ CHỨC PHÁT HÀNH (PARTNER / ORGANIZATION ADMIN)
 
 ### 4.1. Quản lý Thương hiệu, Ký số RSA & OpenBadges (`/org/[slug]/settings` & `/org/[slug]/settings`)
-* **Cấu hình Hồ sơ Đối tác Self-Service:** Chủ sở hữu Tổ chức (`ORG_OWNER`) và Quản trị viên hệ thống (`SUPER_ADMIN`) cập nhật Tên đối tác, Mô tả, Website, Logo, Banner, danh sách Tên miền Email ủy quyền (`allowed_domains`), chữ ký đại diện mặc định và danh sách nhiều người ký (Multi-Signatories) thông qua component dùng chung `frontend/src/components/partner/PartnerSelfServiceForm.tsx` gọi RPC `PartnerService.UpdatePartner`.
+* **Cấu hình Hồ sơ Tổ chức Self-Service:** Chủ sở hữu Tổ chức (`ORG_OWNER`) và Quản trị viên hệ thống (`SUPER_ADMIN`) cập nhật Tên tổ chức, Mô tả, Website, Logo, Banner, danh sách Tên miền Email ủy quyền (`allowed_domains`), chữ ký đại diện mặc định và danh sách nhiều người ký (Multi-Signatories) thông qua component dùng chung `frontend/src/components/partner/PartnerSelfServiceForm.tsx` gọi RPC `PartnerService.UpdatePartner`.
 * **Xoay Khóa Ký số RSA-2048 & Lịch sử Khóa (`historical_public_keys`):** Cho phép `ORG_OWNER` chủ động xoay cặp khóa bất đối xứng qua `PartnerService.RotatePartnerKeyPair`. Khóa công khai cũ được lưu trữ bền vững trong cột PostgreSQL `partners.historical_public_keys` (`TEXT[]`), và hệ thống xuất tệp tĩnh `openbadges-issuer.json` chuẩn Open Badges 3.0 chứa đầy đủ mảng `verificationMethod` (`JsonWebKey`) (cả khóa hiện hành lẫn khóa lịch sử).
 * **Tách biệt Ngữ cảnh Hiển thị & Tổ chức Phát hành (`issuer_partner_id`):** Các khóa học và chuỗi chuyên ngành thương mại công khai giữ `organization_id = "partner_community"` để hiển thị rộng rãi cho mọi học viên B2C, đồng thời lưu định danh pháp lý của trường/viện phát hành tại `issuer_partner_id` (`BR_PARTNER_003`).
 

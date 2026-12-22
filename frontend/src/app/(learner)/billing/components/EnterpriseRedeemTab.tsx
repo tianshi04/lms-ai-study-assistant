@@ -59,9 +59,9 @@ export function EnterpriseRedeemTab() {
             Kích hoạt mã suất học doanh nghiệp
           </h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Nếu trường đại học, doanh nghiệp hoặc tổ chức đối tác cấp mã tài trợ học tập, nhập mã
-            tại đây để mở khóa quyền học đầy đủ và nhận chứng chỉ miễn phí (mã gắn với Tổ chức sẽ áp
-            dụng cho các khóa học do Tổ chức đó phát hành; mã độc lập áp dụng toàn sàn).
+            Nếu trường đại học, doanh nghiệp hoặc tổ chức cấp mã tài trợ học tập, nhập mã tại đây để
+            mở khóa quyền học đầy đủ và nhận chứng chỉ miễn phí (mã gắn với Tổ chức sẽ áp dụng cho
+            các khóa học do Tổ chức đó phát hành; mã độc lập áp dụng toàn sàn).
           </p>
         </div>
       </div>

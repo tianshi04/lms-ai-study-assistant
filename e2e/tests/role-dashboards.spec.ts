@@ -140,7 +140,7 @@ test.describe('Admin Dashboard @ /admin', () => {
     await expect(page.locator('text=Duyệt Đơn Giảng Viên').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('text=Duyệt Khóa Học').first()).toBeVisible();
     await expect(page.locator('text=Quản Lý Danh Mục').first()).toBeVisible();
-    await expect(page.locator('text=Quản Trị Đối Tác').first()).toBeVisible();
+    await expect(page.locator('text=Quản Trị Tổ Chức').first()).toBeVisible();
   });
 
   test('admin: quick-ops links should navigate to correct routes', async ({ page }) => {

@@ -33,9 +33,9 @@ class Partner(Entity):
     def __post_init__(self) -> None:
         super().__init__(id=self.id)
         if not self.name or not self.name.strip():
-            raise ValueError("Tên đối tác không được để trống")
+            raise ValueError("Tên tổ chức không được để trống")
         if not self.slug or not self.slug.strip():
-            raise ValueError("Slug đối tác không được để trống")
+            raise ValueError("Slug tổ chức không được để trống")
         self.status = PartnerStatus((self.status or PartnerStatus.ACTIVE).upper()).value
         now = datetime.now(UTC).isoformat()
         if not self.created_at:
@@ -68,11 +68,11 @@ class Partner(Entity):
     ) -> None:
         if name is not None:
             if not name.strip():
-                raise ValueError("Tên đối tác không được để trống")
+                raise ValueError("Tên tổ chức không được để trống")
             self.name = name.strip()
         if slug is not None:
             if not slug.strip():
-                raise ValueError("Slug đối tác không được để trống")
+                raise ValueError("Slug tổ chức không được để trống")
             self.slug = slug.strip()
         if description is not None:
             self.description = description

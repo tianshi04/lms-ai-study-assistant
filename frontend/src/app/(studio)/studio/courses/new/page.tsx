@@ -86,7 +86,7 @@ function NewCourseContent() {
   const [userAvatar, setUserAvatar] = useState<string | undefined>(undefined);
 
   // Chỉ lấy các tổ chức mà giảng viên đang là thành viên có quyền tạo khóa học (OWNER / INSTRUCTOR);
-  // Super Admin được quyền chọn toàn bộ đối tác trên hệ thống.
+  // Super Admin được quyền chọn toàn bộ tổ chức trên hệ thống.
   const { data: myOrgs = [], isLoading: loadingMyOrgs } = useMyOrganizationsQuery({
     enabled: isAuthenticated && !isSuperAdmin,
   });
@@ -302,7 +302,7 @@ function NewCourseContent() {
     }
 
     if (!effectiveOrgId) {
-      toast.error("Tài khoản chưa có tổ chức đối tác hoặc quyền giảng viên để tạo khóa học.");
+      toast.error("Tài khoản chưa có tổ chức hoặc quyền giảng viên để tạo khóa học.");
       return;
     }
 
@@ -406,7 +406,7 @@ function NewCourseContent() {
             {/* Organization / Partner Scoping Selection */}
             <div className="md:col-span-2 space-y-1.5">
               <label htmlFor="orgSelect" className="block text-xs font-semibold text-foreground">
-                Tổ chức / đối tác bảo chứng <span className="text-destructive">*</span>
+                Tổ chức bảo chứng <span className="text-destructive">*</span>
               </label>
               {loadingOrgs ? (
                 <div className="h-10 bg-muted rounded-xl animate-pulse" />
@@ -418,7 +418,7 @@ function NewCourseContent() {
                   <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="leading-relaxed">
                     Tài khoản của bạn hiện chưa có quyền Giảng viên hệ thống và chưa giữ vai trò Chủ
-                    sở hữu hoặc Giảng viên tại bất kỳ tổ chức đối tác nào để khởi tạo khóa học mới.
+                    sở hữu hoặc Giảng viên tại bất kỳ tổ chức nào để khởi tạo khóa học mới.
                   </p>
                 </div>
               ) : (
@@ -428,12 +428,8 @@ function NewCourseContent() {
                     if (val) setSelectedOrgId(val as string);
                   }}
                 >
-                  <Select.Trigger
-                    id="orgSelect"
-                    aria-label="Tổ chức hoặc đối tác bảo chứng"
-                    className="w-full"
-                  >
-                    <Select.Value placeholder="Chọn tổ chức hoặc đối tác">
+                  <Select.Trigger id="orgSelect" aria-label="Tổ chức bảo chứng" className="w-full">
+                    <Select.Value placeholder="Chọn tổ chức">
                       {effectiveOrgId === "partner_community" ? (
                         <span className="inline-flex items-center gap-2">
                           <Globe className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -453,7 +449,7 @@ function NewCourseContent() {
                               <span>{`${p.name} (${p.slug})`}</span>
                             </span>
                           ) : (
-                            effectiveOrgId || "Chọn tổ chức hoặc đối tác"
+                            effectiveOrgId || "Chọn tổ chức"
                           );
                         })()
                       )}
@@ -490,7 +486,7 @@ function NewCourseContent() {
                   </>
                 ) : (
                   <>
-                    Khóa học tạo mới sẽ thuộc tổ chức đối tác nơi bạn giữ vai trò{" "}
+                    Khóa học tạo mới sẽ thuộc tổ chức nơi bạn giữ vai trò{" "}
                     <strong className="font-medium text-foreground">Giảng viên</strong> hoặc{" "}
                     <strong className="font-medium text-foreground">Chủ sở hữu</strong>.
                   </>

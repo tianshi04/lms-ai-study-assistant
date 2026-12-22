@@ -78,7 +78,7 @@ export function Footer() {
                   className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                 >
                   <HeartHandshake className="size-3.5" aria-hidden="true" />
-                  <span>Đối tác</span>
+                  <span>Tổ chức</span>
                 </Link>
               </li>
               <li>
@@ -140,7 +140,7 @@ export function Footer() {
                 <span>Chuẩn Open Badges 3.0</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Tất cả chứng chỉ hoàn thành khóa học được xác thực mật mã bởi đối tác và chứng nhận
+                Tất cả chứng chỉ hoàn thành khóa học được xác thực mật mã bởi tổ chức và chứng nhận
                 trên toàn cầu.
               </p>
             </div>

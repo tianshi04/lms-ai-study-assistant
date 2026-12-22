@@ -43,7 +43,7 @@ describe("classifyUiControl", () => {
   it("always asks before deleting or reaching other people", () => {
     expectAll("destructive", [
       "Xóa",
-      "Xoá đối tác",
+      "Xoá tổ chức",
       "Thu hồi Seat",
       "Hủy",
       "Hủy lời mời",

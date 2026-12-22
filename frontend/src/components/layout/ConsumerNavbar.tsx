@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 const GUEST_NAV_ITEMS = [
   { href: "/courses", label: "Khám phá khóa học" },
-  { href: "/partners", label: "Đối tác đào tạo" },
+  { href: "/partners", label: "Tổ chức đào tạo" },
 ];
 
 const AUTHENTICATED_NAV_ITEMS = [

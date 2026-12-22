@@ -102,7 +102,7 @@ export function PartnerSelfServiceForm({
       await refetchPartners();
       setStatusMessage({
         type: "success",
-        text: "Cập nhật thông tin cấu hình đối tác thành công!",
+        text: "Cập nhật thông tin cấu hình tổ chức thành công!",
       });
     } catch (err: unknown) {
       setStatusMessage({
@@ -223,7 +223,7 @@ export function PartnerSelfServiceForm({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Input
-              label="Tên Đối tác"
+              label="Tên Tổ chức"
               type="text"
               autoComplete="organization"
               value={name}
@@ -254,7 +254,7 @@ export function PartnerSelfServiceForm({
                 htmlFor="partnerLogoInput"
                 className="block text-sm font-medium text-foreground mb-1.5"
               >
-                Logo Đối tác
+                Logo Tổ chức
               </label>
               <ImageUploadField
                 id="partnerLogoInput"
@@ -487,7 +487,7 @@ export function PartnerSelfServiceForm({
             className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3 text-sm shadow-md flex items-center gap-2"
           >
             <Check aria-hidden="true" className="size-4" />
-            Lưu thay đổi Cấu hình Đối tác
+            Lưu thay đổi Cấu hình Tổ chức
           </Button>
         </div>
       </form>

@@ -341,13 +341,13 @@ export default function PrivacyPolicyPage() {
                   <CreditCard className="size-6" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
-                  6. An toàn thanh toán qua VNPay & Cổng đối tác
+                  6. An toàn thanh toán qua VNPay & Cổng thanh toán
                 </h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Tất cả các giao dịch thanh toán học phí trực tuyến được xử lý trực tiếp thông qua
                 cổng thanh toán bảo mật <strong className="font-bold text-foreground">VNPay</strong>{" "}
-                và ngân hàng đối tác liên kết.
+                và ngân hàng liên kết.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Hệ thống LMS AI Study Assistant{" "}

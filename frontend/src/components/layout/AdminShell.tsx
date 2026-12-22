@@ -156,10 +156,10 @@ function AdminSidebarBody() {
         </Sidebar.Group>
 
         <Sidebar.Group>
-          <Sidebar.GroupLabel>Đối tác</Sidebar.GroupLabel>
+          <Sidebar.GroupLabel>Tổ chức</Sidebar.GroupLabel>
           <Sidebar.Item
             href="/admin/partners"
-            label="Đối tác"
+            label="Tổ chức"
             icon={Building2}
             active={isActive("/admin/partners")}
           />

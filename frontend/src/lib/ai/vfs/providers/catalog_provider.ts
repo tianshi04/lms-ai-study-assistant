@@ -60,7 +60,7 @@ export function createCatalogMountProvider(): VfsMountProvider {
     const courses = coursesRes?.courses ?? [];
     const courseLines: string[] = [
       `# Danh sách Khóa học Công khai (${courses.length} khóa)`,
-      "| Khóa học | Chủ đề | Cấp độ | Đối tác | Đánh giá | Giá | Đường dẫn |",
+      "| Khóa học | Chủ đề | Cấp độ | Tổ chức | Đánh giá | Giá | Đường dẫn |",
       "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
       ...courses.map((c) => {
         const slugOrId = c.slug || c.id;

@@ -123,7 +123,7 @@ export function WorkspaceSwitcher({
       items.push({
         id: "admin",
         label: "Quản trị Hệ thống",
-        description: "Kiểm duyệt, đối tác & vận hành",
+        description: "Kiểm duyệt, tổ chức & vận hành",
         href: "/admin",
         icon: ShieldCheck,
       });

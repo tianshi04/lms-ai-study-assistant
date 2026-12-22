@@ -86,7 +86,7 @@ class EnterpriseLicenseUseCase:
                     user_id,
                     clean_key,
                 )
-                return True, "Bạn đã được kích hoạt suất học từ đối tác này trước đó!"
+                return True, "Bạn đã được kích hoạt suất học từ tổ chức này trước đó!"
 
             if user.enterprise_seat_key and user.enterprise_seat_key != clean_key:
                 return (
@@ -116,7 +116,7 @@ class EnterpriseLicenseUseCase:
                 )
                 return (
                     False,
-                    "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
+                    "Tổ chức của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
                 )
 
             if not license_entity.can_assign_seat():
@@ -169,7 +169,7 @@ class EnterpriseLicenseUseCase:
 
         return (
             True,
-            f"Kích hoạt thành công suất học từ đối tác {partner_name}!",
+            f"Kích hoạt thành công suất học từ tổ chức {partner_name}!",
         )
 
     async def list_enterprise_seats(
@@ -232,7 +232,7 @@ class EnterpriseLicenseUseCase:
                 clean_scope = ScopeType.ORG_COURSES
             elif raw_scope == ScopeType.ORG_COURSES.value:
                 raise ValueError(
-                    "Phạm vi khóa học theo Tổ chức (ORG_COURSES) yêu cầu liên kết một Tổ chức Đối tác hợp lệ."
+                    "Phạm vi khóa học theo Tổ chức (ORG_COURSES) yêu cầu liên kết một Tổ chức hợp lệ."
                 )
             elif raw_scope in ScopeType._value2member_map_:
                 clean_scope = ScopeType(raw_scope)
@@ -246,7 +246,7 @@ class EnterpriseLicenseUseCase:
             license_repo = repo_module.EnterpriseLicenseRepository(session)
             lic = EnterpriseLicense(
                 key=clean_key,
-                partner_name=resolved_partner_name or "Doanh nghiệp Đối tác",
+                partner_name=resolved_partner_name or "Tổ chức Doanh nghiệp",
                 total_seats=effective_total,
                 used_seats=0,
                 is_active=True,

@@ -8,7 +8,7 @@ Tài liệu này là chuẩn thiết kế thống nhất (Single Source of Truth
 
 - **Triết lý màu — Academic Calm (60-30-10 & OKLCH Chroma Restraint):**
   - **60% Neutral Canvas + 30% Structural Surfaces** (`C = 0.002–0.01`) để mắt có vùng nghỉ dịu khi học lâu.
-  - **10% Accent (`--primary` Academic Cobalt Navy `C = 0.145`)** dành riêng cho hành động chính (tối đa 1 Primary CTA nổi bật mỗi màn hình); nhãn đối tác, eyebrow, nút phụ và nút sidebar dùng tông Neutral.
+  - **10% Accent (`--primary` Academic Cobalt Navy `C = 0.145`)** dành riêng cho hành động chính (tối đa 1 Primary CTA nổi bật mỗi màn hình); nhãn tổ chức, eyebrow, nút phụ và nút sidebar dùng tông Neutral.
   - **Status Dot Badges:** Các nhãn `success`, `warning`, `destructive` trên `Badge` dùng nền trung tính + chấm màu `6px` thay vì tô cả mảng màu rực, giảm 70% nhiễu thị giác.
 - **Quy tắc nghiêm ngặt:** Không dùng mã Hex cứng hay màu palette thô (`bg-blue-600`, `text-slate-900`, `bg-white`). Ngoại lệ hợp lệ duy nhất: sao đánh giá (`text-amber-400 fill-amber-400`), khung video player (`bg-black`), nền QR (`bg-white`), canvas confetti/code editor.
 

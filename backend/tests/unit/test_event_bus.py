@@ -390,7 +390,7 @@ async def test_handle_enterprise_seat_assigned(mock_uc_cls):
         recipient_id="corp_user_1",
         category=NotificationCategory.SYSTEM,
         title="Kích hoạt Suất học Doanh nghiệp thành công",
-        content="Tài khoản của bạn đã được liên kết với suất học đối tác Google Cloud.",
+        content="Tài khoản của bạn đã được liên kết với suất học của tổ chức Google Cloud.",
         action_url="/courses",
     )
 

@@ -557,7 +557,7 @@ export function CourseDetailClient({
             <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
               <div>
                 <span className="block text-xs text-muted-foreground uppercase font-semibold">
-                  {"Đối tác phát hành"}
+                  {"Tổ chức phát hành"}
                 </span>
                 <span className="font-semibold text-foreground">{course.partnerName}</span>
               </div>

@@ -59,7 +59,7 @@ class SQLAlchemyPartnerRepository(IPartnerRepository):
         result = await self.session.execute(stmt)
         model = result.scalar_one_or_none()
         if not model:
-            raise KeyError(f"Không tìm thấy đối tác với ID: {partner.id}")
+            raise KeyError(f"Không tìm thấy tổ chức với ID: {partner.id}")
 
         model.name = partner.name
         model.slug = partner.slug

@@ -99,12 +99,12 @@ export default function AdminPartnersPage() {
 
   usePageAction({
     id: "refresh-admin-partners",
-    label: "Làm mới danh sách đối tác đào tạo",
+    label: "Làm mới danh sách tổ chức đào tạo",
     policy: "auto",
     enabled: isAdmin,
     run: () => {
       void refetchPartners();
-      return "Đã làm mới danh sách đối tác.";
+      return "Đã làm mới danh sách tổ chức.";
     },
   });
   const createMutation = useCreatePartnerMutation();
@@ -158,7 +158,7 @@ export default function AdminPartnersPage() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex items-center space-x-3 text-muted-foreground">
           <Progress.Circular size="sm" />
-          <span aria-live="polite">Đang tải danh sách đối tác…</span>
+          <span aria-live="polite">Đang tải danh sách tổ chức…</span>
         </div>
       </div>
     );
@@ -173,7 +173,7 @@ export default function AdminPartnersPage() {
       >
         <h2 className="text-xl font-bold text-destructive mb-2">Từ chối truy cập</h2>
         <p className="text-muted-foreground text-sm">
-          Bạn cần quyền Quản trị viên hệ thống để truy cập trang quản trị đối tác.
+          Bạn cần quyền Quản trị viên hệ thống để truy cập trang quản trị tổ chức.
         </p>
         <Button onClick={() => router.push("/")} className="mt-4" variant="outlined">
           Về trang chủ
@@ -257,7 +257,7 @@ export default function AdminPartnersPage() {
 
     if (editingPartner) {
       if (persistedOrgAdmins.some((a) => a.email.toLowerCase() === cleanEmail)) {
-        setAdminErrorMsg("Email này đã là Chủ sở hữu của đối tác.");
+        setAdminErrorMsg("Email này đã là Chủ sở hữu của tổ chức.");
         return;
       }
       if (
@@ -369,7 +369,7 @@ export default function AdminPartnersPage() {
           signerTitle,
           publicKeyPem,
         });
-        toast.success("Đã cập nhật thông tin đối tác.");
+        toast.success("Đã cập nhật thông tin tổ chức.");
       } else {
         const res = await createMutation.mutateAsync({
           name,
@@ -402,25 +402,25 @@ export default function AdminPartnersPage() {
             }
           }
           if (failedEmails.length === 0) {
-            toast.success(`Đã tạo đối tác và gửi ${sentCount} email mời Chủ sở hữu!`);
+            toast.success(`Đã tạo tổ chức và gửi ${sentCount} email mời Chủ sở hữu!`);
           } else if (sentCount > 0) {
             toast.warning(
-              `Đã tạo đối tác và gửi ${sentCount} lời mời, nhưng chưa thể gửi tới: ${failedEmails.join(", ")}.`,
+              `Đã tạo tổ chức và gửi ${sentCount} lời mời, nhưng chưa thể gửi tới: ${failedEmails.join(", ")}.`,
             );
           } else {
             toast.error(
-              `Đã tạo đối tác nhưng chưa thể gửi lời mời tới: ${failedEmails.join(", ")}.`,
+              `Đã tạo tổ chức nhưng chưa thể gửi lời mời tới: ${failedEmails.join(", ")}.`,
             );
           }
         } else {
-          toast.success("Đã tạo đối tác thành công!");
+          toast.success("Đã tạo tổ chức thành công!");
         }
       }
       await refetchPartners();
       setIsModalOpen(false);
       resetForm();
     } catch (err: unknown) {
-      setErrorMsg(mapConnectError(err, "Đã xảy ra lỗi khi lưu thông tin đối tác"));
+      setErrorMsg(mapConnectError(err, "Đã xảy ra lỗi khi lưu thông tin tổ chức"));
     }
   };
 
@@ -430,9 +430,9 @@ export default function AdminPartnersPage() {
       await deleteMutation.mutateAsync({ id: deletingPartnerId });
       await refetchPartners();
       setDeletingPartnerId(null);
-      toast.success("Xóa đối tác thành công!");
+      toast.success("Xóa tổ chức thành công!");
     } catch (err: unknown) {
-      toast.error(mapConnectError(err, "Không thể xóa đối tác."));
+      toast.error(mapConnectError(err, "Không thể xóa tổ chức."));
     }
   };
 
@@ -450,12 +450,12 @@ export default function AdminPartnersPage() {
               </Breadcrumb.Item>
               <Breadcrumb.Separator />
               <Breadcrumb.Item>
-                <Breadcrumb.Page>Đối tác phát hành</Breadcrumb.Page>
+                <Breadcrumb.Page>Tổ chức phát hành</Breadcrumb.Page>
               </Breadcrumb.Item>
             </Breadcrumb.List>
           </Breadcrumb>
           <h1 className="text-3xl font-extrabold text-foreground tracking-tight text-balance">
-            Quản lý Đối tác Phát hành
+            Quản lý Tổ chức Phát hành
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
             Quản lý danh sách các trường đại học, viện nghiên cứu và doanh nghiệp phát hành chứng
@@ -467,7 +467,7 @@ export default function AdminPartnersPage() {
           className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-5 py-2.5 shadow-sm"
         >
           <Plus className="size-5 mr-2 -ml-1" aria-hidden="true" />
-          Thêm đối tác mới
+          Thêm tổ chức mới
         </Button>
       </div>
 
@@ -479,9 +479,9 @@ export default function AdminPartnersPage() {
               className="size-12 mx-auto text-muted-foreground mb-4 opacity-50"
               aria-hidden="true"
             />
-            <p className="text-lg font-medium text-foreground">Chưa có đối tác nào được tạo</p>
+            <p className="text-lg font-medium text-foreground">Chưa có tổ chức nào được tạo</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Bấm nút &quot;Thêm đối tác mới&quot; để thiết lập đối tác phát hành chứng chỉ đầu
+              Bấm nút &quot;Thêm tổ chức mới&quot; để thiết lập tổ chức phát hành chứng chỉ đầu
               tiên.
             </p>
           </div>
@@ -599,7 +599,7 @@ export default function AdminPartnersPage() {
             <Table>
               <Table.Header>
                 <Table.Row>
-                  <Table.Head>Đối tác &amp; Trạng thái</Table.Head>
+                  <Table.Head>Tổ chức &amp; Trạng thái</Table.Head>
                   <Table.Head>Tên miền xác thực</Table.Head>
                   <Table.Head>Người ký đại diện</Table.Head>
                   <Table.Head className="text-right">Thao tác</Table.Head>
@@ -676,8 +676,8 @@ export default function AdminPartnersPage() {
                             onClick={() => setStatusTargetPartner(partner)}
                             title={
                               isSuspended
-                                ? "Kích hoạt lại đối tác và các suất học"
-                                : "Tạm khóa đối tác (chặn quyền Paid Mode & kích hoạt suất học mới)"
+                                ? "Kích hoạt lại tổ chức và các suất học"
+                                : "Tạm khóa tổ chức (chặn quyền Paid Mode & kích hoạt suất học mới)"
                             }
                           >
                             {isSuspended ? (
@@ -726,12 +726,12 @@ export default function AdminPartnersPage() {
         )}
       </Surface>
 
-      {/* Modal Thêm/Sửa Đối tác */}
+      {/* Modal Thêm/Sửa Tổ chức */}
       <Dialog open={isModalOpen} onOpenChange={(open) => setIsModalOpen(open)}>
         <Dialog.Content size="2xl" className="max-w-3xl p-0 overflow-hidden">
           <Dialog.Header className="px-6 pt-6 pb-4 pr-14 border-b border-border/70 shrink-0">
             <Dialog.Title className="text-xl font-bold">
-              {editingPartner ? "Chỉnh sửa Đối tác Phát hành" : "Thêm Đối tác Phát hành Mới"}
+              {editingPartner ? "Chỉnh sửa Tổ chức Phát hành" : "Thêm Tổ chức Phát hành Mới"}
             </Dialog.Title>
             <Dialog.Description className="mt-1 text-xs">
               {"Cấu hình hồ sơ thương hiệu, người ký chứng chỉ mặc định và quản trị viên tổ chức."}
@@ -752,7 +752,7 @@ export default function AdminPartnersPage() {
                   <div className="sm:col-span-2">
                     <Input
                       id="partnerName"
-                      label="Tên đối tác / Trường học *"
+                      label="Tên tổ chức / Trường học *"
                       type="text"
                       autoComplete="organization"
                       value={name}
@@ -780,7 +780,7 @@ export default function AdminPartnersPage() {
                   label="Mô tả giới thiệu"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Giới thiệu sơ lược về tổ chức đối tác…"
+                  placeholder="Giới thiệu sơ lược về tổ chức…"
                   rows={2}
                 />
 
@@ -801,7 +801,7 @@ export default function AdminPartnersPage() {
                       htmlFor="partnerLogo"
                       className="block text-sm font-medium text-foreground mb-1.5"
                     >
-                      Logo đối tác
+                      Logo tổ chức
                     </label>
                     <ImageUploadField
                       id="partnerLogo"
@@ -1169,7 +1169,7 @@ export default function AdminPartnersPage() {
                 variant="filled"
                 disabled={createMutation.isPending || updateMutation.isPending}
               >
-                {editingPartner ? "Cập nhật đối tác" : "Thêm đối tác"}
+                {editingPartner ? "Cập nhật tổ chức" : "Thêm tổ chức"}
               </Button>
             </Dialog.Footer>
           </form>
@@ -1195,13 +1195,13 @@ export default function AdminPartnersPage() {
             />
             <Dialog.Title>
               {(statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED"
-                ? "Kích hoạt lại đối tác"
-                : "Tạm khóa đối tác"}
+                ? "Kích hoạt lại tổ chức"
+                : "Tạm khóa tổ chức"}
             </Dialog.Title>
             <Dialog.Description>
               {(statusTargetPartner?.status || "ACTIVE").toUpperCase() === "SUSPENDED"
-                ? `Bạn có chắc muốn kích hoạt lại đối tác "${statusTargetPartner?.name}"? Các suất học Enterprise Seat còn hiệu lực sẽ được khôi phục quyền truy cập.`
-                : `Bạn có chắc muốn tạm khóa đối tác "${statusTargetPartner?.name}"? Toàn bộ suất học Enterprise Seat thuộc đối tác này sẽ tạm thời bị chặn quyền Paid Mode, chặn kích hoạt mới và chặn chấp nhận lời mời.`}
+                ? `Bạn có chắc muốn kích hoạt lại tổ chức "${statusTargetPartner?.name}"? Các suất học Enterprise Seat còn hiệu lực sẽ được khôi phục quyền truy cập.`
+                : `Bạn có chắc muốn tạm khóa tổ chức "${statusTargetPartner?.name}"? Toàn bộ suất học Enterprise Seat thuộc tổ chức này sẽ tạm thời bị chặn quyền Paid Mode, chặn kích hoạt mới và chặn chấp nhận lời mời.`}
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>
@@ -1223,12 +1223,12 @@ export default function AdminPartnersPage() {
                   });
                   toast.success(
                     nextStatus === "SUSPENDED"
-                      ? `Đã tạm khóa đối tác "${statusTargetPartner.name}".`
-                      : `Đã kích hoạt lại đối tác "${statusTargetPartner.name}".`,
+                      ? `Đã tạm khóa tổ chức "${statusTargetPartner.name}".`
+                      : `Đã kích hoạt lại tổ chức "${statusTargetPartner.name}".`,
                   );
                   setStatusTargetPartner(null);
                 } catch (err) {
-                  toast.error(mapConnectError(err, "Không thể cập nhật trạng thái đối tác."));
+                  toast.error(mapConnectError(err, "Không thể cập nhật trạng thái tổ chức."));
                 }
               }}
               disabled={setStatusMutation.isPending}
@@ -1250,9 +1250,9 @@ export default function AdminPartnersPage() {
         <Dialog.Content>
           <Dialog.Header>
             <Dialog.Icon icon={<Trash2 className="size-6 text-destructive" aria-hidden="true" />} />
-            <Dialog.Title>Xác nhận xoá đối tác</Dialog.Title>
+            <Dialog.Title>Xác nhận xoá tổ chức</Dialog.Title>
             <Dialog.Description>
-              Bạn có chắc chắn muốn xoá đối tác này khỏi hệ thống? Thao tác này không thể hoàn tác.
+              Bạn có chắc chắn muốn xoá tổ chức này khỏi hệ thống? Thao tác này không thể hoàn tác.
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer>
@@ -1265,7 +1265,7 @@ export default function AdminPartnersPage() {
               onClick={handleDeleteConfirm}
               disabled={deleteMutation.isPending}
             >
-              Xoá đối tác
+              Xoá tổ chức
             </Button>
           </Dialog.Footer>
         </Dialog.Content>
