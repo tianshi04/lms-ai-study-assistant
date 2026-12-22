@@ -101,6 +101,49 @@ services:
       - coursera_network
 
   # ------------------------------------------------------------------
+  # CODING LAB SANDBOX: runs learner code, no network, Unix socket only
+  # ------------------------------------------------------------------
+  sandbox:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ${BACKEND_IMAGE:-coursera-backend:latest}
+    container_name: coursera_sandbox
+    restart: unless-stopped
+    init: true
+    command: ["python", "-I", "/app/src/modules/assessment/infrastructure/sandbox_runner.py"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=0755
+    volumes:
+      - sandbox_socket:/run/sandbox
+    cap_drop:
+      - ALL
+    # Only what the runner needs to start and kill submissions under another UID
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-I", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/sandbox/runner.sock')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ------------------------------------------------------------------
   # 4. BACKEND: Python 3.13 + Uvicorn ASGI (ConnectRPC)
   # ------------------------------------------------------------------
   backend:
@@ -157,6 +200,9 @@ services:
       - SUBTITLE_TRANSLATE_API_BASE_URL=${SUBTITLE_TRANSLATE_API_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
       - SUBTITLE_TRANSLATE_MODEL=${SUBTITLE_TRANSLATE_MODEL:-gemini-2.5-flash}
       - ENABLE_YOUTUBE_AUDIO_FALLBACK=${ENABLE_YOUTUBE_AUDIO_FALLBACK:-true}
+      - SANDBOX_SOCKET_PATH=/run/sandbox/runner.sock
+    volumes:
+      - sandbox_socket:/run/sandbox
     expose:
       - "8000"
     healthcheck:
@@ -293,6 +339,7 @@ volumes:
   minio_data:
   redis_data:
   openobserve_data:
+  sandbox_socket:
 
 networks:
   coursera_network:

@@ -223,7 +223,7 @@ export function AutoGradedLabRunner({
                 SANDBOX LAB
               </span>
               <span className="text-xs text-muted-foreground font-mono">
-                Timeout: 30s • Memory: 512MB
+                Timeout: 5s • Memory: 256MB
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-foreground truncate" title={title}>

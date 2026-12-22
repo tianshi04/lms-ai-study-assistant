@@ -191,7 +191,7 @@ flowchart TD
    * **Bộ dựng Test Case trực quan (Visual Test Case Builder):** Thêm, chỉnh sửa, xóa và chuyển đổi trạng thái Công khai / Ẩn (`Visible / Hidden`) cho từng Test Case qua giao diện form trực quan. Hỗ trợ tùy chọn chỉnh sửa cấu hình JSON thô khi cần nâng cao.
    * **Ràng buộc & Tự động Ẩn Test Case (`BR_AUTOGRADE_001`):** Yêu cầu tối thiểu 3 Test Cases cho mỗi bài lab. Tự động chuyển 1/3 Test Case cuối thành bài kiểm tra ẩn (Hidden) nếu Giảng viên không thiết lập thủ công.
    * **Bảo mật Học viên & Masking Log:** Che hoàn toàn thông tin Input/Output của các Test Cases ẩn trong bảng log thi hành bài nộp của Học viên.
-   * **Cấu hình Môi trường & Starter Code:** Thiết lập file mẫu ban đầu (`Starter Code`), ngôn ngữ lập trình (Python, Node.js, C++...) và giới hạn tài nguyên (Timeout 30s, Memory 512MB).
+   * **Cấu hình Môi trường & Starter Code:** Thiết lập file mẫu ban đầu (`Starter Code`), ngôn ngữ lập trình (Python, Node.js, C++...) và giới hạn tài nguyên (Timeout 5s, Memory 256MB).
 3. **Bài tập Tự luận (Essay Assignment Builder - `ITEM_TYPE_PEER_REVIEW`):**
    * Giảng viên soạn đề bài tự luận (Markdown Live Preview) và chọn **Chế độ chấm điểm**: **Chấm chéo bạn học (`PEER_REVIEW`)** hoặc **Chỉ Giảng viên / Trợ giảng chấm trực tiếp (`INSTRUCTOR_ONLY`)**. Khi chọn chấm chéo, Giảng viên tùy chỉnh số bài yêu cầu chấm (`1–5`, mặc định `3`), thời gian chờ chuyển Giảng viên chấm (`24h / 48h / 72h`, mặc định `48h`), cùng số lượt nộp bài/làm lại tối đa (`1–10`, mặc định `3`).
    * **Bộ tiêu chí Rubric:** Giảng viên chia các tiêu chí chấm điểm chi tiết (Tiêu chí, Điểm tối đa, Chỉ dẫn chấm) phục vụ chấm chéo hoặc làm khung chấm cho Giảng viên/TA.
