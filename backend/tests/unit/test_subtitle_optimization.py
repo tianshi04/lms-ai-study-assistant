@@ -219,3 +219,154 @@ async def test_parallel_translation_respects_semaphore_and_preserves_order() -> 
     non_empty_prevs = [p for p in captured_prevs if p]
     assert len(non_empty_prevs) == 2
     assert all(len(p) == 3 for p in non_empty_prevs)
+
+
+@pytest.mark.asyncio
+async def test_anthropic_messages_api_translation_and_fenced_json() -> None:
+    segments = [
+        TranscriptSegment(
+            start_seconds=0.0,
+            end_seconds=3.0,
+            text="Chào mừng các bạn đến với khóa học trí tuệ nhân tạo.",
+        ),
+        TranscriptSegment(
+            start_seconds=3.0,
+            end_seconds=6.5,
+            text="Hôm nay chúng ta sẽ tìm hiểu về Prompt Engineering.",
+        ),
+    ]
+
+    captured_url = ""
+    captured_headers: dict[str, str] = {}
+    captured_body: dict[str, Any] = {}
+
+    async def fake_post(
+        url: str, *, headers: dict[str, str], json: dict[str, Any]
+    ) -> MagicMock:
+        nonlocal captured_url
+        captured_url = url
+        captured_headers.update(headers)
+        captured_body.update(json)
+
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.headers = {}
+        resp.json.return_value = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": (
+                        "```json\n"
+                        '{"0": "Welcome to the Artificial Intelligence course.", '
+                        '"1": "Today we will learn about Prompt Engineering."}\n'
+                        "```"
+                    ),
+                }
+            ]
+        }
+        return resp
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(side_effect=fake_post)
+
+    adapter = GroqSubtitleTranslatorAdapter(
+        api_key="sk-ant-test-key",
+        base_url="https://api.anthropic.com/v1",
+        model="claude-haiku-5-5",
+    )
+
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.groq_translator_adapter.httpx.AsyncClient",
+        return_value=mock_client,
+    ):
+        result = await adapter.translate_segments(
+            segments=segments,
+            source_language="vi",
+            target_language="en",
+            context_title="Prompt Engineering",
+        )
+
+    assert captured_url == "https://api.anthropic.com/v1/messages"
+    assert captured_headers["x-api-key"] == "sk-ant-test-key"
+    assert captured_headers["anthropic-version"] == "2023-06-01"
+    assert "Authorization" not in captured_headers
+    assert captured_body["model"] == "claude-haiku-5-5"
+    assert isinstance(captured_body["system"], str)
+    assert "response_format" not in captured_body
+    assert len(captured_body["messages"]) == 1
+    assert captured_body["messages"][0]["role"] == "user"
+
+    assert len(result) == 2
+    assert result[0].text == "Welcome to the Artificial Intelligence course."
+    assert result[1].text == "Today we will learn about Prompt Engineering."
+    assert result[0].start_seconds == 0.0
+    assert result[1].end_seconds == 6.5
+
+
+@pytest.mark.asyncio
+async def test_anthropic_base_url_without_v1_and_529_retry() -> None:
+    segments = [
+        TranscriptSegment(
+            start_seconds=0.0,
+            end_seconds=2.5,
+            text="Xin chào các bạn học viên thân mến.",
+        ),
+    ]
+
+    attempts = 0
+    captured_urls: list[str] = []
+
+    async def fake_post(
+        url: str, *, headers: dict[str, str], json: dict[str, Any]
+    ) -> MagicMock:
+        nonlocal attempts
+        attempts += 1
+        captured_urls.append(url)
+        resp = MagicMock()
+        if attempts == 1:
+            resp.status_code = 529
+            resp.headers = {"retry-after": "0"}
+            return resp
+        resp.status_code = 200
+        resp.headers = {}
+        resp.json.return_value = {
+            "content": [{"type": "text", "text": '{"0": "Hello dear students."}'}]
+        }
+        return resp
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(side_effect=fake_post)
+
+    adapter = GroqSubtitleTranslatorAdapter(
+        api_key="sk-ant-test-key",
+        base_url="https://api.anthropic.com",
+        model="claude-haiku-5-5",
+    )
+
+    with (
+        patch(
+            "src.modules.catalog.infrastructure.subtitle.groq_translator_adapter.httpx.AsyncClient",
+            return_value=mock_client,
+        ),
+        patch(
+            "src.modules.catalog.infrastructure.subtitle.groq_translator_adapter.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+    ):
+        result = await adapter.translate_segments(
+            segments=segments,
+            source_language="vi",
+            target_language="en",
+        )
+
+    assert attempts == 2
+    assert captured_urls == [
+        "https://api.anthropic.com/v1/messages",
+        "https://api.anthropic.com/v1/messages",
+    ]
+    assert len(result) == 1
+    assert result[0].text == "Hello dear students."
