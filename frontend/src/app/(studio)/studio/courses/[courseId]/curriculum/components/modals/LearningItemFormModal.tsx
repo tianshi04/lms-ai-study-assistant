@@ -723,23 +723,10 @@ export function LearningItemFormModal({
                       }}
                     >
                       <Select.Trigger className="w-full text-xs font-medium">
-                        <Select.Value>
-                          {labLanguage === "python"
-                            ? "Python 3.12"
-                            : labLanguage === "javascript"
-                              ? "JavaScript (Node.js)"
-                              : labLanguage === "typescript"
-                                ? "TypeScript"
-                                : labLanguage === "cpp"
-                                  ? "C++ (GCC)"
-                                  : labLanguage}
-                        </Select.Value>
+                        <Select.Value>Python 3.12</Select.Value>
                       </Select.Trigger>
                       <Select.Content>
                         <Select.Item value="python">Python 3.12</Select.Item>
-                        <Select.Item value="javascript">JavaScript (Node.js)</Select.Item>
-                        <Select.Item value="typescript">TypeScript</Select.Item>
-                        <Select.Item value="cpp">C++ (GCC)</Select.Item>
                       </Select.Content>
                     </Select>
                   </div>

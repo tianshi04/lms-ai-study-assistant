@@ -4,7 +4,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
-import { javascript } from "@codemirror/lang-javascript";
 import { githubLight, githubDark } from "@uiw/codemirror-theme-github";
 import { useTheme } from "next-themes";
 import { getRpcClient } from "@/lib/connect_client";
@@ -144,9 +143,8 @@ export function AutoGradedLabRunner({
   }, []);
 
   const extensions = useMemo(() => {
-    const langExt = language === "javascript" ? javascript() : python();
-    return [langExt, EditorView.lineWrapping, editorThemeOverride];
-  }, [language, editorThemeOverride]);
+    return [python(), EditorView.lineWrapping, editorThemeOverride];
+  }, [editorThemeOverride]);
 
   useEffect(() => {
     setSourceCode(starterCode || DEFAULT_PYTHON_STARTER);
@@ -241,17 +239,10 @@ export function AutoGradedLabRunner({
               }}
             >
               <Select.Trigger className="w-35 text-xs font-mono font-medium">
-                <Select.Value placeholder="Ngôn ngữ">
-                  {language === "python"
-                    ? "Python 3.13"
-                    : language === "javascript"
-                      ? "JavaScript"
-                      : language}
-                </Select.Value>
+                <Select.Value placeholder="Ngôn ngữ">Python 3.13</Select.Value>
               </Select.Trigger>
               <Select.Content>
                 <Select.Item value="python">Python 3.13</Select.Item>
-                <Select.Item value="javascript">JavaScript (Node)</Select.Item>
               </Select.Content>
             </Select>
 
