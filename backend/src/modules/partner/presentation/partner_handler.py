@@ -52,7 +52,6 @@ class PartnerHandler(PartnerService):
                 signature_image_url=request.signature_image_url,
                 signer_name=request.signer_name,
                 signer_title=request.signer_title,
-                public_key_pem=request.public_key_pem,
                 current_user=current_user,
             )
             return pb.CreatePartnerResponse(partner=_to_pb_partner(partner))
@@ -82,7 +81,6 @@ class PartnerHandler(PartnerService):
                 signature_image_url=request.signature_image_url or None,
                 signer_name=request.signer_name or None,
                 signer_title=request.signer_title or None,
-                public_key_pem=request.public_key_pem or None,
                 current_user=current_user,
             )
             return pb.UpdatePartnerResponse(partner=_to_pb_partner(partner))

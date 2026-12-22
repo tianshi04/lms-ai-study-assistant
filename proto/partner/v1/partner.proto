@@ -34,7 +34,6 @@ message CreatePartnerRequest {
   string signature_image_url = 8;
   string signer_name = 9;
   string signer_title = 10;
-  string public_key_pem = 11;
 }
 
 message CreatePartnerResponse {
@@ -53,7 +52,6 @@ message UpdatePartnerRequest {
   string signature_image_url = 9;
   string signer_name = 10;
   string signer_title = 11;
-  string public_key_pem = 12;
 }
 
 message UpdatePartnerResponse {

@@ -143,7 +143,6 @@ export default function AdminPartnersPage() {
   const [signatureImageUrl, setSignatureImageUrl] = useState("");
   const [signerName, setSignerName] = useState("");
   const [signerTitle, setSignerTitle] = useState("");
-  const [publicKeyPem, setPublicKeyPem] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   // Staged Organization Owners to invite via email while creating a brand-new Partner
@@ -193,7 +192,6 @@ export default function AdminPartnersPage() {
     setSignatureImageUrl("");
     setSignerName("");
     setSignerTitle("");
-    setPublicKeyPem("");
     setErrorMsg("");
     setStagedAdmins([]);
     setNewAdminEmail("");
@@ -218,7 +216,6 @@ export default function AdminPartnersPage() {
     setSignatureImageUrl(partner.signatureImageUrl || "");
     setSignerName(partner.signerName || "");
     setSignerTitle(partner.signerTitle || "");
-    setPublicKeyPem(partner.publicKeyPem || "");
     setErrorMsg("");
     setStagedAdmins([]);
     setNewAdminEmail("");
@@ -367,7 +364,6 @@ export default function AdminPartnersPage() {
           signatureImageUrl,
           signerName,
           signerTitle,
-          publicKeyPem,
         });
         toast.success("Đã cập nhật thông tin tổ chức.");
       } else {
@@ -382,7 +378,6 @@ export default function AdminPartnersPage() {
           signatureImageUrl,
           signerName,
           signerTitle,
-          publicKeyPem,
         });
         if (res?.id && stagedAdmins.length > 0) {
           let sentCount = 0;
@@ -1145,19 +1140,6 @@ export default function AdminPartnersPage() {
                   </Button>
                 </div>
               </div>
-
-              {/* Nhóm 4: Public Key PEM */}
-              <Textarea
-                id="publicKeyPem"
-                label="Khóa công khai ký số (Public Key PEM)"
-                helperText="Dùng để xác thực chữ ký số chuẩn Open Badges 3.0 trên chứng chỉ."
-                value={publicKeyPem}
-                onChange={(e) => setPublicKeyPem(e.target.value)}
-                placeholder="-----BEGIN PUBLIC KEY-----…"
-                spellCheck={false}
-                rows={3}
-                className="font-mono text-xs leading-relaxed"
-              />
             </div>
 
             <Dialog.Footer className="px-6 py-4 mt-0 border-t border-border/70 bg-secondary/50 shrink-0">
