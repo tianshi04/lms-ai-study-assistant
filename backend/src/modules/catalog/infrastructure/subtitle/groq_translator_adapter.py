@@ -1,4 +1,4 @@
-"""Groq / OpenAI-compatible LLM subtitle translation adapter preserving 100% timestamps."""
+"""Groq / OpenAI-compatible & Anthropic Messages LLM subtitle translation adapter preserving 100% timestamps."""
 
 from __future__ import annotations
 
@@ -6,11 +6,14 @@ import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from urllib.parse import urlparse
 
 import httpx
 
 from src.modules.catalog.domain.constants import (
     SUBTITLE_HTTP_TIMEOUT_SECONDS,
+    SUBTITLE_TRANSLATE_ANTHROPIC_MAX_TOKENS,
+    SUBTITLE_TRANSLATE_ANTHROPIC_VERSION,
     SUBTITLE_TRANSLATE_BATCH_SIZE,
     SUBTITLE_TRANSLATE_CONTEXT_OVERLAP,
     SUBTITLE_TRANSLATE_MAX_BATCH_SIZE,
@@ -90,6 +93,52 @@ def split_translation_batches(
 
 def _normalize_text_for_comparison(text: str) -> str:
     return " ".join(text.strip().lower().split())
+
+
+def _is_anthropic_base_url(base_url: str) -> bool:
+    """Return True if base_url targets Anthropic's native Messages API."""
+    host = (urlparse(base_url).hostname or "").lower()
+    return host == "api.anthropic.com" or host.endswith(".anthropic.com")
+
+
+def _strip_json_code_fences(raw_text: str) -> str:
+    """Strip optional Markdown ```json ... ``` fences around a JSON payload."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    return cleaned
+
+
+def _extract_response_content(payload: dict[str, object], is_anthropic: bool) -> str:
+    """Extract raw JSON text content from either Anthropic Messages or OpenAI Chat responses."""
+    if is_anthropic:
+        blocks = payload.get("content")
+        if not isinstance(blocks, list) or not blocks:
+            raise KeyError("content")
+        text_parts = [
+            block["text"]
+            for block in blocks
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        ]
+        if not text_parts:
+            raise KeyError("content.text")
+        return _strip_json_code_fences("".join(text_parts))
+
+    choices = payload["choices"]
+    if not isinstance(choices, list) or not choices:
+        raise KeyError("choices")
+    message = choices[0]["message"]
+    content = message["content"]
+    if not isinstance(content, str):
+        raise TypeError("message.content is not a string")
+    return _strip_json_code_fences(content)
 
 
 def _count_untranslated_cues(
@@ -244,25 +293,51 @@ class GroqSubtitleTranslatorAdapter:
         if prev_context:
             user_payload["prev"] = prev_context
 
-        url = f"{self.base_url}/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
-        body: dict[str, object] = {
-            "model": self.model,
-            "temperature": 0.1,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": json.dumps(user_payload, ensure_ascii=False),
-                },
-            ],
-        }
-        if "gpt-oss" in self.model:
-            body["reasoning_effort"] = "low"
+        is_anthropic = _is_anthropic_base_url(self.base_url)
+        user_content = json.dumps(user_payload, ensure_ascii=False)
+
+        if is_anthropic:
+            if self.base_url.endswith("/v1"):
+                url = f"{self.base_url}/messages"
+            else:
+                url = f"{self.base_url}/v1/messages"
+            headers = {
+                "x-api-key": self.api_key,
+                "anthropic-version": SUBTITLE_TRANSLATE_ANTHROPIC_VERSION,
+                "Content-Type": "application/json",
+            }
+            body: dict[str, object] = {
+                "model": self.model,
+                "max_tokens": SUBTITLE_TRANSLATE_ANTHROPIC_MAX_TOKENS,
+                "temperature": 0.1,
+                "system": system_prompt,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": user_content,
+                    },
+                ],
+            }
+        else:
+            url = f"{self.base_url}/chat/completions"
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            }
+            body = {
+                "model": self.model,
+                "temperature": 0.1,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": user_content,
+                    },
+                ],
+            }
+            if "gpt-oss" in self.model:
+                body["reasoning_effort"] = "low"
 
         last_error = "Không thể phân tích kết quả dịch từ AI."
         rate_limit_hits = 0
@@ -283,7 +358,7 @@ class GroqSubtitleTranslatorAdapter:
                     await asyncio.sleep(1.5 * error_attempts)
                 continue
 
-            if response.status_code == 429:
+            if response.status_code in (429, 529):
                 rate_limit_hits += 1
                 if rate_limit_hits > _MAX_RATE_LIMIT_RETRIES:
                     raise RuntimeError(
@@ -298,7 +373,8 @@ class GroqSubtitleTranslatorAdapter:
                 except ValueError:
                     wait_sec = 8.0
                 logger.info(
-                    "Groq translation hit 429 (hit %d/%d); sleeping %.1fs before retry",
+                    "Subtitle translation hit %d (hit %d/%d); sleeping %.1fs before retry",
+                    response.status_code,
                     rate_limit_hits,
                     _MAX_RATE_LIMIT_RETRIES,
                     wait_sec,
@@ -322,7 +398,7 @@ class GroqSubtitleTranslatorAdapter:
                 continue
 
             try:
-                content = response.json()["choices"][0]["message"]["content"]
+                content = _extract_response_content(response.json(), is_anthropic)
                 parsed = json.loads(content)
                 if not isinstance(parsed, dict):
                     error_attempts += 1
