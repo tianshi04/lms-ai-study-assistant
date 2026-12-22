@@ -8,7 +8,6 @@ import {
   BookOpen,
   Building2,
   ChevronDown,
-  GraduationCap,
   KeyRound,
   LayoutDashboard,
   Settings,
@@ -20,7 +19,7 @@ import { ShellTopbar } from "@/components/layout/ShellTopbar";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Menu } from "@/components/ui/Menu";
 import { useMyOrganizationsQuery, usePartnersQuery } from "@/lib/query_hooks";
-import { canViewOrgAnalytics, hasOrgTeachingRole, isOrgOwner } from "@/lib/org_permissions";
+import { canViewOrgAnalytics, isOrgOwner } from "@/lib/org_permissions";
 
 function OrgSwitcherInSidebar({ activeSlug }: { activeSlug?: string }) {
   const pathname = usePathname();
@@ -108,7 +107,6 @@ function OrgSidebarBody() {
   const currentMembership = myOrgs.find((o) => o.slug === activeSlug || o.id === activeSlug);
   const isOwnerOrAdmin = isSuperAdmin || isOrgOwner(currentMembership);
   const canViewAnalytics = isSuperAdmin || canViewOrgAnalytics(currentMembership);
-  const canOpenStudio = isSuperAdmin || hasOrgTeachingRole(myOrgs);
 
   const isActive = (href: string, exact = false) => {
     if (!pathname) return false;
@@ -210,11 +208,6 @@ function OrgSidebarBody() {
           </Sidebar.Group>
         )}
       </Sidebar.Content>
-
-      <Sidebar.Footer>
-        {canOpenStudio && <Sidebar.Item href="/studio" label="Studio giảng dạy" icon={BookOpen} />}
-        <Sidebar.Item href="/my-learning" label="Giao diện học viên" icon={GraduationCap} />
-      </Sidebar.Footer>
     </>
   );
 }

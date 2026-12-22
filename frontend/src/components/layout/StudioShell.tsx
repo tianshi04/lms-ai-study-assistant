@@ -7,7 +7,6 @@ import {
   BookOpen,
   CircleDollarSign,
   ClipboardCheck,
-  GraduationCap,
   Layers,
   LayoutDashboard,
   MessageSquare,
@@ -127,20 +126,19 @@ function StudioSidebarBody() {
         )}
       </Sidebar.Content>
 
-      <Sidebar.Footer>
-        {canAuthorCourses && !collapsed && (
+      {canAuthorCourses && !collapsed && (
+        <Sidebar.Footer>
           <Button
             variant="tonal"
             size="sm"
             render={<Link href="/studio/courses/new" />}
-            className="w-full justify-center gap-1.5 mb-1"
+            className="w-full justify-center gap-1.5"
           >
             <Plus className="size-4" aria-hidden="true" />
             <span>Tạo khóa học mới</span>
           </Button>
-        )}
-        <Sidebar.Item href="/my-learning" label="Giao diện học viên" icon={GraduationCap} />
-      </Sidebar.Footer>
+        </Sidebar.Footer>
+      )}
     </>
   );
 }
