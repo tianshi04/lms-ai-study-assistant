@@ -512,16 +512,39 @@ class InvitationUseCase:
                         "Tổ chức đối tác này hiện đang bị tạm khóa.",
                     )
                 clean_org_role = (inv.role_id or "MEMBER").strip().upper()
-                allowed_invite_roles = {
-                    OrgRole.INSTRUCTOR.value,
-                    OrgRole.MEMBER.value,
-                }
-                if clean_org_role not in allowed_invite_roles:
-                    return (
-                        self._invitation_to_dict(inv),
-                        False,
-                        f"Vai trò '{inv.role_id}' không hợp lệ để gia nhập Tổ chức (chỉ chấp nhận INSTRUCTOR hoặc MEMBER).",
+                if clean_org_role == "ORG_OWNER":
+                    clean_org_role = OrgRole.OWNER.value
+                if clean_org_role == OrgRole.OWNER.value:
+                    user_repo = repo_module.IdentityRepository(session)
+                    inviter = (
+                        await user_repo.get_by_id(inv.inviter_id)
+                        if inv.inviter_id
+                        else None
                     )
+                    inviter_role = (
+                        inviter.role.value
+                        if inviter and hasattr(inviter.role, "value")
+                        else str(inviter.role)
+                        if inviter
+                        else ""
+                    )
+                    if inviter is None or inviter_role != UserRole.ADMIN.value:
+                        return (
+                            self._invitation_to_dict(inv),
+                            False,
+                            "Chỉ lời mời vai trò OWNER từ Quản trị viên hệ thống mới được chấp nhận.",
+                        )
+                else:
+                    allowed_invite_roles = {
+                        OrgRole.INSTRUCTOR.value,
+                        OrgRole.MEMBER.value,
+                    }
+                    if clean_org_role not in allowed_invite_roles:
+                        return (
+                            self._invitation_to_dict(inv),
+                            False,
+                            f"Vai trò '{inv.role_id}' không hợp lệ để gia nhập Tổ chức (chỉ chấp nhận OWNER, INSTRUCTOR hoặc MEMBER).",
+                        )
                 await org_repo.add_member(
                     user_id=current_user.id,
                     org_id=inv.target_id,
