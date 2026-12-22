@@ -262,17 +262,26 @@ export function SmartSaveBanksDialog({
     }
   };
 
+  const renderBankTitle = (bankId: string) =>
+    banks.find((b) => b.id === bankId)?.title ?? "Chọn bộ câu hỏi…";
+  const renderCategory = (category: string) =>
+    category === "MODULE_EXAM"
+      ? "Bài thi Tuần"
+      : category === "FINAL_EXAM"
+        ? "Thi Cuối khóa"
+        : "Luyện tập";
+
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !isSaving && onOpenChange(nextOpen)}>
       <Dialog.Content size="xl">
         <Dialog.Header>
           <Dialog.Title className="flex items-center gap-2">
             <Layers aria-hidden="true" className="size-5 text-primary" />
-            <span>Phân bổ &amp; Lưu {selectedQuestions.length} câu hỏi vào Ngân hàng</span>
+            <span>Lưu {selectedQuestions.length} câu hỏi</span>
           </Dialog.Title>
           <Dialog.Description>
             {hasMultipleTopics
-              ? `Phát hiện ${initialPlans.length} nhóm Chủ đề / Sheet khác nhau. Bạn có thể gộp chung vào 1 kho hoặc tách tự động thành nhiều kho riêng.`
+              ? `Các câu hỏi thuộc ${initialPlans.length} chủ đề. Bạn có thể lưu chung một bộ hoặc tách mỗi chủ đề thành một bộ.`
               : "Chọn bộ câu hỏi có sẵn hoặc tạo bộ câu hỏi mới để lưu các câu hỏi đã duyệt."}
           </Dialog.Description>
         </Dialog.Header>
@@ -287,9 +296,9 @@ export function SmartSaveBanksDialog({
               disabled={isSaving}
               className="justify-start h-auto py-3 px-4 rounded-xl text-left flex-col items-start gap-0.5"
             >
-              <span className="text-xs font-extrabold">Lưu tất cả vào 1 bộ câu hỏi</span>
+              <span className="text-sm font-semibold">Lưu chung một bộ</span>
               <span className="text-xs opacity-80 font-normal">
-                Gộp toàn bộ {selectedQuestions.length} câu vào một kho đích duy nhất
+                Cả {selectedQuestions.length} câu vào cùng một bộ câu hỏi
               </span>
             </Button>
 
@@ -300,11 +309,11 @@ export function SmartSaveBanksDialog({
               disabled={isSaving}
               className="justify-start h-auto py-3 px-4 rounded-xl text-left flex-col items-start gap-0.5"
             >
-              <span className="text-xs font-extrabold">
-                Tách nhiều kho theo Chủ đề / Sheet ({initialPlans.length} nhóm)
+              <span className="text-sm font-semibold">
+                Tách theo chủ đề ({initialPlans.length} bộ)
               </span>
               <span className="text-xs opacity-80 font-normal">
-                Tự khớp kho có sẵn hoặc tạo mới từng kho theo chương/sheet
+                Mỗi chủ đề là một bộ, tự ghép với bộ trùng tên
               </span>
             </Button>
           </div>
@@ -326,7 +335,7 @@ export function SmartSaveBanksDialog({
                   onClick={() => setSingleTargetMode("EXISTING")}
                   className="rounded-xl text-xs font-bold"
                 >
-                  Chọn kho có sẵn ({banks.length})
+                  Bộ có sẵn ({banks.length})
                 </Button>
                 <Button
                   type="button"
@@ -337,7 +346,7 @@ export function SmartSaveBanksDialog({
                   className="rounded-xl text-xs font-bold gap-1"
                 >
                   <FolderPlus aria-hidden="true" className="size-3.5" />
-                  Tạo bộ câu hỏi mới
+                  Tạo bộ mới
                 </Button>
               </div>
 
@@ -347,11 +356,11 @@ export function SmartSaveBanksDialog({
                     id={`${fieldPrefix}-single-bank-lbl`}
                     className="block text-xs font-bold text-foreground"
                   >
-                    Bộ câu hỏi đích
+                    Lưu vào bộ
                   </span>
                   <Select.Root value={singleBankId} onValueChange={(v) => setSingleBankId(v ?? "")}>
                     <Select.Trigger aria-labelledby={`${fieldPrefix}-single-bank-lbl`}>
-                      <Select.Value placeholder="Chọn bộ câu hỏi..." />
+                      <Select.Value placeholder="Chọn bộ câu hỏi…">{renderBankTitle}</Select.Value>
                     </Select.Trigger>
                     <Select.Content>
                       {banks.map((b) => (
@@ -392,7 +401,7 @@ export function SmartSaveBanksDialog({
                       }}
                     >
                       <Select.Trigger aria-labelledby={`${fieldPrefix}-single-cat-lbl`}>
-                        <Select.Value />
+                        <Select.Value>{renderCategory}</Select.Value>
                       </Select.Trigger>
                       <Select.Content>
                         <Select.Item value="PRACTICE">Luyện tập</Select.Item>
@@ -472,12 +481,16 @@ export function SmartSaveBanksDialog({
                           }}
                         >
                           <Select.Trigger className="py-1.5 text-xs">
-                            <Select.Value />
+                            <Select.Value>
+                              {(mode: string) =>
+                                mode === "EXISTING" ? "Gộp vào bộ có sẵn" : "Tạo bộ mới"
+                              }
+                            </Select.Value>
                           </Select.Trigger>
                           <Select.Content>
-                            <Select.Item value="CREATE_NEW">+ Tạo kho mới</Select.Item>
+                            <Select.Item value="CREATE_NEW">Tạo bộ mới</Select.Item>
                             {banks.length > 0 && (
-                              <Select.Item value="EXISTING">Gộp vào kho có sẵn</Select.Item>
+                              <Select.Item value="EXISTING">Gộp vào bộ có sẵn</Select.Item>
                             )}
                           </Select.Content>
                         </Select.Root>
@@ -497,7 +510,7 @@ export function SmartSaveBanksDialog({
                                   ),
                                 )
                               }
-                              placeholder="Tên kho mới..."
+                              placeholder="Tên bộ câu hỏi mới…"
                               className="py-1.5 text-xs"
                             />
                           </div>
@@ -516,7 +529,7 @@ export function SmartSaveBanksDialog({
                               }}
                             >
                               <Select.Trigger className="py-1.5 text-xs">
-                                <Select.Value />
+                                <Select.Value>{renderCategory}</Select.Value>
                               </Select.Trigger>
                               <Select.Content>
                                 <Select.Item value="PRACTICE">Luyện tập</Select.Item>
@@ -541,7 +554,9 @@ export function SmartSaveBanksDialog({
                             }
                           >
                             <Select.Trigger className="py-1.5 text-xs">
-                              <Select.Value placeholder="Chọn kho có sẵn..." />
+                              <Select.Value placeholder="Chọn bộ có sẵn…">
+                                {renderBankTitle}
+                              </Select.Value>
                             </Select.Trigger>
                             <Select.Content>
                               {banks.map((b) => (
@@ -582,9 +597,7 @@ export function SmartSaveBanksDialog({
               className="rounded-xl text-xs font-bold shadow-md gap-1.5"
             >
               <Save aria-hidden="true" className="size-3.5" />
-              <span>
-                {isSaving ? "Đang lưu…" : `Lưu ${selectedQuestions.length} câu vào 1 kho`}
-              </span>
+              <span>{isSaving ? "Đang lưu…" : `Lưu ${selectedQuestions.length} câu hỏi`}</span>
             </Button>
           ) : (
             <Button
@@ -604,8 +617,8 @@ export function SmartSaveBanksDialog({
                 {isSaving
                   ? "Đang phân bổ & lưu..."
                   : groupPlans.some((g) => g.status === "ERROR")
-                    ? "Thử lại các kho lỗi"
-                    : `Lưu ${totalSplitQuestions} câu vào ${enabledGroups.length} kho`}
+                    ? "Thử lại các bộ bị lỗi"
+                    : `Lưu ${totalSplitQuestions} câu vào ${enabledGroups.length} bộ`}
               </span>
             </Button>
           )}

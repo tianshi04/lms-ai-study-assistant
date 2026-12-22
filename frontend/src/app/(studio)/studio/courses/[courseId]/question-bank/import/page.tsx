@@ -7,37 +7,28 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
-  CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Download,
   FileSpreadsheet,
   FileText,
   FileUp,
-  Layers,
-  LayoutGrid,
-  List,
   Pencil,
   RotateCcw,
   Save,
   Search,
   Sparkles,
   Square,
-  Tag,
-  Trash2,
-  Wrench,
   XCircle,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/Badge";
+import { AlertDialog } from "@/components/ui/AlertDialog";
 import { Button, ButtonPrimitive } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Chip } from "@/components/ui/Chip";
-import { IconButton } from "@/components/ui/IconButton";
+import { Collapsible } from "@/components/ui/Collapsible";
 import { Input } from "@/components/ui/Input";
+import { Menu } from "@/components/ui/Menu";
 import { Progress } from "@/components/ui/Progress";
-import { Select } from "@/components/ui/Select";
-import { Table } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import {
@@ -66,11 +57,12 @@ import {
   type QuestionEditorValue,
 } from "../components/QuestionEditorDrawer";
 import { SmartSaveBanksDialog } from "../components/SmartSaveBanksDialog";
+import { getDifficultyLabel, getDraftStatus, ImportReviewList } from "./ImportReviewList";
 
 const DEFAULT_SCOPE_MAX_BLOCKS = 300;
 
 type FilterTab = "ALL" | "VALID" | "WARNING" | "ERROR";
-type ViewMode = "TABLE" | "CARDS";
+type ConfirmAction = "REPLACE_FILE" | "DELETE_SELECTED";
 
 interface FailedChunkRecord {
   chunkIndex: number;
@@ -94,28 +86,8 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function getQuestionTypeLabel(type: string): string {
-  switch (type) {
-    case "MULTIPLE_CHOICE":
-      return "Nhiều đáp án";
-    case "TRUE_FALSE":
-      return "Đúng / Sai";
-    case "FILL_IN_BLANK":
-      return "Điền khuyết";
-    default:
-      return "1 đáp án";
-  }
-}
-
-function getDifficultyLabel(diff: string): string {
-  switch (diff) {
-    case "EASY":
-      return "Dễ";
-    case "HARD":
-      return "Khó";
-    default:
-      return "Trung bình";
-  }
+function isSavable(draft: QuestionDraftItem): boolean {
+  return draft.selected && draft.validationErrors.length === 0;
 }
 
 function QuestionImportWorkspace({
@@ -147,19 +119,12 @@ function QuestionImportWorkspace({
   const [selectedSheets, setSelectedSheets] = useState<string[]>([]);
   const [scopeStartBlock, setScopeStartBlock] = useState<number>(1);
   const [scopeEndBlock, setScopeEndBlock] = useState<number>(DEFAULT_SCOPE_MAX_BLOCKS);
-  const [uploadPanelExpanded, setUploadPanelExpanded] = useState<boolean>(true);
   const [saveDialogOpen, setSaveDialogOpen] = useState<boolean>(false);
-
-  // Target Bank State
-  const [targetBankId, setTargetBankId] = useState<string>(initialBankIdFromQuery);
-  const [newBankTitle, setNewBankTitle] = useState<string>("");
-  const [showInlineCreateBank, setShowInlineCreateBank] = useState<boolean>(false);
 
   // AI Extraction Progress State
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [totalChunks, setTotalChunks] = useState<number>(0);
   const [completedChunks, setCompletedChunks] = useState<number>(0);
-  const [activeChunkLabel, setActiveChunkLabel] = useState<string>("");
   const [failedChunks, setFailedChunks] = useState<FailedChunkRecord[]>([]);
   const [retryingChunkIdx, setRetryingChunkIdx] = useState<number | null>(null);
   const [overlapRemovedCount, setOverlapRemovedCount] = useState<number>(0);
@@ -167,22 +132,18 @@ function QuestionImportWorkspace({
   // Review Table + Drawer + Bulk Actions State
   const [drafts, setDrafts] = useState<QuestionDraftItem[]>([]);
   const [filterTab, setFilterTab] = useState<FilterTab>("ALL");
-  const [viewMode, setViewMode] = useState<ViewMode>("TABLE");
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
   const [editingTempId, setEditingTempId] = useState<string | null>(null);
   const [bulkTopicInput, setBulkTopicInput] = useState<string>("");
   const [showBulkTopicBar, setShowBulkTopicBar] = useState<boolean>(false);
 
-  const effectiveBankId = targetBankId || banks[0]?.id || "";
-  const selectedBank = useMemo(
-    () => banks.find((b) => b.id === effectiveBankId) ?? null,
-    [banks, effectiveBankId],
-  );
+  const openedFromBank = banks.find((b) => b.id === initialBankIdFromQuery);
 
   const existingBankTexts = useMemo(
-    () => (selectedBank?.questions ?? []).map((q) => q.text),
-    [selectedBank],
+    () => banks.flatMap((bank) => bank.questions.map((q) => q.text)),
+    [banks],
   );
 
   const annotatedDrafts = useMemo(
@@ -194,22 +155,16 @@ function QuestionImportWorkspace({
     let valid = 0;
     let warning = 0;
     let error = 0;
-    let selectedTotal = 0;
     let selectedValid = 0;
-    let selectedInvalid = 0;
 
     for (const d of annotatedDrafts) {
-      const hasErr = d.validationErrors.length > 0;
-      const hasWarn =
-        !hasErr && (d.warnings.length > 0 || d.confidence === "LOW" || Boolean(d.duplicateWarning));
-      if (hasErr) error += 1;
-      else if (hasWarn) warning += 1;
+      const status = getDraftStatus(d);
+      if (status === "ERROR") error += 1;
+      else if (status === "WARNING") warning += 1;
       else valid += 1;
 
       if (d.selected) {
-        selectedTotal += 1;
-        if (hasErr) selectedInvalid += 1;
-        else selectedValid += 1;
+        if (status !== "ERROR") selectedValid += 1;
       }
     }
     return {
@@ -217,30 +172,21 @@ function QuestionImportWorkspace({
       valid,
       warning,
       error,
-      selectedTotal,
       selectedValid,
-      selectedInvalid,
     };
   }, [annotatedDrafts]);
 
   const filteredDrafts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return annotatedDrafts.filter((d) => {
-      const hasErr = d.validationErrors.length > 0;
-      const hasWarn =
-        !hasErr && (d.warnings.length > 0 || d.confidence === "LOW" || Boolean(d.duplicateWarning));
-
-      if (filterTab === "ERROR" && !hasErr) return false;
-      if (filterTab === "WARNING" && !hasWarn) return false;
-      if (filterTab === "VALID" && hasErr) return false;
-
-      if (q) {
+    return annotatedDrafts
+      .map((draft, index) => ({ draft, number: index + 1 }))
+      .filter(({ draft: d }) => {
+        if (filterTab !== "ALL" && getDraftStatus(d) !== filterTab) return false;
+        if (!q) return true;
         const hay =
           `${d.text} ${d.topic} ${d.explanation} ${d.options.map((o) => o.optionText).join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+        return hay.includes(q);
+      });
   }, [annotatedDrafts, filterTab, searchQuery]);
 
   // Active drawer item & sequential navigation
@@ -300,11 +246,7 @@ function QuestionImportWorkspace({
         if (raw) return "Không còn câu hỏi nào đang có lỗi.";
       }
       if (raw === "first-warning" || raw === "warning" || raw === "cảnh báo") {
-        const firstWarn = annotatedDrafts.find(
-          (d) =>
-            d.validationErrors.length === 0 &&
-            (d.warnings.length > 0 || d.confidence === "LOW" || Boolean(d.duplicateWarning)),
-        );
+        const firstWarn = annotatedDrafts.find((d) => getDraftStatus(d) === "WARNING");
         if (firstWarn) {
           const idx = annotatedDrafts.indexOf(firstWarn) + 1;
           setEditingTempId(firstWarn.tempId);
@@ -356,14 +298,10 @@ function QuestionImportWorkspace({
       setSelectedSheets(res.activeSheets.length > 0 ? [...res.activeSheets] : []);
       setScopeStartBlock(1);
       setScopeEndBlock(Math.min(res.blocks.length, DEFAULT_SCOPE_MAX_BLOCKS));
-      setUploadPanelExpanded(true);
       setDrafts([]);
       setFailedChunks([]);
       setOverlapRemovedCount(0);
       setEditingTempId(null);
-      toast.success(
-        `Đã đọc tệp ${file.name} (${res.blocks.length} đoạn/dòng, ước tính ~${res.estimatedItemCount} câu hỏi).`,
-      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Không thể đọc tệp tải lên.";
       toast.error(msg);
@@ -415,6 +353,8 @@ function QuestionImportWorkspace({
     if (!options?.appendToExisting) {
       setIsExtracting(true);
       setDrafts([]);
+      setFilterTab("ALL");
+      setSearchQuery("");
       setFailedChunks([]);
       setCompletedChunks(0);
       setTotalChunks(0);
@@ -446,8 +386,6 @@ function QuestionImportWorkspace({
     const handleStreamEvent = (event: ExtractionStreamEvent) => {
       if (event.type === "plan" && !options?.appendToExisting) {
         setTotalChunks(event.totalChunks);
-      } else if (event.type === "chunk_start") {
-        setActiveChunkLabel(event.label);
       } else if (event.type === "chunk_done") {
         const effectiveChunkIdx = targetRetryIndex ?? event.chunkIndex;
         if (event.answerKeyEntries?.length) {
@@ -486,16 +424,12 @@ function QuestionImportWorkspace({
           setCompletedChunks((c) => c + 1);
           setFailedChunks([...newFailed]);
         }
-      } else if (event.type === "complete") {
-        setActiveChunkLabel("");
-        if (!options?.appendToExisting) {
-          setUploadPanelExpanded(false);
-          toast.success(
-            `Hoàn tất trích xuất (${event.succeededChunks}/${event.totalChunks} phần thành công).`,
-          );
-        } else if (event.succeededChunks > 0) {
-          toast.success("Đã trích xuất lại thành công phần bị lỗi.");
-        }
+      } else if (
+        event.type === "complete" &&
+        options?.appendToExisting &&
+        event.succeededChunks > 0
+      ) {
+        toast.success("Đã đọc lại thành công phần bị lỗi.");
       }
     };
 
@@ -510,7 +444,7 @@ function QuestionImportWorkspace({
           headerRow: parsedDoc.headerRow,
           blocks: blocksToProcess,
           answerKeyText: parsedDoc.answerKeyText,
-          defaultTopic: selectedBank?.title || "Tổng quan",
+          defaultTopic: openedFromBank?.title || "Tổng quan",
         }),
       });
 
@@ -655,70 +589,53 @@ function QuestionImportWorkspace({
   };
 
   const handleToggleSelectAllFiltered = (checked: boolean) => {
-    const filteredIds = new Set(filteredDrafts.map((d) => d.tempId));
+    const filteredIds = new Set(
+      filteredDrafts
+        .filter(({ draft }) => draft.validationErrors.length === 0)
+        .map(({ draft }) => draft.tempId),
+    );
     setDrafts((prev) =>
       prev.map((d) => (filteredIds.has(d.tempId) ? { ...d, selected: checked } : d)),
     );
   };
 
   const handleBulkDifficultyChange = (diff: QuestionDifficultyValue) => {
-    setDrafts((prev) => prev.map((d) => (d.selected ? { ...d, difficulty: diff } : d)));
+    setDrafts((prev) => prev.map((d) => (isSavable(d) ? { ...d, difficulty: diff } : d)));
     toast.success(
-      `Đã đổi độ khó sang ${getDifficultyLabel(diff)} cho ${stats.selectedTotal} câu đang chọn.`,
+      `Đã đổi độ khó sang ${getDifficultyLabel(diff)} cho ${stats.selectedValid} câu đang chọn.`,
     );
   };
 
   const handleBulkApplyTopic = () => {
     const trimmed = bulkTopicInput.trim();
     if (!trimmed) return;
-    setDrafts((prev) => prev.map((d) => (d.selected ? { ...d, topic: trimmed } : d)));
+    setDrafts((prev) => prev.map((d) => (isSavable(d) ? { ...d, topic: trimmed } : d)));
     setBulkTopicInput("");
     setShowBulkTopicBar(false);
-    toast.success(`Đã gắn chủ đề "${trimmed}" cho ${stats.selectedTotal} câu đang chọn.`);
+    toast.success(`Đã gắn chủ đề "${trimmed}" cho ${stats.selectedValid} câu đang chọn.`);
   };
 
   const handleBulkDeleteSelected = () => {
-    setDrafts((prev) => prev.filter((d) => !d.selected));
-    toast.info(`Đã xóa ${stats.selectedTotal} câu hỏi khỏi danh sách tạm.`);
+    setDrafts((prev) => prev.filter((d) => !isSavable(d)));
+    toast.info(`Đã xóa ${stats.selectedValid} câu hỏi khỏi danh sách tạm.`);
   };
 
   // ---------------------------------------------------------------------------
   // Step 4: Save to Bank & Export Standard Files
   // ---------------------------------------------------------------------------
 
-  const handleInlineCreateBank = async () => {
-    if (!newBankTitle.trim()) return;
-    try {
-      const created = await createBankMutation.mutateAsync({
-        courseId,
-        title: newBankTitle.trim(),
-        category: "PRACTICE",
-        description: "Tạo từ công cụ AI Import câu hỏi",
-      });
-      await refetchBanks();
-      setTargetBankId(created.id);
-      setNewBankTitle("");
-      setShowInlineCreateBank(false);
-      toast.success(`Đã tạo bộ câu hỏi "${created.title}".`);
-    } catch {
-      toast.error("Không thể tạo bộ câu hỏi mới.");
-    }
-  };
-
   const selectedPayload = useMemo(
     () =>
-      annotatedDrafts
-        .filter((d) => d.selected && d.validationErrors.length === 0)
-        .map((d) => ({
-          questionType: d.questionType,
-          difficulty: d.difficulty,
-          text: d.text.trim(),
-          explanation: d.explanation.trim(),
-          topic: d.topic.trim() || "Tổng quan",
-          options: d.options
-            .filter((o) => o.optionText.trim().length > 0)
-            .map((o) => ({ optionText: o.optionText.trim(), isCorrect: o.isCorrect })),
-        })),
+      annotatedDrafts.filter(isSavable).map((d) => ({
+        questionType: d.questionType,
+        difficulty: d.difficulty,
+        text: d.text.trim(),
+        explanation: d.explanation.trim(),
+        topic: d.topic.trim() || "Tổng quan",
+        options: d.options
+          .filter((o) => o.optionText.trim().length > 0)
+          .map((o) => ({ optionText: o.optionText.trim(), isCorrect: o.isCorrect })),
+      })),
     [annotatedDrafts],
   );
 
@@ -752,8 +669,7 @@ function QuestionImportWorkspace({
     try {
       const res = await exportExcelMutation.mutateAsync({
         courseId,
-        title:
-          selectedBank?.title || selectedFile?.name?.replace(/\.[^.]+$/, "") || "question_bank",
+        title: selectedFile?.name?.replace(/\.[^.]+$/, "") || "question_bank",
         questions: payload,
       });
       const bytes = new Uint8Array(res.fileBytes);
@@ -771,74 +687,75 @@ function QuestionImportWorkspace({
   const progressPercent =
     totalChunks > 0 ? Math.min(100, Math.round((completedChunks / totalChunks) * 100)) : 0;
 
-  const currentStep = annotatedDrafts.length > 0 ? (stats.error === 0 ? 3 : 2) : 1;
-  const allFilteredSelected = filteredDrafts.length > 0 && filteredDrafts.every((d) => d.selected);
+  const stage = isExtracting ? "EXTRACT" : annotatedDrafts.length > 0 ? "REVIEW" : "UPLOAD";
+  const currentStep = stage === "UPLOAD" ? 1 : stage === "EXTRACT" ? 2 : 3;
+  const allFilteredSelected =
+    filteredDrafts.length > 0 &&
+    filteredDrafts.every(({ draft }) => draft.selected || draft.validationErrors.length > 0);
+  const totalBlocks = parsedDoc?.blocks.length ?? 0;
+  const isPartialScope = scopeStartBlock > 1 || scopeEndBlock < totalBlocks;
+
+  const handleRequestNewFile = () => {
+    if (drafts.length > 0) setConfirmAction("REPLACE_FILE");
+    else fileInputRef.current?.click();
+  };
+
+  const handleConfirmAction = () => {
+    if (confirmAction === "REPLACE_FILE") fileInputRef.current?.click();
+    if (confirmAction === "DELETE_SELECTED") handleBulkDeleteSelected();
+    setConfirmAction(null);
+  };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-12">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-        {/* Compact Header + 3-Step Stepper */}
-        <section className="rounded-2xl bg-card border border-border/80 p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <Link
-              href={`/studio/courses/${courseId}/question-bank`}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowLeft aria-hidden="true" className="size-3.5" />
-              <span>Quay lại bộ câu hỏi</span>
-            </Link>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl font-bold text-foreground tracking-tight">
-                Nhập câu hỏi bằng AI
-              </h1>
-              <Badge variant="secondary" size="sm">
-                Word · Excel · CSV · PDF · Ảnh
-              </Badge>
-            </div>
-          </div>
-
-          {/* 3-Step Progress Stepper */}
-          <ol className="flex items-center gap-2 sm:gap-3 text-xs font-medium flex-wrap">
-            {[
-              { step: 1, label: "Tải tệp & phạm vi" },
-              { step: 2, label: "Duyệt & sửa lỗi" },
-              { step: 3, label: "Lưu / xuất chuẩn" },
-            ].map((item, idx) => {
-              const isDone = currentStep > item.step;
-              const isActive = currentStep === item.step;
-              return (
-                <li key={item.step} className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "size-6 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums",
-                      isDone
-                        ? "bg-success text-success-foreground"
-                        : isActive
+    <div className="bg-background text-foreground pb-12">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <header className="space-y-4">
+          <Link
+            href={`/studio/courses/${courseId}/question-bank`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Bộ câu hỏi
+          </Link>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <h1 className="text-2xl font-bold tracking-tight">Nhập câu hỏi bằng AI</h1>
+            <ol className="flex items-center gap-4 text-sm">
+              {["Chọn tệp", "AI đọc đề", "Kiểm tra và lưu"].map((label, index) => {
+                const step = index + 1;
+                const isDone = currentStep > step;
+                const isActive = currentStep === step;
+                return (
+                  <li
+                    key={label}
+                    aria-current={isActive ? "step" : undefined}
+                    className="flex items-center gap-2"
+                  >
+                    <span
+                      className={cn(
+                        "size-6 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums",
+                        isDone || isActive
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {isDone ? <Check aria-hidden="true" className="size-3.5" /> : item.step}
-                  </span>
-                  <span
-                    className={
-                      isActive || isDone ? "text-foreground font-semibold" : "text-muted-foreground"
-                    }
-                  >
-                    {item.label}
-                  </span>
-                  {idx < 2 && (
-                    <span className="text-border hidden sm:inline" aria-hidden="true">
-                      /
+                      )}
+                    >
+                      {isDone ? <Check aria-hidden="true" className="size-3.5" /> : step}
                     </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+                    <span
+                      className={cn(
+                        isActive
+                          ? "font-semibold text-foreground"
+                          : "sr-only text-muted-foreground sm:not-sr-only",
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </header>
 
-        {/* Hidden File Input */}
         <input
           ref={fileInputRef}
           type="file"
@@ -851,816 +768,481 @@ function QuestionImportWorkspace({
           }}
         />
 
-        {/* Step 1: Collapsible Upload & Scope Card */}
-        <section className="rounded-2xl bg-card border border-border/80 p-5 space-y-4">
-          {parsedDoc && !uploadPanelExpanded && !isExtracting ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 flex-wrap text-xs">
-                <Badge variant="secondary" size="sm">
-                  {parsedDoc.detectedFormat.toUpperCase()}
-                </Badge>
-                <span className="font-semibold text-foreground">{selectedFile?.name}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  · Phạm vi #{scopeStartBlock}–#{scopeEndBlock}/{parsedDoc.blocks.length}
-                </span>
-                {selectedBank && (
-                  <span className="text-muted-foreground">
-                    · Đích:{" "}
-                    <strong className="text-foreground font-medium">{selectedBank.title}</strong>
+        {/* Step 1a: Pick a file */}
+        {stage === "UPLOAD" && !parsedDoc && (
+          <ButtonPrimitive
+            type="button"
+            disabled={parseDocMutation.isPending}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingOver(true);
+            }}
+            onDragLeave={() => setIsDraggingOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingOver(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) void handleFileSelected(file);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={cn(
+              "w-full min-h-72 flex flex-col items-center justify-center gap-4 border-2 border-dashed rounded-2xl px-6 py-12 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isDraggingOver
+                ? "border-primary bg-primary/5"
+                : "border-border bg-card hover:border-primary/50",
+            )}
+          >
+            {parseDocMutation.isPending ? (
+              <>
+                <Progress.Circular size="md" />
+                <span className="text-base font-semibold">Đang mở {selectedFile?.name}…</span>
+              </>
+            ) : (
+              <>
+                <FileUp aria-hidden="true" className="size-9 text-primary" />
+                <span className="space-y-1.5">
+                  <span className="block text-base font-semibold">
+                    Kéo thả tệp vào đây hoặc nhấn để chọn tệp
                   </span>
-                )}
-                {overlapRemovedCount > 0 && (
-                  <Badge variant="muted" size="sm">
-                    Đã gộp {overlapRemovedCount} câu trùng mép nối
-                  </Badge>
-                )}
+                  <span className="block text-sm text-muted-foreground">
+                    Word, Excel, CSV, PDF hoặc ảnh chụp đề, tối đa 10 MB
+                  </span>
+                </span>
+                <span className="max-w-md text-sm text-muted-foreground">
+                  Đề không cần theo mẫu. AI tự tách câu hỏi và nhận ra đáp án được in đậm, gạch
+                  chân, tô màu hoặc ghi ở cuối đề.
+                </span>
+              </>
+            )}
+          </ButtonPrimitive>
+        )}
+
+        {/* Current file: stays visible through every step */}
+        {parsedDoc && (
+          <section
+            aria-label="Tệp đang nhập"
+            className="rounded-2xl bg-card border border-border divide-y divide-border/70"
+          >
+            <div className="flex items-center gap-3 p-4 sm:px-5">
+              {parsedDoc.detectedFormat === "xlsx" || parsedDoc.detectedFormat === "csv" ? (
+                <FileSpreadsheet aria-hidden="true" className="size-6 text-primary shrink-0" />
+              ) : (
+                <FileText aria-hidden="true" className="size-6 text-primary shrink-0" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold" title={selectedFile?.name}>
+                  {selectedFile?.name}
+                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {stage === "UPLOAD"
+                    ? `Có khoảng ${parsedDoc.estimatedItemCount} câu hỏi`
+                    : isPartialScope
+                      ? `Đã chọn phần ${scopeStartBlock} đến ${scopeEndBlock} trong ${totalBlocks} phần`
+                      : "Đọc toàn bộ tệp"}
+                </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              {stage !== "EXTRACT" && (
                 <Button
                   type="button"
                   variant="outlined"
                   size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="gap-1.5"
+                  disabled={parseDocMutation.isPending}
+                  onClick={handleRequestNewFile}
+                  className="shrink-0"
                 >
-                  <FileUp aria-hidden="true" className="size-3.5" />
                   Đổi tệp
                 </Button>
-                <Button
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  onClick={() => setUploadPanelExpanded(true)}
-                  className="gap-1"
-                >
-                  <span>Mở rộng</span>
-                  <ChevronDown aria-hidden="true" className="size-4" />
-                </Button>
-              </div>
+              )}
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-foreground">
-                    Bước 1: Chọn tài liệu, bộ câu hỏi đích &amp; phạm vi
-                  </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Đọc cấu trúc &amp; giữ dấu đáp án (in đậm, gạch chân, màu chữ, tô sáng) ngay
-                    trên máy chủ với 0 đồng token AI.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {selectedFile && (
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="gap-1.5"
-                    >
-                      <FileUp aria-hidden="true" className="size-3.5" />
-                      Chọn tệp khác
-                    </Button>
-                  )}
-                  {annotatedDrafts.length > 0 && !isExtracting && (
-                    <Button
-                      type="button"
-                      variant="text"
-                      size="sm"
-                      onClick={() => setUploadPanelExpanded(false)}
-                      className="gap-1"
-                    >
-                      <span>Thu gọn</span>
-                      <ChevronUp aria-hidden="true" className="size-4" />
-                    </Button>
-                  )}
-                </div>
-              </div>
 
-              {!parsedDoc ? (
-                <ButtonPrimitive
-                  type="button"
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDraggingOver(true);
-                  }}
-                  onDragLeave={() => setIsDraggingOver(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsDraggingOver(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) void handleFileSelected(file);
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={cn(
-                    "w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isDraggingOver
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50 bg-muted/40",
-                  )}
-                >
-                  {parseDocMutation.isPending ? (
-                    <div className="flex flex-col items-center gap-3">
-                      <Progress.Circular size="md" />
-                      <p className="text-sm font-semibold text-foreground">
-                        Đang kiểm tra bảo mật &amp; đọc cấu trúc tài liệu…
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-2.5">
-                      <FileUp aria-hidden="true" className="size-7 text-primary" />
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-foreground">
-                          Kéo thả tệp vào đây hoặc nhấn để chọn tệp
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Hỗ trợ Word (.docx), Excel (.xlsx), CSV (.csv), PDF &amp; PDF scan (.pdf),
-                          Ảnh chụp (.png, .jpg, .webp) — tối đa 10 MB
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </ButtonPrimitive>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-muted/50 border border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      {parsedDoc.detectedFormat === "xlsx" || parsedDoc.detectedFormat === "csv" ? (
-                        <FileSpreadsheet
-                          aria-hidden="true"
-                          className="size-5 text-primary shrink-0 mt-0.5"
-                        />
-                      ) : (
-                        <FileText
-                          aria-hidden="true"
-                          className="size-5 text-primary shrink-0 mt-0.5"
-                        />
-                      )}
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold text-foreground">
-                            {selectedFile?.name}
-                          </p>
-                          <Badge variant="secondary" size="sm">
-                            {parsedDoc.detectedFormat.toUpperCase()}
-                          </Badge>
-                          {parsedDoc.answerKeyText && (
-                            <Badge variant="success" size="sm">
-                              Đã tách sẵn bảng đáp án
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {parsedDoc.blocks.length} đoạn/dòng dữ liệu · Ước tính ~
-                          {parsedDoc.estimatedItemCount} câu hỏi ·{" "}
-                          {(parsedDoc.totalChars / 1000).toFixed(1)}k ký tự
-                        </p>
-                      </div>
-                    </div>
+            {/* Step 1b: Confirm what to read */}
+            {stage === "UPLOAD" && (
+              <div className="p-4 sm:p-5 space-y-5">
+                {parsedDoc.warnings.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {parsedDoc.warnings.map((warning) => (
+                      <li
+                        key={warning}
+                        className="flex items-start gap-2 text-sm font-medium text-warning-text"
+                      >
+                        <AlertTriangle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
+                        <span>{warning}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-                    {parsedDoc.sheetNames.length > 1 && (
-                      <div className="space-y-1.5">
-                        <span className="block text-xs font-medium text-muted-foreground tabular-nums">
-                          Trang tính đang chọn ({selectedSheets.length}/
-                          {parsedDoc.sheetNames.length})
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {parsedDoc.sheetNames.map((sheet) => {
-                            const active = selectedSheets.includes(sheet);
-                            return (
-                              <Chip
-                                key={sheet}
-                                variant="filter"
-                                selected={active}
-                                onClick={() => void handleToggleSheet(sheet)}
-                                className="shrink-0"
-                              >
-                                {sheet}
-                              </Chip>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {parsedDoc.warnings.length > 0 && (
-                    <div className="px-4 py-3 rounded-xl bg-muted border border-border border-s-2 border-s-warning space-y-1">
-                      {parsedDoc.warnings.map((w, idx) => (
-                        <p
-                          key={idx}
-                          className="text-xs font-medium text-warning-text flex items-center gap-2"
+                {parsedDoc.sheetNames.length > 1 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Lấy câu hỏi từ các trang tính</p>
+                    <div className="flex flex-wrap gap-2">
+                      {parsedDoc.sheetNames.map((sheet) => (
+                        <Chip
+                          key={sheet}
+                          variant="filter"
+                          selected={selectedSheets.includes(sheet)}
+                          aria-pressed={selectedSheets.includes(sheet)}
+                          disabled={parseDocMutation.isPending}
+                          onClick={() => void handleToggleSheet(sheet)}
                         >
-                          <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-                          <span>{w}</span>
-                        </p>
+                          {sheet}
+                        </Chip>
                       ))}
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                    <div className="md:col-span-5 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">
-                          Bộ câu hỏi đích
-                        </span>
-                        <Button
-                          type="button"
-                          variant="text"
-                          size="xs"
-                          onClick={() => setShowInlineCreateBank((v) => !v)}
-                        >
-                          + Tạo mới
-                        </Button>
-                      </div>
-                      {showInlineCreateBank ? (
-                        <div className="flex gap-2">
-                          <Input
-                            value={newBankTitle}
-                            onChange={(e) => setNewBankTitle(e.target.value)}
-                            placeholder="Tên bộ câu hỏi mới…"
-                            className="flex-1"
-                          />
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            size="sm"
-                            onClick={handleInlineCreateBank}
-                            disabled={createBankMutation.isPending || !newBankTitle.trim()}
-                          >
-                            Tạo
-                          </Button>
-                        </div>
-                      ) : (
-                        <Select.Root
-                          value={effectiveBankId}
-                          onValueChange={(v) => setTargetBankId(v ?? "")}
-                        >
-                          <Select.Trigger>
-                            <Select.Value placeholder="Chọn bộ câu hỏi đích…" />
-                          </Select.Trigger>
-                          <Select.Content>
-                            {banks.map((b) => (
-                              <Select.Item key={b.id} value={b.id}>
-                                {b.title} ({b.questions.length} câu hiện có)
-                              </Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select.Root>
-                      )}
-                    </div>
-
-                    <div className="md:col-span-4 space-y-1.5">
-                      <span className="text-xs font-semibold text-foreground flex items-center gap-1.5 tabular-nums">
-                        <Layers aria-hidden="true" className="size-3.5 text-primary" />
-                        <span>Phạm vi xử lý (tổng {parsedDoc.blocks.length} đoạn/dòng)</span>
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
+                <Collapsible key={selectedFile?.name} defaultOpen={isPartialScope}>
+                  <Collapsible.Trigger className="group w-auto justify-start gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                    Chỉ đọc một phần của tệp
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="size-4 transition-transform group-data-[panel-open]:rotate-180"
+                    />
+                  </Collapsible.Trigger>
+                  <Collapsible.Content>
+                    <div className="pt-3 space-y-2">
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Từ</span>
                         <Input
                           type="number"
                           min={1}
-                          max={parsedDoc.blocks.length}
+                          max={totalBlocks}
                           value={scopeStartBlock}
                           onChange={(e) => setScopeStartBlock(Number(e.target.value) || 1)}
-                          aria-label="Từ đoạn/dòng"
+                          aria-label="Đọc từ phần"
+                          className="w-24"
                         />
+                        <span>đến</span>
                         <Input
                           type="number"
                           min={scopeStartBlock}
-                          max={parsedDoc.blocks.length}
+                          max={totalBlocks}
                           value={scopeEndBlock}
-                          onChange={(e) =>
-                            setScopeEndBlock(Number(e.target.value) || parsedDoc.blocks.length)
-                          }
-                          aria-label="Đến đoạn/dòng"
+                          onChange={(e) => setScopeEndBlock(Number(e.target.value) || totalBlocks)}
+                          aria-label="Đọc đến phần"
+                          className="w-24"
                         />
                       </div>
-                    </div>
-
-                    <div className="md:col-span-3">
-                      {isExtracting ? (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          onClick={() => abortControllerRef.current?.abort()}
-                          className="w-full gap-2"
-                        >
-                          <Square aria-hidden="true" className="size-4" />
-                          Dừng trích xuất
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="filled"
-                          onClick={handleStartExtraction}
-                          className="w-full gap-2"
-                        >
-                          <Sparkles aria-hidden="true" className="size-4" />
-                          Trích xuất bằng AI
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Live Streaming Progress Bar */}
-          {isExtracting && (
-            <div className="p-4 rounded-xl bg-muted/50 border border-border/70 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
-                <span className="text-foreground">
-                  Đang xử lý: {activeChunkLabel || "Khởi tạo…"} ({completedChunks}/{totalChunks}{" "}
-                  phần)
-                </span>
-                <span className="text-primary">{progressPercent}%</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full bg-primary transition-[width,background-color] duration-300"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Partial Failure Recovery Banner */}
-          {failedChunks.length > 0 && (
-            <div className="p-4 rounded-xl bg-muted border border-border border-s-2 border-s-destructive space-y-2.5">
-              <p className="text-xs font-semibold text-destructive flex items-center gap-1.5">
-                <XCircle aria-hidden="true" className="size-4" />
-                <span>
-                  Có {failedChunks.length} phần xử lý thất bại (các phần khác vẫn được giữ nguyên):
-                </span>
-              </p>
-              <div className="divide-y divide-border/60 rounded-lg border border-border/70 bg-card overflow-hidden">
-                {failedChunks.map((fc) => (
-                  <div
-                    key={fc.chunkIndex}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5"
-                  >
-                    <div className="text-xs">
-                      <span className="font-semibold text-foreground">{fc.label}</span>
-                      <span className="text-muted-foreground ml-2">{fc.error}</span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      size="xs"
-                      disabled={retryingChunkIdx === fc.chunkIndex}
-                      onClick={() => void handleRetryFailedChunk(fc)}
-                      className="gap-1 shrink-0"
-                    >
-                      <RotateCcw aria-hidden="true" className="size-3.5" />
-                      Thử lại phần này
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Step 2: Compact Master-Detail Review Table / Card Toggle */}
-        {annotatedDrafts.length > 0 && (
-          <section className="rounded-2xl bg-card border border-border/80 overflow-hidden">
-            <div className="p-5 space-y-3.5">
-              {/* Top Triage Header */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
-                  {(
-                    [
-                      { key: "ALL", label: `Tất cả (${stats.total})` },
-                      { key: "VALID", label: `Hợp lệ (${stats.valid + stats.warning})` },
-                      { key: "WARNING", label: `Cảnh báo (${stats.warning})` },
-                      { key: "ERROR", label: `Lỗi cần sửa (${stats.error})` },
-                    ] as Array<{ key: FilterTab; label: string }>
-                  ).map((tab) => (
-                    <Chip
-                      key={tab.key}
-                      variant="filter"
-                      selected={filterTab === tab.key}
-                      onClick={() => setFilterTab(tab.key)}
-                      className="shrink-0"
-                    >
-                      {tab.label}
-                    </Chip>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {stats.error > 0 && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      onClick={handleOpenFirstError}
-                      className="gap-1.5"
-                    >
-                      <Wrench aria-hidden="true" className="size-3.5" />
-                      Sửa ngay {stats.error} câu lỗi
-                    </Button>
-                  )}
-
-                  <div className="inline-flex items-center rounded-xl border border-border/70 bg-muted p-0.5 gap-0.5">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant={viewMode === "TABLE" ? "tonal" : "text"}
-                      onClick={() => setViewMode("TABLE")}
-                      className="gap-1"
-                    >
-                      <List aria-hidden="true" className="size-3.5" />
-                      Bảng gọn
-                    </Button>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant={viewMode === "CARDS" ? "tonal" : "text"}
-                      onClick={() => setViewMode("CARDS")}
-                      className="gap-1"
-                    >
-                      <LayoutGrid aria-hidden="true" className="size-3.5" />
-                      Thẻ nhanh
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Search + Contextual Bulk Actions Bar */}
-              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                <div className="flex-1 max-w-md">
-                  <Input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm nhanh theo câu hỏi, đáp án, chủ đề…"
-                    aria-label="Tìm nhanh câu hỏi đã trích xuất"
-                    startAdornment={
-                      <Search aria-hidden="true" className="size-4 text-muted-foreground" />
-                    }
-                  />
-                </div>
-
-                {stats.selectedTotal > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-muted border border-border/70">
-                    <span className="text-xs font-semibold text-foreground tabular-nums">
-                      Đang chọn {stats.selectedTotal} câu:
-                    </span>
-                    <div className="w-36">
-                      <Select.Root
-                        value=""
-                        onValueChange={(v) => {
-                          if (v) handleBulkDifficultyChange(v as QuestionDifficultyValue);
-                        }}
-                      >
-                        <Select.Trigger className="h-8 text-xs">
-                          <Select.Value placeholder="Đổi độ khó" />
-                        </Select.Trigger>
-                        <Select.Content>
-                          <Select.Item value="EASY">Đặt: Dễ</Select.Item>
-                          <Select.Item value="MEDIUM">Đặt: Trung bình</Select.Item>
-                          <Select.Item value="HARD">Đặt: Khó</Select.Item>
-                        </Select.Content>
-                      </Select.Root>
-                    </div>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outlined"
-                      onClick={() => setShowBulkTopicBar((v) => !v)}
-                      className="gap-1"
-                    >
-                      <Tag aria-hidden="true" className="size-3.5" />
-                      Gắn chủ đề
-                    </Button>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="text"
-                      onClick={handleBulkDeleteSelected}
-                      className="gap-1 text-destructive"
-                    >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                      Xóa
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {showBulkTopicBar && stats.selectedTotal > 0 && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-muted border border-border/70 max-w-md">
-                  <Input
-                    value={bulkTopicInput}
-                    onChange={(e) => setBulkTopicInput(e.target.value)}
-                    placeholder="Nhập tên chủ đề muốn áp dụng hàng loạt…"
-                    className="flex-1"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outlined"
-                    onClick={handleBulkApplyTopic}
-                    disabled={!bulkTopicInput.trim()}
-                  >
-                    Áp dụng
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {/* VIEW 1: COMPACT SCANNABLE TABLE (DEFAULT) */}
-            {viewMode === "TABLE" ? (
-              <div className="border-t border-border/70 overflow-x-auto">
-                <Table>
-                  <Table.Header className="bg-muted/80">
-                    <Table.Row className="text-xs border-b border-border/70">
-                      <Table.Head className="w-10">
-                        <Checkbox
-                          checked={allFilteredSelected}
-                          onCheckedChange={(c) => handleToggleSelectAllFiltered(Boolean(c))}
-                          aria-label="Chọn tất cả dòng đang hiển thị"
-                        />
-                      </Table.Head>
-                      <Table.Head className="w-12">#</Table.Head>
-                      <Table.Head className="w-32">Trạng thái</Table.Head>
-                      <Table.Head>Nội dung câu hỏi &amp; đáp án đúng</Table.Head>
-                      <Table.Head className="w-36">Loại / độ khó</Table.Head>
-                      <Table.Head className="w-40">Chủ đề</Table.Head>
-                      <Table.Head className="w-24 text-right">Thao tác</Table.Head>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {filteredDrafts.map((draft, idx) => {
-                      const hasErr = draft.validationErrors.length > 0;
-                      const hasWarn =
-                        !hasErr &&
-                        (draft.warnings.length > 0 ||
-                          draft.confidence === "LOW" ||
-                          Boolean(draft.duplicateWarning));
-                      const correctOpts = draft.options.filter((o) => o.isCorrect);
-
-                      return (
-                        <Table.Row
-                          key={draft.tempId}
-                          onClick={() => setEditingTempId(draft.tempId)}
-                          className={cn(
-                            "cursor-pointer text-xs transition-colors hover:bg-muted/40",
-                            hasErr && "bg-destructive/5",
-                            hasWarn && "bg-warning/5",
-                          )}
-                        >
-                          <Table.Cell className="align-top" onClick={(e) => e.stopPropagation()}>
-                            <Checkbox
-                              checked={draft.selected}
-                              onCheckedChange={(c) =>
-                                setDrafts((prev) =>
-                                  prev.map((d) =>
-                                    d.tempId === draft.tempId ? { ...d, selected: Boolean(c) } : d,
-                                  ),
-                                )
-                              }
-                              aria-label={`Chọn câu ${idx + 1}`}
-                            />
-                          </Table.Cell>
-                          <Table.Cell className="align-top font-semibold text-muted-foreground tabular-nums">
-                            {idx + 1}
-                          </Table.Cell>
-                          <Table.Cell className="align-top">
-                            {hasErr ? (
-                              <Badge variant="destructive" size="sm">
-                                <XCircle aria-hidden="true" className="size-3 mr-1" />
-                                Lỗi ({draft.validationErrors.length})
-                              </Badge>
-                            ) : hasWarn ? (
-                              <Badge variant="warning" size="sm">
-                                <AlertTriangle aria-hidden="true" className="size-3 mr-1" />
-                                Cảnh báo
-                              </Badge>
-                            ) : (
-                              <Badge variant="success" size="sm">
-                                <CheckCircle2 aria-hidden="true" className="size-3 mr-1" />
-                                Hợp lệ
-                              </Badge>
-                            )}
-                            {draft.sourceRef && (
-                              <div className="text-xs text-muted-foreground mt-1">
-                                {draft.sourceRef}
-                              </div>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell className="align-top space-y-1.5 max-w-xl">
-                            <p className="font-semibold text-foreground line-clamp-2">
-                              {draft.text || "(Chưa có nội dung)"}
-                            </p>
-                            {hasErr ? (
-                              <p className="text-xs font-medium text-destructive">
-                                {draft.validationErrors[0]}
-                              </p>
-                            ) : (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {correctOpts.map((opt, oIdx) => (
-                                  <span
-                                    key={oIdx}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 text-success border border-success/25 text-xs font-medium"
-                                  >
-                                    <Check aria-hidden="true" className="size-3 shrink-0" />
-                                    <span className="max-w-55 truncate">{opt.optionText}</span>
-                                  </span>
-                                ))}
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                  ({draft.options.length} lựa chọn)
-                                </span>
-                              </div>
-                            )}
-                            {draft.duplicateWarning && (
-                              <p className="text-xs font-medium text-warning-text flex items-center gap-1.5">
-                                <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
-                                <span>{draft.duplicateWarning}</span>
-                              </p>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell className="align-top space-y-1">
-                            <div className="font-medium text-foreground">
-                              {getQuestionTypeLabel(draft.questionType)}
-                            </div>
-                            <Badge
-                              variant={
-                                draft.difficulty === "EASY"
-                                  ? "success"
-                                  : draft.difficulty === "HARD"
-                                    ? "destructive"
-                                    : "warning"
-                              }
-                              size="sm"
-                            >
-                              {getDifficultyLabel(draft.difficulty)}
-                            </Badge>
-                          </Table.Cell>
-                          <Table.Cell className="align-top">
-                            <span className="text-muted-foreground line-clamp-2">
-                              {draft.topic || "Tổng quan"}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell
-                            className="align-top text-right"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div className="inline-flex items-center gap-1">
-                              <IconButton
-                                type="button"
-                                variant="standard"
-                                size="xs"
-                                aria-label="Sửa câu hỏi"
-                                onClick={() => setEditingTempId(draft.tempId)}
-                              >
-                                <Pencil aria-hidden="true" className="size-3.5" />
-                              </IconButton>
-                              <IconButton
-                                type="button"
-                                variant="standard"
-                                size="xs"
-                                aria-label="Xóa câu hỏi"
-                                onClick={() =>
-                                  setDrafts((prev) => prev.filter((d) => d.tempId !== draft.tempId))
-                                }
-                                className="text-destructive"
-                              >
-                                <Trash2 aria-hidden="true" className="size-3.5" />
-                              </IconButton>
-                            </div>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })}
-                  </Table.Body>
-                </Table>
-              </div>
-            ) : (
-              /* VIEW 2: VISUAL SCAN CARDS */
-              <div className="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {filteredDrafts.map((draft, idx) => {
-                  const hasErr = draft.validationErrors.length > 0;
-                  return (
-                    <ButtonPrimitive
-                      type="button"
-                      key={draft.tempId}
-                      onClick={() => setEditingTempId(draft.tempId)}
-                      className={cn(
-                        "w-full text-left p-4 rounded-xl border bg-muted/40 cursor-pointer space-y-2.5 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        hasErr ? "border-destructive/50" : "border-border/70 hover:border-border",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2 w-full">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-                            #{idx + 1}
-                          </span>
-                          <Badge variant={hasErr ? "destructive" : "success"} size="sm">
-                            {hasErr ? "Cần sửa lỗi" : "Hợp lệ"}
-                          </Badge>
-                          <Badge variant="muted" size="sm">
-                            {getDifficultyLabel(draft.difficulty)}
-                          </Badge>
-                        </div>
-                        <span className="text-xs font-medium text-primary">Chỉnh sửa</span>
-                      </div>
-                      <p className="text-sm font-semibold text-foreground line-clamp-2">
-                        {draft.text}
+                      <p className="text-sm text-muted-foreground tabular-nums">
+                        Tệp có {totalBlocks} phần. Mỗi phần là một đoạn văn, một dòng bảng hoặc một
+                        trang ảnh.
                       </p>
-                      <div className="grid grid-cols-2 gap-1.5 w-full">
-                        {draft.options.map((opt, oIdx) => (
-                          <div
-                            key={oIdx}
-                            className={cn(
-                              "px-2.5 py-1.5 rounded-lg text-xs border truncate",
-                              opt.isCorrect
-                                ? "bg-success/10 border-success/30 text-success font-medium"
-                                : "bg-card border-border/70 text-muted-foreground",
-                            )}
-                          >
-                            {String.fromCharCode(65 + oIdx)}. {opt.optionText}
-                          </div>
-                        ))}
-                      </div>
-                    </ButtonPrimitive>
-                  );
-                })}
+                    </div>
+                  </Collapsible.Content>
+                </Collapsible>
+
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="lg"
+                  disabled={parseDocMutation.isPending || totalBlocks === 0}
+                  onClick={handleStartExtraction}
+                  className="w-full sm:w-auto"
+                >
+                  <Sparkles aria-hidden="true" />
+                  Trích xuất câu hỏi
+                </Button>
+              </div>
+            )}
+
+            {/* Step 2: Extraction progress */}
+            {stage === "EXTRACT" && (
+              <div className="p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="flex-1 space-y-2.5">
+                  <p aria-live="polite" className="text-sm font-semibold tabular-nums">
+                    {drafts.length > 0
+                      ? `AI đang đọc đề, đã tìm thấy ${drafts.length} câu hỏi`
+                      : "AI đang đọc đề…"}
+                  </p>
+                  <Progress
+                    value={completedChunks > 0 ? progressPercent : null}
+                    label="Tiến độ đọc đề"
+                    thickness="thick"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  onClick={() => abortControllerRef.current?.abort()}
+                  className="shrink-0"
+                >
+                  <Square aria-hidden="true" />
+                  Dừng
+                </Button>
+              </div>
+            )}
+
+            {failedChunks.length > 0 && (
+              <div className="p-4 sm:p-5 space-y-3">
+                <p className="flex items-start gap-2 text-sm font-semibold text-destructive">
+                  <XCircle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
+                  {failedChunks.length} phần chưa đọc được. Câu hỏi ở các phần khác vẫn được giữ.
+                </p>
+                <ul className="space-y-2">
+                  {failedChunks.map((chunk) => (
+                    <li
+                      key={chunk.chunkIndex}
+                      className="flex flex-col items-start gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <span className="min-w-0 wrap-anywhere">
+                        <span className="font-medium">{chunk.label}</span>
+                        <span className="block text-muted-foreground">{chunk.error}</span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        size="sm"
+                        disabled={isExtracting || retryingChunkIdx !== null}
+                        onClick={() => void handleRetryFailedChunk(chunk)}
+                        className="shrink-0"
+                      >
+                        <RotateCcw aria-hidden="true" />
+                        Thử lại
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </section>
         )}
 
-        {/* Non-Overlapping Sticky Bottom Bar */}
+        {/* Step 3: Review */}
         {annotatedDrafts.length > 0 && (
-          <div className="sticky bottom-4 z-20 rounded-2xl bg-card/95 backdrop-blur border border-border shadow-md px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs sm:text-sm font-medium text-foreground flex items-center gap-2 flex-wrap tabular-nums">
-              <span>
-                Đã chọn{" "}
-                <strong className="text-primary font-semibold">{stats.selectedValid}</strong> câu
-                hỏi hợp lệ
-              </span>
-              {selectedBank && (
-                <span className="text-xs text-muted-foreground">
-                  → <strong className="text-foreground font-medium">{selectedBank.title}</strong>
-                </span>
-              )}
-              {stats.selectedInvalid > 0 && (
-                <Badge variant="destructive" size="sm">
-                  {stats.selectedInvalid} câu đang chọn còn lỗi
-                </Badge>
-              )}
-            </div>
+          <section
+            aria-label="Câu hỏi AI tìm được"
+            className="rounded-2xl bg-card border border-border"
+          >
+            {stage === "REVIEW" && (
+              <div className="p-4 sm:p-5 space-y-4 border-b border-border/70">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold tabular-nums">
+                      Tìm thấy {stats.total} câu hỏi
+                    </h2>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      {stats.error > 0
+                        ? `${stats.error} câu cần sửa thì mới lưu được.`
+                        : stats.warning > 0
+                          ? `Lưu được tất cả, nhưng có ${stats.warning} câu nên xem lại.`
+                          : "Tất cả đều sẵn sàng để lưu."}
+                      {overlapRemovedCount > 0 && ` Đã gộp ${overlapRemovedCount} câu bị lặp.`}
+                    </p>
+                  </div>
+                  {stats.error > 0 && (
+                    <Button
+                      type="button"
+                      variant="tonal"
+                      onClick={handleOpenFirstError}
+                      className="shrink-0"
+                    >
+                      <Pencil aria-hidden="true" />
+                      Sửa {stats.error} câu lỗi
+                    </Button>
+                  )}
+                </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outlined"
-                size="sm"
-                onClick={handleExportJson}
-                disabled={stats.selectedValid === 0}
-                className="gap-1.5"
-              >
-                <Download aria-hidden="true" className="size-4" />
-                Xuất JSON
-              </Button>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { key: "ALL", label: "Tất cả", count: stats.total },
+                        { key: "ERROR", label: "Cần sửa", count: stats.error },
+                        { key: "WARNING", label: "Nên xem lại", count: stats.warning },
+                        { key: "VALID", label: "Sẵn sàng", count: stats.valid },
+                      ] as Array<{ key: FilterTab; label: string; count: number }>
+                    )
+                      .filter((tab) => tab.count > 0 || tab.key === filterTab)
+                      .map((tab) => (
+                        <Chip
+                          key={tab.key}
+                          variant="filter"
+                          selected={filterTab === tab.key}
+                          aria-pressed={filterTab === tab.key}
+                          onClick={() => setFilterTab(tab.key)}
+                        >
+                          {tab.label} ({tab.count})
+                        </Chip>
+                      ))}
+                  </div>
+                  <div className="lg:w-64">
+                    <Input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm câu hỏi…"
+                      aria-label="Tìm câu hỏi"
+                      startAdornment={
+                        <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+                      }
+                    />
+                  </div>
+                </div>
 
-              <Button
-                type="button"
-                variant="outlined"
-                size="sm"
-                onClick={() => void handleExportExcel()}
-                disabled={stats.selectedValid === 0 || exportExcelMutation.isPending}
-                className="gap-1.5"
-              >
-                <FileSpreadsheet aria-hidden="true" className="size-4" />
-                Xuất Excel (.xlsx)
-              </Button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex items-center gap-3 text-sm font-medium cursor-pointer">
+                    <Checkbox
+                      checked={allFilteredSelected}
+                      onCheckedChange={(checked) => handleToggleSelectAllFiltered(Boolean(checked))}
+                    />
+                    <span className="tabular-nums">Đang chọn {stats.selectedValid} câu</span>
+                  </label>
+                  <Menu>
+                    <Menu.Trigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          disabled={stats.selectedValid === 0}
+                        >
+                          Sửa các câu đã chọn
+                          <ChevronDown aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <Menu.Content sideOffset={6}>
+                      {(["EASY", "MEDIUM", "HARD"] as const).map((difficulty) => (
+                        <Menu.Item
+                          key={difficulty}
+                          onClick={() => handleBulkDifficultyChange(difficulty)}
+                        >
+                          Đặt độ khó: {getDifficultyLabel(difficulty)}
+                        </Menu.Item>
+                      ))}
+                      <Menu.Separator />
+                      <Menu.Item onClick={() => setShowBulkTopicBar(true)}>Đặt chủ đề…</Menu.Item>
+                      <Menu.Separator />
+                      <Menu.Item destructive onClick={() => setConfirmAction("DELETE_SELECTED")}>
+                        Xóa {stats.selectedValid} câu
+                      </Menu.Item>
+                    </Menu.Content>
+                  </Menu>
+                </div>
 
-              <Button
-                type="button"
-                variant="filled"
-                size="sm"
-                onClick={() => setSaveDialogOpen(true)}
-                disabled={stats.selectedValid === 0 || bulkAddMutation.isPending}
-                className="gap-1.5"
-              >
-                <Save aria-hidden="true" className="size-4" />
-                {`Lưu ${stats.selectedValid} câu vào bộ câu hỏi`}
-              </Button>
-            </div>
+                {showBulkTopicBar && stats.selectedValid > 0 && (
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleBulkApplyTopic();
+                    }}
+                  >
+                    <div className="min-w-48 flex-1">
+                      <Input
+                        value={bulkTopicInput}
+                        onChange={(e) => setBulkTopicInput(e.target.value)}
+                        placeholder="Ví dụ: Chương 1"
+                        aria-label={`Chủ đề cho ${stats.selectedValid} câu đang chọn`}
+                      />
+                    </div>
+                    <Button type="submit" variant="tonal" disabled={!bulkTopicInput.trim()}>
+                      Đặt chủ đề
+                    </Button>
+                    <Button type="button" variant="text" onClick={() => setShowBulkTopicBar(false)}>
+                      Hủy
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {stage === "REVIEW" && filteredDrafts.length === 0 ? (
+              <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+                Không có câu hỏi nào khớp. Thử từ khóa khác hoặc chọn “Tất cả”.
+              </p>
+            ) : (
+              <ImportReviewList
+                items={filteredDrafts}
+                readOnly={stage === "EXTRACT"}
+                onToggle={(tempId, selected) =>
+                  setDrafts((prev) =>
+                    prev.map((d) => (d.tempId === tempId ? { ...d, selected } : d)),
+                  )
+                }
+                onEdit={setEditingTempId}
+                onDelete={(tempId) => setDrafts((prev) => prev.filter((d) => d.tempId !== tempId))}
+              />
+            )}
+          </section>
+        )}
+
+        {/* Save bar: end padding keeps it clear of the floating AI assistant button */}
+        {stage === "REVIEW" && (
+          <div className="sticky bottom-4 z-20 rounded-2xl bg-card border border-border shadow-md py-3 ps-4 pe-20 sm:ps-5 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="filled"
+              size="lg"
+              onClick={() => setSaveDialogOpen(true)}
+              disabled={stats.selectedValid === 0 || bulkAddMutation.isPending}
+            >
+              <Save aria-hidden="true" />
+              Lưu {stats.selectedValid} câu hỏi
+            </Button>
+            <Menu>
+              <Menu.Trigger
+                render={
+                  <Button
+                    type="button"
+                    variant="text"
+                    size="lg"
+                    disabled={stats.selectedValid === 0 || exportExcelMutation.isPending}
+                  >
+                    <Download aria-hidden="true" />
+                    <span className="sr-only sm:not-sr-only">Tải về</span>
+                  </Button>
+                }
+              />
+              <Menu.Content sideOffset={6} align="start">
+                <Menu.Item onClick={() => void handleExportExcel()}>Tệp Excel (.xlsx)</Menu.Item>
+                <Menu.Item onClick={handleExportJson}>Tệp JSON (.json)</Menu.Item>
+              </Menu.Content>
+            </Menu>
+            {stats.error > 0 && (
+              <p className="hidden text-sm text-muted-foreground tabular-nums sm:block">
+                Chưa gồm {stats.error} câu cần sửa
+              </p>
+            )}
           </div>
         )}
       </main>
+
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        <AlertDialog.Content>
+          <AlertDialog.Header>
+            <AlertDialog.Title>
+              {confirmAction === "DELETE_SELECTED"
+                ? `Xóa ${stats.selectedValid} câu đang chọn?`
+                : "Đổi sang tệp khác?"}
+            </AlertDialog.Title>
+            <AlertDialog.Description>
+              {confirmAction === "DELETE_SELECTED"
+                ? "Các câu này sẽ bị bỏ khỏi danh sách. Muốn lấy lại, bạn phải trích xuất lại tệp."
+                : `${stats.total} câu hỏi vừa trích xuất chưa được lưu và sẽ mất khi bạn mở tệp mới.`}
+            </AlertDialog.Description>
+          </AlertDialog.Header>
+          <AlertDialog.Footer>
+            <AlertDialog.Close render={<Button variant="outlined">Giữ lại</Button>} />
+            <Button variant="destructive" onClick={handleConfirmAction}>
+              {confirmAction === "DELETE_SELECTED" ? "Xóa" : "Chọn tệp khác"}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Content>
+      </AlertDialog>
 
       {/* Smart Multi-Bank Distribution & Save Dialog */}
       <SmartSaveBanksDialog
         open={saveDialogOpen}
         onOpenChange={setSaveDialogOpen}
         banks={banks}
-        defaultBankId={effectiveBankId}
+        defaultBankId={openedFromBank?.id ?? ""}
         selectedQuestions={selectedPayload}
         onCreateBank={async ({ title, category, description }) => {
           const created = await createBankMutation.mutateAsync({
