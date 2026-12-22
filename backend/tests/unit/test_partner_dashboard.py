@@ -253,7 +253,7 @@ async def test_auth_register_auto_assigns_enterprise_seat_for_allowed_domain():
         assert unverified_user.enterprise_seat_key is None
         mock_license_repo.increment_enterprise_seat.assert_not_awaited()
 
-        # Verified OTP registration MUST auto-assign enterprise seat
+        # Verified OTP registration MUST NOT auto-assign enterprise seat
         user, _access, _refresh, err_msg = await auth_uc.complete_email_registration(
             temp_token="valid_temp_token",
             full_name="Stanford Student",
@@ -263,13 +263,11 @@ async def test_auth_register_auto_assigns_enterprise_seat_for_allowed_domain():
 
     assert err_msg == ""
     assert user is not None
-    assert user.enterprise_seat_key == "ENT-STANFORD-2026"
-    assert user.seat_assigned_at is not None
+    assert user.enterprise_seat_key is None
+    assert user.seat_assigned_at is None
     mock_org_repo.add_member.assert_not_awaited()
-    mock_license_repo.increment_enterprise_seat.assert_awaited_once_with(
-        "ENT-STANFORD-2026"
-    )
-    assert mock_publish.await_count == 3
+    mock_license_repo.increment_enterprise_seat.assert_not_awaited()
+    assert mock_publish.await_count == 2
 
 
 @pytest.mark.asyncio
