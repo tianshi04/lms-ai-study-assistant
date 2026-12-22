@@ -2,9 +2,11 @@
 
 import { listAvailablePageActions, type PageActionDescriptor } from "@/lib/ai_page_actions";
 import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
+import { readPageOutline } from "@/lib/ai_page_outline";
 
-const MAX_SCREEN_SNAPSHOT_CHARS = 2500;
+const MAX_SCREEN_SNAPSHOT_CHARS = 6000;
 const MAX_TABLE_ROWS = 12;
+const MAX_LINK_TEXT_CHARS = 160;
 
 const SKIPPED_TAGS = new Set([
   "SCRIPT",
@@ -59,6 +61,8 @@ export interface ScreenSnapshotResult {
   blocked: boolean;
   reason?: string;
   content: string;
+  /** Structured entities with real ids published by the page (see `usePageOutline`). */
+  outline: string[];
   availableActions: PageActionDescriptor[];
 }
 
@@ -86,6 +90,11 @@ function shouldSkipElement(el: Element): boolean {
 
 function normalizeInlineText(text: string): string {
   return text.replace(/\s+/g, " ").trim();
+}
+
+function getInternalHref(el: Element | null): string {
+  const href = el?.getAttribute("href") ?? "";
+  return href.startsWith("/") && !href.startsWith("//") ? href : "";
 }
 
 function serializeTable(table: HTMLTableElement, budgetRemaining: number): string {
@@ -127,11 +136,25 @@ function walkNode(node: Node, chunks: string[], state: { length: number }): void
     const headingText = normalizeInlineText(el.textContent ?? "");
     if (headingText) {
       const prefix = tag === "H1" ? "# " : tag === "H2" ? "## " : "### ";
-      const line = `\n${prefix}${headingText}\n`;
+      const href = getInternalHref(el.querySelector("a[href]"));
+      const line = `\n${prefix}${href ? `[${headingText}](${href})` : headingText}\n`;
       chunks.push(line);
       state.length += line.length;
     }
     return;
+  }
+
+  if (tag === "A") {
+    const href = getInternalHref(el);
+    const linkText = normalizeInlineText(
+      el.getAttribute("aria-label") || el.textContent || "",
+    ).slice(0, MAX_LINK_TEXT_CHARS);
+    if (href && linkText) {
+      const line = `[${linkText}](${href}) `;
+      chunks.push(line);
+      state.length += line.length;
+      return;
+    }
   }
 
   if (el.getAttribute("role") === "tab" && el.getAttribute("aria-selected") === "true") {
@@ -215,6 +238,7 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
       blocked: true,
       reason: "Không thể đọc DOM trên máy chủ.",
       content: "",
+      outline: [],
       availableActions: [],
     };
   }
@@ -232,6 +256,7 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
       blocked: true,
       reason: "Trang học bài đã có Trợ lý AI Học tập riêng với ngữ cảnh bài học.",
       content: "",
+      outline: [],
       availableActions: [],
     };
   }
@@ -281,6 +306,7 @@ export function captureCurrentScreenSnapshot(): ScreenSnapshotResult {
     heading,
     blocked: false,
     content,
+    outline: readPageOutline(),
     availableActions: listAvailablePageActions(),
   };
 }

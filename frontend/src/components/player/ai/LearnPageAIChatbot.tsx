@@ -9,6 +9,7 @@ import {
   forwardRef,
   useImperativeHandle,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   CopilotChatConfigurationProvider,
   CopilotChatToolCallsView,
@@ -61,7 +62,12 @@ import { useAskUserTool } from "@/components/ai/tools/useAskUserTool";
 import { useDynamicFollowUpSuggestions } from "@/components/ai/tools/useFollowUpSuggestionsTool";
 import { useStudyTools } from "@/components/ai/tools/useStudyTools";
 import { WORKSPACE_SYSTEM_PROMPTS } from "@/components/ai/workspace_prompts";
-import { usePlayerDomainTools } from "@/components/player/ai/tools/usePlayerDomainTools";
+import { useNavigationTools } from "@/components/ai/tools/useNavigationTools";
+import { useWorkspaceAccess } from "@/components/ai/tools/useWorkspaceAccess";
+import {
+  usePlayerDomainTools,
+  type OpenLessonResult,
+} from "@/components/player/ai/tools/usePlayerDomainTools";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
@@ -89,13 +95,12 @@ interface LearnPageAIChatbotProps {
   isItemLockedById?: (itemId: string) => boolean;
   isPreviewMode?: boolean;
   isVideoItem?: boolean;
-  hasNextLesson?: boolean;
   transcriptText?: string;
   readingMarkdown?: string;
   externalPrompt?: string | null;
   onPromptConsumed?: () => void;
   onSeek: (seconds: number) => void;
-  onNextLesson?: () => void;
+  onOpenLesson: (target: string) => OpenLessonResult;
   onNoteCreated?: (note: PersonalNote) => void;
   onClose?: () => void;
 }
@@ -123,13 +128,12 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       isItemLockedById,
       isPreviewMode = false,
       isVideoItem,
-      hasNextLesson,
       transcriptText = "",
       readingMarkdown = "",
       externalPrompt = null,
       onPromptConsumed,
       onSeek,
-      onNextLesson,
+      onOpenLesson,
       onNoteCreated,
       onClose: _onClose,
     },
@@ -242,7 +246,6 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
 
     const resolvedIsVideoItem =
       isVideoItem ?? (activeItem?.type === 1 || Boolean(activeItem?.videoUrl));
-    const resolvedHasNextLesson = hasNextLesson ?? Boolean(onNextLesson);
 
     // Dynamic Context-Aware Suggestion Pills based on active learning item type
     const suggestions = useMemo(() => {
@@ -695,10 +698,17 @@ const LearnPageAIChatbotInner = forwardRef<LearnPageAIChatbotRef, LearnPageAICha
       courseId,
       activeItemId: activeItem?.id,
       isVideoItem: resolvedIsVideoItem,
-      hasNextLesson: resolvedHasNextLesson,
       onSeek,
-      onNextLesson,
+      onOpenLesson,
       onNoteCreated,
+    });
+
+    const router = useRouter();
+    const { validateNavigationPath } = useWorkspaceAccess();
+    useNavigationTools({
+      agentId: "default",
+      onNavigate: (path) => router.push(path),
+      validateNavigationPath,
     });
 
     useVfsTools({

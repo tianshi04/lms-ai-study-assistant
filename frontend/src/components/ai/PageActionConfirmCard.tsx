@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Pencil, ShieldCheck, X, Zap } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Pencil,
+  ShieldCheck,
+  X,
+  Zap,
+} from "lucide-react";
 import { ToolCallStatus } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Surface } from "@/components/ui/Surface";
@@ -10,12 +19,17 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { executePageAction, lookupPageAction } from "@/lib/ai_page_actions";
+import { Textarea } from "@/components/ui/Textarea";
+import { executePageAction, lookupPageAction, type PageActionRisk } from "@/lib/ai_page_actions";
+import { cn } from "@/lib/utils";
 import {
   getAutoApproveWrites,
   setAutoApproveWrites,
   useAutoApproveWrites,
 } from "@/lib/ai_auto_approve_store";
+
+const MAX_ACTION_FIELDS = 24;
+const MAX_ACTION_ITEMS = 60;
 
 export const pageActionFieldSchema = z.object({
   key: z.string().describe("Khóa trường dữ liệu (ví dụ: 'title', 'content', 'summary')"),
@@ -31,6 +45,10 @@ export const pageActionPreviewItemSchema = z.object({
   id: z.string().describe("Mã định danh duy nhất của mục"),
   title: z.string().describe("Tiêu đề ngắn gọn của mục"),
   subtitle: z.string().optional().describe("Mô tả phụ 1 dòng (tùy chọn)"),
+  data: z
+    .array(z.object({ key: z.string(), value: z.string() }))
+    .optional()
+    .describe("Dữ liệu chi tiết của mục, dùng đúng các khóa nêu trong paramsHint của hành động"),
 });
 
 export const requestPageActionSchema = z.object({
@@ -41,10 +59,10 @@ export const requestPageActionSchema = z.object({
     .describe("Tên hiển thị ngắn gọn của hành động để người dùng dễ xác nhận"),
   reason: z.string().describe("Lý do ngắn gọn vì sao Trợ lý AI đề xuất thực hiện hành động này"),
   riskLevel: z
-    .enum(["write", "external", "payment"])
+    .enum(["write", "external", "payment", "destructive"])
     .optional()
     .describe(
-      "Mức độ tác động: 'write' (ghi dữ liệu), 'external' (gửi thông báo/email), 'payment' (thanh toán)",
+      "Mức độ tác động: 'write' (ghi dữ liệu), 'external' (gửi thông báo/email), 'payment' (thanh toán), 'destructive' (xóa vĩnh viễn)",
     ),
   scopeSummary: z
     .string()
@@ -56,12 +74,12 @@ export const requestPageActionSchema = z.object({
     .describe("Giá trị tham số đơn giản truyền vào hành động (nếu không dùng fields/items)"),
   fields: z
     .array(pageActionFieldSchema)
-    .max(6)
+    .max(MAX_ACTION_FIELDS)
     .optional()
     .describe("Danh sách cặp Nhãn - Giá trị để người dùng xem trước và sửa nhanh trước khi duyệt"),
   items: z
     .array(pageActionPreviewItemSchema)
-    .max(15)
+    .max(MAX_ACTION_ITEMS)
     .optional()
     .describe("Danh sách nhiều mục kèm checkbox cho phép người dùng chọn lọc trước khi duyệt"),
 });
@@ -93,12 +111,54 @@ function parseResult(raw: string | undefined): RequestPageActionResult | null {
 }
 
 const RISK_META: Record<
-  "write" | "external" | "payment",
+  PageActionRisk,
   { label: string; variant: "outlined" | "warning" | "destructive" }
 > = {
   write: { label: "Thay đổi dữ liệu", variant: "outlined" },
   external: { label: "Gửi thông báo", variant: "warning" },
   payment: { label: "Thanh toán", variant: "destructive" },
+  destructive: { label: "Xóa vĩnh viễn", variant: "destructive" },
+};
+
+/** Vietnamese labels for the item data keys used by page actions. */
+const ITEM_DATA_LABELS: Record<string, string> = {
+  summary: "Tóm tắt",
+  minutes: "Thời lượng (phút)",
+  type: "Loại học liệu",
+  readingMarkdown: "Nội dung",
+  videoUrl: "Đường dẫn video",
+  starterCode: "Code khởi đầu",
+  testCasesJson: "Test case",
+  rubricJson: "Tiêu chí chấm",
+  easyCount: "Số câu dễ",
+  mediumCount: "Số câu trung bình",
+  hardCount: "Số câu khó",
+  timeLimit: "Thời gian làm bài (phút)",
+  passingThreshold: "Điểm đạt (%)",
+  maxAttempts: "Số lượt làm bài",
+  questionType: "Loại câu hỏi",
+  difficulty: "Độ khó",
+  optionA: "Phương án A",
+  optionB: "Phương án B",
+  optionC: "Phương án C",
+  optionD: "Phương án D",
+  optionE: "Phương án E",
+  optionF: "Phương án F",
+  correctOptions: "Đáp án đúng",
+  explanation: "Giải thích",
+};
+
+/** Internal references: meaningless to the user, and hand-editing them breaks the proposal. */
+const HIDDEN_ITEM_DATA_KEYS = new Set(["kind", "parent", "bankId"]);
+const LOCKED_ITEM_DATA_KEYS = new Set(["type"]);
+
+const ITEM_VALUE_LABELS: Record<string, string> = {
+  VIDEO: "Video",
+  READING: "Bài đọc",
+  PRACTICE_QUIZ: "Bài kiểm tra luyện tập",
+  GRADED_QUIZ: "Bài kiểm tra tính điểm",
+  AUTO_GRADED_LAB: "Bài thực hành chấm tự động",
+  PEER_REVIEW: "Bài tự luận",
 };
 
 export function PageActionConfirmCard({
@@ -123,6 +183,8 @@ export function PageActionConfirmCard({
   const [isEditing, setIsEditing] = useState(false);
   const [fieldEdits, setFieldEdits] = useState<Record<string, string>>({});
   const [deselectedIds, setDeselectedIds] = useState<Record<string, boolean>>({});
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [itemEdits, setItemEdits] = useState<Record<string, Record<string, string>>>({});
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [rejectFeedback, setRejectFeedback] = useState("");
   const autoApproveWrites = useAutoApproveWrites(agentId);
@@ -130,7 +192,7 @@ export function PageActionConfirmCard({
   const actionId = args?.actionId?.trim() ?? "";
   const resolvedMeta = actionId ? lookupPageAction(actionId) : null;
   const displayLabel = resolvedMeta?.label || args?.label || actionId || "Hành động trên trang";
-  const effectiveRiskLevel = args?.riskLevel ?? "write";
+  const effectiveRiskLevel = resolvedMeta?.risk ?? args?.riskLevel ?? "write";
   const riskInfo = RISK_META[effectiveRiskLevel];
   const isWriteRisk = effectiveRiskLevel === "write";
 
@@ -147,7 +209,23 @@ export function PageActionConfirmCard({
     [items, deselectedIds],
   );
 
-  const hasEditableFields = fields.some((f) => f.editable !== false);
+  const selectedItems = useMemo(
+    () =>
+      items
+        .filter((item) => !deselectedIds[item.id])
+        .map((item) => ({
+          id: item.id,
+          title: item.title,
+          data: {
+            ...Object.fromEntries((item.data ?? []).map(({ key, value }) => [key, value])),
+            ...itemEdits[item.id],
+          },
+        })),
+    [items, deselectedIds, itemEdits],
+  );
+
+  const hasEditableFields =
+    fields.some((f) => f.editable !== false) || items.some((item) => item.data?.length);
 
   const runConfirmExecution = useCallback(
     async (autoApproved = false) => {
@@ -169,11 +247,15 @@ export function PageActionConfirmCard({
           return;
         }
 
+        // The page's declared risk is authoritative: never auto-run a non-write action.
+        if (autoApproved && liveAction.risk && liveAction.risk !== "write") return;
+
         const hasStructuredPayload = fields.length > 0 || items.length > 0;
         const finalValue = hasStructuredPayload
           ? JSON.stringify({
               fields: currentFieldValues,
               selectedIds: items.length > 0 ? selectedIds : undefined,
+              items: items.length > 0 ? selectedItems : undefined,
               value: args?.value,
             })
           : args?.value;
@@ -181,15 +263,21 @@ export function PageActionConfirmCard({
         const execResult = await executePageAction(actionId, finalValue, {
           expectedPolicy: "confirm",
         });
+        // Without this the assistant sees its own draft was changed and proposes to "fix" it back.
+        const userChanges = [
+          (Object.keys(itemEdits).length > 0 || Object.keys(fieldEdits).length > 0) &&
+            "Người dùng đã tự sửa nội dung trên thẻ trước khi duyệt, hãy giữ nguyên bản đã sửa.",
+          selectedIds.length < items.length &&
+            `Người dùng đã bỏ chọn ${items.length - selectedIds.length} mục, không đề xuất lại.`,
+        ].filter(Boolean);
+        const resultMessage = [execResult.message, ...userChanges].join(" ");
         await respond({
           approved: true,
           ok: execResult.ok,
           actionId,
           label: execResult.label ?? displayLabel,
           message:
-            autoApproved && execResult.ok
-              ? `⚡ Tự động thực thi: ${execResult.message}`
-              : execResult.message,
+            autoApproved && execResult.ok ? `⚡ Tự động thực thi: ${resultMessage}` : resultMessage,
           editedFields: fields.length > 0 ? currentFieldValues : undefined,
           selectedIds: items.length > 0 ? selectedIds : undefined,
         });
@@ -203,10 +291,13 @@ export function PageActionConfirmCard({
       currentFieldValues,
       displayLabel,
       fields.length,
+      fieldEdits,
       isExecuting,
+      itemEdits,
       items.length,
       respond,
       selectedIds,
+      selectedItems,
     ],
   );
 
@@ -399,23 +490,86 @@ export function PageActionConfirmCard({
               Đã chọn {selectedIds.length}/{items.length}
             </span>
           </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
             {items.map((item) => {
               const isChecked = !deselectedIds[item.id];
+              const data = (item.data ?? []).filter(({ key }) => !HIDDEN_ITEM_DATA_KEYS.has(key));
+              const isExpanded = Boolean(expandedIds[item.id]) || isEditing;
               return (
-                <Checkbox
-                  key={item.id}
-                  checked={isChecked}
-                  onCheckedChange={(checked) =>
-                    setDeselectedIds((prev) => ({ ...prev, [item.id]: !checked }))
-                  }
-                  label={<span className="text-xs font-medium text-foreground">{item.title}</span>}
-                  description={
-                    item.subtitle ? (
-                      <span className="text-xs text-muted-foreground">{item.subtitle}</span>
-                    ) : undefined
-                  }
-                />
+                <div key={item.id} className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <Checkbox
+                      checked={isChecked}
+                      onCheckedChange={(checked) =>
+                        setDeselectedIds((prev) => ({ ...prev, [item.id]: !checked }))
+                      }
+                      label={
+                        <span className="text-xs font-medium text-foreground">{item.title}</span>
+                      }
+                      description={
+                        item.subtitle ? (
+                          <span className="text-xs text-muted-foreground">{item.subtitle}</span>
+                        ) : undefined
+                      }
+                    />
+                    {data.length > 0 && !isEditing && (
+                      <Button
+                        type="button"
+                        variant="text"
+                        size="xs"
+                        className="shrink-0"
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? "Thu gọn" : "Xem chi tiết"} ${item.title}`}
+                        onClick={() =>
+                          setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                        }
+                        trailingIcon={
+                          <ChevronDown
+                            className={cn(
+                              "size-3.5 transition-transform",
+                              isExpanded && "rotate-180",
+                            )}
+                            aria-hidden="true"
+                          />
+                        }
+                      >
+                        {isExpanded ? "Thu gọn" : "Chi tiết"}
+                      </Button>
+                    )}
+                  </div>
+                  {isExpanded && data.length > 0 && (
+                    <dl className="ml-6 space-y-1.5 border-l border-border/60 pl-2.5">
+                      {data.map(({ key, value }) => {
+                        const label = ITEM_DATA_LABELS[key] ?? key;
+                        const current = itemEdits[item.id]?.[key] ?? value;
+                        return (
+                          <div key={key} className="space-y-0.5">
+                            <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+                            <dd className="text-xs text-foreground whitespace-pre-wrap wrap-anywhere">
+                              {isEditing && !LOCKED_ITEM_DATA_KEYS.has(key) ? (
+                                <Textarea
+                                  value={current}
+                                  aria-label={`${label} — ${item.title}`}
+                                  rows={current.length > 80 ? 5 : 1}
+                                  className="min-h-9"
+                                  onChange={(e) => {
+                                    const next = e.target.value;
+                                    setItemEdits((prev) => ({
+                                      ...prev,
+                                      [item.id]: { ...prev[item.id], [key]: next },
+                                    }));
+                                  }}
+                                />
+                              ) : (
+                                (key === "type" && ITEM_VALUE_LABELS[current]) || current || "—"
+                              )}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -475,7 +629,7 @@ export function PageActionConfirmCard({
           )}
           <Button
             type="button"
-            variant="filled"
+            variant={effectiveRiskLevel === "destructive" ? "destructive" : "filled"}
             size="xs"
             disabled={!canConfirm}
             onClick={handleConfirm}

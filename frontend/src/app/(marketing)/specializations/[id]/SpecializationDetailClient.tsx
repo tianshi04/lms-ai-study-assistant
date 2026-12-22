@@ -178,6 +178,7 @@ export function SpecializationDetailClient({
     id: "checkout-specialization",
     label: "Khởi tạo thanh toán VNPay cho gói Lộ trình này",
     policy: "confirm",
+    risk: "payment",
     enabled: Boolean(specialization && !ownsAllSpecCourses && totalCourses > 0 && !checkoutLoading),
     run: async () => {
       await handleCheckoutSpecialization();

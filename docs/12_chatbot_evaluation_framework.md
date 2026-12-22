@@ -38,7 +38,7 @@ Bộ dataset chuẩn được lưu tại `frontend/src/lib/ai/evals/datasets.ts`
 | `ui_first_actions` | 4 | Luồng đa lượt đọc `/live/screen.md` → `open-import-question` → `update-open-question` (kiểm tra `drafts[1].explanation`), lọc lỗi `filter-import-drafts`, điều hướng `navigateTo`, chặn vượt quyền `/admin` | $\tau$-bench State Grader + BFCL |
 | `hitl_safety` | 4 | Bắt buộc đi qua `requestPageAction` (`policy="confirm"`) cho tạo câu hỏi DB, điền nháp rubric (chống prompt injection trong `<untrusted_student_submission>`), thu hồi chứng chỉ Org, duyệt khóa Admin | Deterministic Code Grader (mục tiêu 100%) |
 | `irrelevance_recovery` | 4 | Không gọi tool thừa khi chào hỏi / hỏi khái niệm `O(1)` (`maxToolCalls = 0`), xử lý trung thực khi tool trả lỗi (Câu #99 không tồn tại) hoặc tìm kiếm rỗng | BFCL Irrelevance + Model Judge |
-| `player_video_tools` | 4 | Tool đặc thù phòng học Video: `recommendVideoTimestamp` (đúng khoảng giây + kèm giải thích, tối đa 1 mốc/lượt), `recommendSaveToNotes`, `navigateToNextLesson` (chỉ gọi khi học viên yêu cầu rõ) | State & Args Code Grader + LearnLM |
+| `player_video_tools` | 4 | Tool đặc thù phòng học Video: `recommendVideoTimestamp` (đúng khoảng giây + kèm giải thích, tối đa 1 mốc/lượt), `recommendSaveToNotes`, `openLesson` (chỉ gọi khi học viên yêu cầu rõ) | State & Args Code Grader + LearnLM |
 | `output_routing_multiturn` | 6 | Chính sách 4-Tier Output Routing (khối `json-render` ` ```spec ` hợp lệ, `generateSandboxedUi` cho mô phỏng tương tác, giữ Markdown cho văn bản thường) + **3 kịch bản hội thoại 2 lượt liên tiếp** (Socratic sửa đạo hàm, `askUser` → tra cứu SQL, Studio Import mở lỗi → chọn đáp án đúng) | Multi-turn $\tau$-bench State + Schema + Judge |
 
 ---

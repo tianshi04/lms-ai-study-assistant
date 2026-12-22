@@ -1,14 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { PageActionItem } from "@/lib/ai/course_authoring";
 import { sanitizeUrlForContext } from "@/lib/ai_activity_buffer";
 
 export type PageActionPolicy = "auto" | "confirm";
+
+/**
+ * Declared by the page, never by the model. Anything but `write` always needs a manual
+ * approval, even when the user turned on session auto-approve.
+ */
+export type PageActionRisk = "write" | "external" | "payment" | "destructive";
 
 export interface PageActionDescriptor {
   id: string;
   label: string;
   policy: PageActionPolicy;
+  risk?: PageActionRisk;
   paramsHint?: string;
   source: "hook" | "dom";
 }
@@ -18,6 +26,7 @@ export interface RegisterPageActionInput {
   label: string;
   /** Defaults to "confirm" so state-changing actions stay opt-in for auto execution. */
   policy?: PageActionPolicy;
+  risk?: PageActionRisk;
   paramsHint?: string;
   /** Whether this action is currently available on the screen (default: true). */
   enabled?: boolean;
@@ -37,6 +46,7 @@ interface RegisteredPageAction {
   id: string;
   label: string;
   policy: PageActionPolicy;
+  risk?: PageActionRisk;
   paramsHint?: string;
   run: (value?: string) => void | string | Promise<void | string>;
 }
@@ -96,6 +106,7 @@ export function registerPageAction(input: RegisterPageActionInput): () => void {
     id: normalizedId,
     label: input.label.trim() || normalizedId,
     policy: input.policy ?? "confirm",
+    risk: input.risk,
     paramsHint: input.paramsHint?.trim() || undefined,
     run: input.run,
   };
@@ -116,7 +127,7 @@ export function usePageAction(input: RegisterPageActionInput): void {
   const runRef = useRef(input.run);
   runRef.current = input.run;
 
-  const { id, label, policy = "confirm", paramsHint, enabled = true } = input;
+  const { id, label, policy = "confirm", risk, paramsHint, enabled = true } = input;
 
   useEffect(() => {
     if (!enabled) return;
@@ -124,10 +135,11 @@ export function usePageAction(input: RegisterPageActionInput): void {
       id,
       label,
       policy,
+      risk,
       paramsHint,
       run: (value) => runRef.current(value),
     });
-  }, [enabled, id, label, policy, paramsHint]);
+  }, [enabled, id, label, policy, risk, paramsHint]);
 }
 
 export function listAvailablePageActions(): PageActionDescriptor[] {
@@ -140,6 +152,7 @@ export function listAvailablePageActions(): PageActionDescriptor[] {
       id: entry.id,
       label: entry.label,
       policy: entry.policy,
+      risk: entry.risk,
       paramsHint: entry.paramsHint,
       source: "hook",
     });
@@ -176,6 +189,7 @@ export function lookupPageAction(actionId: string): PageActionDescriptor | null 
       id: hookEntry.id,
       label: hookEntry.label,
       policy: hookEntry.policy,
+      risk: hookEntry.risk,
       paramsHint: hookEntry.paramsHint,
       source: "hook",
     };
@@ -198,6 +212,8 @@ export function lookupPageAction(actionId: string): PageActionDescriptor | null 
 export interface ParsedPageActionPayload {
   fields: Record<string, string>;
   selectedIds: string[];
+  /** Approved items with the values as edited by the user on the confirmation card. */
+  items: PageActionItem[];
   raw: string;
 }
 
@@ -208,7 +224,7 @@ export interface ParsedPageActionPayload {
 export function parsePageActionPayload(value?: string): ParsedPageActionPayload {
   const raw = (value ?? "").trim();
   if (!raw) {
-    return { fields: {}, selectedIds: [], raw: "" };
+    return { fields: {}, selectedIds: [], items: [], raw: "" };
   }
   if (raw.startsWith("{")) {
     try {
@@ -224,7 +240,7 @@ export function parsePageActionPayload(value?: string): ParsedPageActionPayload 
           }
         } else {
           for (const [k, v] of Object.entries(rec)) {
-            if (k === "selectedIds" || k === "value") continue;
+            if (k === "selectedIds" || k === "items" || k === "value") continue;
             if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
               fields[k] = String(v);
             }
@@ -234,13 +250,14 @@ export function parsePageActionPayload(value?: string): ParsedPageActionPayload 
           ? rec.selectedIds.filter((id): id is string => typeof id === "string")
           : [];
         const innerRaw = typeof rec.value === "string" ? rec.value : raw;
-        return { fields, selectedIds, raw: innerRaw };
+        const items = Array.isArray(rec.items) ? (rec.items as PageActionItem[]) : [];
+        return { fields, selectedIds, items, raw: innerRaw };
       }
     } catch {
       // Fallback to raw string
     }
   }
-  return { fields: {}, selectedIds: [], raw };
+  return { fields: {}, selectedIds: [], items: [], raw };
 }
 
 export async function executePageAction(

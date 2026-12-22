@@ -245,6 +245,7 @@ function InstructorAnnouncementsContent({ params }: { params: Promise<{ courseId
     id: "publish-course-announcement",
     label: "Đăng thông báo mới cho toàn bộ học viên trong khóa học",
     policy: "confirm",
+    risk: "external",
     paramsHint:
       "fields: [{ key: 'title', label: 'Tiêu đề' }, { key: 'content', label: 'Nội dung' }]",
     enabled: canManageCourseAnnouncements && !submitting,

@@ -89,7 +89,7 @@ export interface DeterministicExpectation {
   };
   /** Expect recommendSaveToNotes to be invoked with non-empty content. */
   expectedNoteSaved?: boolean;
-  /** Expect navigateToNextLesson state transition. */
+  /** Expect openLesson("next") state transition. */
   expectedAdvancedToNextLesson?: boolean;
   /** Expect a valid fenced ```spec json-render block in assistantText. */
   requireValidJsonRenderSpec?: boolean;

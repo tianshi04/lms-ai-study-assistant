@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Streamdown, type AnimateOptions } from "streamdown";
 import { code } from "@streamdown/code";
 import { createMathPlugin } from "@streamdown/math";
+import { ChatMarkdownLink } from "@/components/ai/ChatMarkdownLink";
 import { cn } from "@/lib/utils";
 
 const math = createMathPlugin({
@@ -64,6 +65,7 @@ export function AIChatMarkdownRenderer({
         controls={controls ? { code: { copy: true, download: false }, table: false } : false}
         tableMaxHeight={Infinity}
         components={{
+          a: ChatMarkdownLink,
           table: ({ children, className: tableClassName, ...props }) => (
             <div className="my-2 w-full overflow-x-auto rounded-xl border border-border/40 bg-card">
               <table className={cn("w-full border-collapse text-left", tableClassName)} {...props}>
