@@ -136,8 +136,6 @@ function QuestionImportWorkspace({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
   const [editingTempId, setEditingTempId] = useState<string | null>(null);
-  const [bulkTopicInput, setBulkTopicInput] = useState<string>("");
-  const [showBulkTopicBar, setShowBulkTopicBar] = useState<boolean>(false);
 
   const openedFromBank = banks.find((b) => b.id === initialBankIdFromQuery);
 
@@ -184,7 +182,7 @@ function QuestionImportWorkspace({
         if (filterTab !== "ALL" && getDraftStatus(d) !== filterTab) return false;
         if (!q) return true;
         const hay =
-          `${d.text} ${d.topic} ${d.explanation} ${d.options.map((o) => o.optionText).join(" ")}`.toLowerCase();
+          `${d.text} ${d.explanation} ${d.options.map((o) => o.optionText).join(" ")}`.toLowerCase();
         return hay.includes(q);
       });
   }, [annotatedDrafts, filterTab, searchQuery]);
@@ -540,7 +538,6 @@ function QuestionImportWorkspace({
           text: value.text.trim(),
           questionType: value.questionType,
           difficulty: value.difficulty,
-          topic: value.topic.trim() || "Tổng quan",
           explanation: value.explanation.trim(),
           options: value.options
             .filter((o) => o.optionText.trim().length > 0)
@@ -604,15 +601,6 @@ function QuestionImportWorkspace({
     toast.success(
       `Đã đổi độ khó sang ${getDifficultyLabel(diff)} cho ${stats.selectedValid} câu đang chọn.`,
     );
-  };
-
-  const handleBulkApplyTopic = () => {
-    const trimmed = bulkTopicInput.trim();
-    if (!trimmed) return;
-    setDrafts((prev) => prev.map((d) => (isSavable(d) ? { ...d, topic: trimmed } : d)));
-    setBulkTopicInput("");
-    setShowBulkTopicBar(false);
-    toast.success(`Đã gắn chủ đề "${trimmed}" cho ${stats.selectedValid} câu đang chọn.`);
   };
 
   const handleBulkDeleteSelected = () => {
@@ -1112,39 +1100,12 @@ function QuestionImportWorkspace({
                         </Menu.Item>
                       ))}
                       <Menu.Separator />
-                      <Menu.Item onClick={() => setShowBulkTopicBar(true)}>Đặt chủ đề…</Menu.Item>
-                      <Menu.Separator />
                       <Menu.Item destructive onClick={() => setConfirmAction("DELETE_SELECTED")}>
                         Xóa {stats.selectedValid} câu
                       </Menu.Item>
                     </Menu.Content>
                   </Menu>
                 </div>
-
-                {showBulkTopicBar && stats.selectedValid > 0 && (
-                  <form
-                    className="flex flex-wrap items-center gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleBulkApplyTopic();
-                    }}
-                  >
-                    <div className="min-w-48 flex-1">
-                      <Input
-                        value={bulkTopicInput}
-                        onChange={(e) => setBulkTopicInput(e.target.value)}
-                        placeholder="Ví dụ: Chương 1"
-                        aria-label={`Chủ đề cho ${stats.selectedValid} câu đang chọn`}
-                      />
-                    </div>
-                    <Button type="submit" variant="tonal" disabled={!bulkTopicInput.trim()}>
-                      Đặt chủ đề
-                    </Button>
-                    <Button type="button" variant="text" onClick={() => setShowBulkTopicBar(false)}>
-                      Hủy
-                    </Button>
-                  </form>
-                )}
               </div>
             )}
 
@@ -1283,7 +1244,6 @@ function QuestionImportWorkspace({
                 text: activeDrawerItem.text,
                 questionType: activeDrawerItem.questionType,
                 difficulty: activeDrawerItem.difficulty,
-                topic: activeDrawerItem.topic || "Tổng quan",
                 explanation: activeDrawerItem.explanation,
                 options: activeDrawerItem.options,
               }

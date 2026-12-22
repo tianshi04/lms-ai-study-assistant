@@ -134,7 +134,6 @@ export function ImportReviewList({
               <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span>{getQuestionTypeLabel(draft.questionType)}</span>
                 <span>{getDifficultyLabel(draft.difficulty)}</span>
-                <span>{draft.topic || "Tổng quan"}</span>
                 {draft.sourceRef && <span>Trong tệp: {draft.sourceRef}</span>}
               </p>
             </div>

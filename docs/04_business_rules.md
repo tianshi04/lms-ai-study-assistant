@@ -146,7 +146,7 @@ Tài liệu này tập hợp và quản lý tập trung toàn bộ các quy tắ
       * Chừng nào học viên **chưa đạt điểm Pass (`has_passed == False`)**, thì toàn bộ đáp án đúng (`correct_option_indices`) và lời giải chi tiết (`explanation`) **BẮT BUỘC PHẢI BỊ ẨN** đối với học viên (`is_answer_masked = True`), kể cả khi đang trong thời gian Cooldown hoặc đã hết lượt của đợt thi hiện tại. Học viên chỉ được xem câu nào đúng/sai và chẩn đoán năng lực theo chủ đề để định hướng ôn tập.
       * Hệ thống **chỉ mở khóa đầy đủ đáp án và lời giải** khi: (1) Học viên ĐÃ ĐẠT bài thi (`has_passed == True`) HOẶC (2) Người xem là Giảng viên / Trợ giảng / Quản trị viên (`is_staff == True`).
   * **Chẩn đoán Lỗ hổng Kiến thức (Knowledge Gap & Topic Mastery Diagnostics):**
-    * Mỗi câu hỏi được gán một chủ đề kiến thức (`topic`, mặc định "Tổng quan").
+    * Mỗi câu hỏi có một chủ đề kiến thức (`topic`) do hệ thống tự gán, giảng viên không nhập: câu tạo bằng tay lấy tên bộ câu hỏi; câu nhập bằng AI lấy tiêu đề chương trong tài liệu, nếu không có thì dùng tên bộ câu hỏi đang mở hoặc "Tổng quan". Sửa câu hỏi không làm đổi chủ đề.
     * Hệ thống tự động tính tỷ lệ nắm vững (`mastery_percent`) theo từng chủ đề dựa trên công thức $Score_{topic} = \frac{\text{Correct}}{\text{Total}} \times 100\%$.
     * Phân loại 3 cấp độ:
       * $\ge 80.0\%$: `TOPIC_MASTERY_LEVEL_MASTERED` (Đã vững kiến thức - xanh lá).
