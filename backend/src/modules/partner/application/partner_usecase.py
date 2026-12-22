@@ -82,7 +82,7 @@ class PartnerUseCase:
                 if conflict:
                     conflict_str = ", ".join(sorted(conflict))
                     raise ValueError(
-                        f"Tên miền '{conflict_str}' đã được đăng ký bởi đối tác '{other.name}'."
+                        f"Tên miền '{conflict_str}' đã được đăng ký bởi tổ chức '{other.name}'."
                     )
 
         return normalized
@@ -178,7 +178,7 @@ class PartnerUseCase:
 
         clean_id = partner_id.strip() if partner_id else ""
         if not clean_id:
-            raise ValueError("Thiếu mã đối tác.")
+            raise ValueError("Thiếu mã tổ chức.")
 
         async with async_session_scope() as session:
             repo = self._get_repo(session)
@@ -188,9 +188,9 @@ class PartnerUseCase:
             if not partner:
                 if not current_user.is_admin:
                     raise PermissionError(
-                        "Tài khoản của bạn không có quyền cập nhật đối tác này"
+                        "Tài khoản của bạn không có quyền cập nhật tổ chức này"
                     )
-                raise KeyError(f"Không tìm thấy đối tác với ID: {clean_id}")
+                raise KeyError(f"Không tìm thấy tổ chức với ID: {clean_id}")
 
             await enforce_strict_organization_permission(
                 session,
@@ -204,7 +204,7 @@ class PartnerUseCase:
                 and (partner.status or "").upper() == "SUSPENDED"
             ):
                 raise PermissionError(
-                    "Đối tác hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                    "Tổ chức hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
                 )
 
             if slug and slug != partner.slug:
@@ -269,7 +269,7 @@ class PartnerUseCase:
             if not partner:
                 partner = await repo.get_by_slug(partner_id)
             if not partner:
-                raise KeyError(f"Không tìm thấy đối tác với ID/Slug: {partner_id}")
+                raise KeyError(f"Không tìm thấy tổ chức với ID/Slug: {partner_id}")
             return partner
 
     async def list_partners(self) -> list[Partner]:
@@ -288,7 +288,7 @@ class PartnerUseCase:
             )
             deleted = await repo.delete(partner.id if partner else partner_id)
             if not deleted:
-                raise KeyError(f"Không tìm thấy đối tác với ID: {partner_id}")
+                raise KeyError(f"Không tìm thấy tổ chức với ID: {partner_id}")
             if self._org_repo_factory is not None:
                 org_repo = self._org_repo_factory(session)
                 await org_repo.delete_organization(
@@ -304,7 +304,7 @@ class PartnerUseCase:
         normalized = (status or "").strip().upper()
         if normalized not in {"ACTIVE", "SUSPENDED"}:
             raise ValueError(
-                "Trạng thái đối tác không hợp lệ (chỉ nhận ACTIVE hoặc SUSPENDED)."
+                "Trạng thái tổ chức không hợp lệ (chỉ nhận ACTIVE hoặc SUSPENDED)."
             )
         async with async_session_scope() as session:
             repo = self._get_repo(session)
@@ -312,7 +312,7 @@ class PartnerUseCase:
                 partner_id
             )
             if not partner:
-                raise KeyError(f"Không tìm thấy đối tác với ID: {partner_id}")
+                raise KeyError(f"Không tìm thấy tổ chức với ID: {partner_id}")
             if normalized == "SUSPENDED":
                 partner.suspend()
             else:
@@ -368,11 +368,11 @@ class PartnerUseCase:
             if not target_partner:
                 if not current_user.is_admin:
                     raise PermissionError(
-                        "Tài khoản của bạn không có quyền xoay khóa ký số cho đối tác này"
+                        "Tài khoản của bạn không có quyền xoay khóa ký số cho tổ chức này"
                     )
                 user_email = current_user.email or ""
                 raise KeyError(
-                    f"Không tìm thấy đối tác tương ứng với ID/Slug '{clean_id}' hoặc Email '{user_email}'"
+                    f"Không tìm thấy tổ chức tương ứng với ID/Slug '{clean_id}' hoặc Email '{user_email}'"
                 )
 
             await enforce_strict_organization_permission(
@@ -387,7 +387,7 @@ class PartnerUseCase:
                 and (target_partner.status or "").upper() == "SUSPENDED"
             ):
                 raise PermissionError(
-                    "Đối tác hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                    "Tổ chức hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
                 )
 
             target_partner.rotate_public_key(

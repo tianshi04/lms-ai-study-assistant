@@ -221,7 +221,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
                   </div>
                   <div className="space-y-0.5 min-w-0">
                     <h3 className="font-bold text-foreground group-hover:text-success transition-colors flex items-center gap-1 text-sm">
-                      Trang Đối tác Công khai
+                      Trang Tổ chức Công khai
                       <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
                     </h3>
                     <p className="text-xs text-muted-foreground">
@@ -437,7 +437,7 @@ function OrgManageContent({ params }: { params: Promise<{ slug: string }> }) {
               </div>
               <div className="space-y-0.5 min-w-0">
                 <h3 className="font-bold text-foreground group-hover:text-success transition-colors flex items-center gap-1 text-sm">
-                  Trang Đối tác Công khai
+                  Trang Tổ chức Công khai
                   <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
                 </h3>
                 <p className="text-xs text-muted-foreground">

@@ -415,7 +415,7 @@ export function LearningWorkspacePreview() {
                 <div>
                   <p className="text-muted-foreground">Đơn vị phát hành &amp; Ký số</p>
                   <p className="font-semibold text-foreground mt-0.5">
-                    Logo đối tác &amp; chữ ký giảng viên phụ trách
+                    Logo tổ chức &amp; chữ ký giảng viên phụ trách
                   </p>
                 </div>
                 <div>

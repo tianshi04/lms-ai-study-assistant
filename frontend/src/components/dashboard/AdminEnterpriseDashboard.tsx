@@ -169,7 +169,7 @@ export function AdminEnterpriseDashboard() {
   const columns = useMemo(
     () => [
       columnHelper.accessor("partnerName", {
-        header: "Đối Tác Doanh Nghiệp",
+        header: "Tổ Chức Doanh Nghiệp",
         cell: (info) => info.getValue() || "—",
       }),
       columnHelper.accessor("seatKey", {
@@ -307,11 +307,11 @@ export function AdminEnterpriseDashboard() {
               )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
-              Quản trị Suất học Enterprise & Đối tác Doanh nghiệp
+              Quản trị Suất học Enterprise & Tổ chức Doanh nghiệp
             </h1>
             <p className="text-sm opacity-80 max-w-2xl">
-              Quản lý danh sách giấy phép tài trợ học tập, liên kết với Tổ chức Đối tác và theo dõi
-              hạn mức suất học đang lưu hành.
+              Quản lý danh sách giấy phép tài trợ học tập, liên kết với Tổ chức và theo dõi hạn mức
+              suất học đang lưu hành.
             </p>
           </div>
 
@@ -663,7 +663,7 @@ export function AdminEnterpriseDashboard() {
                 htmlFor="enterpriseOrgSelect"
                 className="block text-xs font-semibold text-foreground mb-1.5"
               >
-                Liên kết với Tổ chức Đối tác (Tùy chọn)
+                Liên kết với Tổ chức (Tùy chọn)
               </label>
               <Select
                 value={newOrganizationId}
@@ -713,7 +713,7 @@ export function AdminEnterpriseDashboard() {
             </div>
 
             <Input
-              label="Tên Trường học / Doanh nghiệp Đối tác"
+              label="Tên Trường học / Doanh nghiệp"
               type="text"
               value={newPartnerName}
               onChange={(e) => {
@@ -739,7 +739,7 @@ export function AdminEnterpriseDashboard() {
                 setIsCustomSeatKey(Boolean(nextVal.trim()));
               }}
               placeholder="Để trống hệ thống sẽ tự cấp (VD: STANFORD-ENT-7K4P)"
-              helperText="Tự động sinh mã theo đối tác. Bấm nút xoay để đổi mã khác, sửa tay, hoặc để trống."
+              helperText="Tự động sinh mã theo tổ chức. Bấm nút xoay để đổi mã khác, sửa tay, hoặc để trống."
               className="font-mono tracking-wide"
               endAdornment={
                 <IconButton

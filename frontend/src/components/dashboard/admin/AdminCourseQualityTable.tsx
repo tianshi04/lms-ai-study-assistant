@@ -241,7 +241,7 @@ export function AdminCourseQualityTable() {
         searchValue={tableState.searchInput}
         onSearchChange={tableState.onSearchChange}
         searchLabel="Tìm khóa học"
-        searchPlaceholder="Tìm theo tên khóa học hoặc đối tác…"
+        searchPlaceholder="Tìm theo tên khóa học hoặc tổ chức…"
         statusValue={String(tableState.status)}
         onStatusChange={tableState.onStatusChange}
         statusLabel="Lọc theo trạng thái"

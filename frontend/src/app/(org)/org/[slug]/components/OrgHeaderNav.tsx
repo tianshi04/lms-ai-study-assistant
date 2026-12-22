@@ -58,7 +58,7 @@ export function OrgHeaderNav({ slug, orgName = "Tổ chức", avatarUrl }: OrgHe
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
               <Building2 className="size-3.5" aria-hidden="true" />
-              Tổ chức đối tác
+              Tổ chức
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight truncate">
               {orgName}

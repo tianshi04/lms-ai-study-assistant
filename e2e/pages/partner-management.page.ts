@@ -39,13 +39,13 @@ export class PartnerAdminPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.pageHeading = page.locator('h1', { hasText: 'Quản lý Đối tác Phát hành' });
-    this.createPartnerButton = page.getByRole('button', { name: /Thêm đối tác mới/i });
-    this.modalTitle = page.locator('h2, h3').filter({ hasText: /Thêm Đối tác Phát hành Mới|Chỉnh sửa Đối tác/i });
+    this.pageHeading = page.locator('h1', { hasText: 'Quản lý Tổ chức Phát hành' });
+    this.createPartnerButton = page.getByRole('button', { name: /Thêm tổ chức mới/i });
+    this.modalTitle = page.locator('h2, h3').filter({ hasText: /Thêm Tổ chức Phát hành Mới|Chỉnh sửa Tổ chức/i });
 
     this.nameInput = page.locator('input[placeholder="VD: Đại học Bách Khoa TP.HCM"]');
     this.slugInput = page.locator('input[placeholder="VD: hcmut"]');
-    this.descriptionInput = page.locator('textarea[placeholder*="Giới thiệu sơ lược về tổ chức đối tác"]');
+    this.descriptionInput = page.locator('textarea[placeholder*="Giới thiệu sơ lược về tổ chức"]');
     this.logoUrlInput = page.locator('#partnerLogo');
     this.bannerUrlInput = page.locator('#partnerBanner');
     this.websiteUrlInput = page.locator('input[placeholder="https://hcmut.edu.vn"]');
@@ -54,7 +54,7 @@ export class PartnerAdminPage {
     this.signerTitleInput = page.locator('#signerTitle, input[placeholder*="Hiệu trưởng"]');
     this.signatureImageUrlInput = page.locator('#signatureImg');
     this.publicKeyPemInput = page.locator('textarea[placeholder*="BEGIN PUBLIC KEY"]');
-    this.submitButton = page.locator('button[type="submit"]', { hasText: /Thêm đối tác|Cập nhật đối tác/i });
+    this.submitButton = page.locator('button[type="submit"]', { hasText: /Thêm tổ chức|Cập nhật tổ chức/i });
   }
 
   async goto() {
@@ -132,7 +132,7 @@ export class PartnerSettingsPage {
     this.copyPublicKeyButton = page.getByRole('button', { name: /Sao chép Public Key/i });
     this.downloadOpenBadgesButton = page.getByRole('button', { name: /Tải xuống File Xác thực OpenBadges|openbadges-issuer.json/i });
     this.publicKeyTextArea = page.locator('textarea[placeholder*="Rotate Key Pair"]').or(page.locator('textarea[readonly]'));
-    this.saveSettingsButton = page.locator('button[type="submit"]', { hasText: /Lưu thay đổi Cấu hình Đối tác/i });
+    this.saveSettingsButton = page.locator('button[type="submit"]', { hasText: /Lưu thay đổi Cấu hình Tổ chức/i });
   }
 
   async goto() {
@@ -168,7 +168,7 @@ export class PartnerSettingsPage {
 
   async saveSettings() {
     await this.saveSettingsButton.click();
-    await expect(this.page.locator('text=/Cập nhật thông tin cấu hình đối tác thành công/i')).toBeVisible({ timeout: 10000 });
+    await expect(this.page.locator('text=/Cập nhật thông tin cấu hình tổ chức thành công/i')).toBeVisible({ timeout: 10000 });
   }
 }
 

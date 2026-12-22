@@ -199,7 +199,7 @@ class InvitationUseCase:
                     )
                 if (await license_repo.is_partner_suspended(license_entity)) is True:
                     raise PermissionError(
-                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
+                        "Tổ chức của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
                     )
                 if not is_super_admin:
                     if not license_entity.organization_id:
@@ -509,7 +509,7 @@ class InvitationUseCase:
                     return (
                         self._invitation_to_dict(inv),
                         False,
-                        "Tổ chức đối tác này hiện đang bị tạm khóa.",
+                        "Tổ chức này hiện đang bị tạm khóa.",
                     )
                 clean_org_role = (inv.role_id or "MEMBER").strip().upper()
                 if clean_org_role == "ORG_OWNER":
@@ -588,7 +588,7 @@ class InvitationUseCase:
                     return (
                         self._invitation_to_dict(inv),
                         False,
-                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
+                        "Tổ chức của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa.",
                     )
                 if license_entity.used_seats >= license_entity.total_seats:
                     return (
@@ -718,7 +718,7 @@ class InvitationUseCase:
                     )
                 if (await license_repo.is_partner_suspended(license_entity)) is True:
                     raise PermissionError(
-                        "Đối tác của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
+                        "Tổ chức của mã Suất học Doanh nghiệp này hiện đang bị tạm khóa."
                     )
                 if not license_entity.can_assign_seat():
                     raise ValueError(

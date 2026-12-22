@@ -114,14 +114,14 @@ function MyOrganizationsContent() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
               <Building2 className="size-4" aria-hidden="true" />
-              Quản lý Tổ chức & Đối tác
+              Quản lý Tổ chức
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               Tổ chức của tôi
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Danh sách các Tổ chức Đối tác mà bạn đang tham gia với tư cách Chủ sở hữu, Giảng viên,
-              Trợ giảng hoặc Thành viên. Bạn có thể quản lý thành viên, xem lời mời và theo dõi hoạt
+              Danh sách các Tổ chức mà bạn đang tham gia với tư cách Chủ sở hữu, Giảng viên, Trợ
+              giảng hoặc Thành viên. Bạn có thể quản lý thành viên, xem lời mời và theo dõi hoạt
               động trực tiếp tại đây.
             </p>
           </div>

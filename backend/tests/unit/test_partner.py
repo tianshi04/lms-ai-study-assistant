@@ -23,11 +23,11 @@ def test_partner_entity_validation():
     assert p.updated_at != ""
 
     # Invalid name
-    with pytest.raises(ValueError, match="Tên đối tác không được để trống"):
+    with pytest.raises(ValueError, match="Tên tổ chức không được để trống"):
         Partner(id="p2", name="", slug="valid-slug")
 
     # Invalid slug
-    with pytest.raises(ValueError, match="Slug đối tác không được để trống"):
+    with pytest.raises(ValueError, match="Slug tổ chức không được để trống"):
         Partner(id="p3", name="Valid Name", slug="   ")
 
 
@@ -38,10 +38,10 @@ def test_partner_entity_update_details():
     assert p.description == "New description"
     assert p.slug == "original-slug"
 
-    with pytest.raises(ValueError, match="Tên đối tác không được để trống"):
+    with pytest.raises(ValueError, match="Tên tổ chức không được để trống"):
         p.update_details(name="   ")
 
-    with pytest.raises(ValueError, match="Slug đối tác không được để trống"):
+    with pytest.raises(ValueError, match="Slug tổ chức không được để trống"):
         p.update_details(slug="")
 
 
@@ -100,7 +100,7 @@ async def test_usecase_update_partner_not_found():
     usecase = PartnerUseCase(repo=mock_repo)
     admin = CurrentUser(id="admin1", role="USER_ROLE_ADMIN")
 
-    with pytest.raises(KeyError, match="Không tìm thấy đối tác"):
+    with pytest.raises(KeyError, match="Không tìm thấy tổ chức"):
         await usecase.update_partner(
             partner_id="nonexistent", name="New Name", current_user=admin
         )

@@ -156,7 +156,7 @@ async def test_partner_usecase_org_owner_self_service_and_handler_not_found():
         assert len(partner.historical_public_keys) == 1
 
     mock_uc = AsyncMock()
-    mock_uc.get_partner.side_effect = KeyError("Không tìm thấy đối tác")
+    mock_uc.get_partner.side_effect = KeyError("Không tìm thấy tổ chức")
     handler = PartnerHandler(use_case=mock_uc)
     with pytest.raises(ConnectError) as exc_info:
         await handler.get_partner(

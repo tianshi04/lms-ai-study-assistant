@@ -140,23 +140,23 @@ export function PartnersCatalogClient({
 
   usePageAction({
     id: "search-partners",
-    label: "Tìm kiếm đối tác đào tạo theo tên hoặc mô tả",
+    label: "Tìm kiếm tổ chức đào tạo theo tên hoặc mô tả",
     policy: "auto",
-    paramsHint: "Từ khóa tên đối tác (để trống để hiển thị tất cả)",
+    paramsHint: "Từ khóa tên tổ chức (để trống để hiển thị tất cả)",
     run: (value) => {
       const q = (value ?? "").trim();
       handleSearchChange(q);
-      return q ? `Đã lọc đối tác theo từ khóa "${q}".` : "Đã xóa bộ lọc tìm kiếm đối tác.";
+      return q ? `Đã lọc tổ chức theo từ khóa "${q}".` : "Đã xóa bộ lọc tìm kiếm tổ chức.";
     },
   });
 
   usePageAction({
     id: "open-partner-contact-modal",
-    label: "Mở hộp thoại liên hệ hợp tác đối tác B2B",
+    label: "Mở hộp thoại liên hệ hợp tác B2B",
     policy: "auto",
     run: () => {
       setIsContactModalOpen(true);
-      return "Đã mở hộp thoại liên hệ hợp tác đối tác.";
+      return "Đã mở hộp thoại liên hệ hợp tác.";
     },
   });
 
@@ -169,7 +169,7 @@ export function PartnersCatalogClient({
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide">
               <Sparkles className="size-4" aria-hidden="true" />
-              <span>Mạng lưới Đối tác Chiến lược & Cấp chứng chỉ</span>
+              <span>Mạng lưới Tổ chức Đào tạo & Cấp chứng chỉ</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-black text-foreground tracking-tight leading-tight text-balance">
@@ -193,7 +193,7 @@ export function PartnersCatalogClient({
                     <span className="text-2xl font-black">{partners.length}</span>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground font-medium">Đối tác Giáo dục</p>
+                <p className="text-xs text-muted-foreground font-medium">Tổ chức Giáo dục</p>
               </div>
 
               <div className="bg-card border border-border p-4 rounded-2xl shadow-xs">
@@ -237,8 +237,8 @@ export function PartnersCatalogClient({
               enterKeyHint="search"
               autoComplete="off"
               spellCheck={false}
-              aria-label="Tìm kiếm đối tác"
-              placeholder="Tìm kiếm đối tác theo tên hoặc thông tin…"
+              aria-label="Tìm kiếm tổ chức"
+              placeholder="Tìm kiếm tổ chức theo tên hoặc thông tin…"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-10 pr-9 bg-background border-border text-foreground rounded-xl text-xs"
@@ -261,8 +261,8 @@ export function PartnersCatalogClient({
           <div className="text-xs text-muted-foreground font-medium shrink-0">
             <span>
               Hiển thị{" "}
-              <strong className="text-foreground font-bold">{filteredPartners.length}</strong> đối
-              tác
+              <strong className="text-foreground font-bold">{filteredPartners.length}</strong> tổ
+              chức
             </span>
           </div>
         </div>
@@ -288,9 +288,9 @@ export function PartnersCatalogClient({
               aria-hidden="true"
               className="size-12 text-muted-foreground mx-auto mb-3 opacity-60"
             />
-            <h3 className="text-lg font-bold text-foreground mb-1">Không tìm thấy đối tác nào</h3>
+            <h3 className="text-lg font-bold text-foreground mb-1">Không tìm thấy tổ chức nào</h3>
             <p className="text-xs text-muted-foreground mb-6">
-              Không có đối tác phù hợp với từ khóa &quot;{searchQuery}&quot;. Vui lòng thử tìm kiếm
+              Không có tổ chức phù hợp với từ khóa &quot;{searchQuery}&quot;. Vui lòng thử tìm kiếm
               lại.
             </p>
             <Button
@@ -345,7 +345,7 @@ export function PartnersCatalogClient({
 
                         <p className="text-xs text-muted-foreground mt-2 leading-relaxed min-w-0 line-clamp-3">
                           {partner.description ||
-                            "Tổ chức đối tác chiến lược tham gia cấp phát khóa học và chứng chỉ chuẩn hóa."}
+                            "Tổ chức tham gia cấp phát khóa học và chứng chỉ chuẩn hóa."}
                         </p>
                       </div>
                     </div>
@@ -393,7 +393,7 @@ export function PartnersCatalogClient({
                   <strong className="text-foreground font-semibold">
                     {filteredPartners.length}
                   </strong>{" "}
-                  đối tác
+                  tổ chức
                 </p>
 
                 <div className="flex items-center space-x-1.5">
@@ -451,10 +451,10 @@ export function PartnersCatalogClient({
               <span>Chứng chỉ Ký số Xác thực OpenBadges</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              Giá trị Chứng chỉ do Đối tác Cấp phát
+              Giá trị Chứng chỉ do Tổ chức Cấp phát
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Mỗi chứng chỉ hoàn thành khóa học từ các đối tác trên LMS AI đều tuân thủ định dạng mã
+              Mỗi chứng chỉ hoàn thành khóa học từ các tổ chức trên LMS AI đều tuân thủ định dạng mã
               hóa Open Badges 3.0, hỗ trợ kiểm tra mã ký công khai (Public Key PEM) và dễ dàng tích
               hợp vào hồ sơ LinkedIn, CV cá nhân.
             </p>
@@ -465,8 +465,8 @@ export function PartnersCatalogClient({
               <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
               <h3 className="text-sm font-bold text-foreground">Xác minh Mã hóa Public Key</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Mã chữ ký số duy nhất được tạo ra bởi khóa công khai của trường đối tác, đảm bảo
-                chống làm giả 100%.
+                Mã chữ ký số duy nhất được tạo ra bởi khóa công khai của tổ chức, đảm bảo chống làm
+                giả 100%.
               </p>
             </div>
 
@@ -497,7 +497,7 @@ export function PartnersCatalogClient({
               Bạn là Trường Đại học hoặc Tổ chức Doanh nghiệp?
             </h2>
             <p className="text-sm text-primary-foreground/90 leading-relaxed">
-              Hãy trở thành đối tác phát hành khóa học trên LMS AI Study Assistant để tiếp cận hàng
+              Hãy trở thành tổ chức phát hành khóa học trên LMS AI Study Assistant để tiếp cận hàng
               nghìn học viên và cấp chứng chỉ số hóa OpenBadges được chứng nhận.
             </p>
           </div>
@@ -507,7 +507,7 @@ export function PartnersCatalogClient({
               onClick={() => setIsContactModalOpen(true)}
               className="bg-card text-foreground hover:bg-card/90 font-bold px-6 py-3 rounded-2xl shadow-md cursor-pointer text-sm border border-border"
             >
-              Liên hệ Đăng ký Đối tác
+              Liên hệ Đăng ký Tổ chức
             </Button>
           </div>
         </section>
@@ -521,14 +521,14 @@ export function PartnersCatalogClient({
           </Dialog.Header>
           <div className="space-y-4 text-sm text-foreground pt-2">
             <p className="text-muted-foreground text-xs leading-relaxed">
-              Để đăng ký làm đối tác đào tạo hoặc tổ chức cấp chứng chỉ trên nền tảng, vui lòng gửi
-              thông tin đơn vị của bạn tới bộ phận Hợp tác chiến lược:
+              Để đăng ký làm tổ chức đào tạo hoặc cấp chứng chỉ trên nền tảng, vui lòng gửi thông
+              tin đơn vị của bạn tới bộ phận Hợp tác chiến lược:
             </p>
 
             <div className="bg-muted p-4 rounded-2xl border border-border space-y-2">
               <div className="flex items-center space-x-2 text-primary font-semibold text-xs">
                 <Mail aria-hidden="true" className="size-4" />
-                <span>Email liên hệ đối tác:</span>
+                <span>Email liên hệ hợp tác:</span>
               </div>
               <p className="font-mono text-xs text-foreground font-bold selection:bg-primary">
                 partners@lms-ai-study.edu.vn

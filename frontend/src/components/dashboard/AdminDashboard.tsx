@@ -302,7 +302,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             href="/admin/partners"
             icon={Building2}
             iconClassName="bg-info/10 text-info"
-            title="Quản Trị Đối Tác"
+            title="Quản Trị Tổ Chức"
             description="Trường đại học và doanh nghiệp"
             count={partnersQuery.data?.length}
             isLoadingCount={isAuthenticated && isSuperAdmin && partnersQuery.isPending}

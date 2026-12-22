@@ -267,7 +267,7 @@ export function SpecializationDetailClient({
                 {specialization.partnerLogoUrl && !logoError && (
                   <Image
                     src={specialization.partnerLogoUrl}
-                    alt={specialization.partnerName || "Đối tác"}
+                    alt={specialization.partnerName || "Tổ chức"}
                     width={24}
                     height={24}
                     unoptimized

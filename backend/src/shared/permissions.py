@@ -168,7 +168,7 @@ async def enforce_organization_permission(
                 and partner_status.strip().upper() == "SUSPENDED"
             ):
                 raise PermissionError(
-                    "Đối tác Tổ chức này hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
+                    "Tổ chức này hiện đang bị tạm khóa. Vui lòng liên hệ Quản trị viên hệ thống."
                 )
 
 
@@ -391,7 +391,7 @@ async def has_studio_teaching_permission(
 async def enforce_studio_teaching_permission(
     session: AsyncSession,
     user: CurrentUserContext | None,
-    detail: str = "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức đối tác mới có quyền thực hiện thao tác này.",
+    detail: str = "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức mới có quyền thực hiện thao tác này.",
 ) -> None:
     """Enforces that the user holds Studio teaching/authoring permission."""
     if not await has_studio_teaching_permission(session, user):

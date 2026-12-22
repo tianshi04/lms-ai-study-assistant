@@ -57,7 +57,7 @@ function PartnerPublicContent() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex items-center space-x-3 text-muted-foreground">
           <Progress.Circular size="sm" />
-          <span aria-live="polite">Đang tải thông tin đối tác…</span>
+          <span aria-live="polite">Đang tải thông tin tổ chức…</span>
         </div>
       </div>
     );
@@ -72,10 +72,10 @@ function PartnerPublicContent() {
       >
         <AlertTriangle aria-hidden="true" className="size-16 mx-auto text-muted-foreground mb-4" />
         <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">
-          Không tìm thấy Đối tác
+          Không tìm thấy Tổ chức
         </h1>
         <p className="text-muted-foreground text-sm mb-6">
-          Đối tác phát hành với đường dẫn &quot;{slug}&quot; không tồn tại hoặc đã dừng hoạt động.
+          Tổ chức phát hành với đường dẫn &quot;{slug}&quot; không tồn tại hoặc đã dừng hoạt động.
         </p>
         <Button
           variant="filled"
@@ -205,7 +205,7 @@ function PartnerPublicContent() {
                     className="size-12 mx-auto text-muted-foreground mb-3"
                   />
                   <p className="text-muted-foreground font-medium">
-                    Hiện chưa có khóa học nào được phát hành bởi đối tác này.
+                    Hiện chưa có khóa học nào được phát hành bởi tổ chức này.
                   </p>
                 </div>
               ) : (
@@ -358,7 +358,7 @@ export default function PartnerPublicPage() {
         fallback={
           <div className="flex items-center justify-center min-h-[60vh] text-muted-foreground">
             <Progress.Circular size="sm" className="mr-3" />
-            <span aria-live="polite">Đang tải thông tin đối tác…</span>
+            <span aria-live="polite">Đang tải thông tin tổ chức…</span>
           </div>
         }
       >

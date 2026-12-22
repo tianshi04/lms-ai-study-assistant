@@ -98,7 +98,7 @@ def _format_invitation_labels(invitation_type: str, role: str) -> tuple[str, str
         type_label = "Suất học Doanh nghiệp"
         return type_label, "Học viên tài trợ (Enterprise Seat)"
     else:
-        type_label = "Tổ chức Đối tác"
+        type_label = "Tổ chức"
 
     role_map = {
         "INSTRUCTOR": "Giảng viên",
@@ -733,7 +733,7 @@ async def handle_enterprise_seat_assigned(
 ) -> None:
     notif_uc = NotificationUseCase()
     content = (
-        f"Tài khoản của bạn đã được liên kết với suất học đối tác {event.partner_name}."
+        f"Tài khoản của bạn đã được liên kết với suất học của tổ chức {event.partner_name}."
         if event.partner_name
         else "Tài khoản của bạn đã được kích hoạt suất học doanh nghiệp."
     )
@@ -779,9 +779,9 @@ async def handle_enterprise_seat_revoked(
     notif_uc = NotificationUseCase()
     title = "Thông báo thu hồi Suất học Doanh nghiệp"
     if event.partner_name and event.seat_key:
-        content = f"Suất học Doanh nghiệp thuộc đối tác {event.partner_name} (mã {event.seat_key}) của bạn đã được quản trị viên thu hồi."
+        content = f"Suất học Doanh nghiệp thuộc tổ chức {event.partner_name} (mã {event.seat_key}) của bạn đã được quản trị viên thu hồi."
     elif event.partner_name:
-        content = f"Suất học Doanh nghiệp thuộc đối tác {event.partner_name} của bạn đã được quản trị viên thu hồi."
+        content = f"Suất học Doanh nghiệp thuộc tổ chức {event.partner_name} của bạn đã được quản trị viên thu hồi."
     else:
         content = "Suất học Doanh nghiệp trên tài khoản của bạn đã được quản trị viên thu hồi."
     action_path = "/billing?tab=redeem"

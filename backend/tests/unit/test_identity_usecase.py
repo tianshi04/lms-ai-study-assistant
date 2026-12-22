@@ -345,7 +345,7 @@ async def test_assign_enterprise_seat_success(mock_session_scope, mock_identity_
     res, msg = await usecase.assign_enterprise_seat("u1", "VALID_KEY")
 
     assert res is True
-    assert "Kích hoạt thành công suất học từ đối tác" in msg
+    assert "Kích hoạt thành công suất học từ tổ chức" in msg
     mock_repo_instance.save.assert_called_once()
     assert user.enterprise_seat_key == "VALID_KEY"
 
@@ -524,7 +524,7 @@ async def test_assign_enterprise_seat_same_key(mock_session_scope, mock_identity
     success, msg = await usecase.assign_enterprise_seat("user_1", "VALID-KEY")
 
     assert success is True
-    assert msg == "Bạn đã được kích hoạt suất học từ đối tác này trước đó!"
+    assert msg == "Bạn đã được kích hoạt suất học từ tổ chức này trước đó!"
 
 
 @pytest.mark.asyncio

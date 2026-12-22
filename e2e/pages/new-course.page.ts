@@ -76,7 +76,7 @@ export class NewCoursePage {
       if (selectCount > 0) {
         await this.page.locator('select').first().selectOption(partnerOrgId).catch(() => null);
       } else {
-        const orgTrigger = this.page.locator('button').filter({ hasText: /đối tác|tổ chức|partner/i }).first();
+        const orgTrigger = this.page.locator('button').filter({ hasText: /tổ chức|partner/i }).first();
         if (await orgTrigger.isVisible()) {
           await orgTrigger.click();
           const option = this.page.locator('[role="option"]').filter({ hasText: partnerOrgId }).first();

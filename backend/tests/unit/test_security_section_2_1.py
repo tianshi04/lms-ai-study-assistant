@@ -309,7 +309,7 @@ async def test_partner_allowed_domains_blocks_public_and_duplicate_domains():
             "src.modules.partner.application.partner_usecase.async_session_scope",
             mock_scope,
         ),
-        pytest.raises(ValueError, match="đã được đăng ký bởi đối tác"),
+        pytest.raises(ValueError, match="đã được đăng ký bởi tổ chức"),
     ):
         await partner_uc.update_partner(
             partner_id="partner-acme",

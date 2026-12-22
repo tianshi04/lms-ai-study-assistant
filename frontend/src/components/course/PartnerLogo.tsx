@@ -47,7 +47,7 @@ export function PartnerLogo({ logoUrl, partnerName }: PartnerLogoProps) {
         <Building2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
       }
     >
-      <span className="truncate">{partnerName || "Đối tác LMS AI"}</span>
+      <span className="truncate">{partnerName || "Tổ chức LMS AI"}</span>
     </Chip>
   );
 }

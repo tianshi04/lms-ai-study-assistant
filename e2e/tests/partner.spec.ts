@@ -28,7 +28,7 @@ test.describe('Full System Blackbox - B2B Partner & Signatures (POM)', () => {
       const partnerData = {
         name: `Đại Học Công Nghệ ${timestamp}`,
         slug: `tech-uni-${timestamp}`,
-        description: 'Đơn vị đối tác tiên phong đào tạo Công nghệ Thông tin.',
+        description: 'Đơn vị tổ chức tiên phong đào tạo Công nghệ Thông tin.',
         logoUrl: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952',
         bannerUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1',
         websiteUrl: 'https://techuni.edu.vn',
@@ -79,7 +79,7 @@ test.describe('Full System Blackbox - B2B Partner & Signatures (POM)', () => {
   test.describe('Learner / Public - Partner Showcase Page', () => {
     test.use({ storageState: LEARNER_AUTH });
 
-    test('Học viên truy cập trang công khai /partners/stanford-online, xác nhận thông tin đối tác và khóa học hiển thị đúng', async ({ page }) => {
+    test('Học viên truy cập trang công khai /partners/stanford-online, xác nhận thông tin tổ chức và khóa học hiển thị đúng', async ({ page }) => {
       const partnerShowcasePage = new PartnerShowcasePage(page);
       await partnerShowcasePage.goto('stanford-online');
       await partnerShowcasePage.verifyPartnerDetails('Stanford Online');

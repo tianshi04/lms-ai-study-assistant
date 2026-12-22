@@ -110,7 +110,7 @@ async def test_partner_repository_update_found_and_not_found():
 
     # Not found
     mock_result.scalar_one_or_none.return_value = None
-    with pytest.raises(KeyError, match="Không tìm thấy đối tác với ID"):
+    with pytest.raises(KeyError, match="Không tìm thấy tổ chức với ID"):
         await repo.update(p)
 
 

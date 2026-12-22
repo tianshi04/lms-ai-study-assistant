@@ -28,9 +28,9 @@ Về mặt vận hành nghiệp vụ, 3 vai trò tài khoản cốt lõi này đ
    * Đóng vai trò điều phối Diễn đàn thảo luận (Discussion Forum): Trả lời thắc mắc, ghim câu trả lời chuẩn (Staff Answer Pinning).
    * Theo dõi báo cáo tiến độ và bảng điểm của học viên.
 
-3. **Đối tác Phát hành (Partner / Organization Admin):**
-   * Đại diện cho các Trường Đại học hoặc Doanh nghiệp đối tác phát hành khóa học (ví dụ: Stanford, DeepLearning.AI, Google...).
-   * Quản lý thương hiệu đối tác, Logo và chữ ký xác thực hiển thị trên trang giới thiệu khóa học và Chứng chỉ xác minh (Verified Certificate).
+3. **Tổ chức Phát hành (Partner / Organization Admin):**
+   * Đại diện cho các Trường Đại học hoặc Tổ chức Doanh nghiệp phát hành khóa học (ví dụ: Stanford, DeepLearning.AI, Google...).
+   * Quản lý thương hiệu tổ chức, Logo và chữ ký xác thực hiển thị trên trang giới thiệu khóa học và Chứng chỉ xác minh (Verified Certificate).
    * Giám sát chỉ số hoàn thành chương trình đào tạo và thống kê chứng chỉ được cấp thuộc tổ chức.
 
 4. **Học viên (Learner / Student):**

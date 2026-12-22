@@ -256,12 +256,12 @@ function CourseSettingsForm({ course, onSaved }: { course: Course; onSaved: () =
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Tên Đơn vị / Đối tác phát hành"
+              label="Tên Tổ chức phát hành"
               value={partnerName}
               onChange={(e) => setPartnerName(e.target.value)}
             />
             <Input
-              label="URL Logo Đối tác"
+              label="URL Logo Tổ chức"
               value={partnerLogoUrl}
               onChange={(e) => setPartnerLogoUrl(e.target.value)}
             />

@@ -50,7 +50,7 @@ async def _authenticate_instructor(
         if not can_upload:
             return None, JSONResponse(
                 {
-                    "detail": "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức đối tác mới có quyền tải lên học liệu."
+                    "detail": "Chỉ tài khoản Giảng viên, Trợ giảng hoặc nhân sự Tổ chức mới có quyền tải lên học liệu."
                 },
                 status_code=403,
             )

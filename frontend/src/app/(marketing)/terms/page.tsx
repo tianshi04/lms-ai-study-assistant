@@ -340,7 +340,7 @@ export default function TermsOfServicePage() {
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Tất cả logo, giao diện, mã nguồn, thuật toán AI Coach, và nội dung bài giảng trên{" "}
                 <strong className="font-bold text-foreground">LMS AI Study Assistant</strong> đều
-                thuộc bản quyền của hệ thống hoặc giảng viên/đối tác liên kết.
+                thuộc bản quyền của hệ thống hoặc giảng viên/tổ chức liên kết.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Nghiêm cấm hành vi sao chép, trích xuất (crawl/scrape), ghi hình bán lại hoặc phát

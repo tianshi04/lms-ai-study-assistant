@@ -127,16 +127,16 @@ function OrgSettingsContent({ params }: { params: Promise<{ slug: string }> }) {
             <div className="py-12 text-center space-y-4 max-w-lg mx-auto">
               <Building2 className="size-14 mx-auto text-muted-foreground/60" aria-hidden="true" />
               <h3 className="text-base font-bold text-foreground">
-                Tổ chức nội bộ chưa có hồ sơ Đối tác Phát hành độc lập
+                Tổ chức nội bộ chưa có hồ sơ Tổ chức Phát hành độc lập
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Tổ chức hệ thống này dùng cấu hình mặc định toàn sàn. Để thiết lập thương hiệu phát
                 hành OpenBadges riêng biệt, Quản trị viên hệ thống có thể khởi tạo hồ sơ tại trang
-                Quản trị Đối tác.
+                Quản trị Tổ chức.
               </p>
               {isSuperAdmin && (
                 <Button variant="tonal" size="sm" render={<Link href="/admin/partners" />}>
-                  Mở Quản trị Đối tác
+                  Mở Quản trị Tổ chức
                 </Button>
               )}
             </div>

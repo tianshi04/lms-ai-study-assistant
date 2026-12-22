@@ -245,7 +245,7 @@ export function SpecializationFormModal({
                   htmlFor="spec-partner"
                   className="block text-sm font-semibold text-foreground mb-1"
                 >
-                  {"Tổ chức / Đối tác đào tạo"}
+                  {"Tổ chức đào tạo"}
                 </label>
                 <Input
                   id="spec-partner"
