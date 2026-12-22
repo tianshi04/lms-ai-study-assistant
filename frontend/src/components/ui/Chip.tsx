@@ -15,7 +15,7 @@ export const chipVariants = cva(
         input:
           "border border-border bg-muted text-muted-foreground hover:bg-popover hover:text-foreground active:scale-[0.98] data-[selected=true]:bg-secondary data-[selected=true]:text-secondary-foreground data-[selected=true]:border-transparent",
         suggestion:
-          "border border-border bg-muted text-foreground hover:bg-popover active:scale-[0.98]",
+          "h-auto min-h-8 py-1.5 text-left border border-border bg-muted text-foreground hover:bg-popover active:scale-[0.98]",
       },
       elevation: {
         flat: "shadow-none",
@@ -76,8 +76,12 @@ export function Chip({
         </span>
       ) : null}
 
-      {/* Label text */}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {/* Label text: suggestions are sent verbatim, so they wrap instead of being clipped */}
+      <span
+        className={cn("min-w-0 flex-1", variant === "suggestion" ? "wrap-break-word" : "truncate")}
+      >
+        {children}
+      </span>
 
       {/* Trailing Icon for Filter/Dropdown Chips */}
       {trailingIcon && !isInput && (

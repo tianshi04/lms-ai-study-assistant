@@ -16,11 +16,6 @@ message ChatAttachmentMeta {
   string kind = 3;
 }
 
-message ChatSuggestionItem {
-  string title = 1;
-  string message = 2;
-}
-
 message ChatThreadItem {
   string id = 1;
   string agent_id = 2;
@@ -30,7 +25,7 @@ message ChatThreadItem {
   int32 message_count = 6;
   string created_at = 7;
   string updated_at = 8;
-  repeated ChatSuggestionItem last_suggestions = 9;
+  repeated string last_suggestions = 9;
 }
 
 message ChatMessageItem {
@@ -97,7 +92,7 @@ message RenameChatThreadResponse {
 
 message UpdateChatThreadSuggestionsRequest {
   string thread_id = 1;
-  repeated ChatSuggestionItem suggestions = 2;
+  repeated string suggestions = 2;
 }
 
 message UpdateChatThreadSuggestionsResponse {
