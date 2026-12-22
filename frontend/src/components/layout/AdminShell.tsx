@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Clock,
-  GraduationCap,
   KeyRound,
   LayoutDashboard,
   List,
@@ -172,10 +171,6 @@ function AdminSidebarBody() {
           />
         </Sidebar.Group>
       </Sidebar.Content>
-
-      <Sidebar.Footer>
-        <Sidebar.Item href="/my-learning" label="Giao diện học viên" icon={GraduationCap} />
-      </Sidebar.Footer>
     </>
   );
 }
