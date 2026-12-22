@@ -2867,7 +2867,7 @@ async def test_get_quiz_overview_and_draft_save_resume_lifecycle():
         )
 
     # 7. Expired session with 0 answered questions is discarded without penalty on overview
-    # Clear existing active session before starting a fresh empty session (force_new is blocked for active graded quizzes)
+    # Clear existing active session before starting a fresh empty session
     await repo.delete_quiz_active_session(user_id, item_id)
     await usecase.start_graded_quiz_session(user_id, item_id)
     active_empty = await repo.get_quiz_active_session(user_id, item_id)
@@ -3399,3 +3399,126 @@ async def test_peer_resubmission_guards_and_duty_preservation():
     assert sub_waived_v2 is not None
     assert sub_waived_v2.review_duty_status == REVIEW_DUTY_WAIVED_EMPTY_POOL
     assert sub_waived_v2.previous_best_score == 82.0
+
+
+@pytest.mark.asyncio
+async def test_restarting_open_graded_session_costs_one_attempt():
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart"
+    item_id = "item-restart"
+    await repo.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id="bank_test_1",
+        time_limit_minutes=45,
+        passing_threshold_percent=80.0,
+        easy_count=3,
+        medium_count=2,
+        hard_count=0,
+        shuffle_options=True,
+    )
+    await usecase.submit_honor_code(user_id, item_id, True)
+
+    first = await usecase.start_graded_quiz_session(user_id, item_id)
+    second = await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    assert second["session_id"] != first["session_id"]
+    assert second["is_resumed"] is False
+    assert second["attempts_left"] == 2
+    submissions = await repo.get_quiz_submissions(user_id, item_id)
+    assert [(s.score_percent, s.passed) for s in submissions] == [(0.0, False)]
+
+    third = await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    assert third["attempts_left"] == 1
+
+    # The last attempt cannot be thrown away
+    with pytest.raises(ValueError, match="cuối cùng"):
+        await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    resumed = await usecase.start_graded_quiz_session(user_id, item_id)
+    assert resumed["session_id"] == third["session_id"]
+    assert len(await repo.get_quiz_submissions(user_id, item_id)) == 2
+
+
+@pytest.mark.asyncio
+async def test_restarting_after_passing_records_no_submission():
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart-passed"
+    item_id = "item-restart-passed"
+    await repo.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id="bank_test_1",
+        time_limit_minutes=45,
+        passing_threshold_percent=80.0,
+        easy_count=3,
+        medium_count=2,
+        hard_count=0,
+        shuffle_options=True,
+    )
+    await usecase.submit_honor_code(user_id, item_id, True)
+
+    passing = await usecase.start_graded_quiz_session(user_id, item_id)
+    await usecase.submit_graded_quiz(
+        user_id,
+        item_id,
+        question_answers=[q["shuffled_correct_indices"] for q in passing["questions"]],
+        session_id=passing["session_id"],
+    )
+    opened = await usecase.start_graded_quiz_session(user_id, item_id)
+
+    restarted = await usecase.start_graded_quiz_session(
+        user_id, item_id, force_new=True
+    )
+
+    assert restarted["session_id"] != opened["session_id"]
+    assert restarted["attempts_left"] == 3
+    submissions = await repo.get_quiz_submissions(user_id, item_id)
+    assert [s.passed for s in submissions] == [True]
+
+
+@pytest.mark.asyncio
+async def test_restart_keeps_best_result_and_charges_nothing_without_questions(
+    monkeypatch,
+):
+    repo = InMemoryAssessmentRepository()
+    usecase = AssessmentUseCase(repository=repo)
+    user_id = "user-restart-best"
+    item_id = "item-restart-best"
+    await repo.configure_quiz_matrix(
+        item_id=item_id,
+        bank_id="bank_test_1",
+        time_limit_minutes=45,
+        passing_threshold_percent=80.0,
+        easy_count=3,
+        medium_count=2,
+        hard_count=0,
+        shuffle_options=True,
+    )
+    await usecase.submit_honor_code(user_id, item_id, True)
+
+    first = await usecase.start_graded_quiz_session(user_id, item_id)
+
+    # A restart that cannot draw a new paper charges nothing
+    async def no_questions(*_args, **_kwargs):
+        return []
+
+    with monkeypatch.context() as patched:
+        patched.setattr(usecase, "generate_quiz_session_questions", no_questions)
+        with pytest.raises(ValueError, match="ngân hàng câu hỏi"):
+            await usecase.start_graded_quiz_session(user_id, item_id, force_new=True)
+    active = await repo.get_quiz_active_session(user_id, item_id)
+    assert active is not None
+    assert active.session_id == first["session_id"]
+    assert await repo.get_quiz_submissions(user_id, item_id) == []
+
+    # The abandoned 0-score session does not replace the best result
+    answers = [q["shuffled_correct_indices"] for q in first["questions"]]
+    answers[0] = []
+    answers[1] = []
+    await usecase.submit_graded_quiz(
+        user_id, item_id, question_answers=answers, session_id=first["session_id"]
+    )
+    await usecase.start_graded_quiz_session(user_id, item_id)
+    restarted = await usecase.start_graded_quiz_session(
+        user_id, item_id, force_new=True
+    )
+    assert restarted["previous_result"]["score_percent"] == 60.0

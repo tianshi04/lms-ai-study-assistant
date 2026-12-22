@@ -19,6 +19,7 @@ from src.modules.assessment.domain import (
     QuizCooldown,
     RubricCriteria,
 )
+from src.modules.assessment.domain.constants import MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN
 from src.modules.catalog.domain import Course, CourseStatus
 from src.shared.auth import CurrentUserContext
 
@@ -60,7 +61,7 @@ async def test_quiz_never_falls_back_to_other_courses_questions():
 
 
 @pytest.mark.asyncio
-async def test_graded_quiz_ignores_force_new_while_session_active():
+async def test_graded_quiz_cannot_reroll_questions_on_last_attempt():
     now = datetime.now(UTC)
     existing_session = QuizActiveSession(
         user_id="u1",
@@ -80,7 +81,11 @@ async def test_graded_quiz_ignores_force_new_while_session_active():
     mock_repo.get_quiz_matrix.return_value = None
     mock_repo.get_quiz_active_session.return_value = existing_session
     mock_repo.get_quiz_submissions.return_value = []
-    mock_repo.get_quiz_cooldown.return_value = None
+    mock_repo.get_quiz_cooldown.return_value = QuizCooldown(
+        user_id="u1",
+        item_id="graded_q_1",
+        failed_attempts_count=MAX_QUIZ_ATTEMPTS_BEFORE_COOLDOWN - 1,
+    )
 
     mock_session = AsyncMock()
     mock_scope = MagicMock()
@@ -94,16 +99,16 @@ async def test_graded_quiz_ignores_force_new_while_session_active():
         ),
         patch.object(uc, "_ensure_not_course_staff_for_item", new_callable=AsyncMock),
         patch.object(uc, "_verify_paid_quiz_access", new_callable=AsyncMock),
+        pytest.raises(ValueError, match="cuối cùng"),
     ):
-        res = await uc.start_graded_quiz_session(
+        await uc.start_graded_quiz_session(
             user_id="u1",
             item_id="graded_q_1",
             force_new=True,
         )
 
-    assert res["session_id"] == "qsess-existing"
-    assert res["is_resumed"] is True
     mock_repo.save_quiz_active_session.assert_not_awaited()
+    mock_repo.delete_quiz_active_session.assert_not_awaited()
 
 
 @pytest.mark.asyncio
