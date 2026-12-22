@@ -1,5 +1,6 @@
 import ast
 import asyncio
+import json
 import os
 import secrets
 import shutil
@@ -10,8 +11,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.modules.assessment.domain import (
+    DEFAULT_SANDBOX_MEMORY_LIMIT_MB,
     DEFAULT_SANDBOX_TIMEOUT_SECONDS,
     MAX_SANDBOX_ERROR_DETAIL_CHARS,
+    SANDBOX_QUEUE_TIMEOUT_SECONDS,
 )
 from src.shared.config import settings
 
@@ -165,17 +168,84 @@ class PythonCodeSandboxExecutor:
     """Async Sandbox Executor for Auto-Graded Labs.
 
     Executes Python source code with strict AST allow-list checks, separated user/harness files,
-    randomized per-run pass sentinels, and optional hardened Docker container isolation.
+    and randomized per-run pass sentinels. When a runner socket is configured (production),
+    code only ever runs inside the network-less `sandbox` container; there is no fallback to
+    local execution if that container is unavailable.
     """
 
     def __init__(
         self,
         timeout_seconds: float = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-        use_docker: bool | None = None,
+        socket_path: str | None = None,
     ) -> None:
         self.timeout_seconds = timeout_seconds
-        self.use_docker = (
-            settings.SANDBOX_USE_DOCKER if use_docker is None else use_docker
+        self.socket_path = (
+            settings.SANDBOX_SOCKET_PATH if socket_path is None else socket_path
+        )
+
+    async def _run_isolated(
+        self, source_code: str, harness_script: str, stdin: str
+    ) -> tuple[str, str]:
+        """Runs one test case in the sandbox container and returns (stdout, stderr)."""
+        if sys.platform == "win32":
+            raise RuntimeError("The sandbox container is only reachable from Linux.")
+        reader, writer = await asyncio.open_unix_connection(self.socket_path)
+        try:
+            writer.write(
+                json.dumps(
+                    {
+                        "user_code.py": source_code,
+                        "harness.py": harness_script,
+                        "stdin": stdin,
+                        "timeout_seconds": self.timeout_seconds,
+                        "memory_limit_mb": DEFAULT_SANDBOX_MEMORY_LIMIT_MB,
+                    }
+                ).encode("utf-8")
+            )
+            writer.write_eof()
+            raw = await asyncio.wait_for(
+                reader.read(-1), timeout=SANDBOX_QUEUE_TIMEOUT_SECONDS
+            )
+        finally:
+            writer.close()
+        if not raw:
+            raise RuntimeError("Sandbox runner returned no result.")
+        result = json.loads(raw)
+        if result["timed_out"]:
+            raise subprocess.TimeoutExpired("sandbox", self.timeout_seconds)
+        return result["stdout"], result["stderr"]
+
+    async def _run_local(
+        self,
+        source_code: str,
+        harness_script: str,
+        stdin: str,
+        sandbox_dir: str,
+        env: dict[str, str],
+    ) -> tuple[str, str]:
+        """Development-only execution as a plain subprocess of the backend."""
+
+        def _run() -> subprocess.CompletedProcess[bytes]:
+            for name, content in (
+                ("user_code.py", source_code),
+                ("harness.py", harness_script),
+            ):
+                with open(os.path.join(sandbox_dir, name), "w", encoding="utf-8") as f:
+                    f.write(content)
+            return subprocess.run(
+                [sys.executable, os.path.join(sandbox_dir, "harness.py")],
+                input=stdin.encode("utf-8"),
+                capture_output=True,
+                timeout=self.timeout_seconds,
+                cwd=sandbox_dir,
+                env=env,
+                check=False,
+            )
+
+        completed = await asyncio.to_thread(_run)
+        return (
+            completed.stdout.decode("utf-8", errors="replace"),
+            completed.stderr.decode("utf-8", errors="replace"),
         )
 
     async def execute_python(
@@ -223,12 +293,6 @@ class PythonCodeSandboxExecutor:
 
             # Separate user_code.py from harness.py so user code cannot inspect pass_sentinel
             sandbox_dir = tempfile.mkdtemp(prefix="lms_sbx_")
-            user_code_path = os.path.join(sandbox_dir, "user_code.py")
-            harness_path = os.path.join(sandbox_dir, "harness.py")
-
-            container_user_path = (
-                "/sandbox/user_code.py" if self.use_docker else user_code_path
-            )
             test_code_str = (
                 "try:\n"
                 f"    {indented_assertion}\n"
@@ -240,7 +304,7 @@ class PythonCodeSandboxExecutor:
             )
             harness_script = f"""
 _ns = {{}}
-with open({container_user_path!r}, "r", encoding="utf-8") as _f:
+with open("user_code.py", "r", encoding="utf-8") as _f:
     _user_src = _f.read()
 try:
     exec(compile(_user_src, "solution.py", "exec"), _ns)
@@ -253,85 +317,17 @@ _test_code = {test_code_str!r}
 exec(compile(_test_code, "test_case.py", "exec"), _ns)
 """
 
-            def _write_files(
-                u_path: str = user_code_path,
-                u_src: str = source_code,
-                h_path: str = harness_path,
-                h_src: str = harness_script,
-            ) -> None:
-                with open(u_path, "w", encoding="utf-8") as uf:
-                    uf.write(u_src)
-                with open(h_path, "w", encoding="utf-8") as hf:
-                    hf.write(h_src)
-
-            await asyncio.to_thread(_write_files)
-
-            stdin_bytes = input_val.encode("utf-8") if input_val else None
-            container_name = f"lms-sbx-{secrets.token_hex(8)}"
-
-            def _run_sandbox(
-                h_path: str = harness_path,
-                s_dir: str = sandbox_dir,
-                c_name: str = container_name,
-                stdin_data: bytes | None = stdin_bytes,
-            ) -> subprocess.CompletedProcess[bytes]:
-                if self.use_docker:
-                    cmd = [
-                        "docker",
-                        "run",
-                        "--rm",
-                        "-i",
-                        "--name",
-                        c_name,
-                        "--network=none",
-                        "--memory=256m",
-                        "--cpus=0.5",
-                        "--pids-limit=64",
-                        "--read-only",
-                        "--user",
-                        "65534:65534",
-                        "--cap-drop=ALL",
-                        "--security-opt=no-new-privileges",
-                        "--tmpfs",
-                        "/tmp:rw,noexec,nosuid,size=16m",
-                        "-v",
-                        f"{s_dir}:/sandbox:ro",
-                        settings.SANDBOX_DOCKER_IMAGE,
-                        "python",
-                        "/sandbox/harness.py",
-                    ]
-                    try:
-                        return subprocess.run(
-                            cmd,
-                            input=stdin_data,
-                            capture_output=True,
-                            timeout=self.timeout_seconds,
-                            check=False,
-                        )
-                    except subprocess.TimeoutExpired:
-                        subprocess.run(
-                            ["docker", "rm", "-f", c_name],
-                            capture_output=True,
-                            timeout=5,
-                            check=False,
-                        )
-                        raise
-                return subprocess.run(
-                    [sys.executable, h_path],
-                    input=stdin_data,
-                    capture_output=True,
-                    timeout=self.timeout_seconds,
-                    env=clean_env,
-                    check=False,
-                )
-
             try:
-                completed = await asyncio.to_thread(_run_sandbox)
-                out_text = completed.stdout.decode("utf-8", errors="replace").strip()
-                err_text = _sanitize_sandbox_output(
-                    completed.stderr.decode("utf-8", errors="replace").strip(),
-                    sandbox_dir,
-                )
+                if self.socket_path:
+                    stdout, stderr = await self._run_isolated(
+                        source_code, harness_script, input_val
+                    )
+                else:
+                    stdout, stderr = await self._run_local(
+                        source_code, harness_script, input_val, sandbox_dir, clean_env
+                    )
+                out_text = stdout.strip()
+                err_text = _sanitize_sandbox_output(stderr.strip(), sandbox_dir)
                 out_lines = [line.strip() for line in out_text.splitlines()]
 
                 if pass_sentinel in out_lines:

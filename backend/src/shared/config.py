@@ -213,13 +213,9 @@ class Settings(BaseSettings):
         default="",
         description="Optional secret key to encrypt Partner ECDSA private keys at rest (falls back to JWT_SECRET if empty)",
     )
-    SANDBOX_USE_DOCKER: bool = Field(
-        default=False,
-        description="Run coding lab submissions inside isolated Docker containers when True",
-    )
-    SANDBOX_DOCKER_IMAGE: str = Field(
-        default="python:3.13-slim",
-        description="Docker image used when SANDBOX_USE_DOCKER is enabled",
+    SANDBOX_SOCKET_PATH: str = Field(
+        default="",
+        description="Unix socket of the isolated sandbox container. Empty runs coding labs as a local subprocess (development only)",
     )
 
     # 10. Video Subtitle Auto-Generation & AI Translation (Groq / OpenAI-compatible)

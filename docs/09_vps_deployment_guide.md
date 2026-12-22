@@ -73,6 +73,7 @@ Tất cả các thành phần được đóng gói và kết nối an toàn qua 
 ```
 
 - **Database Migration**: Service `migration` chạy tự động lệnh `alembic upgrade head` mỗi khi khởi động stack trước khi backend nhận request.
+- **Sandbox chấm bài lập trình**: Service `sandbox` chạy code của học viên trong container riêng (`network_mode: none`, chỉ đọc, 256MB RAM mỗi lần chạy). Backend gửi bài qua Unix socket trên volume `sandbox_socket`, không cần quyền truy cập Docker daemon.
 - **Bảo mật cơ sở dữ liệu & quản trị**: PostgreSQL, MinIO, Redis và giao diện quản trị OpenObserve (`:5080`) chỉ bind vào `127.0.0.1` trên VPS (ngăn ngừa hoàn toàn nguy cơ brute-force từ Internet; truy cập an toàn qua SSH Port Forwarding `ssh -L 5080:localhost:5080 root@<ip>`).
 - **OpenObserve All-in-One Observability (Rust)**: Giải pháp giám sát hợp nhất thu thập **Backend OpenTelemetry Traces + Metrics** (qua cổng gRPC `:5081`) và **Frontend Browser RUM, Core Web Vitals, Error Logs & Session Replay** (qua đường dẫn `/rum/*` trên cùng domain, chống AdBlock và không cần cấu hình CORS).
 - **Bảo toàn dữ liệu (Data Persistence)**: Toàn bộ dữ liệu PostgreSQL, video MinIO, cache Redis và dữ liệu giám sát OpenObserve được lưu ở Docker Named Volumes (`postgres_data`, `minio_data`, `redis_data`, `openobserve_data`). Khi cập nhật image mới hoặc khởi động lại container, **dữ liệu không bao giờ bị mất hay bị reset**.

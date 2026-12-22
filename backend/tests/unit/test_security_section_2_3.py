@@ -1,5 +1,7 @@
 """Security regression tests for Section 2.3 (Assessment, Sandbox, Certificate & Partner ECDSA Keys)."""
 
+import asyncio
+import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -63,7 +65,7 @@ async def test_sandbox_blocks_fake_test_passed_and_dunder_escape():
     assert "Security Violation" in err5
 
     # 2. print("TEST_PASSED") must NOT pass a failing assertion
-    executor = PythonCodeSandboxExecutor(timeout_seconds=5.0, use_docker=False)
+    executor = PythonCodeSandboxExecutor(timeout_seconds=5.0, socket_path="")
     res = await executor.execute_python(
         source_code='def add(a, b):\n    print("TEST_PASSED")\n    return 0\n',
         test_cases=[{"assertion_code": "assert add(2, 3) == 5"}],
@@ -90,7 +92,7 @@ async def test_coding_lab_handles_falsy_expected_output_and_emits_event():
     mock_repo = AsyncMock()
     mock_repo.get_course_id_by_item_id.return_value = "course_py_1"
 
-    executor = PythonCodeSandboxExecutor(timeout_seconds=5.0, use_docker=False)
+    executor = PythonCodeSandboxExecutor(timeout_seconds=5.0, socket_path="")
     uc = CodingLabUseCase(sandbox_executor=executor)
 
     with (
@@ -432,3 +434,40 @@ def test_sanitize_sandbox_output_masks_paths_and_truncates(tmp_path):
     truncated = _sanitize_sandbox_output(long_text, sbx_dir)
     assert truncated.endswith("... [truncated]")
     assert len(truncated) == MAX_SANDBOX_ERROR_DETAIL_CHARS + len("... [truncated]")
+
+
+@pytest.mark.asyncio
+async def test_sandbox_does_not_fall_back_to_local_run_when_runner_is_down(tmp_path):
+    executor = PythonCodeSandboxExecutor(socket_path=str(tmp_path / "missing.sock"))
+
+    res = await executor.execute_python("x = 1", [{"assertion_code": "assert x == 1"}])
+
+    assert res.passed is False
+    assert "Internal sandbox error" in res.test_logs
+
+
+@pytest.mark.asyncio
+async def test_sandbox_sends_submission_to_isolated_runner(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("Unix sockets are Linux-only")
+
+    import json
+
+    received = {}
+
+    async def fake_runner(reader, writer):
+        received.update(json.loads(await reader.read(-1)))
+        writer.write(b'{"stdout": "", "stderr": "", "timed_out": true}')
+        await writer.drain()
+        writer.close()
+
+    path = str(tmp_path / "runner.sock")
+    server = await asyncio.start_unix_server(fake_runner, path=path)
+    async with server:
+        res = await PythonCodeSandboxExecutor(socket_path=path).execute_python(
+            "x = 1", [{"assertion_code": "assert x == 1"}]
+        )
+
+    assert received["user_code.py"] == "x = 1"
+    assert received["memory_limit_mb"] == 256
+    assert "[TIMEOUT]" in res.test_logs
