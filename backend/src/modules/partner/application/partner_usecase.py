@@ -12,7 +12,7 @@ from src.modules.partner.domain import (
 )
 from src.modules.partner.infrastructure.repository import SQLAlchemyPartnerRepository
 from src.shared.auth import CurrentUser
-from src.shared.crypto import generate_ec_key_pair, sign_with_partner_private_key
+from src.shared.crypto import generate_partner_key_pair
 from src.shared.infrastructure.database import async_session_scope
 from src.shared.permissions import (
     OrgPermission,
@@ -20,8 +20,8 @@ from src.shared.permissions import (
 )
 
 logger = logging.getLogger(__name__)
-_generate_ec_key_pair = generate_ec_key_pair
-__all__ = ["PartnerUseCase", "generate_ec_key_pair", "sign_with_partner_private_key"]
+_generate_partner_key_pair = generate_partner_key_pair
+__all__ = ["PartnerUseCase", "generate_partner_key_pair"]
 
 
 class PartnerUseCase:
@@ -114,7 +114,7 @@ class PartnerUseCase:
 
             encrypted_private_key_pem = ""
             if not public_key_pem:
-                public_key_pem, encrypted_private_key_pem = _generate_ec_key_pair()
+                public_key_pem, encrypted_private_key_pem = _generate_partner_key_pair()
 
             normalized_domains = await self._validate_and_normalize_allowed_domains(
                 repo, allowed_domains or []
@@ -327,7 +327,7 @@ class PartnerUseCase:
         if not current_user or not current_user.id:
             raise PermissionError("Vui lòng đăng nhập để thực hiện thao tác này")
 
-        new_pem, new_encrypted_priv_pem = _generate_ec_key_pair()
+        new_pem, new_encrypted_priv_pem = _generate_partner_key_pair()
 
         async with async_session_scope() as session:
             repo = self._get_repo(session)

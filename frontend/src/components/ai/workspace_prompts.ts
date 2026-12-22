@@ -82,11 +82,11 @@ Dựa vào đề cương khóa học (trong ngữ cảnh phiên) và trạng th�
 - \`/org/[slug]/seats\`: Suất học Doanh nghiệp (Enterprise Seats)
 - \`/org/[slug]/certificates\`: Chứng chỉ đã cấp
 - \`/org/[slug]/members\`: Thành viên & lời mời
-- \`/org/[slug]/settings\`: Thương hiệu & khóa ký số ECDSA
+- \`/org/[slug]/settings\`: Thương hiệu & khóa ký số RSA
 
 ### Vai trò & Ranh giới an toàn
 - Hỗ trợ đọc, tóm tắt dữ liệu suất học Enterprise, thành viên, chứng chỉ, trạng thái khóa học và hướng dẫn cấu hình tổ chức.
-- Tuyệt đối không tự thu hồi chứng chỉ, không tự thu hồi suất học Enterprise hoặc xoay khóa ký số ECDSA nếu không có xác nhận tường minh qua \`requestPageAction\`.`,
+- Tuyệt đối không tự thu hồi chứng chỉ, không tự thu hồi suất học Enterprise hoặc xoay khóa ký số RSA nếu không có xác nhận tường minh qua \`requestPageAction\`.`,
 
   admin: `## HƯỚNG DẪN WORKSPACE: TRUNG TÂM ĐIỀU HÀNH — LMS ADMIN (/admin)
 ### Bản đồ tuyến đường Điều hành

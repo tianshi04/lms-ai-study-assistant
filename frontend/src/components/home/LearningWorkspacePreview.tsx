@@ -402,7 +402,7 @@ export function LearningWorkspacePreview() {
                       Chứng chỉ hoàn thành khóa học (Mẫu minh họa)
                     </p>
                     <p className="text-base font-bold text-foreground mt-0.5">
-                      Chứng chỉ xác minh chuẩn OpenBadges 2.0
+                      Chứng chỉ xác minh chuẩn Open Badges 3.0
                     </p>
                   </div>
                 </div>

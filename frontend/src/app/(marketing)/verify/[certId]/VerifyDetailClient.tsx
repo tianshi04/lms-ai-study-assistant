@@ -37,7 +37,7 @@ interface VerifiedCertPayload {
     signerTitle?: string;
     signatureImageUrl?: string;
     qrCodeUrl: string;
-    openBadgesJsonLd?: string;
+    openBadgeJws?: string;
     isSpecialization?: boolean;
     courseId?: string;
     specializationId?: string;
@@ -183,12 +183,12 @@ export function VerifyDetailClient({
   };
 
   const handleDownloadBadge = () => {
-    if (!cert?.openBadgesJsonLd) return;
-    const blob = new Blob([cert.openBadgesJsonLd], { type: "application/json" });
+    if (!cert?.openBadgeJws) return;
+    const blob = new Blob([cert.openBadgeJws], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `openbadge-${certId}.json`;
+    a.download = `openbadge-${certId}.jwt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -420,10 +420,10 @@ export function VerifyDetailClient({
                   <Share2 aria-hidden="true" className="size-4 mr-1.5" />
                   <span>{"Chia sẻ Chứng chỉ"}</span>
                 </Button>
-                {Boolean(cert.openBadgesJsonLd?.trim()) && (
+                {Boolean(cert.openBadgeJws) && (
                   <Button type="button" variant="outlined" size="sm" onClick={handleDownloadBadge}>
                     <Download aria-hidden="true" className="size-4 mr-1.5" />
-                    <span>{"Tải huy hiệu (JSON)"}</span>
+                    <span>{"Tải huy hiệu số"}</span>
                   </Button>
                 )}
                 <Button

@@ -38,11 +38,6 @@ async def seed_commerce_and_community(
             issue_date="22/07/2026",
             verification_url="/verify/CERT-DEMO12345",
             qr_code_url="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CERT-DEMO12345",
-            open_badges_json_ld={
-                "@context": "https://w3id.org/openbadges/v2",
-                "type": "BadgeClass",
-                "name": "Supervised Machine Learning Verified Certificate",
-            },
         ),
         CertificateModel(
             certificate_id="CERT-DEMO67890",
@@ -55,11 +50,6 @@ async def seed_commerce_and_community(
             issue_date="23/07/2026",
             verification_url="/verify/CERT-DEMO67890",
             qr_code_url="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CERT-DEMO67890",
-            open_badges_json_ld={
-                "@context": "https://w3id.org/openbadges/v2",
-                "type": "BadgeClass",
-                "name": "Fullstack Web Development Verified Certificate",
-            },
         ),
     ]
     for cert in certificates:

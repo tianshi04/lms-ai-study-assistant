@@ -1,5 +1,3 @@
-from typing import Any
-
 from sqlalchemy import JSON, Boolean, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -50,8 +48,8 @@ class CertificateModel(Base):
     issue_date: Mapped[str] = mapped_column(String(64), nullable=False)
     verification_url: Mapped[str] = mapped_column(String(512), nullable=False)
     qr_code_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    open_badges_json_ld: Mapped[dict[str, Any]] = mapped_column(
-        JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict
+    open_badge_jws: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
     )
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revoked_reason: Mapped[str] = mapped_column(Text, nullable=False, default="")

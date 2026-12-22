@@ -15,6 +15,20 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Dialog } from "@/components/ui/Dialog";
 import { Check, X, RefreshCw, Download, Copy, KeyRound } from "lucide-react";
 
+/** Converts an RSA public key from PEM to JWK; null when the PEM is not such a key. */
+async function publicKeyPemToJwk(pem: string) {
+  try {
+    const base64 = pem.replace(/-----[^-]+-----|\s/g, "");
+    const der = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("spki", der, algorithm, true, ["verify"]);
+    const { kty, n, e } = await crypto.subtle.exportKey("jwk", key);
+    return { kty, n, e };
+  } catch {
+    return null;
+  }
+}
+
 export interface PartnerSelfServiceFormProps {
   activePartner: Partner;
   refetchPartners: () => unknown;
@@ -126,34 +140,32 @@ export function PartnerSelfServiceForm({
     setTimeout(() => setCopiedKey(false), 2500);
   };
 
-  const handleDownloadOpenBadgesJson = () => {
-    const baseOrigin = (websiteUrl || "https://example.edu").replace(/\/+$/, "");
+  const handleDownloadOpenBadgesJson = async () => {
+    const issuerId = `${window.location.origin}/partners/${activePartner.slug}`;
+    const publicKeys = await Promise.all(
+      [publicKeyPem, ...historicalPublicKeys].filter(Boolean).map(publicKeyPemToJwk),
+    );
+    const verificationMethod = publicKeys
+      .filter((jwk) => jwk !== null)
+      .map((publicKeyJwk, idx) => ({
+        id: `${issuerId}#key-${idx + 1}`,
+        type: "JsonWebKey",
+        controller: issuerId,
+        publicKeyJwk,
+      }));
     const issuerSchema = {
-      "@context": "https://w3id.org/openbadges/v2",
-      type: "Issuer",
-      id: `${baseOrigin}/.well-known/openbadges-issuer.json`,
-      name: name || activePartner.name,
-      url: baseOrigin,
-      description: description || "Tổ chức phát hành chứng chỉ số hợp lệ",
-      image: logoUrl || `${baseOrigin}/logo.png`,
-      signer: {
-        name: signerName || "",
-        title: signerTitle || "",
-      },
-      publicKey: [
-        {
-          id: `${baseOrigin}/keys/active_key.json`,
-          type: "CryptographicKey",
-          owner: `${baseOrigin}/.well-known/openbadges-issuer.json`,
-          publicKeyPem: publicKeyPem || "",
-        },
-        ...historicalPublicKeys.map((hPem, idx) => ({
-          id: `${baseOrigin}/keys/historical_key_${idx + 1}.json`,
-          type: "CryptographicKey",
-          owner: `${baseOrigin}/.well-known/openbadges-issuer.json`,
-          publicKeyPem: hPem,
-        })),
+      "@context": [
+        "https://www.w3.org/ns/cid/v1",
+        "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json",
       ],
+      id: issuerId,
+      type: ["Profile"],
+      name: name || activePartner.name,
+      url: websiteUrl || issuerId,
+      description: description || "Tổ chức phát hành chứng chỉ số hợp lệ",
+      ...(logoUrl && { image: { id: logoUrl, type: "Image" } }),
+      verificationMethod,
+      assertionMethod: verificationMethod.map((method) => method.id),
     };
 
     const jsonString = JSON.stringify(issuerSchema, null, 2);
@@ -405,8 +417,8 @@ export function PartnerSelfServiceForm({
                 Quản lý Khóa Ký số & OpenBadges
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Tạo cặp khóa ký ECDSA P-256 cho chứng chỉ số và tải file cấu hình Issuer cho website
-                tổ chức ({historicalPublicKeys.length} khóa lịch sử được bảo lưu).
+                Tạo cặp khóa ký RSA-2048 cho chứng chỉ số và tải file cấu hình Issuer cho website tổ
+                chức ({historicalPublicKeys.length} khóa lịch sử được bảo lưu).
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

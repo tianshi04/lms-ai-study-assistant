@@ -127,7 +127,7 @@ async def test_get_certificate_found(repo, mock_session):
         issue_date="01/01/2026",
         verification_url="/verify/cert_123",
         qr_code_url="qr_url",
-        open_badges_json_ld="{}",
+        open_badge_jws="",
     )
     mock_result.scalar_one_or_none.return_value = mock_model
     mock_session.execute.return_value = mock_result
@@ -166,7 +166,7 @@ async def test_get_certificate_by_id_found(repo, mock_session):
         issue_date="01/01/2026",
         verification_url="/verify/cert_123",
         qr_code_url="qr_url",
-        open_badges_json_ld="{}",
+        open_badge_jws="",
     )
     mock_result.scalar_one_or_none.return_value = mock_model
     mock_session.execute.return_value = mock_result
@@ -207,7 +207,7 @@ async def test_save_certificate_new(repo, mock_session):
         issue_date="01/01/2026",
         verification_url="/verify/cert_123",
         qr_code_url="qr_url",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
 
     saved_cert = await repo.save_certificate(cert)
@@ -231,7 +231,7 @@ async def test_save_certificate_existing(repo, mock_session):
         issue_date="01/01/2026",
         verification_url="/verify/cert_123",
         qr_code_url="qr_url",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     mock_result.scalar_one_or_none.return_value = mock_model
     mock_session.execute.return_value = mock_result
@@ -247,7 +247,7 @@ async def test_save_certificate_existing(repo, mock_session):
         issue_date="01/01/2026",
         verification_url="/verify/cert_123",
         qr_code_url="qr_url",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
 
     saved_cert = await repo.save_certificate(cert)

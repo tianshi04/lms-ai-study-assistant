@@ -1446,12 +1446,6 @@ async def _prepare_demo_courses_and_int13162_verified_completion(
             issue_date="09/12/2026",
             verification_url=f"/verify/{cert_code}",
             qr_code_url=f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={cert_code}",
-            open_badges_json_ld={
-                "@context": "https://w3id.org/openbadges/v2",
-                "type": "BadgeClass",
-                "name": "[INT13162] Ngôn ngữ Lập trình Python & Xử lý Dữ liệu Verified Certificate",
-                "issuer": "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
-            },
             signer_name="PGS. TS. Đặng Hoài Bắc",
             signer_title="Giám đốc Học viện Công nghệ Bưu chính Viễn thông",
             signature_image_url=signature_url("ptit", use_s3=use_s3),

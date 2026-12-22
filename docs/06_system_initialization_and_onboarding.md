@@ -12,7 +12,7 @@ flowchart TD
         B1_1["Super Admin khởi tạo Hồ sơ Đối tác B2B (Stanford, Google...)"]
         B1_2["Gán tài khoản đại diện với vai trò Organization Owner (ORG_OWNER)"]
         B1_3["Org Owner truy cập Hub (/org/[slug]) gửi lời mời thành viên INSTRUCTOR / MEMBER"]
-        B1_4["Org Owner thiết lập Nhận diện Logo, Banner, Domain bảo chứng & Cặp khóa ECDSA P-256"]
+        B1_4["Org Owner thiết lập Nhận diện Logo, Banner, Domain bảo chứng & Cặp khóa RSA-2048"]
     end
 
     subgraph B2["2. Nghiệp vụ Giảng viên & Khai thác Khóa học (Course Launch)"]
@@ -51,7 +51,7 @@ Giai đoạn này thiết lập tư cách pháp lý, đại diện thương hi�
 | **1.3a** | Organization Owner | Quản lý & Tuyển dụng Thành viên | Đăng nhập `/org/stanford/members`, gửi lời mời Email với vai trò `INSTRUCTOR` hoặc `MEMBER`. | Tạo Lời mời `PENDING` kèm mã Token duy nhất và tự động xếp hàng gửi Email lời mời (`InvitationSentDomainEvent`) qua `email_outbox` tới cả email nội bộ lẫn email chưa có tài khoản. Chặn tự động nếu email đã là thành viên hoặc đã có lời mời chờ. |
 | **1.3b** | Organization Owner | Theo dõi & Gửi lại Lời mời | Mở trang `/org/stanford/members`, sao chép Link Token chia sẻ, bấm **"Gửi lại Email"** (`ResendInvitation`) hoặc Hủy lời mời. | Người nhận bấm Link (`/invitations/[token]`) để gia nhập Tổ chức ngay lập tức hoặc đi qua luồng đăng ký/đăng nhập tự động quay lại trang lời mời. |
 | **1.4** | Organization Owner | Thiết lập Nhận diện Thương hiệu | Mở `/org/stanford/settings`, tải lên Logo chính thức, Banner bìa, Website, Tên miền ủy quyền. | Cập nhật nhãn hiệu công khai và cấu hình tự động phân bổ Suất học Enterprise Seat cho sinh viên theo domain email (`@stanford.edu`). |
-| **1.5** | Organization Owner | Khởi tạo / Xoay Khóa Ký số | Chọn *"🔄 Tạo Cặp Khóa Ký số Mới"* trên Admin/Org Portal. | Hệ thống cấp Cặp khóa ECDSA P-256 mới. Khóa cũ tự động lưu vết vào danh sách lịch sử. |
+| **1.5** | Organization Owner | Khởi tạo / Xoay Khóa Ký số | Chọn *"🔄 Tạo Cặp Khóa Ký số Mới"* trên Admin/Org Portal. | Hệ thống cấp Cặp khóa RSA-2048 mới. Khóa cũ tự động lưu vết vào danh sách lịch sử. |
 | **1.6** | Organization Owner | Ủy quyền Xác thực Tên miền | Bấm *"📥 Tải xuống File openbadges-issuer.json"* dán lên `https://stanford.edu/.well-known/openbadges-issuer.json`. | Minh chứng kỹ thuật công khai việc Trường ủy quyền ký số cho Nền tảng mà không cần máy chủ riêng. |
 
 ---
@@ -104,10 +104,10 @@ Giai đoạn tự động hóa quy trình đánh giá kết quả và phát hàn
 | **4.1** | Học viên | Hoàn thành Khóa học | Đạt 100% Tiến độ xem bài & Đạt điểm tất cả Bài kiểm tra Graded Items >= 80%. | Tự động kích hoạt Động cơ Cấp chứng chỉ (`BR_CERT_001`). |
 | **4.2** | Hệ thống LMS | Tự động Cấp Chứng chỉ & Gửi Email | Khóa thông tin cố định (Immutable Snapshot) Tên học viên, Tên khóa học, Logo trường, Chữ ký tay Giảng viên. | Ghi nhận bản ghi `VerifiedCertificate` công khai, sinh mã Hash độc nhất (VD: `CERT-DEMO12345`) và tự động gửi Email chúc mừng kèm link xác thực & tải PDF (`handle_certificate_issued`). |
 | **4.3** | Học viên | Xem & Chia sẻ Bằng cấp | Truy cập Danh sách Chứng chỉ (`/certificates`) hoặc Trang Xác thực (`/verify/[certId]`). | Xem tờ Chứng chỉ trang trọng có hiển thị Logo Trường, Khối Chữ ký tay Giảng viên & Mã QR Code. |
-| **4.4** | Nhà tuyển dụng | Tra cứu & Xác minh Kỹ thuật | Nhập Mã chứng chỉ hoặc Quét mã QR bằng Camera điện thoại. | Kiểm tra tính chính xác của bằng cấp, đối chiếu chữ ký số ECDSA P-256 và dữ liệu OpenBadges JSON-LD. |
+| **4.4** | Nhà tuyển dụng | Tra cứu & Xác minh Kỹ thuật | Nhập Mã chứng chỉ hoặc Quét mã QR bằng Camera điện thoại. | Kiểm tra tính chính xác của bằng cấp, đối chiếu chữ ký số RSA-2048 và huy hiệu số Open Badges 3.0. |
 
 > [!NOTE]
 > Dữ liệu danh mục mẫu đầy đủ (20 logo đối tác và 22 chữ ký giảng viên PNG chuẩn hóa trên MinIO S3 cùng bộ khóa học, bài thực hành, kiểm định và chứng chỉ mẫu) được nạp idempotent thông qua `backend/src/seed.py` (`python -m src.seed --full`) và tự động đồng bộ sau mỗi lần triển khai.
 
 ---
-*Tài liệu tập trung 100% vào Quy trình Nghiệp vụ Vận hành, đồng bộ với Quy tắc Nghiệp vụ (`docs/04_business_rules.md`) và Tiêu chuẩn OpenBadges 2.0/3.0.*
+*Tài liệu tập trung 100% vào Quy trình Nghiệp vụ Vận hành, đồng bộ với Quy tắc Nghiệp vụ (`docs/04_business_rules.md`) và Tiêu chuẩn Open Badges 3.0.*

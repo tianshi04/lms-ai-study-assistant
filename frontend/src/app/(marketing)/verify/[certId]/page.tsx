@@ -28,7 +28,7 @@ async function getVerifiedCertificate(certId: string) {
             signerTitle: res.certificate.signerTitle,
             signatureImageUrl: res.certificate.signatureImageUrl,
             qrCodeUrl: res.certificate.qrCodeUrl,
-            openBadgesJsonLd: res.certificate.openBadgesJsonLd,
+            openBadgeJws: res.certificate.openBadgeJws,
             isSpecialization:
               res.certificate.certificateType === CertificateType.SPECIALIZATION ||
               Boolean(res.certificate.specializationId),

@@ -9,6 +9,7 @@ from src.modules.certificate.domain.entities import (
     OrganizationCertificateStats,
     VerifiedCertificate,
 )
+from src.modules.certificate.domain.open_badges import BadgeIssuer
 
 
 class ICertificateRepository(ABC):
@@ -110,9 +111,10 @@ class ICertificateRepository(ABC):
         _ = specialization_id
         return "", "", ""
 
-    async def get_course_partner_encrypted_private_key(self, course_id: str) -> str:
+    async def get_course_badge_issuer(self, course_id: str) -> BadgeIssuer | None:
+        """Partner able to sign the course's badge, falling back to the platform partner."""
         _ = course_id
-        return ""
+        return None
 
     async def get_course_partner_public_keys(self, course_id: str) -> list[str]:
         _ = course_id
@@ -134,11 +136,11 @@ class ICertificateRepository(ABC):
         _ = course_id_or_slug
         return "PUBLISHED"
 
-    async def get_specialization_partner_encrypted_private_key(
+    async def get_specialization_badge_issuer(
         self, specialization_id: str
-    ) -> str:
+    ) -> BadgeIssuer | None:
         _ = specialization_id
-        return ""
+        return None
 
     @abstractmethod
     async def is_financial_aid_enabled(self, course_id_or_slug: str) -> bool:

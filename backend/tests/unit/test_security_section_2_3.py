@@ -1,4 +1,4 @@
-"""Security regression tests for Section 2.3 (Assessment, Sandbox, Certificate & Partner ECDSA Keys)."""
+"""Security regression tests for Section 2.3 (Assessment, Sandbox, Certificate & Partner RSA Keys)."""
 
 import asyncio
 import sys
@@ -29,8 +29,7 @@ from src.modules.certificate.domain import VerifiedCertificate
 from src.modules.learning.application.learning_usecase import LearningUseCase
 from src.modules.partner.application.partner_usecase import (
     PartnerUseCase,
-    _generate_ec_key_pair,
-    sign_with_partner_private_key,
+    _generate_partner_key_pair,
 )
 from src.modules.partner.domain import Partner
 from src.shared.auth import CurrentUserContext
@@ -303,7 +302,7 @@ async def test_certificate_blocks_audit_mode_and_revoked_certificate():
         issue_date="01/01/2026",
         verification_url="/verify/CERT-REVOKED1",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
         is_revoked=True,
         revoked_reason="Gian lận thi cử",
     )
@@ -351,34 +350,11 @@ async def test_mark_item_complete_blocks_unpublished_course():
 
 
 @pytest.mark.asyncio
-async def test_partner_ecdsa_key_pair_encryption_signing_and_direct_overwrite_blocked():
-    pub_pem, enc_priv_pem = _generate_ec_key_pair()
+async def test_partner_rsa_key_pair_encryption_and_direct_overwrite_blocked():
+    pub_pem, enc_priv_pem = _generate_partner_key_pair()
     assert "BEGIN PUBLIC KEY" in pub_pem
     assert enc_priv_pem != ""
     assert "PRIVATE KEY" not in enc_priv_pem
-
-    sig = sign_with_partner_private_key(enc_priv_pem, b'{"cert":"CERT-123"}')
-    assert len(sig) > 20
-
-    # Round-trip OpenBadges ES256 sign & verify must succeed and detect tampering
-    from src.shared.crypto import (
-        sign_open_badges_assertion,
-        verify_open_badges_signature,
-    )
-
-    assertion = {
-        "@context": "https://w3id.org/openbadges/v2",
-        "type": "Assertion",
-        "id": "https://lms.local/verify/CERT-TEST1",
-        "verification": {"type": "hosted"},
-    }
-    signed_assertion = sign_open_badges_assertion(assertion, enc_priv_pem)
-    assert signed_assertion["verification"]["type"] == "SignedBadge"
-    assert verify_open_badges_signature(signed_assertion, [pub_pem]) is True
-
-    tampered = dict(signed_assertion)
-    tampered["id"] = "https://lms.local/verify/CERT-TAMPERED"
-    assert verify_open_badges_signature(tampered, [pub_pem]) is False
 
     # Direct public_key_pem overwrite via update_partner must be blocked
     mock_session = AsyncMock()

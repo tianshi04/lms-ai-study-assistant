@@ -36,6 +36,7 @@ from src.scripts.seeds import (
     seed_thesis_defense_dataset,
     sync_seed_assets_to_s3,
 )
+from src.scripts.sign_open_badges import sign_missing_open_badges
 from src.shared.config import settings
 from src.shared.infrastructure.database import Base, async_session_scope
 from src.shared.infrastructure.logging import setup_logging
@@ -108,6 +109,8 @@ async def seed_database(
 
         if full:
             await seed_thesis_defense_dataset(session, use_s3=use_s3)
+
+        await sign_missing_open_badges(session)
 
         # Synchronize vector embeddings for hybrid course recommendations
         logger.info("[SEED] Computing and caching course vector embeddings...")

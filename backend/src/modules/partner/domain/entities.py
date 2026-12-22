@@ -107,7 +107,7 @@ class Partner(Entity):
         rotated_at: str = "",
         new_encrypted_private_key_pem: str = "",
     ) -> None:
-        """Rotates the active OpenBadges/EdDSA/ECDSA key pair and archives the previous public key."""
+        """Rotates the active Open Badges signing key pair and archives the previous public key."""
         cleaned_pem = (new_public_key_pem or "").strip()
         if not cleaned_pem or "BEGIN PUBLIC KEY" not in cleaned_pem:
             raise ValueError("Khóa công khai (Public Key PEM) không hợp lệ")

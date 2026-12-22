@@ -147,7 +147,7 @@ async def test_get_verified_certificate_existing(
         issue_date="01/01",
         verification_url="V",
         qr_code_url="Q",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     mock_repo.get_course_details_by_id_or_slug = AsyncMock(
         return_value=("c1", "T", "P", "L")
@@ -184,7 +184,7 @@ async def test_get_verified_certificate_new(
     mock_repo.get_course_signer_info = AsyncMock(
         return_value=("Prof. Andrew Ng", "Instructor", "https://example.com/sig.png")
     )
-    mock_repo.get_course_partner_encrypted_private_key = AsyncMock(return_value="")
+    mock_repo.get_course_badge_issuer = AsyncMock(return_value=None)
 
     def save_side_effect(c):
         return c
@@ -239,7 +239,7 @@ async def test_get_verified_certificate_new_defaults(
             "https://upload.wikimedia.org/wikipedia/commons/e/e1/DeepLearning.AI_logo.svg",
         )
     )
-    mock_repo.get_course_partner_encrypted_private_key = AsyncMock(return_value="")
+    mock_repo.get_course_badge_issuer = AsyncMock(return_value=None)
 
     def save_side_effect(c):
         return c
@@ -279,7 +279,7 @@ async def test_verify_certificate_public(mock_session_scope, mock_repo_class, us
         issue_date="01/01",
         verification_url="V",
         qr_code_url="Q",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     mock_repo.get_certificate_by_id = AsyncMock(return_value=existing_cert)
 
@@ -367,7 +367,7 @@ async def test_revoke_certificate(mock_session_scope, mock_repo_class, usecase):
         issue_date="01/01",
         verification_url="V",
         qr_code_url="Q",
-        open_badges_json_ld={},
+        open_badge_jws="",
         is_revoked=False,
     )
     mock_repo.get_certificate_by_id = AsyncMock(return_value=existing_cert)
@@ -414,7 +414,7 @@ async def test_issue_specialization_certificate(
         issue_date="01/01",
         verification_url="V",
         qr_code_url="Q",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     cert2 = VerifiedCertificate(
         certificate_id="cert_c2",
@@ -427,7 +427,7 @@ async def test_issue_specialization_certificate(
         issue_date="01/01",
         verification_url="V",
         qr_code_url="Q",
-        open_badges_json_ld={},
+        open_badge_jws="",
     )
     mock_repo.get_certificates_by_user = AsyncMock(return_value=[cert1, cert2])
     mock_repo.get_certificate = AsyncMock(return_value=None)
@@ -440,9 +440,7 @@ async def test_issue_specialization_certificate(
     mock_repo.get_specialization_signer_info = AsyncMock(
         return_value=("Prof. Andrew Ng", "Founder, DeepLearning.AI", "sig.png")
     )
-    mock_repo.get_specialization_partner_encrypted_private_key = AsyncMock(
-        return_value=""
-    )
+    mock_repo.get_specialization_badge_issuer = AsyncMock(return_value=None)
     mock_repo.save_certificate = AsyncMock(side_effect=lambda c: c)
 
     spec_cert, _msg = await usecase.issue_specialization_certificate("u1", "spec_1")
@@ -452,7 +450,7 @@ async def test_issue_specialization_certificate(
     assert spec_cert.learner_name == "Alice"
     assert spec_cert.signer_name == "Prof. Andrew Ng"
     assert spec_cert.completed_course_titles == ["Course One", "Course Two"]
-    assert spec_cert.open_badges_json_ld["type"] == "Assertion"
+    assert spec_cert.open_badge_jws == ""
     assert spec_cert.qr_code_url.startswith("data:image/svg+xml;")
     assert "/" in spec_cert.issue_date
 
@@ -479,7 +477,7 @@ async def test_issue_specialization_certificate_blocks_revoked(
         issue_date="09/12/2026",
         verification_url="/verify/CERT-SPEC-REVOKED1",
         qr_code_url="",
-        open_badges_json_ld={},
+        open_badge_jws="",
         is_revoked=True,
         revoked_reason="Gian lận thi cử",
     )

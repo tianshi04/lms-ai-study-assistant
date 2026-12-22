@@ -33,12 +33,17 @@ test.describe('Full System Blackbox - Verified Certificate & OpenBadges (POM)', 
 
 
 
-  test('should allow downloading OpenBadges 2.0 JSON-LD profile', async ({ page }) => {
+  test('should allow downloading the signed Open Badges 3.0 credential', async ({ page }) => {
     const certPage = new CertificatePage(page);
     await certPage.goto('CERT-DEMO12345');
     await certPage.verifyPageLoaded();
 
     await expect(certPage.downloadBadgeButton).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      certPage.downloadBadgeButton.click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('openbadge-CERT-DEMO12345.jwt');
   });
 
   test('should allow downloading verified certificate PDF', async ({ page }) => {

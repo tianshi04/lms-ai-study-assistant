@@ -80,7 +80,7 @@ function getWorkspaceSuggestions(
     return [
       "Tóm tắt thông tin đang hiển thị trên trang tổ chức này",
       "Giải thích cách cấp và quản lý mã suất học Enterprise",
-      "Hướng dẫn cấu hình thương hiệu & khóa ký số ECDSA",
+      "Hướng dẫn cấu hình thương hiệu & khóa ký số RSA",
     ];
   }
 

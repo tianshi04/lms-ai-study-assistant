@@ -20,3 +20,11 @@ CERTIFICATE_PDF_BORDER_INSET_PT: float = 34.0
 CERTIFICATE_PDF_QR_SIZE_PT: float = 74.0
 CERTIFICATE_PDF_MAX_SPEC_COURSES_DISPLAY: int = 6
 APPROVED_FINANCIAL_AID_STATUSES: tuple[str, ...] = ("APPROVED", "AUTO_APPROVED")
+
+# Open Badges 3.0 (1EdTech) document identifiers
+OPEN_BADGE_CONTEXTS = (
+    "https://www.w3.org/ns/credentials/v2",
+    "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json",
+)
+OPEN_BADGE_SCHEMA_URL = "https://purl.imsglobal.org/spec/ob/v3p0/schema/json/ob_v3p0_achievementcredential_schema.json"
+OPEN_BADGE_ACHIEVEMENT_TYPE = "Certificate"

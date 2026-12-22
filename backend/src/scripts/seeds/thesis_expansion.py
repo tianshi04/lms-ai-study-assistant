@@ -170,11 +170,7 @@ async def _upsert_partners_and_orgs(
                 signature_image_url=resolved_sig,
                 signer_name=pspec.signer_name,
                 signer_title=pspec.signer_title,
-                public_key_pem=(
-                    ep.public_key_pem
-                    if ep and ep.public_key_pem
-                    else f"-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA{pspec.slug}2026\n-----END PUBLIC KEY-----"
-                ),
+                public_key_pem=ep.public_key_pem if ep else "",
                 created_at=ep.created_at if ep else "2026-09-01T00:00:00Z",
                 updated_at="2026-12-08T00:00:00Z",
                 historical_public_keys=ep.historical_public_keys if ep else [],
@@ -1498,12 +1494,6 @@ async def _seed_learning_assessments_certs_community(
                         issue_date=issue_str,
                         verification_url=f"/verify/{cert_code}",
                         qr_code_url=f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={cert_code}",
-                        open_badges_json_ld={
-                            "@context": "https://w3id.org/openbadges/v2",
-                            "type": "BadgeClass",
-                            "name": f"{spec.title} Verified Certificate",
-                            "issuer": p_name,
-                        },
                         signer_name=s_name,
                         signer_title=s_title,
                         signature_image_url=s_sig,
