@@ -16,16 +16,15 @@ from src.modules.ai_chat.domain import (
     MAX_MESSAGE_CONTENT_LENGTH,
     MAX_PAGE_SIZE,
     MAX_SUGGESTIONS_PER_THREAD,
-    SUGGESTION_MESSAGE_MAX_LENGTH,
-    SUGGESTION_TITLE_MAX_LENGTH,
+    SUGGESTION_MAX_LENGTH,
     THREAD_TITLE_MAX_LENGTH,
     AiChatRepository,
     ChatAttachmentMeta,
     ChatMessage,
     ChatMessageRole,
-    ChatSuggestion,
     ChatThread,
     clamp_text,
+    collapse_whitespace,
     derive_message_preview,
     derive_thread_title,
 )
@@ -344,7 +343,7 @@ class AiChatUseCase:
         self,
         user_id: str,
         thread_id: str,
-        suggestions: Sequence[ChatSuggestion],
+        suggestions: Sequence[str],
     ) -> ChatThread:
         if not user_id:
             raise PermissionError(
@@ -354,12 +353,11 @@ class AiChatUseCase:
         if not cleaned_id:
             raise ValueError("Mã cuộc trò chuyện không được để trống")
 
-        sanitized: list[ChatSuggestion] = []
-        for item in suggestions[:MAX_SUGGESTIONS_PER_THREAD]:
-            title = clamp_text(item.title, SUGGESTION_TITLE_MAX_LENGTH)
-            message = clamp_text(item.message, SUGGESTION_MESSAGE_MAX_LENGTH)
-            if title and message:
-                sanitized.append(ChatSuggestion(title=title, message=message))
+        # A suggestion is sent verbatim when tapped, so drop overlong ones instead of clipping.
+        cleaned = [collapse_whitespace(item) for item in suggestions]
+        sanitized = [s for s in cleaned if 0 < len(s) <= SUGGESTION_MAX_LENGTH][
+            :MAX_SUGGESTIONS_PER_THREAD
+        ]
 
         if self._repo is not None:
             return await self._update_thread_suggestions_impl(
@@ -377,7 +375,7 @@ class AiChatUseCase:
         repo: AiChatRepository,
         user_id: str,
         thread_id: str,
-        suggestions: list[ChatSuggestion],
+        suggestions: list[str],
     ) -> ChatThread:
         thread = await repo.get_thread(thread_id)
         if thread is None:

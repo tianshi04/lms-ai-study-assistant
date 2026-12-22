@@ -13,7 +13,6 @@ from src.modules.ai_chat.domain import (
     ChatAttachmentMeta,
     ChatMessage,
     ChatMessageRole,
-    ChatSuggestion,
     ChatThread,
 )
 from src.modules.ai_chat.infrastructure.models import (
@@ -56,14 +55,6 @@ class PostgresAiChatRepository(AiChatRepository):
         self._session = session
 
     def _to_thread_domain(self, model: AiChatThreadModel) -> ChatThread:
-        suggestions = [
-            ChatSuggestion(
-                title=str(item.get("title", "")),
-                message=str(item.get("message", "")),
-            )
-            for item in (model.last_suggestions or [])
-            if isinstance(item, dict) and item.get("title") and item.get("message")
-        ]
         return ChatThread(
             id=model.id,
             user_id=model.user_id,
@@ -74,7 +65,7 @@ class PostgresAiChatRepository(AiChatRepository):
             message_count=model.message_count,
             created_at=_ensure_utc(model.created_at),
             updated_at=_ensure_utc(model.updated_at),
-            last_suggestions=suggestions,
+            last_suggestions=list(model.last_suggestions),
         )
 
     def _to_message_domain(self, model: AiChatMessageModel) -> ChatMessage:
@@ -295,7 +286,7 @@ class PostgresAiChatRepository(AiChatRepository):
         return domain
 
     async def update_thread_suggestions(
-        self, thread_id: str, suggestions: list[ChatSuggestion]
+        self, thread_id: str, suggestions: list[str]
     ) -> ChatThread:
         stmt = select(AiChatThreadModel).where(AiChatThreadModel.id == thread_id)
         result = await self._session.execute(stmt)
@@ -303,11 +294,10 @@ class PostgresAiChatRepository(AiChatRepository):
         if thread_model is None:
             raise LookupError("Không tìm thấy cuộc trò chuyện")
         preserved_updated_at = thread_model.updated_at
-        serialized = [{"title": s.title, "message": s.message} for s in suggestions]
         await self._session.execute(
             update(AiChatThreadModel)
             .where(AiChatThreadModel.id == thread_id)
-            .values(last_suggestions=serialized, updated_at=preserved_updated_at)
+            .values(last_suggestions=suggestions, updated_at=preserved_updated_at)
         )
         await self._session.flush()
         domain = self._to_thread_domain(thread_model)

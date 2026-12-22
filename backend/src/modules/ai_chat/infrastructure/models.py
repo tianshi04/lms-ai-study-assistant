@@ -41,7 +41,7 @@ class AiChatThreadModel(Base):
     message_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
-    last_suggestions: Mapped[list[dict[str, Any]]] = mapped_column(
+    last_suggestions: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, server_default="[]"
     )
     created_at: Mapped[datetime] = mapped_column(
