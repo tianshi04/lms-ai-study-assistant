@@ -198,7 +198,9 @@ def test_split_translation_batches_respects_sentence_boundaries() -> None:
 
 
 @pytest.mark.asyncio
-async def test_groq_translator_retries_on_missing_keys_instead_of_fallback() -> None:
+async def test_groq_translator_splits_batch_on_missing_keys_instead_of_fallback() -> (
+    None
+):
     orig_segments = [
         TranscriptSegment(
             0.0, 3.0, "Đó chính là lúc chúng ta cần đến Prompt Engineering."
@@ -221,18 +223,15 @@ async def test_groq_translator_retries_on_missing_keys_instead_of_fallback() -> 
             }
         ]
     }
-    complete_resp = MagicMock()
-    complete_resp.status_code = 200
-    complete_resp.headers = {}
-    complete_resp.json.return_value = {
+    second_cue_resp = MagicMock()
+    second_cue_resp.status_code = 200
+    second_cue_resp.headers = {}
+    second_cue_resp.json.return_value = {
         "choices": [
             {
                 "message": {
                     "content": json.dumps(
-                        {
-                            "0": "That is when we need Prompt Engineering.",
-                            "1": "Simply put, this is the technique of designing prompts.",
-                        }
+                        {"0": "Simply put, this is the technique of designing prompts."}
                     )
                 }
             }
@@ -240,7 +239,11 @@ async def test_groq_translator_retries_on_missing_keys_instead_of_fallback() -> 
     }
 
     mock_client = AsyncMock()
-    mock_client.post.side_effect = [incomplete_resp, complete_resp]
+    mock_client.post.side_effect = [
+        incomplete_resp,
+        incomplete_resp,
+        second_cue_resp,
+    ]
     mock_client.__aenter__.return_value = mock_client
 
     adapter = GroqSubtitleTranslatorAdapter(
@@ -256,7 +259,7 @@ async def test_groq_translator_retries_on_missing_keys_instead_of_fallback() -> 
             context_title="Prompt Engineering",
         )
 
-    assert mock_client.post.call_count == 2
+    assert mock_client.post.call_count == 3
     assert (
         translated[1].text == "Simply put, this is the technique of designing prompts."
     )

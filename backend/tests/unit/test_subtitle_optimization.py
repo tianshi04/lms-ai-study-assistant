@@ -29,7 +29,7 @@ from src.shared.config import Settings
 
 def test_subtitle_optimization_constants_and_defaults() -> None:
     assert SUBTITLE_AUDIO_BITRATE == "64k"
-    assert SUBTITLE_TRANSLATE_MAX_CONCURRENCY == 3
+    assert SUBTITLE_TRANSLATE_MAX_CONCURRENCY == 8
     fresh = Settings(_env_file=None)  # type: ignore[call-arg]
     assert fresh.STT_MODEL == "whisper-large-v3"
     assert fresh.SUBTITLE_TRANSLATE_MODEL == "gemini-2.5-flash"
@@ -373,3 +373,58 @@ async def test_anthropic_base_url_without_v1_and_529_retry() -> None:
     ]
     assert len(result) == 1
     assert result[0].text == "Hello dear students."
+
+
+@pytest.mark.asyncio
+async def test_incomplete_batch_is_split_and_retranslated_in_order() -> None:
+    segments = [
+        TranscriptSegment(
+            start_seconds=float(i), end_seconds=float(i + 1), text=f"Câu số {i}."
+        )
+        for i in range(4)
+    ]
+    requested: list[list[str]] = []
+    contexts: list[list[str]] = []
+
+    async def fake_post(
+        url: str, *, headers: dict[str, str], json: dict[str, Any]
+    ) -> MagicMock:
+        payload = json_mod.loads(json["messages"][0]["content"])
+        cues: dict[str, str] = payload["cues"]
+        requested.append(list(cues.values()))
+        contexts.append(payload.get("prev", []))
+        translated = {key: f"EN {text}" for key, text in cues.items()}
+        if len(cues) > 2:
+            # Simulate the model merging cues and leaving the last one empty
+            translated[str(len(cues) - 1)] = ""
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = {
+            "content": [{"type": "text", "text": json_mod.dumps(translated)}]
+        }
+        return resp
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(side_effect=fake_post)
+
+    adapter = GroqSubtitleTranslatorAdapter(
+        api_key="sk-ant-test-key",
+        base_url="https://api.anthropic.com/v1",
+        model="claude-haiku-5-5",
+    )
+
+    with patch(
+        "src.modules.catalog.infrastructure.subtitle.groq_translator_adapter.httpx.AsyncClient",
+        return_value=mock_client,
+    ):
+        result = await adapter.translate_segments(
+            segments=segments,
+            source_language="vi",
+            target_language="en",
+        )
+
+    assert [len(cues) for cues in requested] == [4, 2, 2]
+    assert contexts[2] == ["Câu số 0.", "Câu số 1."]
+    assert [seg.text for seg in result] == [f"EN Câu số {i}." for i in range(4)]
