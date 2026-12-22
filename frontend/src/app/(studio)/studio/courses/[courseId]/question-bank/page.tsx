@@ -250,7 +250,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       .filter((o) => o.optionText.trim().length > 0)
       .map((o) => ({
         optionText: o.optionText.trim(),
-        isCorrect: value.questionType === "FILL_IN_BLANK" ? true : o.isCorrect,
+        isCorrect: o.isCorrect,
       }));
 
     setSubmittingQuestion(true);

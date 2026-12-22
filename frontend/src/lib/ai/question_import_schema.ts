@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-export const QUESTION_TYPES = [
-  "SINGLE_CHOICE",
-  "MULTIPLE_CHOICE",
-  "TRUE_FALSE",
-  "FILL_IN_BLANK",
-] as const;
+export const QUESTION_TYPES = ["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"] as const;
 export type QuestionTypeValue = (typeof QUESTION_TYPES)[number];
 
 export const QUESTION_DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
@@ -370,28 +365,6 @@ export function applyAnswerKeyEntries(
     const rawAnswers = answerMap.get(qNum);
     if (!rawAnswers || rawAnswers.length === 0) return draft;
 
-    if (draft.questionType === "FILL_IN_BLANK" && draft.options.length === 0) {
-      const fillOptions = rawAnswers
-        .map((a) => a.trim())
-        .filter(Boolean)
-        .map((optionText) => ({ optionText, isCorrect: true }));
-      if (fillOptions.length === 0) return draft;
-      const nextDraft: QuestionDraftItem = {
-        ...draft,
-        options: fillOptions,
-        confidence: draft.confidence === "LOW" ? "MEDIUM" : draft.confidence,
-        warnings: draft.warnings.filter(
-          (w) => !w.toLowerCase().includes("chưa xác định được đáp án"),
-        ),
-      };
-      const validationErrors = validateQuestionDraft(nextDraft);
-      return {
-        ...nextDraft,
-        validationErrors,
-        selected: validationErrors.length === 0,
-      };
-    }
-
     if (draft.options.length === 0) return draft;
 
     const normalizedTargets = rawAnswers.map(normalizeAnswerTarget).filter(Boolean);
@@ -470,10 +443,8 @@ export function validateQuestionDraft(q: {
     if (correctCount < 1) {
       errors.push("Cần ít nhất 1 đáp án đúng.");
     }
-  } else if (q.questionType === "FILL_IN_BLANK") {
-    if (nonEmptyOptions.length < 1) {
-      errors.push("Cần ít nhất 1 đáp án mẫu cho câu điền khuyết.");
-    }
+  } else {
+    errors.push("Loại câu hỏi không còn được hỗ trợ (vui lòng chọn loại khác).");
   }
 
   // Check duplicate options within the same question
@@ -576,6 +547,8 @@ function isBoundaryOverlapDuplicate(a: QuestionDraftItem, b: QuestionDraftItem):
 
   const optsA = new Set(a.options.map((o) => normalizeForComparison(o.optionText)).filter(Boolean));
   const optsB = new Set(b.options.map((o) => normalizeForComparison(o.optionText)).filter(Boolean));
+  // Without options only identical wording proves a duplicate ("... một hàm là" vs "... một lớp là")
+  if (optsA.size === 0 && optsB.size === 0) return normA === normB;
   if (optsA.size === 0 || optsB.size === 0) return true;
 
   let sharedOpts = 0;

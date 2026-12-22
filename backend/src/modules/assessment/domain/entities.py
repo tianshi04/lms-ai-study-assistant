@@ -34,6 +34,13 @@ from src.modules.assessment.domain.constants import (
 from src.shared.domain.base import Entity, ValueObject
 
 
+class UnsupportedQuestionTypeError(ValueError):
+    """Raised when a question uses a type outside ALLOWED_QUESTION_TYPES."""
+
+    def __init__(self, question_type: str) -> None:
+        super().__init__(f"Loại câu hỏi '{question_type}' không hợp lệ.")
+
+
 @dataclass(frozen=True)
 class RubricCriteria(ValueObject):
     criteria_id: str

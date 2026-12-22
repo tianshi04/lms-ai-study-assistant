@@ -548,6 +548,31 @@ async def test_question_bank_handler_rebac_and_validation(test_setup):
             )
         assert exc.value.code == Code.PERMISSION_DENIED
 
+    # Unsupported question types are rejected with INVALID_ARGUMENT on both writes
+    with patch(
+        "src.modules.assessment.presentation.assessment_handler.require_current_user",
+        return_value=owner,
+    ):
+        with pytest.raises(ConnectError) as exc:
+            await handler.add_question_to_bank(
+                pb.AddQuestionToBankRequest(
+                    bank_id="bank_test_1", text="Q?", question_type="FILL_IN_BLANK"
+                ),
+                ctx,
+            )
+        assert exc.value.code == Code.INVALID_ARGUMENT
+        assert "không hợp lệ" in exc.value.message
+
+        with pytest.raises(ConnectError) as exc:
+            await handler.update_question(
+                pb.UpdateQuestionRequest(
+                    question_id="q_test_1", text="Q?", question_type="FILL_IN_BLANK"
+                ),
+                ctx,
+            )
+        assert exc.value.code == Code.INVALID_ARGUMENT
+        assert "không hợp lệ" in exc.value.message
+
     # 5. delete_question validation & ReBAC
     with patch(
         "src.modules.assessment.presentation.assessment_handler.require_current_user",

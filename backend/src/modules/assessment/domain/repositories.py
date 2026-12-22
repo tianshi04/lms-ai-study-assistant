@@ -104,8 +104,8 @@ class AssessmentRepositoryInterface(ABC):
     @abstractmethod
     async def delete_quiz_active_session(
         self, user_id: str, item_id: str, session_id: str | None = None
-    ) -> None:
-        pass
+    ) -> bool:
+        """Return True only for the caller that actually removed the session."""
 
     @abstractmethod
     async def save_lab_submission(self, submission: LabSubmission) -> None:

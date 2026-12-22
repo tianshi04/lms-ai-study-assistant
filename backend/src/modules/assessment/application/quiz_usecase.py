@@ -7,6 +7,7 @@ from typing import Any
 from uuid6 import uuid7
 
 from src.modules.assessment.domain import (
+    ALLOWED_QUESTION_TYPES,
     DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_PREVIEW_SESSION_SEED,
     DEFAULT_QUIZ_EASY_COUNT,
@@ -31,6 +32,7 @@ from src.modules.assessment.domain import (
     QuizSubmission,
     QuizSubmissionAnswer,
     QuizSubmittedDomainEvent,
+    UnsupportedQuestionTypeError,
     calculate_topic_mastery,
     is_graded_quiz_item,
     normalize_question_difficulty,
@@ -71,6 +73,11 @@ def _clean_explanation(raw_exp: str | None) -> str:
     ):
         return ""
     return cleaned
+
+
+def _ensure_supported_question_type(question_type: str) -> None:
+    if question_type not in ALLOWED_QUESTION_TYPES:
+        raise UnsupportedQuestionTypeError(question_type)
 
 
 class QuizUseCase(BaseAssessmentUseCase):
@@ -804,12 +811,17 @@ class QuizUseCase(BaseAssessmentUseCase):
                     )
                 # Draw first: an attempt is only charged when a new paper exists
                 drawn = await self._draw_session_questions(repo, user_id, item_id, now)
-                if has_passed:
-                    # Nothing to penalise, so the abandoned session leaves no record
-                    await repo.delete_quiz_active_session(
-                        user_id, item_id, existing.session_id
+                # Deleting the session claims it: a concurrent restart must not charge twice
+                claimed = await repo.delete_quiz_active_session(
+                    user_id, item_id, existing.session_id
+                )
+                if not claimed:
+                    raise ValueError(
+                        "Phiên làm bài này đã được đóng ở một cửa sổ khác. "
+                        "Vui lòng thử lại để xem phiên hiện tại."
                     )
-                else:
+                # A learner who has passed is not penalised, so no record is kept
+                if not has_passed:
                     await self._grade_and_persist_submission(
                         repo=repo,
                         user_id=user_id,
@@ -1186,6 +1198,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
+        _ensure_supported_question_type(question_type)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             bank_course_id = await repo.get_course_id_by_bank_id(bank_id)
@@ -1365,6 +1378,7 @@ class QuizUseCase(BaseAssessmentUseCase):
         topic: str = "Tổng quan",
         current_user: CurrentUser | None = None,
     ) -> Question:
+        _ensure_supported_question_type(question_type)
         async with async_session_scope() as session:
             repo = await self._get_repo(session)
             q_course_id = await repo.get_course_id_by_question_id(question_id)
@@ -1458,12 +1472,21 @@ class QuizUseCase(BaseAssessmentUseCase):
             all_user_answers = await repo.get_quiz_submission_answers_for_user_item(
                 user_id, item_id
             )
-            aggregate_mastery = calculate_topic_mastery(all_user_answers)
-
             # Group answers by submission_id to avoid N+1 queries
             answers_by_sub: dict[str, list[QuizSubmissionAnswer]] = {}
             for ans in all_user_answers:
                 answers_by_sub.setdefault(ans.submission_id, []).append(ans)
+
+            # An attempt with no answer at all (e.g. an abandoned session) says
+            # nothing about what the learner knows
+            aggregate_mastery = calculate_topic_mastery(
+                [
+                    ans
+                    for sub_answers in answers_by_sub.values()
+                    if any(a.selected_option_indices for a in sub_answers)
+                    for ans in sub_answers
+                ]
+            )
 
             # Build summaries
             attempts_summary: list[dict[str, Any]] = []

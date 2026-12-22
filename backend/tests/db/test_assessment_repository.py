@@ -116,9 +116,12 @@ async def test_quiz_active_session_draft_persistence_and_atomic_update():
         assert loaded_after.draft_version == 2
 
         # 6. Delete with non-matching session_id does not delete
-        await repo.delete_quiz_active_session(user_id, item_id, "qsess-other")
+        assert not await repo.delete_quiz_active_session(
+            user_id, item_id, "qsess-other"
+        )
         assert await repo.get_quiz_active_session(user_id, item_id) is not None
 
         # 7. Delete with matching session_id removes record
-        await repo.delete_quiz_active_session(user_id, item_id, session_id)
+        assert await repo.delete_quiz_active_session(user_id, item_id, session_id)
+        assert not await repo.delete_quiz_active_session(user_id, item_id, session_id)
         assert await repo.get_quiz_active_session(user_id, item_id) is None

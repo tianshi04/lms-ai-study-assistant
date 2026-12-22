@@ -198,7 +198,7 @@ QUY TẮC NHẬN DIỆN ĐÁP ÁN ĐÚNG (CỰC KỲ QUAN TRỌNG):
    - SINGLE_CHOICE: 1 đáp án đúng (mặc định cho trắc nghiệm thông thường).
    - MULTIPLE_CHOICE: từ 2 đáp án đúng trở lên.
    - TRUE_FALSE: câu Đúng/Sai (2 lựa chọn Đúng/Sai hoặc True/False).
-   - FILL_IN_BLANK: câu điền từ vào chỗ trống (không có các lựa chọn A/B/C/D).
+   - Câu điền từ vào chỗ trống không có lựa chọn A/B/C/D KHÔNG được hỗ trợ: vẫn xuất câu hỏi với questionType = SINGLE_CHOICE, options = [], confidence = "LOW" và thêm cảnh báo "Câu điền từ không được hỗ trợ, hãy bổ sung các lựa chọn" vào warnings. Nếu tài liệu có ghi đáp án của câu đó, hãy chép đáp án vào explanation theo dạng "Đáp án gốc: ...".
 5. Bắt buộc điền sourceBlockIds là mảng các số nguyên block_id đứng sau dấu # trong tiền tố [#12] của các dòng thuộc câu hỏi đó.
 6. Nếu đoạn văn bị cắt dở ở mép hoặc không chứa câu hỏi nào (chỉ là lời giới thiệu, tiêu đề chung), hãy bỏ qua, không bịa câu hỏi.
 7. Luôn viết warnings và explanation (nếu có trong tài liệu) bằng tiếng Việt rõ ràng.`;

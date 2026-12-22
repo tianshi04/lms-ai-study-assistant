@@ -15,6 +15,7 @@ from openpyxl.styles import PatternFill
 from src.modules.assessment.application.question_import_usecase import (
     _validate_bulk_question_payload,
 )
+from src.modules.assessment.application.quiz_usecase import QuizUseCase
 from src.modules.assessment.infrastructure.question_document_parser import (
     QuestionDocumentParser,
     export_questions_to_excel,
@@ -190,17 +191,39 @@ class TestBulkQuestionValidationAndExport:
                 },
             )
 
-    def test_validate_fill_in_blank_marks_sample_answers_correct(self) -> None:
-        res = _validate_bulk_question_payload(
-            0,
-            {
-                "text": "Thủ đô của Việt Nam là ___",
-                "question_type": "FILL_IN_BLANK",
-                "difficulty": "EASY",
-                "options": [{"option_text": "Hà Nội", "is_correct": False}],
-            },
-        )
-        assert res["options_data"][0]["is_correct"] is True
+    def test_validate_rejects_unsupported_question_type(self) -> None:
+        with pytest.raises(ValueError, match="không hợp lệ"):
+            _validate_bulk_question_payload(
+                0,
+                {
+                    "text": "Thủ đô của Việt Nam là ___",
+                    "question_type": "FILL_IN_BLANK",
+                    "difficulty": "EASY",
+                    "options": [{"option_text": "Hà Nội", "is_correct": True}],
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_single_question_writes_reject_unsupported_type(self) -> None:
+        use_case = QuizUseCase()
+        with pytest.raises(ValueError, match="không hợp lệ"):
+            await use_case.add_question_to_bank(
+                bank_id="bank-1",
+                text="Thủ đô của Việt Nam là ___",
+                question_type="FILL_IN_BLANK",
+                difficulty="EASY",
+                explanation="",
+                options_data=[{"option_text": "Hà Nội", "is_correct": True}],
+            )
+        with pytest.raises(ValueError, match="không hợp lệ"):
+            await use_case.update_question(
+                question_id="q-1",
+                text="Thủ đô của Việt Nam là ___",
+                question_type="FILL_IN_BLANK",
+                difficulty="EASY",
+                explanation="",
+                options_data=[{"option_text": "Hà Nội", "is_correct": True}],
+            )
 
     def test_export_questions_to_excel_roundtrip(self) -> None:
         filename, xlsx_bytes = export_questions_to_excel(
@@ -228,6 +251,22 @@ class TestBulkQuestionValidationAndExport:
         assert ws.cell(2, 2).value == "Kiểu dữ liệu nào là bất biến trong Python?"
         assert ws.cell(2, 12).value == "B"
         wb.close()
+
+    def test_export_rejects_unsupported_question_type(self) -> None:
+        with pytest.raises(ValueError, match="FILL_IN_BLANK"):
+            export_questions_to_excel(
+                title="Bộ câu hỏi cũ",
+                questions=[
+                    {
+                        "text": "Chữ R trong R-C-T-F là ___",
+                        "question_type": "FILL_IN_BLANK",
+                        "options": [
+                            {"option_text": "Role", "is_correct": True},
+                            {"option_text": "Vai trò", "is_correct": True},
+                        ],
+                    }
+                ],
+            )
 
     def test_export_sanitizes_excel_formula_injection(self) -> None:
         _, xlsx_bytes = export_questions_to_excel(

@@ -10,6 +10,8 @@ import {
   mergeAndDeduplicateChunkItems,
   type ParsedBlockInput,
   type QuestionDraftItem,
+  type QuestionTypeValue,
+  validateQuestionDraft,
 } from "./question_import_schema.ts";
 
 function makeDraft(overrides: Partial<QuestionDraftItem> = {}): QuestionDraftItem {
@@ -244,6 +246,34 @@ describe("mergeAndDeduplicateChunkItems (3-Tier Boundary Deduplication)", () => 
   });
 });
 
+describe("questions without options and unsupported types", () => {
+  const first = makeDraft({
+    text: "Trong ngôn ngữ Python, từ khóa dùng để định nghĩa một hàm là ____.",
+    options: [],
+    sourceBlockIds: [10],
+  });
+
+  it("keeps similarly worded questions from adjacent chunks when neither has options", () => {
+    const other = makeDraft({
+      tempId: "t-2",
+      chunkIndex: 1,
+      text: "Trong ngôn ngữ Python, từ khóa dùng để định nghĩa một lớp là ____.",
+      options: [],
+      sourceBlockIds: [11],
+    });
+    assert.equal(mergeAndDeduplicateChunkItems([first, other]).merged.length, 2);
+
+    const same = { ...first, tempId: "t-3", chunkIndex: 1, sourceBlockIds: [12] };
+    assert.equal(mergeAndDeduplicateChunkItems([first, same]).merged.length, 1);
+  });
+
+  it("reports a stored question whose type is no longer supported", () => {
+    const legacy = makeDraft({ questionType: "FILL_IN_BLANK" as QuestionTypeValue });
+    assert.ok(validateQuestionDraft(legacy).some((e) => e.includes("không còn được hỗ trợ")));
+    assert.deepEqual(validateQuestionDraft(makeDraft()), []);
+  });
+});
+
 describe("applyAnswerKeyEntries (Cross-Chunk LLM Trailing Answer-Key Resolution)", () => {
   it("backfills single-choice, upgrades multi-choice, and upgrades LOW confidence", () => {
     const drafts: QuestionDraftItem[] = [
@@ -287,7 +317,7 @@ describe("applyAnswerKeyEntries (Cross-Chunk LLM Trailing Answer-Key Resolution)
     assert.equal(resolved[1].options[2].isCorrect, true);
   });
 
-  it("handles TRUE_FALSE ('F' vs option F), FILL_IN_BLANK, numeric exact match, and preserves existing answers", () => {
+  it("handles TRUE_FALSE ('F' vs option F), questions without options, numeric exact match, and preserves existing answers", () => {
     const drafts: QuestionDraftItem[] = [
       makeDraft({
         tempId: "tf-1",
@@ -299,9 +329,9 @@ describe("applyAnswerKeyEntries (Cross-Chunk LLM Trailing Answer-Key Resolution)
         ],
       }),
       makeDraft({
-        tempId: "fib-2",
+        tempId: "no-options-2",
         sourceQuestionNumber: 2,
-        questionType: "FILL_IN_BLANK",
+        questionType: "SINGLE_CHOICE",
         confidence: "LOW",
         options: [],
       }),
@@ -337,11 +367,8 @@ describe("applyAnswerKeyEntries (Cross-Chunk LLM Trailing Answer-Key Resolution)
     assert.equal(resolved[0].options[0].isCorrect, false);
     assert.equal(resolved[0].options[1].isCorrect, true);
 
-    // FILL_IN_BLANK populated from empty options
-    assert.equal(resolved[1].options.length, 1);
-    assert.equal(resolved[1].options[0].optionText, "Backpropagation");
-    assert.equal(resolved[1].options[0].isCorrect, true);
-    assert.equal(resolved[1].confidence, "MEDIUM");
+    // A question without options is left for the instructor to complete
+    assert.deepEqual(resolved[1], drafts[1]);
 
     // Numeric "1" does NOT falsely match "10" or "100"
     assert.equal(resolved[2].questionType, "SINGLE_CHOICE");

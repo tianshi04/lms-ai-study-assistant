@@ -24,8 +24,6 @@ function getQuestionTypeLabel(type: string): string {
       return "Nhiều đáp án";
     case "TRUE_FALSE":
       return "Đúng / Sai";
-    case "FILL_IN_BLANK":
-      return "Điền khuyết";
     default:
       return "Một đáp án";
   }
@@ -82,7 +80,6 @@ export function ImportReviewList({
     <ul className="divide-y divide-border/70">
       {items.map(({ draft, number }) => {
         const status = getDraftStatus(draft);
-        const isFillIn = draft.questionType === "FILL_IN_BLANK";
 
         return (
           <li
@@ -115,9 +112,7 @@ export function ImportReviewList({
                       option.isCorrect ? "font-medium text-success" : "text-muted-foreground",
                     )}
                   >
-                    {!isFillIn && (
-                      <span className="shrink-0">{String.fromCharCode(65 + index)}.</span>
-                    )}
+                    <span className="shrink-0">{String.fromCharCode(65 + index)}.</span>
                     <span className="min-w-0">{option.optionText}</span>
                     {option.isCorrect && (
                       <>

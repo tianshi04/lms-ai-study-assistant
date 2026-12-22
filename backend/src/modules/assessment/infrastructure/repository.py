@@ -396,15 +396,17 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
 
     async def delete_quiz_active_session(
         self, user_id: str, item_id: str, session_id: str | None = None
-    ) -> None:
+    ) -> bool:
         stmt = delete(QuizActiveSessionModel).where(
             QuizActiveSessionModel.user_id == user_id,
             QuizActiveSessionModel.item_id == item_id,
         )
         if session_id:
             stmt = stmt.where(QuizActiveSessionModel.session_id == session_id)
-        await self.session.execute(stmt)
+        res = await self.session.execute(stmt.returning(QuizActiveSessionModel.id))
+        deleted = res.scalar_one_or_none() is not None
         await self.session.commit()
+        return deleted
 
     async def save_lab_submission(self, submission: LabSubmission) -> None:
         model = LabSubmissionModel(
@@ -1448,7 +1450,7 @@ class SQLAlchemyAssessmentRepository(AssessmentRepositoryInterface):
             id=q_id,
             bank_id=bank_id,
             text=text,
-            question_type=question_type or "SINGLE_CHOICE",
+            question_type=question_type,
             difficulty=difficulty or "EASY",
             explanation=explanation or "",
             topic=topic or "Tổng quan",

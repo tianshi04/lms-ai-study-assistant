@@ -17,6 +17,7 @@ from src.modules.assessment.domain import (
     QUIZ_COOLDOWN_HOURS,
     AdminAssessmentAlertKind,
     RubricCriteria,
+    UnsupportedQuestionTypeError,
 )
 from src.shared.auth import CurrentUserContext, require_current_user
 from src.shared.permissions import CoursePermission, enforce_course_ownership
@@ -584,16 +585,21 @@ class AssessmentHandler(AssessmentService):
             {"option_text": opt.option_text, "is_correct": opt.is_correct}
             for opt in request.options
         ]
-        q = await self.use_case.add_question_to_bank(
-            bank_id=bank_id,
-            text=request.text,
-            question_type=request.question_type,
-            difficulty=request.difficulty,
-            explanation=request.explanation,
-            options_data=options_data,
-            topic=request.topic or "Tổng quan",
-            current_user=user,
-        )
+        try:
+            q = await self.use_case.add_question_to_bank(
+                bank_id=bank_id,
+                text=request.text,
+                question_type=request.question_type,
+                difficulty=request.difficulty,
+                explanation=request.explanation,
+                options_data=options_data,
+                topic=request.topic or "Tổng quan",
+                current_user=user,
+            )
+        except PermissionError as e:
+            raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except ValueError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         pb_options = [
             pb.QuestionOption(
                 id=opt.id,
@@ -773,6 +779,8 @@ class AssessmentHandler(AssessmentService):
             )
         except PermissionError as e:
             raise ConnectError(Code.PERMISSION_DENIED, str(e)) from e
+        except UnsupportedQuestionTypeError as e:
+            raise ConnectError(Code.INVALID_ARGUMENT, str(e)) from e
         except ValueError as e:
             raise ConnectError(Code.FAILED_PRECONDITION, str(e)) from e
 
