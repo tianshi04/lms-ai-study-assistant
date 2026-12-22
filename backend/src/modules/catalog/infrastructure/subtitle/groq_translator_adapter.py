@@ -421,6 +421,25 @@ class GroqSubtitleTranslatorAdapter:
                     else:
                         results.append(val.strip())
 
+                if missing_keys and len(batch) > 1:
+                    # The model merged neighbouring cues; resending the same batch
+                    # often repeats that, so translate smaller batches instead.
+                    logger.warning(
+                        "Subtitle translation missing %d/%d keys; splitting batch",
+                        len(missing_keys),
+                        len(batch),
+                    )
+                    return await self._translate_in_smaller_batches(
+                        client=client,
+                        batch=batch,
+                        source_language=source_language,
+                        target_language=target_language,
+                        source_label=source_label,
+                        target_label=target_label,
+                        context_title=context_title,
+                        prev_context=prev_context,
+                    )
+
                 if missing_keys:
                     error_attempts += 1
                     last_error = (
@@ -462,3 +481,40 @@ class GroqSubtitleTranslatorAdapter:
                 )
 
         raise RuntimeError(f"Dịch phụ đề bằng AI thất bại: {last_error}")
+
+    async def _translate_in_smaller_batches(
+        self,
+        client: httpx.AsyncClient,
+        batch: list[TranscriptSegment],
+        source_language: str,
+        target_language: str,
+        source_label: str,
+        target_label: str,
+        context_title: str,
+        prev_context: list[str],
+    ) -> list[str]:
+        """Retranslate a batch as smaller sentence-aligned parts, preserving cue order."""
+        half = (len(batch) + 1) // 2
+        parts = split_translation_batches(
+            batch, target_size=half, min_size=1, max_size=len(batch) - 1
+        )
+        results: list[str] = []
+        context = prev_context
+        # Sequential on purpose: the caller already holds one concurrency slot.
+        for part in parts:
+            results.extend(
+                await self._translate_batch_with_retry(
+                    client=client,
+                    batch=part,
+                    source_language=source_language,
+                    target_language=target_language,
+                    source_label=source_label,
+                    target_label=target_label,
+                    context_title=context_title,
+                    prev_context=context,
+                )
+            )
+            context = [*context, *(seg.text for seg in part)][
+                -SUBTITLE_TRANSLATE_CONTEXT_OVERLAP:
+            ]
+        return results
