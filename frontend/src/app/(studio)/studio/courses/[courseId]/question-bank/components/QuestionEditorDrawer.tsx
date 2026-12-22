@@ -31,7 +31,6 @@ export interface QuestionEditorValue {
   text: string;
   questionType: QuestionTypeValue;
   difficulty: QuestionDifficultyValue;
-  topic: string;
   explanation: string;
   options: Array<{ optionText: string; isCorrect: boolean }>;
 }
@@ -76,7 +75,6 @@ export const EMPTY_QUESTION_VALUE: QuestionEditorValue = {
   text: "",
   questionType: "SINGLE_CHOICE",
   difficulty: "MEDIUM",
-  topic: "Tổng quan",
   explanation: "",
   options: [
     { optionText: "", isCorrect: false },
@@ -183,14 +181,13 @@ export function QuestionEditorDrawer({
       : "Điền sẵn nội dung, đáp án đúng hoặc giải thích vào biểu mẫu câu hỏi đang mở",
     policy: "auto",
     paramsHint:
-      "JSON fields: text, questionType (SINGLE_CHOICE|MULTIPLE_CHOICE|TRUE_FALSE), difficulty (EASY|MEDIUM|HARD), topic, explanation, optionA..optionF, correctOptions (vd: 'B' hoặc 'A,C'), apply ('true' | 'next-error' | 'false')",
+      "JSON fields: text, questionType (SINGLE_CHOICE|MULTIPLE_CHOICE|TRUE_FALSE), difficulty (EASY|MEDIUM|HARD), explanation, optionA..optionF, correctOptions (vd: 'B' hoặc 'A,C'), apply ('true' | 'next-error' | 'false')",
     enabled: open && !isSubmitting,
     run: async (value) => {
       const parsed = parsePageActionPayload(value);
       const fields = parsed.fields;
       const editableKeys = [
         "text",
-        "topic",
         "explanation",
         "difficulty",
         "questionType",
@@ -204,7 +201,7 @@ export function QuestionEditorDrawer({
       ];
       const hasAnyEdit = editableKeys.some((k) => fields[k] !== undefined);
       if (!hasAnyEdit) {
-        return "Không nhận được trường hợp lệ để cập nhật. Hãy truyền JSON có các khóa như explanation, text, correctOptions, difficulty, topic.";
+        return "Không nhận được trường hợp lệ để cập nhật. Hãy truyền JSON có các khóa như explanation, text, correctOptions, difficulty.";
       }
 
       const next: QuestionEditorValue = {
@@ -213,7 +210,6 @@ export function QuestionEditorDrawer({
       };
 
       if (fields.text?.trim()) next.text = fields.text.trim();
-      if (fields.topic?.trim()) next.topic = fields.topic.trim();
       if (fields.explanation !== undefined) next.explanation = fields.explanation.trim();
 
       const rawDiff = fields.difficulty?.trim().toUpperCase();
@@ -398,8 +394,8 @@ export function QuestionEditorDrawer({
             />
           </div>
 
-          {/* Type, Difficulty, Topic */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Type, Difficulty */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <span
                 id={`${fieldPrefix}-type-lbl`}
@@ -452,22 +448,6 @@ export function QuestionEditorDrawer({
                   <Select.Item value="HARD">Khó (HARD)</Select.Item>
                 </Select.Content>
               </Select.Root>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${fieldPrefix}-topic`}
-                className="block text-xs font-bold text-foreground"
-              >
-                Chủ đề (Topic)
-              </label>
-              <Input
-                id={`${fieldPrefix}-topic`}
-                value={form.topic}
-                onChange={(e) => setForm((prev) => ({ ...prev, topic: e.target.value }))}
-                placeholder="VD: Chương 1"
-                className="py-2 text-xs"
-              />
             </div>
           </div>
 
@@ -574,8 +554,8 @@ export function QuestionEditorDrawer({
           </div>
         </form>
 
-        {/* Sticky Drawer Footer */}
-        <div className="px-6 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        {/* Sticky footer: end padding keeps it clear of the floating AI assistant button */}
+        <div className="ps-6 pe-24 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <Button
             type="button"
             variant="outlined"

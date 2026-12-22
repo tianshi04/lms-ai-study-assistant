@@ -56,7 +56,7 @@ import {
   QuestionEditorDrawer,
   type QuestionEditorValue,
 } from "../components/QuestionEditorDrawer";
-import { SmartSaveBanksDialog } from "../components/SmartSaveBanksDialog";
+import { SaveToBankDialog } from "../components/SaveToBankDialog";
 import { getDifficultyLabel, getDraftStatus, ImportReviewList } from "./ImportReviewList";
 
 const DEFAULT_SCOPE_MAX_BLOCKS = 300;
@@ -120,6 +120,7 @@ function QuestionImportWorkspace({
   const [scopeStartBlock, setScopeStartBlock] = useState<number>(1);
   const [scopeEndBlock, setScopeEndBlock] = useState<number>(DEFAULT_SCOPE_MAX_BLOCKS);
   const [saveDialogOpen, setSaveDialogOpen] = useState<boolean>(false);
+  const [savedCount, setSavedCount] = useState<number>(0);
 
   // AI Extraction Progress State
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
@@ -136,8 +137,6 @@ function QuestionImportWorkspace({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
   const [editingTempId, setEditingTempId] = useState<string | null>(null);
-  const [bulkTopicInput, setBulkTopicInput] = useState<string>("");
-  const [showBulkTopicBar, setShowBulkTopicBar] = useState<boolean>(false);
 
   const openedFromBank = banks.find((b) => b.id === initialBankIdFromQuery);
 
@@ -184,7 +183,7 @@ function QuestionImportWorkspace({
         if (filterTab !== "ALL" && getDraftStatus(d) !== filterTab) return false;
         if (!q) return true;
         const hay =
-          `${d.text} ${d.topic} ${d.explanation} ${d.options.map((o) => o.optionText).join(" ")}`.toLowerCase();
+          `${d.text} ${d.explanation} ${d.options.map((o) => o.optionText).join(" ")}`.toLowerCase();
         return hay.includes(q);
       });
   }, [annotatedDrafts, filterTab, searchQuery]);
@@ -267,7 +266,7 @@ function QuestionImportWorkspace({
 
   usePageAction({
     id: "open-save-import-dialog",
-    label: "Mở hộp thoại phân bổ và lưu các câu hỏi đã chọn vào ngân hàng",
+    label: "Mở hộp thoại chọn bộ câu hỏi để lưu các câu đã chọn",
     policy: "auto",
     enabled: stats.selectedValid > 0 && !isExtracting,
     run: () => {
@@ -353,6 +352,7 @@ function QuestionImportWorkspace({
     if (!options?.appendToExisting) {
       setIsExtracting(true);
       setDrafts([]);
+      setSavedCount(0);
       setFilterTab("ALL");
       setSearchQuery("");
       setFailedChunks([]);
@@ -540,7 +540,6 @@ function QuestionImportWorkspace({
           text: value.text.trim(),
           questionType: value.questionType,
           difficulty: value.difficulty,
-          topic: value.topic.trim() || "Tổng quan",
           explanation: value.explanation.trim(),
           options: value.options
             .filter((o) => o.optionText.trim().length > 0)
@@ -606,15 +605,6 @@ function QuestionImportWorkspace({
     );
   };
 
-  const handleBulkApplyTopic = () => {
-    const trimmed = bulkTopicInput.trim();
-    if (!trimmed) return;
-    setDrafts((prev) => prev.map((d) => (isSavable(d) ? { ...d, topic: trimmed } : d)));
-    setBulkTopicInput("");
-    setShowBulkTopicBar(false);
-    toast.success(`Đã gắn chủ đề "${trimmed}" cho ${stats.selectedValid} câu đang chọn.`);
-  };
-
   const handleBulkDeleteSelected = () => {
     setDrafts((prev) => prev.filter((d) => !isSavable(d)));
     toast.info(`Đã xóa ${stats.selectedValid} câu hỏi khỏi danh sách tạm.`);
@@ -638,6 +628,25 @@ function QuestionImportWorkspace({
       })),
     [annotatedDrafts],
   );
+
+  // Unsaved questions stay on the page so they can go into another bank
+  const handleSaveComplete = (bankTitle: string) => {
+    const remaining = drafts.filter((d) => !isSavable(d));
+    setSaveDialogOpen(false);
+    if (remaining.length > 0) {
+      setDrafts(remaining);
+      setSavedCount((count) => count + selectedPayload.length);
+      setFilterTab("ALL");
+      setSearchQuery("");
+      toast.success(
+        `Đã lưu ${selectedPayload.length} câu vào "${bankTitle}". Còn ${remaining.length} câu chưa lưu.`,
+      );
+      return;
+    }
+    toast.success(`Đã lưu ${selectedPayload.length} câu vào "${bankTitle}".`);
+    onSaved();
+    router.push(`/studio/courses/${courseId}/question-bank`);
+  };
 
   const handleExportJson = () => {
     const payload = selectedPayload;
@@ -1019,7 +1028,9 @@ function QuestionImportWorkspace({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
                     <h2 className="text-lg font-bold tabular-nums">
-                      Tìm thấy {stats.total} câu hỏi
+                      {savedCount > 0
+                        ? `Còn ${stats.total} câu chưa lưu`
+                        : `Tìm thấy ${stats.total} câu hỏi`}
                     </h2>
                     <p className="text-sm text-muted-foreground tabular-nums">
                       {stats.error > 0
@@ -1112,39 +1123,12 @@ function QuestionImportWorkspace({
                         </Menu.Item>
                       ))}
                       <Menu.Separator />
-                      <Menu.Item onClick={() => setShowBulkTopicBar(true)}>Đặt chủ đề…</Menu.Item>
-                      <Menu.Separator />
                       <Menu.Item destructive onClick={() => setConfirmAction("DELETE_SELECTED")}>
                         Xóa {stats.selectedValid} câu
                       </Menu.Item>
                     </Menu.Content>
                   </Menu>
                 </div>
-
-                {showBulkTopicBar && stats.selectedValid > 0 && (
-                  <form
-                    className="flex flex-wrap items-center gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleBulkApplyTopic();
-                    }}
-                  >
-                    <div className="min-w-48 flex-1">
-                      <Input
-                        value={bulkTopicInput}
-                        onChange={(e) => setBulkTopicInput(e.target.value)}
-                        placeholder="Ví dụ: Chương 1"
-                        aria-label={`Chủ đề cho ${stats.selectedValid} câu đang chọn`}
-                      />
-                    </div>
-                    <Button type="submit" variant="tonal" disabled={!bulkTopicInput.trim()}>
-                      Đặt chủ đề
-                    </Button>
-                    <Button type="button" variant="text" onClick={() => setShowBulkTopicBar(false)}>
-                      Hủy
-                    </Button>
-                  </form>
-                )}
               </div>
             )}
 
@@ -1237,33 +1221,20 @@ function QuestionImportWorkspace({
         </AlertDialog.Content>
       </AlertDialog>
 
-      {/* Smart Multi-Bank Distribution & Save Dialog */}
-      <SmartSaveBanksDialog
+      <SaveToBankDialog
         open={saveDialogOpen}
         onOpenChange={setSaveDialogOpen}
         banks={banks}
         defaultBankId={openedFromBank?.id ?? ""}
-        selectedQuestions={selectedPayload}
-        onCreateBank={async ({ title, category, description }) => {
-          const created = await createBankMutation.mutateAsync({
-            courseId,
-            title,
-            category,
-            description,
-          });
+        defaultNewTitle={selectedFile?.name.replace(/\.[^.]+$/, "") ?? ""}
+        questions={selectedPayload}
+        onCreateBank={async (bank) => {
+          const created = await createBankMutation.mutateAsync({ courseId, ...bank });
           await refetchBanks();
           return created;
         }}
-        onBulkSaveToBank={async (bankId, questions) => {
-          const res = await bulkAddMutation.mutateAsync({ bankId, questions });
-          return res.createdCount;
-        }}
-        onAllComplete={(totalSaved, bankCount) => {
-          setSaveDialogOpen(false);
-          toast.success(`Đã lưu thành công ${totalSaved} câu hỏi vào ${bankCount} bộ câu hỏi!`);
-          onSaved();
-          router.push(`/studio/courses/${courseId}/question-bank`);
-        }}
+        onSaveBatch={(bankId, questions) => bulkAddMutation.mutateAsync({ bankId, questions })}
+        onComplete={handleSaveComplete}
       />
 
       {/* Shared Unified Master-Detail Drawer */}
@@ -1283,7 +1254,6 @@ function QuestionImportWorkspace({
                 text: activeDrawerItem.text,
                 questionType: activeDrawerItem.questionType,
                 difficulty: activeDrawerItem.difficulty,
-                topic: activeDrawerItem.topic || "Tổng quan",
                 explanation: activeDrawerItem.explanation,
                 options: activeDrawerItem.options,
               }

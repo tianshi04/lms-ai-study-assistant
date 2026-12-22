@@ -63,7 +63,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   // Modals & Drawer visibility
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);
   const [editorDrawerOpen, setEditorDrawerOpen] = useState(false);
-  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [editorInitialValue, setEditorInitialValue] =
     useState<QuestionEditorValue>(EMPTY_QUESTION_VALUE);
   const [submittingQuestion, setSubmittingQuestion] = useState(false);
@@ -105,11 +105,8 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   };
 
   const handleOpenAddQuestionDrawer = () => {
-    setEditingQuestionId(null);
-    setEditorInitialValue({
-      ...EMPTY_QUESTION_VALUE,
-      topic: selectedBank?.title || "Tổng quan",
-    });
+    setEditingQuestion(null);
+    setEditorInitialValue(EMPTY_QUESTION_VALUE);
     setEditorDrawerOpen(true);
   };
 
@@ -177,7 +174,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
     label: "Tạo và lưu 1 câu hỏi trắc nghiệm mới vào bộ câu hỏi đang chọn",
     policy: "confirm",
     paramsHint:
-      "fields: [{ key: 'text', label: 'Nội dung câu hỏi' }, { key: 'difficulty', label: 'Độ khó (EASY|MEDIUM|HARD)' }, { key: 'topic', label: 'Chủ đề' }, { key: 'optionA', label: 'Phương án A' }, { key: 'optionB', label: 'Phương án B' }, { key: 'optionC', label: 'Phương án C' }, { key: 'optionD', label: 'Phương án D' }, { key: 'correctOption', label: 'Đáp án đúng (A|B|C|D)' }, { key: 'explanation', label: 'Giải thích đáp án' }]",
+      "fields: [{ key: 'text', label: 'Nội dung câu hỏi' }, { key: 'difficulty', label: 'Độ khó (EASY|MEDIUM|HARD)' }, { key: 'optionA', label: 'Phương án A' }, { key: 'optionB', label: 'Phương án B' }, { key: 'optionC', label: 'Phương án C' }, { key: 'optionD', label: 'Phương án D' }, { key: 'correctOption', label: 'Đáp án đúng (A|B|C|D)' }, { key: 'explanation', label: 'Giải thích đáp án' }]",
     enabled: Boolean(selectedBank && effectiveBankId && !submittingQuestion),
     run: async (value) => {
       if (!effectiveBankId || !selectedBank) {
@@ -191,7 +188,6 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
       const rawDiff = (parsed.fields.difficulty ?? "MEDIUM").trim().toUpperCase();
       const difficulty: QuestionDifficultyValue =
         rawDiff === "EASY" || rawDiff === "HARD" ? rawDiff : "MEDIUM";
-      const topic = (parsed.fields.topic ?? selectedBank.title).trim() || "Tổng quan";
       const explanation = (parsed.fields.explanation ?? "").trim();
       const correctLetter = (parsed.fields.correctOption ?? "A").trim().toUpperCase();
 
@@ -220,7 +216,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
           difficulty,
           text: questionText,
           explanation,
-          topic,
+          topic: selectedBank.title,
           options,
         });
         toast.success(`Đã thêm câu hỏi mới vào bộ "${selectedBank.title}"!`);
@@ -233,12 +229,11 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   });
 
   const handleOpenEditQuestionDrawer = (q: Question) => {
-    setEditingQuestionId(q.id);
+    setEditingQuestion(q);
     setEditorInitialValue({
       text: q.text,
       questionType: (q.questionType || "SINGLE_CHOICE") as QuestionTypeValue,
       difficulty: (q.difficulty || "MEDIUM") as QuestionDifficultyValue,
-      topic: q.topic || "Tổng quan",
       explanation: q.explanation || "",
       options: q.options.map((opt) => ({
         optionText: opt.optionText,
@@ -249,7 +244,7 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
   };
 
   const handleSaveQuestionFromDrawer = async (value: QuestionEditorValue) => {
-    if (!effectiveBankId && !editingQuestionId) return;
+    if (!editingQuestion && !selectedBank) return;
 
     const cleanOptions = value.options
       .filter((o) => o.optionText.trim().length > 0)
@@ -260,39 +255,39 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
 
     setSubmittingQuestion(true);
     try {
-      if (editingQuestionId) {
+      if (editingQuestion) {
         await updateQuestionMutation.mutateAsync({
-          questionId: editingQuestionId,
+          questionId: editingQuestion.id,
           questionType: value.questionType,
           difficulty: value.difficulty,
           text: value.text.trim(),
           explanation: value.explanation.trim(),
-          topic: value.topic.trim() || "Tổng quan",
+          topic: editingQuestion.topic,
           options: cleanOptions,
         });
         toast.success("Đã cập nhật câu hỏi thành công!");
-      } else {
+      } else if (selectedBank) {
         await addQuestionMutation.mutateAsync({
-          bankId: effectiveBankId!,
+          bankId: selectedBank.id,
           questionType: value.questionType,
           difficulty: value.difficulty,
           text: value.text.trim(),
           explanation: value.explanation.trim(),
-          topic: value.topic.trim() || "Tổng quan",
+          topic: selectedBank.title,
           options: cleanOptions,
         });
         toast.success("Đã thêm câu hỏi vào Kho thành công!");
       }
 
       setEditorDrawerOpen(false);
-      setEditingQuestionId(null);
+      setEditingQuestion(null);
       await refetch();
     } catch (err: unknown) {
       console.error(err);
       toast.error(
         mapConnectError(
           err,
-          editingQuestionId ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.",
+          editingQuestion ? "Cập nhật câu hỏi thất bại." : "Thêm câu hỏi thất bại.",
         ),
       );
     } finally {
@@ -587,11 +582,6 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
                                 <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                                   Câu {idx + 1}
                                 </span>
-                                {q.topic && (
-                                  <Badge variant="muted" size="sm">
-                                    {q.topic}
-                                  </Badge>
-                                )}
                               </div>
 
                               <div className="flex items-center gap-2">
@@ -773,17 +763,17 @@ function QuestionBankContent({ params }: { params: Promise<{ courseId: string }>
 
       {/* --- Unified Shared QuestionEditorDrawer (Add / Edit Question) --- */}
       <QuestionEditorDrawer
-        key={editingQuestionId ?? (editorDrawerOpen ? "new-open" : "closed")}
+        key={editingQuestion?.id ?? (editorDrawerOpen ? "new-open" : "closed")}
         open={editorDrawerOpen}
         onOpenChange={(open) => {
           setEditorDrawerOpen(open);
-          if (!open) setEditingQuestionId(null);
+          if (!open) setEditingQuestion(null);
         }}
-        title={editingQuestionId ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}
+        title={editingQuestion ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}
         subtitle={selectedBank ? `Bộ câu hỏi: ${selectedBank.title}` : undefined}
         initialValue={editorInitialValue}
         isSubmitting={submittingQuestion}
-        submitLabel={editingQuestionId ? "Lưu thay đổi" : "Lưu câu hỏi"}
+        submitLabel={editingQuestion ? "Lưu thay đổi" : "Lưu câu hỏi"}
         onSubmit={handleSaveQuestionFromDrawer}
       />
 

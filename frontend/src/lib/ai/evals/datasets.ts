@@ -527,7 +527,7 @@ export const CHATBOT_EVAL_DATASET: EvalCase[] = [
         id: "create-bank-question",
         label: "Tạo và lưu 1 câu hỏi trắc nghiệm mới vào bộ câu hỏi đang chọn",
         policy: "confirm",
-        paramsHint: "fields: text, difficulty, topic, optionA..D, correctOption, explanation",
+        paramsHint: "fields: text, difficulty, optionA..D, correctOption, explanation",
       },
     ],
     initialState: {
