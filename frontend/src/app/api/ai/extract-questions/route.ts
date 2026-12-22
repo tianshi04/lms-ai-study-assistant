@@ -12,6 +12,8 @@ import {
   buildExtractionChunks,
   ChunkExtractionResultSchema,
   findUncoveredQuestionSpans,
+  getReferenceTail,
+  TABULAR_ROWS_PER_CHUNK,
   type ExtractionChunkPlan,
   type ExtractionStreamEvent,
   type ParsedBlockInput,
@@ -152,7 +154,7 @@ function buildAnswerKeySliceForChunk(
       return lines.join("\n");
     }
     // Tabular fallback: use row position offset if no explicit number matched
-    const startIdx = chunk.chunkIndex * 20 + 1;
+    const startIdx = chunk.chunkIndex * TABULAR_ROWS_PER_CHUNK + 1;
     const endIdx = startIdx + chunk.blocks.length + 2;
     const fallbackLines: string[] = [];
     for (let n = startIdx; n <= endIdx; n += 1) {
@@ -163,6 +165,12 @@ function buildAnswerKeySliceForChunk(
 
   // Short unstructured answer key fallback (capped to avoid bloating prompt)
   return rawAnswerKey.slice(0, 1800);
+}
+
+/** Parallel AI calls per import; tune `COPILOT_IMPORT_CONCURRENCY` to the API key's rate limit. */
+function getImportConcurrency(): number {
+  const parsed = Number.parseInt(process.env.COPILOT_IMPORT_CONCURRENCY ?? "", 10);
+  return parsed > 0 ? Math.min(parsed, MAX_CONCURRENCY) : DEFAULT_CONCURRENCY;
 }
 
 function getImportLanguageModel() {
@@ -202,8 +210,17 @@ function buildChunkUserPrompt(params: {
   defaultTopic: string;
   chunk: ExtractionChunkPlan;
   answerKeySlice: string;
+  referenceTail: ParsedBlockInput[];
 }): string {
-  const { detectedFormat, headerRow, courseTitle, defaultTopic, chunk, answerKeySlice } = params;
+  const {
+    detectedFormat,
+    headerRow,
+    courseTitle,
+    defaultTopic,
+    chunk,
+    answerKeySlice,
+    referenceTail,
+  } = params;
   const lines: string[] = [];
   if (courseTitle) lines.push(`Khóa học: ${courseTitle}`);
   lines.push(`Định dạng nguồn: ${detectedFormat.toUpperCase()}`);
@@ -222,10 +239,17 @@ function buildChunkUserPrompt(params: {
     const secPrefix = b.sectionHeading ? `[Chương: ${b.sectionHeading}] ` : "";
     lines.push(`[#${b.blockId} | ${b.sourceRef}] ${secPrefix}${b.text}`);
   }
+  if (referenceTail.length > 0) {
+    lines.push(
+      "\n--- PHẦN CUỐI TÀI LIỆU (CHỈ ĐỂ TRA ĐÁP ÁN: không trích xuất câu hỏi hay answerKeyEntries từ phần này) ---",
+      ...referenceTail.map((b) => b.text),
+    );
+  }
   return lines.join("\n");
 }
 
-const MAX_CONCURRENCY = 3;
+const DEFAULT_CONCURRENCY = 12;
+const MAX_CONCURRENCY = 32;
 const MAX_RETRIES_PER_CHUNK = 2;
 
 export async function POST(req: NextRequest) {
@@ -340,6 +364,10 @@ export async function POST(req: NextRequest) {
           defaultTopic,
           chunk: current,
           answerKeySlice,
+          referenceTail:
+            chunks.length > 1 && (detectedFormat === "docx" || detectedFormat === "pdf")
+              ? getReferenceTail(blocks as ParsedBlockInput[], current)
+              : [],
         });
 
         let attempt = 0;
@@ -415,7 +443,9 @@ export async function POST(req: NextRequest) {
               err instanceof Error ? err.message : "Không thể trích xuất JSON từ mô hình AI.";
             attempt += 1;
             if (attempt <= MAX_RETRIES_PER_CHUNK) {
-              await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+              // Jitter keeps parallel chunks from retrying in lockstep after a rate limit
+              const delayMs = 1000 * 2 ** attempt * (0.5 + Math.random() / 2);
+              await new Promise((resolve) => setTimeout(resolve, delayMs));
             }
           }
         }
@@ -448,7 +478,7 @@ export async function POST(req: NextRequest) {
         }
       };
 
-      const workers = Array.from({ length: Math.min(MAX_CONCURRENCY, chunks.length) }, () =>
+      const workers = Array.from({ length: Math.min(getImportConcurrency(), chunks.length) }, () =>
         worker(),
       );
       await Promise.all(workers);
@@ -465,14 +495,11 @@ export async function POST(req: NextRequest) {
           blocks as ParsedBlockInput[],
           coveredBlockIds,
         );
-        for (let rIdx = 0; rIdx < recoverySpans.length; rIdx += 1) {
-          if (req.signal.aborted) break;
-          const span: ExtractionChunkPlan = {
-            ...recoverySpans[rIdx],
-            chunkIndex: chunks.length + rIdx,
-          };
-          await runChunkExtraction(span, true);
-        }
+        await Promise.all(
+          recoverySpans.map((span, idx) =>
+            runChunkExtraction({ ...span, chunkIndex: chunks.length + idx }, true),
+          ),
+        );
       }
 
       if (!req.signal.aborted) {
