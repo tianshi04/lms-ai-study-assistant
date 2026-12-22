@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.modules.assessment.domain import (
-    DEFAULT_PASSING_THRESHOLD_PERCENT,
     DEFAULT_SANDBOX_TIMEOUT_SECONDS,
     MAX_SANDBOX_ERROR_DETAIL_CHARS,
 )
@@ -379,7 +378,7 @@ exec(compile(_test_code, "test_case.py", "exec"), _ns)
         score_percent = (
             round((passed_count / total_count) * 100.0, 2) if total_count > 0 else 0.0
         )
-        passed = score_percent >= DEFAULT_PASSING_THRESHOLD_PERCENT
+        passed = total_count > 0 and passed_count == total_count
 
         return SandboxResult(
             score_percent=score_percent,
