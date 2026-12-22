@@ -8,7 +8,7 @@ import { X, ChevronDown, CheckCircle2, Lock } from "lucide-react";
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import type { LearningProgress } from "@/gen/learning/v1/learning_pb";
 import type { ResponsivePanelState } from "@/lib/player_initial_state";
-import { formatTime } from "@/components/player/ai/utils";
+import { formatTime } from "@/lib/format_time";
 import {
   normalizeVideoPositionClient,
   VIDEO_RESUME_MIN_SECONDS,

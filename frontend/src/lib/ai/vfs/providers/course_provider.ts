@@ -3,13 +3,8 @@
 import type { Course, LearningItem } from "@/gen/catalog/v1/catalog_pb";
 import type { LearningProgress, PersonalNote } from "@/gen/learning/v1/learning_pb";
 import { parseVTT } from "@/lib/vtt_parser";
-import { formatTime } from "@/components/player/ai/utils";
+import { formatTranscriptLines, type TranscriptCue } from "@/lib/ai/video_context";
 import type { VfsEntry, VfsMountProvider, VfsSearchFile, VfsSearchableResult } from "../types";
-
-export interface VfsTranscriptCue {
-  timestampSeconds: number;
-  text: string;
-}
 
 export interface CourseMountSource {
   getCourse: () => Course | null | undefined;
@@ -19,7 +14,7 @@ export interface CourseMountSource {
   isItemLocked: (itemId: string) => boolean;
   /** True when Instructor/Admin is viewing the course in `?preview=true` mode. */
   isPreviewMode: () => boolean;
-  vttCache: Map<string, VfsTranscriptCue[]>;
+  vttCache: Map<string, TranscriptCue[]>;
 }
 
 /**
@@ -56,40 +51,40 @@ function getDefaultVttUrl(item: LearningItem): string {
   return picked?.vttUrl ?? "";
 }
 
-async function resolveVideoTranscriptLines(
+/**
+ * Loads a video's transcript cues once and caches them, so the lines sent with a chat
+ * message and the lines returned by `read_file` always come from the same source.
+ */
+export async function loadTranscriptCues(
   item: LearningItem,
-  vttCache: Map<string, VfsTranscriptCue[]>,
-): Promise<string[]> {
+  vttCache: Map<string, TranscriptCue[]>,
+): Promise<TranscriptCue[]> {
   const cached = vttCache.get(item.id);
-  if (cached && cached.length > 0) {
-    return cached.map((c) => `[${formatTime(c.timestampSeconds)}] ${c.text}`);
-  }
+  if (cached) return cached;
 
+  let cues: TranscriptCue[] = [];
   const vttUrl = getDefaultVttUrl(item);
   if (vttUrl) {
     try {
       const res = await fetch(vttUrl);
       if (res.ok) {
-        const raw = await res.text();
-        const parsed = parseVTT(raw).map((cue) => ({
+        cues = parseVTT(await res.text()).map((cue) => ({
           timestampSeconds: cue.startTime,
           text: cue.text,
         }));
-        if (parsed.length > 0) {
-          vttCache.set(item.id, parsed);
-          return parsed.map((c) => `[${formatTime(c.timestampSeconds)}] ${c.text}`);
-        }
       }
     } catch {
       // Fall back to interactiveTranscripts
     }
   }
-
-  if (item.interactiveTranscripts && item.interactiveTranscripts.length > 0) {
-    return item.interactiveTranscripts.map((t) => `[${formatTime(t.timestampSeconds)}] ${t.text}`);
+  if (cues.length === 0) {
+    cues = (item.interactiveTranscripts ?? []).map(({ timestampSeconds, text }) => ({
+      timestampSeconds,
+      text,
+    }));
   }
-
-  return [];
+  if (cues.length > 0) vttCache.set(item.id, cues);
+  return cues;
 }
 
 function buildSyllabusLines(
@@ -276,7 +271,7 @@ export function createCourseMountProvider(source: CourseMountSource): VfsMountPr
         const md = item.readingMarkdown ?? "";
         return md.trim() ? md.split(/\r?\n/) : [];
       }
-      return resolveVideoTranscriptLines(item, source.vttCache);
+      return formatTranscriptLines(await loadTranscriptCues(item, source.vttCache));
     },
     async getSearchableFiles(relativeScope: string): Promise<VfsSearchableResult> {
       const course = source.getCourse();
@@ -307,7 +302,7 @@ export function createCourseMountProvider(source: CourseMountSource): VfsMountPr
         if (!source.isItemLocked(itemId)) {
           const item = findItemById(course, itemId);
           if (item && item.type === 1) {
-            const lines = await resolveVideoTranscriptLines(item, source.vttCache);
+            const lines = formatTranscriptLines(await loadTranscriptCues(item, source.vttCache));
             if (lines.length > 0) {
               files.push({ path: `/course/${relativeScope}`, lines });
             }
@@ -333,14 +328,12 @@ export function createCourseMountProvider(source: CourseMountSource): VfsMountPr
               if (cached && cached.length > 0) {
                 files.push({
                   path: `/course/${transcriptRel}`,
-                  lines: cached.map((c) => `[${formatTime(c.timestampSeconds)}] ${c.text}`),
+                  lines: formatTranscriptLines(cached),
                 });
               } else if (item.interactiveTranscripts && item.interactiveTranscripts.length > 0) {
                 files.push({
                   path: `/course/${transcriptRel}`,
-                  lines: item.interactiveTranscripts.map(
-                    (t) => `[${formatTime(t.timestampSeconds)}] ${t.text}`,
-                  ),
+                  lines: formatTranscriptLines(item.interactiveTranscripts),
                 });
               } else if (getDefaultVttUrl(item)) {
                 skippedUncachedVttCount += 1;
