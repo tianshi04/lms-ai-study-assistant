@@ -309,7 +309,10 @@ class GroqSubtitleTranslatorAdapter:
             body: dict[str, object] = {
                 "model": self.model,
                 "max_tokens": SUBTITLE_TRANSLATE_ANTHROPIC_MAX_TOKENS,
-                "temperature": 0.1,
+                # Claude Haiku 5.5 rejects `temperature` (400) and thinks by default;
+                # translation needs neither, so keep the whole budget for output.
+                "thinking": {"type": "disabled"},
+                "output_config": {"effort": "low"},
                 "system": system_prompt,
                 "messages": [
                     {
