@@ -53,6 +53,12 @@ import { Check, Eye, ArrowRight, Sparkles, ChevronUp, ChevronDown, Lock } from "
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Surface } from "@/components/ui/Surface";
+import { cn } from "@/lib/utils";
+
+/** Reveals the answer explanation when it mounts below the fold of the quiz scroll area. */
+function scrollExplanationIntoView(node: HTMLDivElement | null) {
+  node?.scrollIntoView({ block: "nearest" });
+}
 
 interface VideoPlayerProps {
   videoRef: RefObject<UniversalVideoRef | HTMLVideoElement | any>;
@@ -328,7 +334,12 @@ export function VideoPlayer({
 
     return (
       <div className="w-full flex flex-col gap-3 min-h-0">
-        <div className="w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-popover rounded-xl overflow-hidden shadow-xs transition-colors duration-[200ms] ease-default mx-auto">
+        <div
+          className={cn(
+            "w-full aspect-video shrink-0 lg:max-h-[min(54vh,calc(100vh-320px))] relative flex items-center justify-center bg-popover rounded-xl overflow-hidden shadow-xs transition-colors duration-[200ms] ease-default mx-auto",
+            activeQuiz && "max-lg:min-h-[min(24rem,60dvh)] max-lg:max-h-[60dvh]",
+          )}
+        >
           <UniversalVideoPlayer
             key={activeItem.id}
             ref={videoRef}
@@ -367,9 +378,9 @@ export function VideoPlayer({
 
           {/* In-Video Quiz Overlay */}
           {activeQuiz && (
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex items-center justify-center p-6 animate-fade-in">
-              <div className="bg-popover border border-border rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 text-foreground">
-                <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex items-center justify-center p-2 sm:p-4 animate-fade-in">
+              <div className="bg-popover border border-border rounded-2xl max-w-2xl w-full max-h-full min-h-0 flex flex-col overflow-hidden shadow-2xl text-foreground">
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2.5 sm:px-5">
                   <span className="text-xs font-extrabold text-primary uppercase tracking-wider">
                     In-Video Quiz ({activeQuiz.timestampSeconds}s)
                   </span>
@@ -378,53 +389,64 @@ export function VideoPlayer({
                   </span>
                 </div>
 
-                <h3 className="text-base font-bold text-foreground">{activeQuiz.question}</h3>
+                {/* Only this region scrolls, so the action button below always stays reachable */}
+                <div
+                  key={activeQuiz.timestampSeconds}
+                  className="flex-1 min-h-0 overflow-y-auto px-4 py-3 sm:px-5 space-y-3"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-foreground wrap-break-word">
+                    {activeQuiz.question}
+                  </h3>
 
-                <div className="space-y-2">
-                  {activeQuiz.options.map((option, idx) => {
-                    const isSelected = selectedOption === idx;
-                    const isCorrect = idx === activeQuiz.correctOptionIndex;
-                    let optionStyle =
-                      "border-border hover:border-primary text-foreground bg-background";
+                  <div className="space-y-2">
+                    {activeQuiz.options.map((option, idx) => {
+                      const isSelected = selectedOption === idx;
+                      const isCorrect = idx === activeQuiz.correctOptionIndex;
+                      let optionStyle =
+                        "border-border hover:border-primary text-foreground bg-background";
 
-                    if (quizSubmitted) {
-                      if (isCorrect) {
-                        optionStyle = "border-success bg-success/15 text-success font-bold";
-                      } else if (isSelected && !isCorrect) {
+                      if (quizSubmitted) {
+                        if (isCorrect) {
+                          optionStyle = "border-success bg-success/15 text-success font-bold";
+                        } else if (isSelected && !isCorrect) {
+                          optionStyle =
+                            "border-destructive bg-destructive/15 text-destructive font-bold";
+                        }
+                      } else if (isSelected) {
                         optionStyle =
-                          "border-destructive bg-destructive/15 text-destructive font-bold";
+                          "border-primary bg-primary-soft text-primary-soft-foreground font-bold";
                       }
-                    } else if (isSelected) {
-                      optionStyle =
-                        "border-primary bg-primary-soft text-primary-soft-foreground font-bold";
-                    }
 
-                    return (
-                      <Button
-                        key={idx}
-                        type="button"
-                        variant="outlined"
-                        disabled={quizSubmitted}
-                        onClick={() => onSelectOption(idx)}
-                        className={`w-full text-left p-3 rounded-xl border text-xs h-auto justify-between ${optionStyle}`}
-                      >
-                        <span>{option}</span>
-                        {quizSubmitted && isCorrect && (
-                          <Check className="size-4 text-success" aria-hidden="true" />
-                        )}
-                      </Button>
-                    );
-                  })}
+                      return (
+                        <Button
+                          key={idx}
+                          type="button"
+                          variant="outlined"
+                          disabled={quizSubmitted}
+                          onClick={() => onSelectOption(idx)}
+                          className={`w-full text-left p-3 rounded-xl border text-xs h-auto justify-between ${optionStyle}`}
+                        >
+                          <span className="min-w-0 wrap-break-word">{option}</span>
+                          {quizSubmitted && isCorrect && (
+                            <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+
+                  {quizSubmitted && (
+                    <div
+                      ref={scrollExplanationIntoView}
+                      className="p-3 rounded-xl bg-accent text-xs text-foreground space-y-1 wrap-break-word"
+                    >
+                      <span className="font-bold text-primary">{"Giải thích: "}</span>
+                      <span>{activeQuiz.explanation}</span>
+                    </div>
+                  )}
                 </div>
 
-                {quizSubmitted && (
-                  <div className="p-3 rounded-xl bg-accent text-xs text-foreground space-y-1">
-                    <span className="font-bold text-primary">{"Giải thích: "}</span>
-                    <span>{activeQuiz.explanation}</span>
-                  </div>
-                )}
-
-                <div className="pt-2 flex justify-end gap-3">
+                <div className="shrink-0 flex justify-end gap-3 border-t border-border px-4 py-2.5 sm:px-5">
                   {!quizSubmitted ? (
                     <Button
                       type="button"
